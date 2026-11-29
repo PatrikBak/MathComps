@@ -1,21 +1,24 @@
 'use client'
 
+import { useWindowEvent } from '@mantine/hooks'
 import { useCallback, useState } from 'react'
 
+import { useAddressSync } from '@/hooks/use-address-sync'
+import { useInitialUrlState } from '@/hooks/use-initial-url-state'
 import { useKeyedState } from '@/hooks/use-keyed-state'
 
-import { isDraft, isLeadOf, pickActiveBoard, sameSlot } from '../model/selection-state'
+import { BOARD_PARAM, OPEN_PAPER_PARAM } from '../model/selection-routes'
+import {
+  isDraft,
+  isLeadOf,
+  pickActiveBoard,
+  sameSlot,
+  type SelectionIndex,
+} from '../model/selection-state'
 import type { Board, SlotAddress } from '../model/selection-types'
 
-/**
- * Options for {@link useBoardPicking}.
- */
-type UseBoardPickingOptions = {
-  /** Every board the selection holds, none until it arrives. */
-  boards: readonly Board[]
-  /** The names of the categories the reader leads, none until the selection arrives. */
-  leadCategories: readonly string[]
-}
+/** Every query parameter the board on screen owns. */
+const BOARD_PARAMS = [BOARD_PARAM]
 
 /**
  * Return type for {@link useBoardPicking}.
@@ -38,26 +41,49 @@ export type UseBoardPickingResult = {
 
 /**
  * Which board the reader is filling, and which of its slots waits for a problem from the pool. The board on
- * screen stays there until the reader picks another, so finalizing it, by this reader or another, or its rounds
- * opening, never puts a different board in its place. A slot waiting on it when it is finalized is let go, a
+ * screen stays there until the reader picks another or a step back or forward through history names another.
+ * Finalizing it, by this reader or another, or its rounds opening, never puts a different board in its place. The
+ * address names the board on screen, so a reload or a shared link opens it. A link naming a paper but no board
+ * opens the paper's board. A slot waiting on the board on screen when that board is finalized is let go, a
  * finalized board taking no placement. A slot shows as waiting only while the reader leads its paper.
  *
- * @param options - The boards and the reader's lead categories.
+ * @param selection - The selection's boards, its papers by id and the reader's lead categories; null until the
+ * selection arrives.
  *
  * @returns The board on screen, the slot waiting on it, and the ways to change both.
  */
-export function useBoardPicking({
-  boards,
-  leadCategories,
-}: UseBoardPickingOptions): UseBoardPickingResult {
-  // The board kept on screen, by id: the one picked, else the one shown first; null before any is shown
-  const [shownBoardId, setShownBoardId] = useState<string | null>(null)
+export function useBoardPicking(
+  selection: Pick<SelectionIndex, 'boards' | 'papersById' | 'leadCategories'> | null
+): UseBoardPickingResult {
+  // The board the address named when the page opened
+  const addressedBoardId = useInitialUrlState((searchParams) => searchParams.get(BOARD_PARAM))
+
+  // The board kept on screen, by id: the one the address opened on, until a board is shown or picked in its place;
+  // null while there is neither
+  const [shownBoardId, setShownBoardId] = useState(addressedBoardId)
+
+  // The paper the address named when the page opened
+  const addressedPaperId = useInitialUrlState((searchParams) => searchParams.get(OPEN_PAPER_PARAM))
+
+  // The board holding the paper the address opened on, for an address naming no board
+  const paperBoardId =
+    addressedPaperId === null
+      ? null
+      : (selection?.papersById.get(addressedPaperId)?.board.id ?? null)
 
   // The board on screen
-  const activeBoard = pickActiveBoard(boards, shownBoardId)
+  const activeBoard = pickActiveBoard(selection?.boards ?? [], shownBoardId ?? paperBoardId)
 
   // Whatever board ends up on screen is the one kept there from now on
   if (activeBoard !== null && activeBoard.id !== shownBoardId) setShownBoardId(activeBoard.id)
+
+  // The board kept on screen, as the address names it. Until a board is shown, this is the board the address opened
+  // on, so the first query the address sync gets is the one the address already holds, as the sync takes on trust
+  const boardQuery =
+    shownBoardId === null ? '' : new URLSearchParams({ [BOARD_PARAM]: shownBoardId }).toString()
+
+  // The address naming the board on screen, every other parameter left as it stands
+  useAddressSync(boardQuery, BOARD_PARAMS)
 
   // Whether the board on screen has been finalized
   const isShownBoardFinalized = activeBoard !== null && !isDraft(activeBoard)
@@ -82,6 +108,18 @@ export function useBoardPicking({
     [setWaitingSlot]
   )
 
+  // A function which puts on screen the board the address names, after a step back or forward through history
+  const followAddress = useCallback(() => {
+    // The board the step's address names
+    const boardId = new URLSearchParams(window.location.search).get(BOARD_PARAM)
+
+    // The step's board put on screen, where its address names one
+    if (boardId !== null) selectBoard(boardId)
+  }, [selectBoard])
+
+  // The address's board after every step back or forward through history
+  useWindowEvent('popstate', followAddress)
+
   // A function which makes a slot the waiting one, or lets it go when it already is
   const toggleWaiting = useCallback(
     (slot: SlotAddress) =>
@@ -100,7 +138,9 @@ export function useBoardPicking({
 
   // The waiting slot, while its paper is one the reader leads
   const waitingOnScreen =
-    waitingPaper !== undefined && isLeadOf(leadCategories, waitingPaper) ? waitingSlot : null
+    waitingPaper !== undefined && isLeadOf(selection?.leadCategories ?? [], waitingPaper)
+      ? waitingSlot
+      : null
 
   // The board on screen, the slot waiting on it, and the ways to change both
   return { activeBoard, waitingSlot: waitingOnScreen, selectBoard, toggleWaiting, stopWaiting }
