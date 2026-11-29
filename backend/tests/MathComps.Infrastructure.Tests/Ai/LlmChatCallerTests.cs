@@ -201,6 +201,40 @@ public class LlmChatCallerTests
     }
 
     /// <summary>
+    /// A structured reply holding a NUL character in one of its strings is refused, so a retry draws another. Bound as
+    /// it came, the NUL would reach the caller's data, where a text column refuses it long after the model calls were
+    /// paid for.
+    /// </summary>
+    [Fact]
+    public async Task A_structured_reply_carrying_a_NUL_character_is_refused()
+    {
+        // An endpoint whose reply escapes a NUL into its one string field, the way a model writes it.
+        using var endpoint = FakeChatEndpoint.Answering(/*lang=json,strict*/ """{"work": "the work\u0000 so far"}""");
+
+        // Make a call binding the reply.
+        var call = endpoint.Caller.CompleteAsync<WorkSummary>(Request([], reasoningEffort: "low"));
+
+        // It ends as an unusable reply.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => call);
+    }
+
+    /// <summary>
+    /// A text reply holding a NUL character is refused, so a retry draws another.
+    /// </summary>
+    [Fact]
+    public async Task A_text_reply_carrying_a_NUL_character_is_refused()
+    {
+        // An endpoint whose reply text holds a NUL.
+        using var endpoint = FakeChatEndpoint.Answering("a reply\0 with a NUL in it");
+
+        // Make a call taking the reply as text.
+        var call = endpoint.Caller.CompleteTextAsync(Request([], reasoningEffort: "low"));
+
+        // It ends as an unusable reply.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => call);
+    }
+
+    /// <summary>
     /// A call the endpoint never answers ends as a model timeout once the request timeout runs out, after its one
     /// attempt. Left as a bare cancellation, it would reach whoever waited on it as an unexpected fault. Retried, it
     /// would keep them waiting the whole timeout again.
@@ -272,4 +306,10 @@ public class LlmChatCallerTests
         // Hand back the one body that went out alongside what the caller made of the reply.
         return (Assert.Single(endpoint.Requests), result);
     }
+
+    /// <summary>
+    /// A structured reply with one string field.
+    /// </summary>
+    /// <param name="Work">A model's summary of a piece of work.</param>
+    private sealed record WorkSummary(string Work);
 }
