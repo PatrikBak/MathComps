@@ -189,6 +189,21 @@ export function mergeOwnedParams(query: string, ownedParams: readonly string[]):
 }
 
 /**
+ * A query as a plain record, each parameter holding every value it takes in order, so a parameter the query
+ * repeats survives as a list. {@link toUrlSearchParams} goes the other way.
+ *
+ * @param params - The query.
+ *
+ * @returns The values of each parameter, by its name.
+ */
+export function toQueryRecord(params: URLSearchParams): Record<string, string[]> {
+  // Every parameter once, in the order it first appears, with all its values
+  return Object.fromEntries(
+    [...new Set(params.keys())].map((param) => [param, params.getAll(param)])
+  )
+}
+
+/**
  * Whether the address carries every parameter a query names, each with the values the query gives it, in its order.
  * Parameters the query leaves out don't count, and neither does the order between different parameters.
  *
