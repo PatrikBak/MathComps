@@ -502,10 +502,16 @@ const BILINGUAL_REVISED: Proposal = {
 }
 
 /**
- * The address a link to {@link OPENED} carries. The parameter is written out rather than imported, since links
- * already shared carry this exact name.
+ * The pool's address with {@link DRAFT_BOARD} on screen, the board most replies put there first. The parameter is
+ * written out rather than imported, since links already shared carry this exact name.
  */
-export const OPENED_ADDRESS = `${SELECTION_PATH}?problem=${OPENED.id}`
+export const POOL_ADDRESS = `${SELECTION_PATH}?board=${DRAFT_BOARD.id}`
+
+/**
+ * The address a link to {@link OPENED} carries with {@link DRAFT_BOARD} on screen, its parameter written out for the
+ * reason {@link POOL_ADDRESS} gives.
+ */
+export const OPENED_ADDRESS = `${POOL_ADDRESS}&problem=${OPENED.id}`
 
 /** The reviewer who argued {@link OPENED} with Mathilda most recently, and wrote into its discussion. */
 export const REVIEWER = 'Zuzana'

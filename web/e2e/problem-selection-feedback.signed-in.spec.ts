@@ -35,6 +35,7 @@ import {
   OPENED_ADDRESS,
   OPENED_COMMENT,
   openPool,
+  POOL_ADDRESS,
   RECENT,
   REFERENCE,
   rememberedSelection,
@@ -330,7 +331,7 @@ test.describe('what reviewers said about a problem', () => {
     await page.goBack()
 
     // Onto the pool, the tab having taken no step in history of its own
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
 
     // Forward
     await page.goForward()
@@ -455,7 +456,7 @@ test.describe('what reviewers said about a problem', () => {
     await page.goBack()
 
     // Onto the pool, leaving the problem and its conversation together
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
 
     // Forward
     await page.goForward()

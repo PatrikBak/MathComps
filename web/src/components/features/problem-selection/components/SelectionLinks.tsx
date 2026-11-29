@@ -16,10 +16,9 @@ import { useProposalTabCounts } from '../hooks/use-proposal-tab-counts'
 import {
   detailHref,
   type DetailPage,
-  OPEN_PAPER_PARAM,
+  poolHref,
   PROPOSAL_TABS,
   type ProposalTab,
-  selectionHref,
 } from '../model/selection-routes'
 import { useLoadedSelection, useSelectionWorkspace } from './SelectionWorkspaceProvider'
 
@@ -82,22 +81,22 @@ type DetailLinkProps = SelectionLinkBaseProps & {
 }
 
 /**
- * A link that opens a page in full over the pool without leaving the page. Clicked or followed, it keeps the paper
- * the address names, as {@link detailHref} does.
+ * A link that opens a page in full over the pool without leaving the page. Clicked or followed, it keeps the board
+ * and the paper the address names, as {@link detailHref} does.
  */
 export function DetailLink({ page, ...rest }: DetailLinkProps) {
   // A function which opens a page in full over the pool
   const { openDetail } = useSelectionWorkspace()
 
-  // The paper the address names, if any
-  const paperId = useSearchParams().get(OPEN_PAPER_PARAM)
+  // The address's query parameters
+  const searchParams = useSearchParams()
 
   // The organization whose selection holds the page's subject
   const organization = useSelectionOrganization()
 
   return (
     <SelectionLink
-      href={detailHref(organization, page, paperId)}
+      href={detailHref(organization, page, searchParams)}
       onPlainClick={(link) => openDetail(page, link)}
       {...rest}
     />
@@ -167,18 +166,21 @@ export function BackLink() {
   // The organization whose pool the way back leads to
   const organization = useSelectionOrganization()
 
+  // The address's query parameters
+  const searchParams = useSearchParams()
+
   // The paper the open problem was opened over, where the selection still holds it
   const paperBeneath = paperBeneathId === null ? undefined : papersById.get(paperBeneathId)?.paper
 
-  // Back to the paper's page, or to the pool where no paper is there to go back to
+  // Back to the paper's page, or to the pool where no paper is there to go back to, each beside the board on screen
   const back: WayBack =
     paperBeneath === undefined
-      ? { href: selectionHref(organization), go: closeDetail, name: t('backToPool') }
+      ? { href: poolHref(organization, searchParams), go: closeDetail, name: t('backToPool') }
       : {
           href: detailHref(
             organization,
             { kind: 'paper', id: paperBeneath.id, tab: undefined },
-            null
+            searchParams
           ),
           go: () => openDetail({ kind: 'paper', id: paperBeneath.id, tab: undefined }, null),
           name: paperBeneath.name,

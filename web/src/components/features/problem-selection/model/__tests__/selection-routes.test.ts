@@ -62,19 +62,22 @@ describe('tabOf', () => {
 })
 
 describe('detailHref', () => {
-  it('opens a problem over the paper the address names, and a paper alone', () => {
-    // A problem's link, on a page whose address names the paper e1
+  it('opens a problem over the paper the address names, and a paper alone, each beside the board on screen', () => {
+    // An address naming the board b2 and the paper e1
+    const address = new URLSearchParams('board=b2&paper=e1')
+
+    // A problem's link, on that address
     const problemHref = detailHref(
       'mathcomps',
       { kind: 'proposal', id: 'p4', tab: 'comments' },
-      'e1'
+      address
     )
 
-    // Another paper's link, on the same page
-    const paperHref = detailHref('mathcomps', { kind: 'paper', id: 'i1', tab: undefined }, 'e1')
+    // Another paper's link, on the same address
+    const paperHref = detailHref('mathcomps', { kind: 'paper', id: 'i1', tab: undefined }, address)
 
-    // The problem over e1, and the other paper with nothing beneath it
-    expect(problemHref.query).toEqual({ problem: 'p4', tab: 'comments', paper: 'e1' })
-    expect(paperHref.query).toEqual({ paper: 'i1' })
+    // The problem over e1, and the other paper with nothing beneath it, both beside b2
+    expect(problemHref.query).toEqual({ board: 'b2', problem: 'p4', tab: 'comments', paper: 'e1' })
+    expect(paperHref.query).toEqual({ board: 'b2', paper: 'i1' })
   })
 })

@@ -37,6 +37,7 @@ import {
   OPENED_ADDRESS,
   openPool,
   pickBoard,
+  POOL_ADDRESS,
   problemCount,
   READY,
   rememberedSelection,
@@ -193,7 +194,7 @@ test.describe("the selection's address and history", () => {
     await page.goBack()
 
     // Under the pool's own address
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
 
     // The pool again
     await expect(problemCount(page, ON_OFFER_COUNT)).toBeVisible()
@@ -217,7 +218,7 @@ test.describe("the selection's address and history", () => {
     await clickInPlace(page, selectionCopy.detail.backToPool)
 
     // Under the pool's own address
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
 
     // The pool again
     await expect(problemCount(page, ON_OFFER_COUNT)).toBeVisible()
@@ -519,7 +520,7 @@ test.describe("the selection's address and history", () => {
     await page.keyboard.press('ArrowLeft')
 
     // Under the pool's own address
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
 
     // The pool again
     await expect(page.getByRole('article')).toHaveCount(ON_OFFER_COUNT)
@@ -589,7 +590,7 @@ test.describe("the selection's address and history", () => {
     await page.goBack()
 
     // Onto the pool it was opened from, a single step away again
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
   })
 
   test('leaves a click held with a modifier to the browser, which opens a tab of its own', async ({
@@ -609,6 +610,12 @@ test.describe("the selection's address and history", () => {
       timeout: SETTLE_TIMEOUT_MS,
     })
 
+    // The card's link
+    const cardLink = page.getByRole('link', { name: OPENED.title })
+
+    // Leading to the problem beside the board on screen, once the address names that board
+    await expect(cardLink).toHaveAttribute('href', OPENED_ADDRESS)
+
     // The problem's address asked for as a page of its own, which a tab the browser opens does. Playwright
     // now and then loses a tab opened behind a page this long, or the address it reaches, while the request
     // itself always reaches the context
@@ -619,14 +626,14 @@ test.describe("the selection's address and history", () => {
         (request) => request.isNavigationRequest() && request.url().endsWith(OPENED_ADDRESS)
       )
 
-    // A card's link clicked with the key that opens a link in a new tab
-    await page.getByRole('link', { name: OPENED.title }).click({ modifiers: ['ControlOrMeta'] })
+    // The card's link clicked with the key that opens a link in a new tab
+    await cardLink.click({ modifiers: ['ControlOrMeta'] })
 
     // The problem's address, asked for by the browser
     await tabRequest
 
     // This tab still on the pool's address
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
 
     // The pool still showing
     await expect(page.getByRole('article')).toHaveCount(ON_OFFER_COUNT)
@@ -649,7 +656,7 @@ test.describe("the selection's address and history", () => {
     await clickInPlace(page, selectionCopy.detail.backToPool)
 
     // Onto the pool's own address
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
 
     // The pool behind the problem, every card of it
     await expect(page.getByRole('article')).toHaveCount(ON_OFFER_COUNT)
@@ -731,7 +738,7 @@ test.describe("the selection's address and history", () => {
     await page.goBack()
 
     // Under the pool's own address
-    await expect(page).toHaveURL(SELECTION_PATH)
+    await expect(page).toHaveURL(POOL_ADDRESS)
 
     // Once the pool has had a moment to bring anything back with it
     await twoFramesLater(page)

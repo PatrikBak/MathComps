@@ -97,10 +97,8 @@ export function useSelectionWorkspaceState(): SelectionWorkspace {
   const commentsOrder = useAddressedChoice(COMMENTS_ORDER)
 
   // The board being filled, the slot on it waiting for a problem, and the ways to change both
-  const { activeBoard, waitingSlot, selectBoard, toggleWaiting, stopWaiting } = useBoardPicking({
-    boards: index?.boards ?? [],
-    leadCategories: index?.leadCategories ?? [],
-  })
+  const { activeBoard, waitingSlot, selectBoard, toggleWaiting, stopWaiting } =
+    useBoardPicking(index)
 
   // The selection with the board on screen, once the read has landed
   const selection = useMemo(

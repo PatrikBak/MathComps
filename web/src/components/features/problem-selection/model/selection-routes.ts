@@ -18,6 +18,9 @@ export const OPEN_CONVERSATION_PARAM = 'conversation'
 /** Every query parameter the conversation open over a problem's page owns. */
 export const CONVERSATION_PARAMS = [OPEN_CONVERSATION_PARAM] as const
 
+/** The query parameter naming the board on screen beside the pool. */
+export const BOARD_PARAM = 'board'
+
 /** The query parameter naming how the pool is laid out. */
 export const POOL_VIEW_PARAM = 'view'
 
@@ -182,28 +185,64 @@ export function selectionHref(organization: string): SelectionHref {
 }
 
 /**
- * Where one page lives, named by its route so each language gets its own path. The paper an address names stays
- * beside a page that leaves it standing, as {@link PAGE_PARAMS} has it, so the page opens over it.
+ * The board an address names, as the query parameters keeping it on screen.
+ *
+ * @param address - The query parameters of the current address; null for a link from outside the pool.
+ *
+ * @returns The parameter naming the board, or none where the address names no board.
+ */
+function boardSearch(address: Pick<URLSearchParams, 'get'> | null): Record<string, string> {
+  // The board the address names
+  const boardId = address?.get(BOARD_PARAM) ?? null
+
+  // The board, or nothing to keep on screen
+  return boardId === null ? {} : { [BOARD_PARAM]: boardId }
+}
+
+/**
+ * Where the pool lives with the board the current address names on screen, named by its route so each language gets
+ * its own path.
+ *
+ * @param organization - The slug of the organization whose pool it is.
+ * @param address - The query parameters of the current address.
+ *
+ * @returns The pool's route, carrying the board.
+ */
+export function poolHref(organization: string, address: Pick<URLSearchParams, 'get'>): RouteHref {
+  // The pool's route, carrying the board
+  return { ...selectionHref(organization), query: boardSearch(address) }
+}
+
+/**
+ * Where one page lives, named by its route so each language gets its own path. The board the current address names
+ * stays on screen beside every page. The paper it names stays beside a page that leaves it standing, as
+ * {@link PAGE_PARAMS} has it, so the page opens over it.
  *
  * @param organization - The slug of the organization whose selection holds the page's subject.
  * @param page - The page and the tab it opens on.
- * @param paperId - The paper the current address names; null for none.
+ * @param address - The query parameters of the current address; null for a link from outside the pool.
  *
  * @returns The pool's route with the page open over it.
  */
 export function detailHref(
   organization: string,
   page: DetailPage,
-  paperId: string | null
+  address: Pick<URLSearchParams, 'get'> | null
 ): RouteHref {
+  // The board, kept on screen beside every page
+  const board = boardSearch(address)
+
+  // The paper the address names
+  const paperId = address?.get(OPEN_PAPER_PARAM) ?? null
+
   // The paper, wherever the page leaves it standing
   const paper =
     paperId === null || PAGE_PARAMS[page.kind].includes(OPEN_PAPER_PARAM)
       ? {}
       : { [OPEN_PAPER_PARAM]: paperId }
 
-  // The pool's route, carrying the page's subject, the tab where one is asked for, and the paper beneath
-  return { ...selectionHref(organization), query: { ...detailSearch(page), ...paper } }
+  // The pool's route, carrying the board, the page's subject, the tab where one is asked for, and the paper beneath
+  return { ...selectionHref(organization), query: { ...board, ...detailSearch(page), ...paper } }
 }
 
 /**
