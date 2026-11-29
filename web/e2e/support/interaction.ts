@@ -6,6 +6,7 @@ import { type Locale, LOCALE_NAMES } from '@/i18n/i18n'
 import czechMessages from '../../messages/cs.json'
 import englishMessages from '../../messages/en.json'
 import slovakMessages from '../../messages/sk.json'
+import { BACKEND_ORIGIN } from './backend-routes'
 import { expect, SETTLE_TIMEOUT_MS } from './test'
 
 /** The labels the header's user menu reads under in English. */
@@ -399,6 +400,35 @@ export async function clickTwiceAtOnce(link: Locator): Promise<void> {
     // And the second, before anything has rendered
     element.click()
   })
+}
+
+/**
+ * Clicks a link with the key that opens a link in a new tab, and waits for that tab to ask for the address. The tab
+ * carries none of the test's stubs, so whatever it asks the backend is refused. Playwright now and then loses a tab
+ * opened behind a long page, or the address it reaches, while the tab's request for the address always reaches the
+ * browser, so the request is what this waits on.
+ *
+ * @param link - The link.
+ * @param address - The address the new tab asks for, its path and query without the origin.
+ */
+export async function openInNewTab(link: Locator, address: string): Promise<void> {
+  // The browser the link's page is in
+  const context = link.page().context()
+
+  // Whatever a new tab asks the backend, refused
+  await context.route(`${BACKEND_ORIGIN}/**`, (route) => route.abort('connectionrefused'))
+
+  // The new tab's request for the address
+  const tabRequest = context.waitForEvent(
+    'request',
+    (request) => request.isNavigationRequest() && request.url().endsWith(address)
+  )
+
+  // The link clicked with the key that opens a link in a new tab
+  await link.click({ modifiers: ['ControlOrMeta'] })
+
+  // The address, asked for by the browser
+  await tabRequest
 }
 
 /** How long a long press is held down, with room to spare over the shortest hold the app counts as one. */
