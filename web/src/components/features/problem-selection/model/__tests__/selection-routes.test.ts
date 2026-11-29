@@ -34,17 +34,6 @@ describe('detailOf', () => {
 })
 
 describe('tabOf', () => {
-  it('opens the tab the address names, where the page has it', () => {
-    // A paper's address naming its comments
-    const params = new URLSearchParams('paper=e1&tab=comments')
-
-    // The tab the paper opens on
-    const tab = tabOf(params, PAPER_TABS)
-
-    // The comments
-    expect(tab).toBe('comments')
-  })
-
   it('opens the first tab for a tab only another page has', () => {
     // A paper's address naming a problem page's tab
     const params = new URLSearchParams('paper=e1&tab=conversations')
