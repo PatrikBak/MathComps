@@ -58,6 +58,19 @@ export function panelResetOf(panel: Locator): Locator {
 }
 
 /**
+ * A facet drawn as a pill, or a yes-or-no filter drawn as one, by what it reads now.
+ *
+ * @param page - The page.
+ * @param name - What the pill reads: its own name, or what is picked in it.
+ *
+ * @returns The pill.
+ */
+export function pillOf(page: Page, name: string): Locator {
+  // The one button reading the name exactly
+  return page.getByRole('button', { name, exact: true })
+}
+
+/**
  * Opens a facet and waits for its panel, with focus inside it.
  *
  * @param page - The page.

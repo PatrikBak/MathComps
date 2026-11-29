@@ -7,8 +7,15 @@ import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 import { hueTextStyle } from '@/components/shared/utils/hue-colors'
 
-import { useCategoryLabel } from '../hooks/use-category-label'
+import { useRecommendationTargetName } from '../hooks/use-recommendation-target-name'
+import {
+  recommendationTargetsOf,
+  recommendedKeysOf,
+  targetHue,
+  targetKeyOf,
+} from '../model/recommendation-targets'
 import { type BoardSlot, categoryHue, slotLabel, type SlotPosition } from '../model/selection-state'
+import type { Proposal } from '../model/selection-types'
 import { useLoadedSelection } from './SelectionWorkspaceProvider'
 
 /**
@@ -94,31 +101,36 @@ export function SlotNumber({ paper, index, state }: SlotNumberProps) {
  * Props for the {@link RecommendedMarks} component.
  */
 type RecommendedMarksProps = {
-  /** The categories a proposal is recommended for, by name. */
-  recommended: readonly string[]
+  /** The proposal whose recommendations are shown. */
+  proposal: Proposal
 }
 
 /**
- * The categories a proposal is recommended for, each in its own colour. A category the selection doesn't list shows
- * no badge.
+ * What a proposal is recommended for, a badge per recommendation target in the order they run: a category in its own
+ * colour, a paper in the page's text colour. A recommendation for anything that isn't a target, such as a finalized
+ * board's paper, shows no badge.
  */
-export function RecommendedMarks({ recommended }: RecommendedMarksProps) {
-  // The selection's categories, in the order they run
-  const { categories } = useLoadedSelection()
+export function RecommendedMarks({ proposal }: RecommendedMarksProps) {
+  // The selection's categories, in the order they run, and its boards
+  const { categories, boards } = useLoadedSelection()
 
-  // What each category is called
-  const categoryLabel = useCategoryLabel()
+  // What each recommendation target is called
+  const targetName = useRecommendationTargetName()
 
-  // A badge per category the selection lists
-  return recommended.map((category) => {
-    // The category's hue, where the selection lists it
-    const hue = categoryHue(categories, category)
+  // The keys of what the proposal is recommended for
+  const recommended = recommendedKeysOf(proposal)
 
-    // Its badge, or nothing for a category the selection doesn't list
-    return hue === null ? null : (
-      <HueBadge key={category} label={categoryLabel(category)} hue={hue} size="small" />
-    )
-  })
+  // A badge per target the proposal is recommended for
+  return recommendationTargetsOf(categories, boards)
+    .filter((target) => recommended.includes(targetKeyOf(target)))
+    .map((target) => (
+      <HueBadge
+        key={targetKeyOf(target)}
+        label={targetName(target)}
+        hue={targetHue(categories, target)}
+        size="small"
+      />
+    ))
 }
 
 /**

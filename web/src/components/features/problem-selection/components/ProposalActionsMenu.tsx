@@ -18,15 +18,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/shared/components/DropdownMenu'
+import { assertNever } from '@/components/shared/utils/assert-never'
 import { dataAttribute } from '@/components/shared/utils/dom-utils'
 import { MATHILDA_NAME } from '@/constants/mathilda'
 import { useMinWidth } from '@/hooks/use-breakpoint'
 
-import { useCategoryLabel } from '../hooks/use-category-label'
 import { useOwnRating } from '../hooks/use-own-rating'
 import { useProposalDefenseProblem } from '../hooks/use-proposal-defense-problem'
 import { useProposalDeleteConfirmation } from '../hooks/use-proposal-delete-confirmation'
-import { useRecommend, useSetAside } from '../hooks/use-proposal-writes'
+import { useRecommendCategory, useRecommendPaper, useSetAside } from '../hooks/use-proposal-writes'
+import { useRecommendationTargetName } from '../hooks/use-recommendation-target-name'
+import {
+  type RecommendationTarget,
+  recommendationTargetsOf,
+  recommendedKeysOf,
+  targetKeyOf,
+} from '../model/recommendation-targets'
 import { canPlaceOn } from '../model/selection-state'
 import { type Proposal, RATING_ASPECTS } from '../model/selection-types'
 import { ScoreBar } from './ScoreBar'
@@ -47,12 +54,13 @@ type ProposalActionsMenuProps = {
 }
 
 /**
- * The rarer things done to a problem: changing the categories it is recommended for, rating it, setting it aside,
- * bringing it back, deleting it. On a phone, where the card has no room for them beside its name, the menu also opens
- * the conversation with Mathilda and puts the problem onto the draft on screen while no slot waits for one. Only a lead
- * of some category changes a problem's categories, sets it aside or deletes it, whatever the problem is recommended
- * for, so everyone else is offered the rating alone. A problem a round has taken sits in no pool view and can't be deleted, so a lead is
- * offered its categories and the rating alone.
+ * The rarer things done to a problem: changing what it is recommended for, rating it, setting it aside, bringing it
+ * back, deleting it. What it is recommended for is the categories and each draft's paper with no category, which is
+ * its own category. On a phone, where the card has no room for them beside its name, the menu also opens the
+ * conversation with Mathilda and puts the problem onto the draft on screen while no slot waits for one. Only a lead of
+ * some category changes what a problem is recommended for, sets it aside or deletes it, and any lead may, whichever
+ * category they lead. Everyone else is offered the rating alone. A problem a round has taken sits in no pool view and
+ * can't be deleted, so a lead is offered what it is recommended for and the rating alone.
  */
 export function ProposalActionsMenu({ proposal, onDeleted }: ProposalActionsMenuProps) {
   // Actions-menu copy
@@ -62,7 +70,34 @@ export function ProposalActionsMenu({ proposal, onDeleted }: ProposalActionsMenu
   const tActions = useTranslations('ui.actions')
 
   // Recommending the problem for one category, or taking it back
-  const recommend = useRecommend()
+  const recommendCategory = useRecommendCategory()
+
+  // Recommending the problem for one paper with no category, or taking it back
+  const recommendPaper = useRecommendPaper()
+
+  // A function which recommends the problem for a target, or takes the recommendation back, through the write the
+  // target's kind takes
+  const recommend = (target: RecommendationTarget, isRecommended: boolean) => {
+    // By the kind of target
+    switch (target.kind) {
+      case 'category':
+        return recommendCategory.mutate({
+          proposalId: proposal.id,
+          category: target.category.name,
+          isRecommended,
+        })
+      case 'paper':
+        return recommendPaper.mutate({
+          proposalId: proposal.id,
+          paperId: target.paper.id,
+          isRecommended,
+        })
+
+      // Every kind is handled above
+      default:
+        return assertNever(target)
+    }
+  }
 
   // Setting the problem aside, or bringing it back
   const setAside = useSetAside()
@@ -77,16 +112,22 @@ export function ProposalActionsMenu({ proposal, onDeleted }: ProposalActionsMenu
   // Lists in the reader's language
   const format = useFormatter()
 
-  // The selection's categories in the order they run, the ones the reader leads, and the draft on screen
-  const { categories, leadCategories, activeBoard } = useLoadedSelection()
+  // The selection's categories in the order they run, the ones the reader leads, its boards, and the draft on screen
+  const { categories, leadCategories, boards, activeBoard } = useLoadedSelection()
+
+  // What the problem can be recommended for, in the order it runs
+  const targets = recommendationTargetsOf(categories, boards)
+
+  // The keys of what the problem is recommended for
+  const recommended = recommendedKeysOf(proposal)
 
   // Whether the reader leads any category, whatever the problem is recommended for
   const isLead = leadCategories.length > 0
 
-  // What each category is called
-  const categoryLabel = useCategoryLabel()
+  // What each recommendation target is called
+  const targetName = useRecommendationTargetName()
 
-  // The id of the label naming the categories' rows
+  // The id of the label naming the targets' rows
   const recommendedId = useId()
 
   // Whether the screen is a phone's, where the card's own buttons for Mathilda and for placing move in here
@@ -160,28 +201,22 @@ export function ProposalActionsMenu({ proposal, onDeleted }: ProposalActionsMenu
             </>
           )}
 
-          {/* The categories the problem is recommended for, each switched on its own and the menu kept open, for a
-              lead where the organization lists any */}
-          {isLead && categories.length > 0 && (
+          {/* What the problem is recommended for, each target switched on its own and the menu kept open, for a
+              lead where there are any */}
+          {isLead && targets.length > 0 && (
             <>
               <DropdownMenuGroup aria-labelledby={recommendedId}>
                 <p id={recommendedId} className="px-2 pt-1.5 pb-1 text-xs font-semibold text-muted">
                   {t('recommendedFor')}
                 </p>
-                {categories.map(({ name }) => (
+                {targets.map((target) => (
                   <DropdownMenuCheckboxItem
-                    key={name}
-                    checked={proposal.recommended.includes(name)}
+                    key={targetKeyOf(target)}
+                    checked={recommended.includes(targetKeyOf(target))}
                     onSelect={(event) => event.preventDefault()}
-                    onCheckedChange={(isChecked) =>
-                      recommend.mutate({
-                        proposalId: proposal.id,
-                        category: name,
-                        isRecommended: isChecked,
-                      })
-                    }
+                    onCheckedChange={(isChecked) => recommend(target, isChecked)}
                   >
-                    {categoryLabel(name)}
+                    {targetName(target)}
                   </DropdownMenuCheckboxItem>
                 ))}
               </DropdownMenuGroup>

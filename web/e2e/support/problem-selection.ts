@@ -153,7 +153,8 @@ function proposalNumbered(number: number, distinction: Partial<Proposal> = {}): 
     number,
     title: `Erasing game ${number}`,
     area: 'combinatorics',
-    recommended: ['intermediate'],
+    recommendedCategories: ['intermediate'],
+    recommendedPapers: [],
     texts: { en: { statement: statementOf(number), solution: null, hints: [] } },
     originalLanguage: 'en',
     gradingNote: null,
@@ -243,7 +244,10 @@ const READY_WITHOUT_CZECH_SOLUTION: Proposal = {
 }
 
 /** The pool's one geometry problem, recommended for the advanced category alone. */
-export const GEOMETRY = proposalNumbered(6, { area: 'geometry', recommended: ['advanced'] })
+export const GEOMETRY = proposalNumbered(6, {
+  area: 'geometry',
+  recommendedCategories: ['advanced'],
+})
 
 /** The problem a round has taken, written and solved in every language as the round needed it. */
 export const USED = proposalNumbered(7, { isUsed: true, texts: textsInEveryLanguage(7) })
@@ -275,7 +279,7 @@ function ratingByOtherRater(beauty: number | null, difficulty: number | null): P
  */
 export const ALGEBRA = proposalNumbered(8, {
   area: 'algebra',
-  recommended: ['elementary', 'intermediate'],
+  recommendedCategories: ['elementary', 'intermediate'],
   ratings: [
     ratingByOtherRater(3.5, null),
     { rater: READER, isOwn: true, beauty: 5, difficulty: 2 },
@@ -437,14 +441,17 @@ export const FULL_DRAFT_OPENED: BoardPickingForCycle = {
   cycle: { ...NOVEMBER, opensAt: new Date(Date.now() - DAY_MS).toISOString(), stage: 'opened' },
 }
 
+/** A paper with no category, for a competition that runs at no level, its three slots empty. */
+export const SCHOOL_PAPER = paperOf(9, 'School A', null, [null, null, null])
+
 /**
- * A draft picking for a cycle whose one competition runs at no level, so its one paper fills no category, its three
- * slots empty.
+ * A draft picking for a cycle whose one competition runs at no level, so its one paper, {@link SCHOOL_PAPER}, fills
+ * no category.
  */
 const SCHOOL_DRAFT: BoardPickingForCycle = {
   id: '00000000-0000-4000-8000-b00000000005',
   name: 'School 2026',
-  papers: [paperOf(9, 'School A', null, [null, null, null])],
+  papers: [SCHOOL_PAPER],
   cycle: cycleOf('School A', 5, 'finalizable'),
 }
 
@@ -495,10 +502,16 @@ const BILINGUAL_REVISED: Proposal = {
 }
 
 /**
- * The address a link to {@link OPENED} carries. The parameter is written out rather than imported, since links
- * already shared carry this exact name.
+ * The pool's address with {@link DRAFT_BOARD} on screen, the board most replies put there first. The parameter is
+ * written out rather than imported, since links already shared carry this exact name.
  */
-export const OPENED_ADDRESS = `${SELECTION_PATH}?problem=${OPENED.id}`
+export const POOL_ADDRESS = `${SELECTION_PATH}?board=${DRAFT_BOARD.id}`
+
+/**
+ * The address a link to {@link OPENED} carries with {@link DRAFT_BOARD} on screen, its parameter written out for the
+ * reason {@link POOL_ADDRESS} gives.
+ */
+export const OPENED_ADDRESS = `${POOL_ADDRESS}&problem=${OPENED.id}`
 
 /** The reviewer who argued {@link OPENED} with Mathilda most recently, and wrote into its discussion. */
 export const REVIEWER = 'Zuzana'

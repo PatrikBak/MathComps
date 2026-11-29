@@ -55,8 +55,34 @@ public interface IProposalService
     /// Thrown when no live proposal of the organization's pool has the id, or the organization lists no category of
     /// the name.
     /// </exception>
-    Task SetRecommendedAsync(
+    Task SetCategoryRecommendedAsync(
         string organizationSlug, Guid userId, Guid proposalId, string category, bool isRecommended,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Recommends a proposal for one paper with no category, which is its own category, or takes the recommendation
+    /// back, leaving the other recommendations as they stand.
+    /// </summary>
+    /// <param name="organizationSlug">
+    /// The <see cref="Organization.Slug"/> of the organization whose pool the proposal is in.
+    /// </param>
+    /// <param name="userId">
+    /// The account making the change, which has to lead one of the organization's categories.
+    /// </param>
+    /// <param name="proposalId">The proposal.</param>
+    /// <param name="paperId">The paper, one with no category on a board of the organization.</param>
+    /// <param name="isRecommended">Whether the proposal should be recommended for <paramref name="paperId"/>.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task that completes once the change is saved.</returns>
+    /// <exception cref="ProposalNotLeadException">
+    /// Thrown when the account leads none of the organization's categories.
+    /// </exception>
+    /// <exception cref="SelectionTargetNotFoundException">
+    /// Thrown when no live proposal of the organization's pool has the id, or no paper with no category on the
+    /// organization's boards has the paper id.
+    /// </exception>
+    Task SetPaperRecommendedAsync(
+        string organizationSlug, Guid userId, Guid proposalId, Guid paperId, bool isRecommended,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -132,7 +158,7 @@ public sealed class SelectionProposalUsedException()
         LogLevel.Information);
 
 /// <summary>
-/// Thrown when a proposal is set aside, has its recommended categories changed or is deleted by an account leading
+/// Thrown when a proposal is set aside, has what it is recommended for changed or is deleted by an account leading
 /// none of its organization's categories.
 /// </summary>
 public sealed class ProposalNotLeadException()

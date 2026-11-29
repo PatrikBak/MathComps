@@ -2,12 +2,13 @@ import type { ApiCaller } from '@/hooks/use-api'
 import type { ApiResult } from '@/types/api'
 
 import type {
+  CategoryRecommendationWrite,
   DiscussionsSeenUpTo,
   MoveWrite,
   Organization,
+  PaperRecommendationWrite,
   PlacementWrite,
   RatingWrite,
-  RecommendationWrite,
   SelectionData,
   SelectionDiscussions,
   SelectionDiscussionsSeen,
@@ -21,7 +22,8 @@ import {
   getOrganizationsUrl,
   getProposalUrl,
   getRatingUrl,
-  getRecommendedUrl,
+  getRecommendedCategoryUrl,
+  getRecommendedPaperUrl,
   getSelectionUrl,
   getSetAsideUrl,
   getSlotMoveUrl,
@@ -215,14 +217,34 @@ export function setAside(
  *
  * @returns Success, or an error.
  */
-export function setRecommended(
+export function setCategoryRecommended(
   apiCall: ApiCaller,
   organization: string,
-  { proposalId, category, isRecommended }: RecommendationWrite
+  { proposalId, category, isRecommended }: CategoryRecommendationWrite
 ): Promise<ApiResult<void>> {
-  return apiCall<void>(() => getRecommendedUrl(organization, proposalId), {
+  return apiCall<void>(() => getRecommendedCategoryUrl(organization, proposalId), {
     method: 'PUT',
     body: JSON.stringify({ category, isRecommended }),
+  })
+}
+
+/**
+ * Recommends a proposal for one paper with no category, or takes the recommendation back.
+ *
+ * @param apiCall - The authenticated API caller.
+ * @param organization - The slug of the organization whose pool holds the proposal.
+ * @param change - The proposal, the paper and whether it is recommended for it afterwards.
+ *
+ * @returns Success, or an error.
+ */
+export function setPaperRecommended(
+  apiCall: ApiCaller,
+  organization: string,
+  { proposalId, paperId, isRecommended }: PaperRecommendationWrite
+): Promise<ApiResult<void>> {
+  return apiCall<void>(() => getRecommendedPaperUrl(organization, proposalId), {
+    method: 'PUT',
+    body: JSON.stringify({ paperId, isRecommended }),
   })
 }
 

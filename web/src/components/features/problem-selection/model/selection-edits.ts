@@ -2,13 +2,14 @@ import type { UserIdentity } from '@/components/features/profile/model/user-iden
 
 import {
   type Board,
+  type CategoryRecommendationWrite,
   type MoveWrite,
   type Paper,
+  type PaperRecommendationWrite,
   type PlacementWrite,
   type Proposal,
   RATING_ASPECTS,
   type RatingWrite,
-  type RecommendationWrite,
   type SelectionData,
   type SetAsideWrite,
   type SlotAddress,
@@ -192,17 +193,41 @@ export function afterSetAside(
  *
  * @returns The selection as the change leaves it, the categories kept in the order they run.
  */
-export function afterRecommendation(
+export function afterCategoryRecommendation(
   data: SelectionData,
-  { proposalId, category, isRecommended }: RecommendationWrite
+  { proposalId, category, isRecommended }: CategoryRecommendationWrite
 ): SelectionData {
   // The proposal recommended for each category standing afterwards, in the order the categories run
   return editProposal(data, proposalId, (proposal) => ({
     ...proposal,
-    recommended: data.categories
+    recommendedCategories: data.categories
       .map((candidate) => candidate.name)
-      .filter((name) => (name === category ? isRecommended : proposal.recommended.includes(name))),
+      .filter((name) =>
+        name === category ? isRecommended : proposal.recommendedCategories.includes(name)
+      ),
   }))
+}
+
+/**
+ * The selection once a proposal is recommended for one paper with no category, or the recommendation is taken back.
+ *
+ * @param data - The selection.
+ * @param change - The proposal, the paper and whether it is recommended for it afterwards.
+ *
+ * @returns The selection as the change leaves it.
+ */
+export function afterPaperRecommendation(
+  data: SelectionData,
+  { proposalId, paperId, isRecommended }: PaperRecommendationWrite
+): SelectionData {
+  // The proposal with the paper switched, its other papers left standing
+  return editProposal(data, proposalId, (proposal) => {
+    // Every other paper the proposal is recommended for
+    const others = proposal.recommendedPapers.filter((candidate) => candidate !== paperId)
+
+    // The proposal with those, and the paper too where it is recommended for it afterwards
+    return { ...proposal, recommendedPapers: isRecommended ? [...others, paperId] : others }
+  })
 }
 
 /**

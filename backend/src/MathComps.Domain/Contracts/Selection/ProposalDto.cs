@@ -10,9 +10,12 @@ namespace MathComps.Domain.Contracts.Selection;
 /// <param name="Number"><inheritdoc cref="Proposal.Number" path="/summary"/></param>
 /// <param name="Title"><inheritdoc cref="Proposal.Title" path="/summary"/></param>
 /// <param name="Area"><inheritdoc cref="Proposal.Area" path="/summary"/></param>
-/// <param name="Recommended">
+/// <param name="RecommendedCategories">
 /// The categories the reviewers recommend it for, by their <see cref="OrganizationCategory.Name"/>, in the order the
 /// categories run.
+/// </param>
+/// <param name="RecommendedPapers">
+/// The papers with no category the reviewers recommend it for, by their <see cref="SelectionPaper.Id"/>.
 /// </param>
 /// <param name="Texts">
 /// Its text in every language it has a statement in, keyed by that language.
@@ -35,7 +38,8 @@ public record ProposalDto(
     int Number,
     string Title,
     ProposalArea Area,
-    IReadOnlyList<string> Recommended,
+    IReadOnlyList<string> RecommendedCategories,
+    IReadOnlyList<Guid> RecommendedPapers,
     IReadOnlyDictionary<Language, ProposalTextDto> Texts,
     Language? OriginalLanguage,
     string? GradingNote,

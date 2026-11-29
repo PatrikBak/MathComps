@@ -60,7 +60,9 @@ export type Proposal = {
   /** The area it belongs to. */
   area: ProposalArea
   /** The categories it is recommended for, by name, in the order the categories run. */
-  recommended: string[]
+  recommendedCategories: string[]
+  /** The papers with no category it is recommended for, each its own category, by id. */
+  recommendedPapers: string[]
   /** Its text in each language it has a statement in. */
   texts: Partial<Record<Locale, ProposalText>>
   /** The language it was first written in, which its other texts translate; null where none is the original. */
@@ -185,12 +187,24 @@ export type SetAsideWrite = {
 /**
  * A proposal's recommendation for one category switching on or off.
  */
-export type RecommendationWrite = {
+export type CategoryRecommendationWrite = {
   /** The proposal. */
   proposalId: string
   /** The category, by name. */
   category: string
   /** Whether the proposal is recommended for the category afterwards. */
+  isRecommended: boolean
+}
+
+/**
+ * A proposal's recommendation for one paper with no category switching on or off.
+ */
+export type PaperRecommendationWrite = {
+  /** The proposal. */
+  proposalId: string
+  /** The paper, by id. */
+  paperId: string
+  /** Whether the proposal is recommended for the paper afterwards. */
   isRecommended: boolean
 }
 

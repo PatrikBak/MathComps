@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  afterCategoryRecommendation,
   afterClearing,
   afterDeletion,
   afterMove,
+  afterPaperRecommendation,
   afterPlacement,
   afterRating,
-  afterRecommendation,
   afterSetAside,
 } from '../selection-edits'
 import type { Board, Proposal, SelectionData } from '../selection-types'
@@ -25,7 +26,8 @@ function proposal(id: string): Proposal {
     number: 1,
     title: id,
     area: 'algebra',
-    recommended: [],
+    recommendedCategories: [],
+    recommendedPapers: [],
     texts: {},
     originalLanguage: null,
     gradingNote: null,
@@ -243,11 +245,11 @@ describe('afterDeletion', () => {
   })
 })
 
-describe('afterRecommendation', () => {
+describe('afterCategoryRecommendation', () => {
   it('keeps the categories in the order the organization runs them whichever one is switched on', () => {
     // a, recommended for A alone, in a selection whose categories run C, B, A
     const before: SelectionData = {
-      ...selection([], [{ ...proposal('a'), recommended: ['A'] }]),
+      ...selection([], [{ ...proposal('a'), recommendedCategories: ['A'] }]),
       categories: [
         { name: 'C', hostedCategory: null },
         { name: 'B', hostedCategory: null },
@@ -256,29 +258,66 @@ describe('afterRecommendation', () => {
     }
 
     // C goes on
-    const after = afterRecommendation(before, {
+    const after = afterCategoryRecommendation(before, {
       proposalId: 'a',
       category: 'C',
       isRecommended: true,
     })
 
     // C comes first, as the categories run
-    expect(after.proposals[0]?.recommended).toEqual(['C', 'A'])
+    expect(after.proposals[0]?.recommendedCategories).toEqual(['C', 'A'])
   })
 
   it('takes one category back and keeps the rest', () => {
     // a, recommended for elementary and advanced
-    const before = selection([], [{ ...proposal('a'), recommended: ['elementary', 'advanced'] }])
+    const before = selection(
+      [],
+      [{ ...proposal('a'), recommendedCategories: ['elementary', 'advanced'] }]
+    )
 
     // Elementary goes off
-    const after = afterRecommendation(before, {
+    const after = afterCategoryRecommendation(before, {
       proposalId: 'a',
       category: 'elementary',
       isRecommended: false,
     })
 
     // Only advanced is left
-    expect(after.proposals[0]?.recommended).toEqual(['advanced'])
+    expect(after.proposals[0]?.recommendedCategories).toEqual(['advanced'])
+  })
+})
+
+describe('afterPaperRecommendation', () => {
+  it('switches one paper on once and back off, keeping the others', () => {
+    // a, recommended for the warm-up paper
+    const before = selection([], [{ ...proposal('a'), recommendedPapers: ['warm-up'] }])
+
+    // The school paper goes on
+    const switchedOn = afterPaperRecommendation(before, {
+      proposalId: 'a',
+      paperId: 'school',
+      isRecommended: true,
+    })
+
+    // And on again
+    const switchedOnAgain = afterPaperRecommendation(switchedOn, {
+      proposalId: 'a',
+      paperId: 'school',
+      isRecommended: true,
+    })
+
+    // Both papers stand, the school one once
+    expect(switchedOnAgain.proposals[0]?.recommendedPapers).toEqual(['warm-up', 'school'])
+
+    // The warm-up paper goes off
+    const switchedOff = afterPaperRecommendation(switchedOnAgain, {
+      proposalId: 'a',
+      paperId: 'warm-up',
+      isRecommended: false,
+    })
+
+    // Only the school paper is left
+    expect(switchedOff.proposals[0]?.recommendedPapers).toEqual(['school'])
   })
 })
 
@@ -399,7 +438,14 @@ describe('every edit', () => {
     afterSetAside(before, { proposalId: 'a', isSetAside: true })
 
     // a recommended for elementary
-    afterRecommendation(before, { proposalId: 'a', category: 'elementary', isRecommended: true })
+    afterCategoryRecommendation(before, {
+      proposalId: 'a',
+      category: 'elementary',
+      isRecommended: true,
+    })
+
+    // a recommended for a paper with no category
+    afterPaperRecommendation(before, { proposalId: 'a', paperId: 'school', isRecommended: true })
 
     // a rated again
     afterRating(before, { proposalId: 'a', scores: { beauty: 5, difficulty: 2 } }, reader)

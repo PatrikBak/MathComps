@@ -1,21 +1,13 @@
 'use client'
 
-import { useWindowEvent } from '@mantine/hooks'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 
-import { useAddressSync } from '@/hooks/use-address-sync'
-import { useInitialUrlState } from '@/hooks/use-initial-url-state'
+import { useAddressedState } from '@/hooks/use-addressed-state'
 
-import {
-  fromPoolFilterQuery,
-  POOL_FILTER_PARAMS,
-  type PoolPicks,
-  toPoolFilterQuery,
-  withAddressed,
-  withPickedFilter,
-} from '../model/pool-filter-url'
-import { OPEN_POOL_FILTER, type PoolFilter, withListedCategories } from '../model/pool-filters'
-import type { SelectionCategory } from '../model/selection-types'
+import { OPEN_POOL_FILTER, type PoolFilter, withListedTargets } from '../model/pool-filter'
+import { POOL_FILTER_ADDRESS } from '../model/pool-filter-url'
+import { recommendationTargetsOf } from '../model/recommendation-targets'
+import type { SelectionIndex } from '../model/selection-state'
 
 /**
  * Return type for {@link usePoolFilters}.
@@ -30,61 +22,51 @@ export type UsePoolFiltersResult = {
 }
 
 /**
- * Holds what the pool is narrowed to, one filter across every layout of the pool. All of it but a State answer on or
- * off the board is carried in the address beside the problem open over the pool, so a reload or a shared link comes
- * back to the same pool, and a step back or forward through history takes the pool to the filter that step's address
- * holds, while the pool is hidden behind a problem as well. A State answer on or off the board follows the board on
- * screen, so it lasts until a reload, through every step in history, and comes back once a step leaves an address
- * naming a whole paper. Once the selection arrives, a category it doesn't list narrows nothing and leaves the address.
+ * Holds what the pool is narrowed to, one filter across every layout of the pool. The filter is carried in the
+ * address beside the problem open over the pool, so a reload or a shared link comes back to the same pool. A step back
+ * or forward through history takes the pool to the filter that step's address holds, while the pool is hidden behind
+ * a problem as well. Once the selection arrives, a pick no problem can be recommended for narrows nothing and leaves
+ * the address, a paper whose board has been finalized among them. A selection already read as the pool opens leaves
+ * such a pick on the address until the filter next changes.
  *
- * @param categories - The selection's categories; null until its read lands.
+ * @param selection - The selection's categories and boards; null until its read lands.
  *
  * @returns The filter, and the ways to change it.
  */
 export function usePoolFilters(
-  categories: readonly SelectionCategory[] | null
+  selection: Pick<SelectionIndex, 'categories' | 'boards'> | null
 ): UsePoolFiltersResult {
-  // What the address narrowed the pool to when the page opened
-  const addressedFilter = useInitialUrlState(fromPoolFilterQuery)
-
-  // What the pool is narrowed to as picked, the address's filter at first, whatever categories it names, with no answer
-  // on or off the board picked yet
-  const [picks, setPicks] = useState<PoolPicks>({ filter: addressedFilter, boardPick: null })
-
-  // What the pool is narrowed to: the filter as picked, once the selection arrives with only the categories it lists
-  const filter = useMemo(
-    () => (categories === null ? picks.filter : withListedCategories(picks.filter, categories)),
-    [picks.filter, categories]
+  // A function which narrows a filter to the picks a problem can be recommended for, once the selection has arrived
+  const narrowed = useCallback(
+    (picked: PoolFilter) =>
+      selection === null
+        ? picked
+        : withListedTargets(
+            picked,
+            recommendationTargetsOf(selection.categories, selection.boards)
+          ),
+    [selection]
   )
 
-  // The address carrying the filter as far as it can, every other parameter left as it stands
-  useAddressSync(toPoolFilterQuery(filter), POOL_FILTER_PARAMS)
+  // What the pool is narrowed to as picked, at first the address's filter whatever targets it names; the address
+  // carries it narrowed
+  const [picked, setPicked] = useAddressedState({
+    address: POOL_FILTER_ADDRESS,
+    carried: narrowed,
+  })
 
-  // A function which takes the pool to the filter the address holds, with the answer on or off the board picked last
-  // where the address names none
-  const followAddress = useCallback(
-    () =>
-      setPicks((previous) =>
-        withAddressed(previous, fromPoolFilterQuery(new URLSearchParams(window.location.search)))
-      ),
-    []
-  )
-
-  // The address's filter after every step back or forward through history
-  useWindowEvent('popstate', followAddress)
+  // What the pool is narrowed to: the filter as picked, keeping only the picks a problem can be recommended for
+  const filter = useMemo(() => narrowed(picked), [narrowed, picked])
 
   // A function which replaces one field, against whatever the filter is when the change lands
   const setField = useCallback(
     <TField extends keyof PoolFilter>(field: TField, value: PoolFilter[TField]) =>
-      setPicks((previous) => withPickedFilter(previous, { ...previous.filter, [field]: value })),
-    []
+      setPicked((previous) => ({ ...previous, [field]: value })),
+    [setPicked]
   )
 
   // A function which opens every filter back up
-  const clearAll = useCallback(
-    () => setPicks((previous) => withPickedFilter(previous, OPEN_POOL_FILTER)),
-    []
-  )
+  const clearAll = useCallback(() => setPicked(OPEN_POOL_FILTER), [setPicked])
 
   // The filter and the ways to change it, held steady while the filter stands
   return useMemo(() => ({ filter, setField, clearAll }), [filter, setField, clearAll])

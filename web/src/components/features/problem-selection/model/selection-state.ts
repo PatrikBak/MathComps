@@ -1,4 +1,3 @@
-import type { HostedCompetitionCategory } from '@/components/features/hosted-competitions/model/hosted-competition-types'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { type Locale, SUPPORTED_LOCALES } from '@/i18n/i18n'
 
@@ -98,22 +97,6 @@ export function categoryHue(
 
   // The place, or none where the category stands nowhere
   return place === -1 ? null : place
-}
-
-/**
- * The hosted level a category is, which picks the round a paper of that category goes into.
- *
- * @param category - The category, by name.
- * @param categories - The selection's categories.
- *
- * @returns The level; null for a category the selection doesn't list, or one no hosted round runs.
- */
-export function hostedLevelOf(
-  category: string,
-  categories: readonly SelectionCategory[]
-): HostedCompetitionCategory | null {
-  // The level of the category of that name, where the selection lists one
-  return categories.find((candidate) => candidate.name === category)?.hostedCategory ?? null
 }
 
 /**

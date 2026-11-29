@@ -164,7 +164,7 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
             (proposal.Number, proposal.Title, proposal.Area, proposal.IsSetAside, proposal.IsUsed));
 
         // Its categories in the order they run, whatever order they were recommended in
-        Assert.Equal(["elementary", "advanced"], proposal.Recommended);
+        Assert.Equal(["elementary", "advanced"], proposal.RecommendedCategories);
 
         // A text in English and Slovak, the two it has statements in
         Assert.Equal([Language.SK, Language.EN], proposal.Texts.Keys.Order());
@@ -186,6 +186,39 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
         Assert.Equal("Statement 1 in SK", slovak.Statement);
         Assert.Null(slovak.Solution);
         Assert.Empty(slovak.Hints);
+    });
+
+    /// <summary>
+    /// A proposal reads with the papers with no category it is recommended for, by the papers' ids.
+    /// </summary>
+    [Fact]
+    public Task A_proposal_reads_with_the_papers_it_is_recommended_for() => RunTestAsync(async service =>
+    {
+        // A draft whose one paper has no category, the first proposal recommended for it
+        var paperId = await QueryValueAsync(async context =>
+        {
+            // The draft's one paper
+            var paper = SelectionSeed.NewBoardWithoutCategory(context, null, "Warm-up").Papers.Single();
+
+            // The first proposal recommended for it
+            context.ProposalPaperRecommendations.Add(
+                new ProposalPaperRecommendation { ProposalId = _pool[1], PaperId = paper.Id });
+
+            // Written
+            await context.SaveChangesAsync();
+
+            // The paper's id
+            return paper.Id;
+        });
+
+        // The selection
+        var selection = await service.GetSelectionAsync(Organization.MathCompsSlug, _reviewerId, Language.EN);
+
+        // The first proposal
+        var proposal = selection.Proposals.Single(candidate => candidate.Id == _pool[1]);
+
+        // Recommended for the paper
+        Assert.Equal([paperId], proposal.RecommendedPapers);
     });
 
     /// <summary>

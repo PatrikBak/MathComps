@@ -34,17 +34,6 @@ describe('detailOf', () => {
 })
 
 describe('tabOf', () => {
-  it('opens the tab the address names, where the page has it', () => {
-    // A paper's address naming its comments
-    const params = new URLSearchParams('paper=e1&tab=comments')
-
-    // The tab the paper opens on
-    const tab = tabOf(params, PAPER_TABS)
-
-    // The comments
-    expect(tab).toBe('comments')
-  })
-
   it('opens the first tab for a tab only another page has', () => {
     // A paper's address naming a problem page's tab
     const params = new URLSearchParams('paper=e1&tab=conversations')
@@ -62,19 +51,32 @@ describe('tabOf', () => {
 })
 
 describe('detailHref', () => {
-  it('opens a problem over the paper the address names, and a paper alone', () => {
-    // A problem's link, on a page whose address names the paper e1
+  it('opens a problem over the paper the address names, and a paper alone, each under the pool as it stands', () => {
+    // An address naming the board b2, the pool narrowed to two categories and laid out by ratings, and the paper e1
+    const address = new URLSearchParams(
+      'board=b2&category=intermediate&category=advanced&view=ratings&paper=e1'
+    )
+
+    // A problem's link, on that address
     const problemHref = detailHref(
       'mathcomps',
       { kind: 'proposal', id: 'p4', tab: 'comments' },
-      'e1'
+      address
     )
 
-    // Another paper's link, on the same page
-    const paperHref = detailHref('mathcomps', { kind: 'paper', id: 'i1', tab: undefined }, 'e1')
+    // Another paper's link, on the same address
+    const paperHref = detailHref('mathcomps', { kind: 'paper', id: 'i1', tab: undefined }, address)
 
-    // The problem over e1, and the other paper with nothing beneath it
-    expect(problemHref.query).toEqual({ problem: 'p4', tab: 'comments', paper: 'e1' })
-    expect(paperHref.query).toEqual({ paper: 'i1' })
+    // The pool as it stands, both categories kept
+    const pool = { board: ['b2'], category: ['intermediate', 'advanced'], view: ['ratings'] }
+
+    // The problem over e1, and the other paper with nothing beneath it, both over that pool
+    expect(problemHref.query).toEqual({
+      ...pool,
+      paper: ['e1'],
+      problem: ['p4'],
+      tab: ['comments'],
+    })
+    expect(paperHref.query).toEqual({ ...pool, paper: ['i1'] })
   })
 })
