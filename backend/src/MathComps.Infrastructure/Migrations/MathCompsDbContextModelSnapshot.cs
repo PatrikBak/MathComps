@@ -36,6 +36,7 @@ namespace MathComps.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "examiner_step", new[] { "generate", "language_check", "leak_check", "math_check", "route_check" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "hosted_competition_category", new[] { "advanced", "elementary", "intermediate" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "language", new[] { "cs", "en", "sk" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "model_run_output", new[] { "notes", "tags" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "outgoing_mail_status", new[] { "failed", "pending", "sent" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "proposal_area", new[] { "algebra", "combinatorics", "geometry", "number_theory" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tag_type", new[] { "area", "goal", "technique", "type" });
@@ -1190,6 +1191,50 @@ namespace MathComps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ModelRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<ModelRunOutput>("Output")
+                        .HasColumnType("model_run_output")
+                        .HasColumnName("output");
+
+                    b.Property<string>("Prompt")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("prompt");
+
+                    b.Property<string>("ReasoningEffort")
+                        .HasColumnType("text")
+                        .HasColumnName("reasoning_effort");
+
+                    b.HasKey("Id")
+                        .HasName("pk_model_runs");
+
+                    b.HasAlternateKey("Id", "Output")
+                        .HasName("ak_model_runs_id_output");
+
+                    b.ToTable("model_runs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_model_run_model_carries_text", "coalesce(btrim(model, E' \\t\\n\\r\\f'), '') <> ''");
+
+                            t.HasCheckConstraint("ck_model_run_prompt_carries_text", "coalesce(btrim(prompt, E' \\t\\n\\r\\f'), '') <> ''");
+
+                            t.HasCheckConstraint("ck_model_run_reasoning_effort_carries_text", "reasoning_effort IS NULL OR coalesce(btrim(reasoning_effort, E' \\t\\n\\r\\f'), '') <> ''");
+                        });
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.NewsArticle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1626,6 +1671,34 @@ namespace MathComps.Infrastructure.Migrations
                     b.ToTable("problem_mark_statuses", (string)null);
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProblemNote", b =>
+                {
+                    b.Property<Guid>("ProblemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("problem_id");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<ModelRunOutput>("RunOutput")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("model_run_output")
+                        .HasColumnName("run_output")
+                        .HasComputedColumnSql("'notes'::model_run_output", true);
+
+                    b.HasKey("ProblemId")
+                        .HasName("pk_problem_notes");
+
+                    b.HasIndex("RunId", "RunOutput")
+                        .HasDatabaseName("ix_problem_notes_run_id_run_output");
+
+                    b.ToTable("problem_notes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_problem_note_has_blocks", "coalesce(jsonb_array_length(\"blocks\"), 0) > 0");
+                        });
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProblemSelfAssessment", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -1697,28 +1770,72 @@ namespace MathComps.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tag_id");
 
-                    b.Property<int?>("Confidence")
-                        .HasColumnType("integer")
-                        .HasColumnName("confidence");
+                    b.Property<DateTimeOffset?>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
 
-                    b.Property<float>("GoodnessOfFit")
-                        .HasColumnType("real")
-                        .HasColumnName("goodness_of_fit");
+                    b.Property<Guid?>("AddedByRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_run_id");
+
+                    b.Property<ModelRunOutput?>("AddedByRunOutput")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("model_run_output")
+                        .HasColumnName("added_by_run_output")
+                        .HasComputedColumnSql("CASE WHEN added_by_run_id IS NOT NULL THEN 'tags'::model_run_output END", true);
+
+                    b.Property<Guid?>("AddedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_user_id");
+
+                    b.Property<bool?>("IsKey")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_key");
 
                     b.Property<string>("Justification")
                         .HasColumnType("text")
                         .HasColumnName("justification");
 
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<Guid?>("RemovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("removed_by_user_id");
+
+                    b.Property<TagType>("TagType")
+                        .HasColumnType("tag_type")
+                        .HasColumnName("tag_type");
+
                     b.HasKey("ProblemId", "TagId")
                         .HasName("pk_problem_tag");
+
+                    b.HasIndex("AddedByUserId")
+                        .HasDatabaseName("ix_problem_tag_added_by_user_id");
 
                     b.HasIndex("ProblemId")
                         .HasDatabaseName("ix_problem_tag_problem_id");
 
-                    b.HasIndex("TagId")
-                        .HasDatabaseName("ix_problem_tag_tag_id");
+                    b.HasIndex("RemovedByUserId")
+                        .HasDatabaseName("ix_problem_tag_removed_by_user_id");
 
-                    b.ToTable("problem_tag", (string)null);
+                    b.HasIndex("AddedByRunId", "AddedByRunOutput")
+                        .HasDatabaseName("ix_problem_tag_added_by_run_id_added_by_run_output");
+
+                    b.HasIndex("TagId", "TagType")
+                        .HasDatabaseName("ix_problem_tag_tag_id_tag_type");
+
+                    b.ToTable("problem_tag", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_problem_tag_key_on_technique", "\"is_key\" IS NULL OR \"tag_type\" = 'technique'");
+
+                            t.HasCheckConstraint("ck_problem_tag_one_origin", "num_nonnulls(\"added_by_user_id\", \"added_by_run_id\") <= 1");
+
+                            t.HasCheckConstraint("ck_problem_tag_person_add_has_time", "\"added_by_user_id\" IS NULL OR \"added_at\" IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_problem_tag_removed_by_whom", "(\"removed_at\" IS NULL) = (\"removed_by_user_id\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProblemText", b =>
@@ -2158,6 +2275,9 @@ namespace MathComps.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_tags");
+
+                    b.HasAlternateKey("Id", "TagType")
+                        .HasName("ak_tags_id_tag_type");
 
                     b.HasIndex("Slug")
                         .IsUnique()
@@ -3009,6 +3129,82 @@ namespace MathComps.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProblemNote", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Problem", "Problem")
+                        .WithOne()
+                        .HasForeignKey("MathComps.Domain.EfCoreEntities.ProblemNote", "ProblemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_problem_notes_problems_problem_id");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.ModelRun", "Run")
+                        .WithMany()
+                        .HasForeignKey("RunId", "RunOutput")
+                        .HasPrincipalKey("Id", "Output")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_problem_notes_model_runs_run_id_run_output");
+
+                    b.OwnsMany("MathComps.Domain.EfCoreEntities.NoteBlock", "Blocks", b1 =>
+                        {
+                            b1.Property<Guid>("ProblemNoteProblemId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Kind")
+                                .IsRequired();
+
+                            b1.HasKey("ProblemNoteProblemId", "__synthesizedOrdinal");
+
+                            b1.ToTable("problem_notes");
+
+                            b1
+                                .ToJson("blocks")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProblemNoteProblemId")
+                                .HasConstraintName("fk_problem_notes_problem_notes_problem_note_problem_id");
+
+                            b1.OwnsMany("MathComps.Domain.EfCoreEntities.NoteBullet", "Bullets", b2 =>
+                                {
+                                    b2.Property<Guid>("NoteBlockProblemNoteProblemId");
+
+                                    b2.Property<int>("NoteBlock__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<string>("Detail")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Idea")
+                                        .IsRequired();
+
+                                    b2.Property<bool>("IsKey");
+
+                                    b2.HasKey("NoteBlockProblemNoteProblemId", "NoteBlock__synthesizedOrdinal", "__synthesizedOrdinal")
+                                        .HasName("pk_problem_notes");
+
+                                    b2.ToTable("problem_notes");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("NoteBlockProblemNoteProblemId", "NoteBlock__synthesizedOrdinal")
+                                        .HasConstraintName("fk_problem_notes_problem_notes_note_block_problem_note_problem_id_n");
+                                });
+
+                            b1.Navigation("Bullets");
+                        });
+
+                    b.Navigation("Blocks");
+
+                    b.Navigation("Problem");
+
+                    b.Navigation("Run");
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProblemSelfAssessment", b =>
                 {
                     b.HasOne("MathComps.Domain.EfCoreEntities.Problem", "Problem")
@@ -3082,6 +3278,12 @@ namespace MathComps.Infrastructure.Migrations
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProblemTag", b =>
                 {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.User", "AddedByUser")
+                        .WithMany()
+                        .HasForeignKey("AddedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_problem_tag_users_added_by_user_id");
+
                     b.HasOne("MathComps.Domain.EfCoreEntities.Problem", "Problem")
                         .WithMany("ProblemTagsAll")
                         .HasForeignKey("ProblemId")
@@ -3089,14 +3291,34 @@ namespace MathComps.Infrastructure.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_problem_tag_problems_problem_id");
 
+                    b.HasOne("MathComps.Domain.EfCoreEntities.User", "RemovedByUser")
+                        .WithMany()
+                        .HasForeignKey("RemovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_problem_tag_users_removed_by_user_id");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.ModelRun", "AddedByRun")
+                        .WithMany()
+                        .HasForeignKey("AddedByRunId", "AddedByRunOutput")
+                        .HasPrincipalKey("Id", "Output")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_problem_tag_model_runs_added_by_run_id_added_by_run_output");
+
                     b.HasOne("MathComps.Domain.EfCoreEntities.Tag", "Tag")
                         .WithMany("ProblemTagsAll")
-                        .HasForeignKey("TagId")
+                        .HasForeignKey("TagId", "TagType")
+                        .HasPrincipalKey("Id", "TagType")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_problem_tag_tags_tag_id");
+                        .HasConstraintName("fk_problem_tag_tags_tag_id_tag_type");
+
+                    b.Navigation("AddedByRun");
+
+                    b.Navigation("AddedByUser");
 
                     b.Navigation("Problem");
+
+                    b.Navigation("RemovedByUser");
 
                     b.Navigation("Tag");
                 });

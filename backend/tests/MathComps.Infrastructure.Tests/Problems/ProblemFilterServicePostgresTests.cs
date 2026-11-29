@@ -1302,7 +1302,7 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             context.TagTexts.AddRange(texts);
 
             // Put the tag on the problem
-            context.ProblemTags.Add(ProblemTag.HumanAssigned(problem.Id, tag.Id));
+            context.ProblemTags.Add(ProblemTag.Imported(problem.Id, tag, DateTimeOffset.UtcNow));
 
             // Commit the tag, so the service under test sees it
             await context.SaveChangesAsync();
@@ -2187,7 +2187,7 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             AuthorId = authorTkadlec.Id,
             Ordinal = 1
         });
-        p1.ProblemTagsAll.Add(new ProblemTag { ProblemId = p1.Id, TagId = tagGeometry.Id, GoodnessOfFit = 1.0f });
+        p1.ProblemTagsAll.Add(ProblemTag.Imported(p1.Id, tagGeometry, DateTimeOffset.UtcNow));
 
         // Problem 2: Problem with "štvorstena" (tetrahedron) for text search testing
         var p2 = new Problem
@@ -2266,7 +2266,7 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             AuthorId = authorBak.Id,
             Ordinal = 1
         });
-        p4.ProblemTagsAll.Add(new ProblemTag { ProblemId = p4.Id, TagId = tagAlgebra.Id, GoodnessOfFit = 1.0f });
+        p4.ProblemTagsAll.Add(ProblemTag.Imported(p4.Id, tagAlgebra, DateTimeOffset.UtcNow));
 
         // Problem 5: Number theory problem by Patrik Bak in season 74, category Z9
         var p5 = new Problem
@@ -2293,7 +2293,7 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             AuthorId = authorBak.Id,
             Ordinal = 1
         });
-        p5.ProblemTagsAll.Add(new ProblemTag { ProblemId = p5.Id, TagId = tagNumberTheory.Id, GoodnessOfFit = 1.0f });
+        p5.ProblemTagsAll.Add(ProblemTag.Imported(p5.Id, tagNumberTheory, DateTimeOffset.UtcNow));
 
         // Problem 6: Another problem by Patrik Bak in season 74, regional round
         var p6 = new Problem
@@ -2346,7 +2346,7 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             AuthorId = authorBak.Id,
             Ordinal = 1
         });
-        p7.ProblemTagsAll.Add(new ProblemTag { ProblemId = p7.Id, TagId = tagGeometry.Id, GoodnessOfFit = 1.0f });
+        p7.ProblemTagsAll.Add(ProblemTag.Imported(p7.Id, tagGeometry, DateTimeOffset.UtcNow));
 
         // Add all problems to the context and save changes
         // This creates 7 problems with the following distribution:

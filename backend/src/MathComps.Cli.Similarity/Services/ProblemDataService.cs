@@ -58,8 +58,8 @@ public class ProblemDataService(IDbContextFactory<MathCompsDbContext> databaseCo
 
                 // Get tag ids
                 TagIds = problem.ProblemTagsAll.AsQueryable()
-                    // Only good enough tags
-                    .Where(ProblemTag.IsGoodEnoughTag)
+                    // Only the tags still on the problem
+                    .Where(ProblemTag.IsCurrent)
                     // Take their ids
                     .Select(problemTag => problemTag.TagId)
                     // As a set

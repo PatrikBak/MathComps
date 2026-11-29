@@ -92,7 +92,7 @@ public class ProblemSimilarityService(
                 && relevantCompetitionSlug.Contains(problem.Round.Competition.Path)
                 // The candidate must have at least one tag in common with the source problem
                 && problem.ProblemTagsAll.AsQueryable()
-                    .Where(ProblemTag.IsGoodEnoughTag)
+                    .Where(ProblemTag.IsCurrent)
                     .Any(problemTag => sourceProblemData.TagsIds.Contains(problemTag.TagId))
                 // The candidate's statement must be semantically similar to the source problem's statement
                 && embedding.Embedding.CosineDistance(sourceProblemData.StatementEmbedding) <= (1 - settings.Value.MinimalSimilarity)
@@ -159,8 +159,8 @@ public class ProblemSimilarityService(
 
                 // Tags
                 TagIds = candidate.Problem.ProblemTagsAll.AsQueryable()
-                    // Only good enough tags
-                    .Where(ProblemTag.IsGoodEnoughTag)
+                    // Only the tags still on the problem
+                    .Where(ProblemTag.IsCurrent)
                     // Get their ids
                     .Select(problemTag => problemTag.TagId)
                     // In a set

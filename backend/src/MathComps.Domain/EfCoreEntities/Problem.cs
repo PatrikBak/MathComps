@@ -9,12 +9,11 @@ namespace MathComps.Domain.EfCoreEntities;
 public class Problem
 {
     /// <summary>
-    /// Expression that selects only the problem tags with good enough fit (goodness of fit >= threshold).
-    /// This provides a clean way to filter out tags with poor goodness of fit in LINQ queries.
+    /// Expression that selects the problem's tags still on it, the ones nobody removed.
     /// </summary>
-    public static readonly Expression<Func<Problem, IEnumerable<ProblemTag>>> GoodTags =
-        // Select only the good enough tags
-        problem => problem.ProblemTagsAll.AsQueryable().Where(ProblemTag.IsGoodEnoughTag);
+    public static readonly Expression<Func<Problem, IEnumerable<ProblemTag>>> CurrentTags =
+        // Only the tags still on the problem
+        problem => problem.ProblemTagsAll.AsQueryable().Where(ProblemTag.IsCurrent);
 
     /// <summary>
     /// Primary key.
@@ -60,8 +59,7 @@ public class Problem
     public ICollection<ProblemAuthor> ProblemAuthors { get; } = [];
 
     /// <summary>
-    /// Associated tags via the join entity. This includes all tags processed
-    /// by the LLM, even the rejected ones (i.e. ones with goodness of fit &lt; 0.5).
+    /// Associated tags via the join entity, the removed ones included.
     /// </summary>
     public ICollection<ProblemTag> ProblemTagsAll { get; } = [];
 

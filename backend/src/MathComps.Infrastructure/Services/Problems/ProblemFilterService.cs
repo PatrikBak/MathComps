@@ -140,7 +140,7 @@ public class ProblemFilterService(
 
                 // Tags
                 data.problem.ProblemTagsAll.AsQueryable()
-                    .Where(ProblemTag.IsGoodEnoughTag)
+                    .Where(ProblemTag.IsCurrent)
                     .Select(problemTag => new TagDto(
                         problemTag.Tag.Slug,
                         problemTag.Tag.Texts
@@ -416,7 +416,7 @@ public class ProblemFilterService(
                     problems = problems.Where(problem =>
                         problem.ProblemTagsAll
                             .AsQueryable()
-                            .Where(ProblemTag.IsGoodEnoughTag)
+                            .Where(ProblemTag.IsCurrent)
                             .Any(problemTag => parameters.TagSlugs.Contains(problemTag.Tag.Slug)));
 
                     break;
@@ -431,7 +431,7 @@ public class ProblemFilterService(
                         problems = problems.Where(problem =>
                             problem.ProblemTagsAll
                                 .AsQueryable()
-                                .Where(ProblemTag.IsGoodEnoughTag)
+                                .Where(ProblemTag.IsCurrent)
                                 .Any(problemTag => problemTag.Tag.Slug == tagSlug));
                     }
 
@@ -552,7 +552,7 @@ public class ProblemFilterService(
         // Build tag facet options sorted by popularity then alphabetically
         var tagGroups = await tagsScope
             // Extract tags for grouping
-            .SelectMany(Problem.GoodTags)
+            .SelectMany(Problem.CurrentTags)
             // Each tag with its name in the reader's language
             .SelectMany(
                 problemTag => problemTag.Tag.Texts.Where(text => text.Language == language),

@@ -1,41 +1,37 @@
 using System.Linq.Expressions;
+using MathComps.Domain.Tagging;
 
 namespace MathComps.Domain.EfCoreEntities;
 
 /// <summary>
-/// An assignment of a tag to a problem.
+/// A tag on a problem, with who put it there: a person, a run, or neither when it came with the problem's import.
+/// When a person takes a tag off, the row stays and records who did it. It keeps holding the pair, so nothing writing
+/// tags later puts that tag back.
 /// </summary>
 public class ProblemTag
 {
     /// <summary>
-    /// The minimum goodness of fit threshold for considering a tag assignment as valid.
-    /// Tags with goodness of fit below this value are considered poor matches and are typically filtered out.
+    /// Expression that keeps only the tags still on their problem, the ones nobody removed.
     /// </summary>
-    public const float MinimumGoodnessOfFitThreshold = 0.5f;
+    public static readonly Expression<Func<ProblemTag, bool>> IsCurrent = problemTag => problemTag.RemovedAt == null;
 
     /// <summary>
-    /// Expression predicate that determines if a problem tag has a good enough fit to be considered valid.
-    /// This can be used in LINQ queries to filter out tags with poor goodness of fit.
-    /// </summary>
-    public static readonly Expression<Func<ProblemTag, bool>> IsGoodEnoughTag = problemTag => problemTag.GoodnessOfFit >= MinimumGoodnessOfFitThreshold;
-
-    /// <summary>
-    /// Builds a tag assignment a human made: a full fit, with no confidence or justification, which clears
-    /// <see cref="MinimumGoodnessOfFitThreshold"/> so the tag surfaces immediately.
+    /// Builds a tag that came with its problem's import, which records neither a person nor a run.
     /// </summary>
     /// <param name="problemId">The problem tagged.</param>
-    /// <param name="tagId">The tag assigned.</param>
-    /// <returns>The assignment.</returns>
-    public static ProblemTag HumanAssigned(Guid problemId, Guid tagId) =>
-        // A human's fit is all or nothing, and this one is all
-        new() { ProblemId = problemId, TagId = tagId, GoodnessOfFit = 1.0f, Confidence = null, Justification = null };
+    /// <param name="tag">The tag put on it.</param>
+    /// <param name="addedAt">When the import put it there.</param>
+    /// <returns>The tag row.</returns>
+    public static ProblemTag Imported(Guid problemId, Tag tag, DateTimeOffset addedAt) =>
+        // Neither origin is set, and nobody has judged whether the idea is key
+        new() { ProblemId = problemId, TagId = tag.Id, TagType = tag.TagType, AddedAt = addedAt };
 
     /// <summary>
     /// Foreign key to the problem.
     /// </summary>
     public required Guid ProblemId { get; set; }
 
-    /// <summary>problem
+    /// <summary>
     /// Navigation to the problem.
     /// </summary>
     public Problem Problem { get; set; } = null!;
@@ -51,31 +47,64 @@ public class ProblemTag
     public Tag Tag { get; set; } = null!;
 
     /// <summary>
-    /// Real number from 0 to 1. Either given by AI or by a human, but in the human's case
-    /// it makes sense it's either 0 or 1. This number is pretty much uses only as a boolean
-    /// indicator (is this a good fit or not), but for 'logging' purposes we keep the actual
-    /// value from the AI.
+    /// The tag's type, copied onto the row so the row itself can say whether it may carry <see cref="IsKey"/>. The
+    /// foreign key to the tag keeps the copy equal to the tag's own type, also when the tag is retyped.
     /// </summary>
-    public required float GoodnessOfFit { get; set; }
+    public required TagType TagType { get; set; }
 
     /// <summary>
-    /// Reason given for assigning this tag to the given problem. This is used during vetoing
-    /// of tags assignments. This is given by the AI and is kept for logging purposes.
+    /// Why the tag fits the problem, in the words of whoever put it there, or null where they gave no reason.
     /// </summary>
     public string? Justification { get; set; }
 
     /// <summary>
-    /// Used as follows:
-    /// <list type="number">
-    /// <item>The LLM suggests some tags to a problem, assigns it a confidence of 0</item>
-    /// <item>
-    /// We have this process of veto-ing tags. Each round of vetoing increases
-    /// our confidence in the tag assignment by.
-    /// For manual tag assignments, this is set to null; entries with null values are ignored
-    /// during veto-ing. (Manual assignments have 100% confidence, since the human doing the assignment 
-    /// knows what they're doing).
-    /// </item>
-    /// </list>
+    /// For a technique tag, whether the idea cracks the problem rather than serving as a side step. Null where nobody
+    /// judged it, and always null on a tag of another type.
     /// </summary>
-    public int? Confidence { get; set; }
+    public bool? IsKey { get; set; }
+
+    /// <summary>
+    /// Foreign key to the person who put the tag there, or null when a run did or it came with the problem's import.
+    /// </summary>
+    public Guid? AddedByUserId { get; set; }
+
+    /// <summary>
+    /// Navigation to the person who put the tag there.
+    /// </summary>
+    public User? AddedByUser { get; set; }
+
+    /// <summary>
+    /// Foreign key to the run that put the tag there, or null when a person did or it came with the problem's import.
+    /// </summary>
+    public Guid? AddedByRunId { get; set; }
+
+    /// <summary>
+    /// Navigation to the run that put the tag there.
+    /// </summary>
+    public ModelRun? AddedByRun { get; set; }
+
+    /// <summary>
+    /// When the tag was put on the problem, or null on a tag from before that was recorded.
+    /// </summary>
+    public DateTimeOffset? AddedAt { get; set; }
+
+    /// <summary>
+    /// When a person took the tag off the problem, or null while it is on.
+    /// </summary>
+    public DateTimeOffset? RemovedAt { get; set; }
+
+    /// <summary>
+    /// Foreign key to the person who took the tag off, set exactly when <see cref="RemovedAt"/> is.
+    /// </summary>
+    public Guid? RemovedByUserId { get; set; }
+
+    /// <summary>
+    /// Navigation to the person who took the tag off.
+    /// </summary>
+    public User? RemovedByUser { get; set; }
+
+    /// <summary>
+    /// Whether the tag came with its problem's import, so neither a person nor a run stands behind it.
+    /// </summary>
+    public bool CameWithImport => AddedByUserId == null && AddedByRunId == null;
 }
