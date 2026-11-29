@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Domain.Localization;
-using MathComps.Domain.Tagging;
 using MathComps.Shared.Extensions;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +19,7 @@ namespace MathComps.Infrastructure.Services.BulkImport;
 /// document a problem keeps once, its only one in whatever language.
 /// </param>
 /// <param name="Action">What writing the half does to the stored texts.</param>
-public record ReimportedHalf(
+internal record ReimportedHalf(
     DocumentType DocumentType,
     DraftTextContent Text,
     string Markdown,
@@ -35,15 +34,15 @@ public record ReimportedHalf(
 /// <param name="Halves">Every half the draft writes, in draft order.</param>
 /// <param name="ChangesSolutionLink">Whether the draft names a solution link other than the stored one.</param>
 /// <param name="ChangesAuthors">Whether the draft credits other authors, or the same ones in another order.</param>
-/// <param name="ChangesTags">Whether the draft tags the problem with a different set.</param>
+/// <param name="TagChanges">What the draft's tags do to the stored ones, nothing when it declares none.</param>
 /// <param name="ChangesProposal">
 /// Whether the draft's proposal block files the problem differently than the stored proposal does.
 /// </param>
-public record ProblemReimport(
+internal record ProblemReimport(
     ImmutableArray<ReimportedHalf> Halves,
     bool ChangesSolutionLink,
     bool ChangesAuthors,
-    bool ChangesTags,
+    DraftTagChanges TagChanges,
     bool ChangesProposal)
 {
     /// <summary>
@@ -52,7 +51,7 @@ public record ProblemReimport(
     public bool ChangesAnything =>
         // Some half writes its row, or some field moves
         Halves.Any(half => Writes(half.Action))
-        || ChangesSolutionLink || ChangesAuthors || ChangesTags || ChangesProposal;
+        || ChangesSolutionLink || ChangesAuthors || TagChanges.ChangesAnything || ChangesProposal;
 
     /// <summary>
     /// Makes a problems query load everything a plan compares the draft against: the texts, and the authors and tags,
@@ -129,17 +128,17 @@ public record ProblemReimport(
         var changesAuthors = problem.Authors is { } authorNames
             && !authorNames.Select(name => name.ToSlug()).SequenceEqual(storedAuthorSlugs);
 
-        // A tag set other than the stored one.
-        var changesTags = problem.Tags is { } tagSlugs
-            && !tagSlugs.Select(TagSlug.Canonicalize).ToHashSet()
-                .SetEquals(existing.ProblemTagsAll.Select(problemTag => problemTag.Tag.Slug));
+        // What the draft's tags do to the stored ones, nothing when it declares none.
+        var tagChanges = problem.Tags is { } tagSlugs
+            ? DraftTagChanges.Between(existing.ProblemTagsAll, tagSlugs)
+            : DraftTagChanges.None;
 
         // A block filing the problem differently than its stored proposal does.
         var changesProposal = problem.Proposal is { } proposal
             && (storedProposal is null || !proposal.Matches(storedProposal));
 
         // The plan.
-        return new ProblemReimport(halves, changesLink, changesAuthors, changesTags, changesProposal);
+        return new ProblemReimport(halves, changesLink, changesAuthors, tagChanges, changesProposal);
     }
 
     /// <summary>

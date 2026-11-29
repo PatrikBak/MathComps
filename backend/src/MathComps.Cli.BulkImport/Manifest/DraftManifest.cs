@@ -109,10 +109,7 @@ public record ManifestText(
 /// External solution URL, or null when the <c>pN.yaml</c> omits a <c>solutionLink:</c> key. Null leaves an existing
 /// link untouched; a populated value sets it. (A scalar has no empty-list analogue, so a re-import cannot clear it.)
 /// </param>
-/// <param name="Tags">
-/// Tag slugs to assign, or null when the <c>pN.yaml</c> omits a <c>tags:</c> key. Null leaves existing tags untouched;
-/// an empty array clears them; a populated array replaces them — so omit is distinct from clear.
-/// </param>
+/// <param name="Tags"><inheritdoc cref="DraftProblemContent.Tags" path="/summary"/></param>
 /// <param name="Proposal"><inheritdoc cref="DraftProblemContent.Proposal" path="/summary"/></param>
 /// <param name="Texts">The language variants — the original first, then translations.</param>
 /// <param name="Images">Basenames of every image referenced across the texts (flat, under <c>images/</c>).</param>

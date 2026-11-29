@@ -77,7 +77,9 @@ public record DraftTextContent(
 /// </param>
 /// <param name="Tags">
 /// Tag slugs to assign, or null when the draft omits a <c>tags:</c> key. Null leaves existing tags untouched; an
-/// empty array clears them; a populated array replaces them.
+/// empty array takes off every tag that came with an import; a populated array puts on the slugs no row of the problem
+/// holds and takes off the imported tags it doesn't list. Tags a person or a run put on, and removed ones, stay as
+/// they are.
 /// </param>
 /// <param name="Proposal">
 /// What the problem is filed under in the pool, or null when the draft carries no <c>proposal:</c> block. Null

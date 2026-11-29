@@ -45,6 +45,12 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
     /// <summary>Tags for problems.</summary>
     public DbSet<ProblemTag> ProblemTags => Set<ProblemTag>();
 
+    /// <summary>The runs of a model that wrote notes or tags.</summary>
+    public DbSet<ModelRun> ModelRuns => Set<ModelRun>();
+
+    /// <summary>The notes on the problems' solutions, at most one per problem.</summary>
+    public DbSet<ProblemNote> ProblemNotes => Set<ProblemNote>();
+
     /// <summary>Similarity links between problems.</summary>
     public DbSet<ProblemSimilarity> ProblemSimilarities => Set<ProblemSimilarity>();
 
@@ -379,6 +385,10 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
         modelBuilder.Entity<Tag>(e =>
         {
             e.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("ux_tag_slug");
+
+            // The tag's id with its type, a key the tag rows point at so their copy of the type matches the tag's. EF
+            // then refuses to change a tracked tag's type, so a retype goes through an update query.
+            e.HasAlternateKey(tag => new { tag.Id, tag.TagType });
         });
 
         #endregion Tag
@@ -559,28 +569,139 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
 
         modelBuilder.Entity<ProblemTag>(e =>
         {
-            e.ToTable("problem_tag");
+            e.ToTable("problem_tag", t =>
+            {
+                // A tag names at most one origin: a person or a run, or neither when it came with its problem's import
+                t.HasCheckConstraint(
+                    "ck_problem_tag_one_origin", "num_nonnulls(\"added_by_user_id\", \"added_by_run_id\") <= 1");
+
+                // A removal names the person who made it, and a tag still on its problem names nobody
+                t.HasCheckConstraint(
+                    "ck_problem_tag_removed_by_whom", "(\"removed_at\" IS NULL) = (\"removed_by_user_id\" IS NULL)");
+
+                // Only a technique tag says whether its idea is key
+                t.HasCheckConstraint(
+                    "ck_problem_tag_key_on_technique", "\"is_key\" IS NULL OR \"tag_type\" = 'technique'");
+
+                // A tag a person put on records when they did
+                t.HasCheckConstraint(
+                    "ck_problem_tag_person_add_has_time", "\"added_by_user_id\" IS NULL OR \"added_at\" IS NOT NULL");
+            });
 
             e.HasKey(x => new { x.ProblemId, x.TagId });
 
-            e.HasOne(pa => pa.Problem)
-             .WithMany(p => p.ProblemTagsAll)
-             .HasForeignKey(pa => pa.ProblemId)
+            e.HasOne(problemTag => problemTag.Problem)
+             .WithMany(problem => problem.ProblemTagsAll)
+             .HasForeignKey(problemTag => problemTag.ProblemId)
              .OnDelete(DeleteBehavior.Cascade);
 
-            e.HasOne(pa => pa.Tag)
-             .WithMany(a => a.ProblemTagsAll)
-             .HasForeignKey(pa => pa.TagId)
+            // The tag, matched on its type too, so the row's copy of the type is the tag's own. The migration adds ON
+            // UPDATE CASCADE, which EF can't model, so a retype carries over to the rows.
+            e.HasOne(problemTag => problemTag.Tag)
+             .WithMany(tag => tag.ProblemTagsAll)
+             .HasForeignKey(problemTag => new { problemTag.TagId, problemTag.TagType })
+             .HasPrincipalKey(tag => new { tag.Id, tag.TagType })
              .OnDelete(DeleteBehavior.Cascade);
 
             // Efficient lookup: all problems with a given tag.
-            e.HasIndex(x => x.TagId).HasDatabaseName("ix_problem_tag_tag_id");
+            e.HasIndex(problemTag => new { problemTag.TagId, problemTag.TagType })
+             .HasDatabaseName("ix_problem_tag_tag_id_tag_type");
 
             // Efficient lookup: all tags of a given problem.
             e.HasIndex(x => x.ProblemId).HasDatabaseName("ix_problem_tag_problem_id");
+
+            // The person who put the tag there, restricted so a tag can't lose the person standing behind it
+            e.HasOne(problemTag => problemTag.AddedByUser)
+             .WithMany()
+             .HasForeignKey(problemTag => problemTag.AddedByUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // The kind of run that put the tag there, a column only the database fills in: tags when a run did
+            const string addedByRunOutput = "AddedByRunOutput";
+            e.Property<ModelRunOutput?>(addedByRunOutput).HasComputedColumnSql(
+                "CASE WHEN added_by_run_id IS NOT NULL THEN 'tags'::model_run_output END", stored: true);
+
+            // The run that put the tag there, matched on that kind too, so a tag points only at a tags run. Restricted
+            // so a tag can't lose the run standing behind it.
+            e.HasOne(problemTag => problemTag.AddedByRun)
+             .WithMany()
+             .HasForeignKey(nameof(ProblemTag.AddedByRunId), addedByRunOutput)
+             .HasPrincipalKey(nameof(ModelRun.Id), nameof(ModelRun.Output))
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // The person who took the tag off, restricted so a removal can't lose who made it
+            e.HasOne(problemTag => problemTag.RemovedByUser)
+             .WithMany()
+             .HasForeignKey(problemTag => problemTag.RemovedByUserId)
+             .OnDelete(DeleteBehavior.Restrict);
         });
 
         #endregion ProblemTag
+
+        #region ModelRun
+
+        modelBuilder.Entity<ModelRun>(e =>
+        {
+            e.ToTable(t =>
+            {
+                // A run names the model it ran on
+                t.HasCheckConstraint("ck_model_run_model_carries_text", CarriesText("model"));
+
+                // A run holds the prompt its model was sent
+                t.HasCheckConstraint("ck_model_run_prompt_carries_text", CarriesText("prompt"));
+
+                // A run that asked for no effort stores null, so a blank never stands in for it
+                t.HasCheckConstraint(
+                    "ck_model_run_reasoning_effort_carries_text",
+                    $"reasoning_effort IS NULL OR {CarriesText("reasoning_effort")}");
+            });
+
+            // The run's id with what it wrote, a key the tags and notes point at so each points only at a run of its
+            // own kind. EF then refuses to change a tracked run's output.
+            e.HasAlternateKey(run => new { run.Id, run.Output });
+        });
+
+        #endregion ModelRun
+
+        #region ProblemNote
+
+        modelBuilder.Entity<ProblemNote>(e =>
+        {
+            // A problem has one note, so its own id doubles as this row's key
+            e.HasKey(note => note.ProblemId);
+
+            // A note without a block says nothing about the problem, so it should never have been written
+            e.ToTable(t => t.HasCheckConstraint(
+                "ck_problem_note_has_blocks", "coalesce(jsonb_array_length(\"blocks\"), 0) > 0"));
+
+            // The problem, its note going with it
+            e.HasOne(note => note.Problem)
+             .WithOne()
+             .HasForeignKey<ProblemNote>(note => note.ProblemId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The kind of run a note comes from, a column only the database fills in, always notes
+            const string runOutput = "RunOutput";
+            e.Property<ModelRunOutput>(runOutput).HasComputedColumnSql("'notes'::model_run_output", stored: true);
+
+            // The run that wrote the note, matched on that kind too, so a note points only at a notes run. Restricted
+            // so a note can't lose the run standing behind it.
+            e.HasOne(note => note.Run)
+             .WithMany()
+             .HasForeignKey(nameof(ProblemNote.RunId), runOutput)
+             .HasPrincipalKey(nameof(ModelRun.Id), nameof(ModelRun.Output))
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // The blocks, stored whole as one JSON document, each block's kind by name
+            e.OwnsMany(note => note.Blocks, blocks =>
+            {
+                blocks.ToJson();
+                blocks.Property(block => block.Kind).HasConversion<string>();
+                blocks.OwnsMany(block => block.Bullets);
+            });
+        });
+
+        #endregion ProblemNote
 
         #region ProblemSimilarity
 

@@ -1002,8 +1002,8 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// A draft carrying a populated tags list assigns each stored tag it names at the human-assigned convention (fit
-    /// 1.0, no confidence or justification).
+    /// A draft carrying a populated tags list puts on each stored tag it names as one that came with the import,
+    /// naming neither a person nor a run.
     /// </summary>
     [Fact]
     public Task A_populated_tags_list_assigns_the_tags() => RunTestAsync(async service =>
@@ -1019,14 +1019,14 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
             // Both stored tags were joined to the problem.
             Assert.Equal(["algebra", "am-gm-inequality"], await TagSlugsAsync(context));
 
-            // Each join row follows the human-assigned convention.
+            // Each join row came with the import: no person or run behind it, and stamped when it was put on.
             var rows = await context.ProblemTags.ToListAsync();
             Assert.Equal(2, rows.Count);
             Assert.All(rows, row =>
             {
-                Assert.Equal(1.0f, row.GoodnessOfFit);
-                Assert.Null(row.Confidence);
-                Assert.Null(row.Justification);
+                Assert.Null(row.AddedByUserId);
+                Assert.Null(row.AddedByRunId);
+                Assert.NotNull(row.AddedAt);
             });
         });
     });
@@ -1072,8 +1072,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// A re-import with a different tag set replaces the stored tags wholesale (the draft is the source of truth),
-    /// without tripping the (problem, tag) unique key — the reconcile drops the old rows before re-adding.
+    /// A re-import with a different tag set takes the imported tag it no longer lists off and puts the new one on.
     /// </summary>
     [Fact]
     public Task A_changed_tags_list_replaces_the_set() => RunTestAsync(async service =>
@@ -1112,6 +1111,45 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
+    /// A re-import that only adds a tag, dropping none, is a change too: the problem counts as updated and holds both.
+    /// </summary>
+    [Fact]
+    public Task Extending_the_tag_set_adds_the_new_tag() => RunTestAsync(async service =>
+    {
+        // Import with one tag.
+        await ImportOpenAsync(service, CsmoTarget(), RoundDate,
+            [ProblemWithTags(1, ["algebra"], Original(Language.SK, "s"))], Path.GetTempPath());
+
+        // Re-import keeping it and adding another.
+        var second = await ImportOpenAsync(service, CsmoTarget(), RoundDate,
+            [ProblemWithTags(1, ["algebra", "number-theory"], Original(Language.SK, "s"))], Path.GetTempPath());
+
+        // The set grew, so the problem is updated and holds both tags.
+        Assert.Equal(1, CountOf(second, ResolutionAction.Update));
+        await QueryAsync(async context => Assert.Equal(["algebra", "number-theory"], await TagSlugsAsync(context)));
+    });
+
+    /// <summary>
+    /// A re-import naming a stored tag in another spelling names the same tag, so the problem is unchanged.
+    /// </summary>
+    [Fact]
+    public Task Re_importing_a_tag_in_another_spelling_changes_nothing() => RunTestAsync(async service =>
+    {
+        // Import tagged.
+        await ImportOpenAsync(service, CsmoTarget(), RoundDate,
+            [ProblemWithTags(1, ["algebra"], Original(Language.SK, "s"))], Path.GetTempPath());
+
+        // Re-import the same tag, spelled with capitals and spaces around it.
+        var second = await ImportOpenAsync(service, CsmoTarget(), RoundDate,
+            [ProblemWithTags(1, [" Algebra "], Original(Language.SK, "s"))], Path.GetTempPath());
+
+        // The spelling folded onto the stored tag, so nothing moved and the one row stays.
+        Assert.Equal(0, CountOf(second, ResolutionAction.Update));
+        Assert.Equal(1, CountOf(second, ResolutionAction.Reuse));
+        await QueryAsync(async context => Assert.Equal(["algebra"], await TagSlugsAsync(context)));
+    });
+
+    /// <summary>
     /// Reducing the tag set to a subset of itself — dropping one member while keeping another — is recognised as a
     /// change and leaves exactly the retained tag. This is the partial-overlap reconcile transition the disjoint
     /// replace and the full clear don't exercise.
@@ -1130,6 +1168,94 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
         // The set moved, leaving exactly the retained tag.
         Assert.Equal(1, CountOf(second, ResolutionAction.Update));
         await QueryAsync(async context => Assert.Equal(["algebra"], await TagSlugsAsync(context)));
+    });
+
+    /// <summary>
+    /// A re-import has its say only over the tags that came with an import. It puts on a slug no row holds and takes
+    /// off an imported tag it no longer lists, while a run's tag, a person's tag and a removed tag stay as they are,
+    /// listed or not. Re-applying the same draft then changes nothing, though the stored rows still differ from its
+    /// list.
+    /// </summary>
+    [Fact]
+    public Task A_re_import_changes_only_the_imported_tags() => RunTestAsync(async service =>
+    {
+        // Import a problem with every tag the test plays with, each of them imported.
+        await ImportOpenAsync(service, CsmoTarget(), RoundDate,
+            [
+                ProblemWithTags(
+                    1, ["algebra", "number-theory", "combinatorics", "geometry", "graph-theory", "trigonometry"],
+                    Original(Language.SK, "s"))
+            ], Path.GetTempPath());
+
+        // Hand two of the tags to other origins and take two off, as a run and a person would.
+        await QueryAsync(async context =>
+        {
+            // A person, who puts one tag on and takes two off.
+            var person = new User { Id = Guid.CreateVersion7(), ExternalId = "ext-tagger" };
+            context.Users.Add(person);
+
+            // A run, which puts one tag on.
+            var run = new ModelRun
+            {
+                Output = ModelRunOutput.Tags,
+                Model = "test-model",
+                ReasoningEffort = null,
+                Prompt = "Tag these problems.",
+                FinishedAt = DateTimeOffset.UtcNow
+            };
+            context.ModelRuns.Add(run);
+
+            // The problem's tags, by slug.
+            var rows = await context.ProblemTags.Include(row => row.Tag).ToDictionaryAsync(row => row.Tag.Slug);
+
+            // Number theory becomes the run's.
+            rows["number-theory"].AddedByRunId = run.Id;
+
+            // Combinatorics becomes the person's.
+            rows["combinatorics"].AddedByUserId = person.Id;
+
+            // And the person takes geometry and trigonometry off.
+            foreach (var removed in new[] { rows["geometry"], rows["trigonometry"] })
+            {
+                // Each removal names the person.
+                removed.RemovedAt = DateTimeOffset.UtcNow;
+                removed.RemovedByUserId = person.Id;
+            }
+
+            // Save the new origins and the removals.
+            await context.SaveChangesAsync();
+        });
+
+        // A draft keeping algebra, listing the removed geometry, adding functional equations, and leaving out the
+        // rest, the removed trigonometry among them.
+        DraftProblemContent[] draft =
+            [ProblemWithTags(1, ["algebra", "geometry", "functional-equation"], Original(Language.SK, "s"))];
+
+        // Re-import it.
+        var second = await ImportOpenAsync(service, CsmoTarget(), RoundDate, draft, Path.GetTempPath());
+
+        // The imported graph theory going and functional equations coming make an update.
+        Assert.Equal(1, CountOf(second, ResolutionAction.Update));
+
+        // Read the problem's rows back.
+        await QueryAsync(async context =>
+        {
+            // Every row the problem holds: graph theory is gone outright, and both removals are still there.
+            Assert.Equal(
+                ["algebra", "combinatorics", "functional-equation", "geometry", "number-theory", "trigonometry"],
+                await context.ProblemTags.Select(row => row.Tag.Slug).OrderBy(slug => slug).ToListAsync());
+
+            // The tags on the problem: the draft's algebra and functional equations, and the run's and the person's,
+            // which the draft can't take off.
+            Assert.Equal(
+                ["algebra", "combinatorics", "functional-equation", "number-theory"], await TagSlugsAsync(context));
+        });
+
+        // Re-import the very same draft.
+        var third = await ImportOpenAsync(service, CsmoTarget(), RoundDate, draft, Path.GetTempPath());
+
+        // Nothing changes, though the stored rows still differ from the draft's list.
+        Assert.Equal(0, CountOf(third, ResolutionAction.Update));
     });
 
     /// <summary>
@@ -1948,12 +2074,13 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
             .ToListAsync();
 
     /// <summary>
-    /// Reads the slugs currently tagged on the single test problem, in alphabetical order.
+    /// Reads the slugs currently tagged on the single test problem, the removed tags left out, in alphabetical order.
     /// </summary>
     /// <param name="context">The query context.</param>
     /// <returns>The tagged slugs.</returns>
     private static async Task<List<string>> TagSlugsAsync(MathCompsDbContext context) =>
         await context.ProblemTags
+            .Where(ProblemTag.IsCurrent)
             .Join(context.Tags, problemTag => problemTag.TagId, tag => tag.Id, (_, tag) => tag.Slug)
             .OrderBy(slug => slug)
             .ToListAsync();

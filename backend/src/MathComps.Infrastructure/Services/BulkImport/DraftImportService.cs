@@ -118,8 +118,8 @@ public class DraftImportService(
         // A run-scoped cache, so an author shared across problems is looked up once.
         var authorsCache = new Dictionary<string, Author>();
 
-        // Every stored tag's id by its slug, the only tags a draft can name.
-        var tagIdsBySlug = await context.Tags.ToDictionaryAsync(tag => tag.Slug, tag => tag.Id);
+        // Every stored tag by its slug, the only tags a draft can name.
+        var tagsBySlug = await context.Tags.AsNoTracking().ToDictionaryAsync(tag => tag.Slug);
 
         // Each draft problem's figures, every relative ref resolved to its content id and dimensions, keyed by the
         // problem's order.
@@ -155,7 +155,7 @@ public class DraftImportService(
                 else
                     await InsertProblemAsync(
                         context, problem, slug, round.Id, replacements, filingOrganizationId, authorsCache,
-                        tagIdsBySlug);
+                        tagsBySlug);
             }
             // Otherwise re-import the draft onto the problem already there.
             else
@@ -177,7 +177,7 @@ public class DraftImportService(
                 // Carry the plan out.
                 await UpdateProblemAsync(
                     context, existing, problem, plan, storedProposal, filingOrganizationId, authorsCache,
-                    tagIdsBySlug);
+                    tagsBySlug);
             }
         }
 
@@ -194,7 +194,7 @@ public class DraftImportService(
         // Every tag slug a draft problem names that no stored tag goes by.
         var unknownTagSlugs = problems
             .SelectMany(problem => TagSlug.DistinctCanonical(problem.Tags ?? [])
-                .Where(tagSlug => !tagIdsBySlug.ContainsKey(tagSlug))
+                .Where(tagSlug => !tagsBySlug.ContainsKey(tagSlug))
                 .Select(tagSlug => new UnknownTagSlug(slugByOrder[problem.Order], tagSlug)))
             .ToImmutableArray();
 
@@ -457,7 +457,7 @@ public class DraftImportService(
     /// The organization whose pool takes the draft's filing of the problem, or null when no pool does.
     /// </param>
     /// <param name="authorsCache">The run-scoped author cache.</param>
-    /// <param name="tagIdsBySlug">Every stored tag's id by its slug.</param>
+    /// <param name="tagsBySlug">Every stored tag by its slug.</param>
     private static async Task InsertProblemAsync(
         MathCompsDbContext context,
         DraftProblemContent problem,
@@ -466,7 +466,7 @@ public class DraftImportService(
         IReadOnlyDictionary<string, ResolvedImageRef> replacements,
         Guid? filingOrganizationId,
         IDictionary<string, Author> authorsCache,
-        IReadOnlyDictionary<string, Guid> tagIdsBySlug)
+        IReadOnlyDictionary<string, Tag> tagsBySlug)
     {
         // The new problem row.
         var newProblem = new Problem
@@ -507,8 +507,8 @@ public class DraftImportService(
         // Assign the draft's tags when it declares any — a brand-new problem has none to clear, so null and the empty
         // list both add nothing.
         if (problem.Tags is { } tagSlugs)
-            foreach (var tagId in TagIdsOf(tagSlugs, tagIdsBySlug))
-                await context.ProblemTags.AddAsync(ProblemTag.HumanAssigned(newProblem.Id, tagId));
+            foreach (var tag in TagsOf(tagSlugs, tagsBySlug))
+                await context.ProblemTags.AddAsync(ProblemTag.Imported(newProblem.Id, tag, DateTimeOffset.UtcNow));
 
         // File the problem in the pool when the draft says how and an organization's pool takes it.
         if (problem.Proposal is { } proposal && filingOrganizationId is { } organizationId)
@@ -546,7 +546,7 @@ public class DraftImportService(
     /// The organization whose pool takes the draft's filing of the problem, or null when no pool does.
     /// </param>
     /// <param name="authorsCache">The run-scoped author cache.</param>
-    /// <param name="tagIdsBySlug">Every stored tag's id by its slug.</param>
+    /// <param name="tagsBySlug">Every stored tag by its slug.</param>
     private static async Task UpdateProblemAsync(
         MathCompsDbContext context,
         Problem existing,
@@ -555,7 +555,7 @@ public class DraftImportService(
         Proposal? storedProposal,
         Guid? filingOrganizationId,
         IDictionary<string, Author> authorsCache,
-        IReadOnlyDictionary<string, Guid> tagIdsBySlug)
+        IReadOnlyDictionary<string, Tag> tagsBySlug)
     {
         // Take the draft's solution link where it differs.
         if (plan.ChangesSolutionLink)
@@ -569,9 +569,9 @@ public class DraftImportService(
         if (plan.ChangesAuthors && problem.Authors is { } authorNames)
             await ReplaceAuthorsAsync(context, existing, authorNames, authorsCache);
 
-        // Tag the problem with the draft's tags where they differ.
-        if (plan.ChangesTags && problem.Tags is { } tagSlugs)
-            await ReplaceTagsAsync(context, existing, tagSlugs, tagIdsBySlug);
+        // Take the draft's tags where they change the imported ones.
+        if (plan.TagChanges.ChangesAnything)
+            await ApplyTagChangesAsync(context, existing, plan.TagChanges, tagsBySlug);
 
         // File the problem the way the draft's block does, where the stored proposal files it differently and an
         // organization's pool takes the block. A place a pool takes a block onto always holds a proposal of that
@@ -749,24 +749,27 @@ public class DraftImportService(
     }
 
     /// <summary>
-    /// Replaces an existing problem's tags with the draft's, each written as a <see cref="ProblemTag.HumanAssigned"/>
-    /// assignment, since every draft slug was reviewed before the import.
+    /// Carries out what a draft's tags do to an existing problem's: deletes the imported tags the draft no longer
+    /// lists, and puts the slugs no row holds on as imported tags.
     /// </summary>
     /// <param name="context">The write context.</param>
-    /// <param name="existing">The tracked existing problem, with its tags loaded.</param>
-    /// <param name="tagSlugs">The draft's tag slugs.</param>
-    /// <param name="tagIdsBySlug">Every stored tag's id by its slug.</param>
-    /// <returns>A task completing once the old rows are flushed and the new ones added.</returns>
-    private static async Task ReplaceTagsAsync(
+    /// <param name="existing">The tracked existing problem.</param>
+    /// <param name="changes">What the draft's tags do to the stored ones.</param>
+    /// <param name="tagsBySlug">Every stored tag by its slug.</param>
+    /// <returns>A task completing once the changes are tracked.</returns>
+    private static async Task ApplyTagChangesAsync(
         MathCompsDbContext context,
         Problem existing,
-        ImmutableArray<string> tagSlugs,
-        IReadOnlyDictionary<string, Guid> tagIdsBySlug)
+        DraftTagChanges changes,
+        IReadOnlyDictionary<string, Tag> tagsBySlug)
     {
-        // Replace wholesale with the tags the draft wants, since the draft is the source of truth.
-        await context.ReplaceRowsAsync(
-            existing.ProblemTagsAll,
-            TagIdsOf(tagSlugs, tagIdsBySlug).Select(tagId => ProblemTag.HumanAssigned(existing.Id, tagId)));
+        // Delete the imported tags the draft no longer lists, since only a person's removal is kept as a row.
+        context.ProblemTags.RemoveRange(changes.Dropped);
+
+        // Put each tag the draft adds on the problem as an imported tag.
+        await context.ProblemTags.AddRangeAsync(
+            TagsOf(changes.AddedSlugs, tagsBySlug)
+                .Select(tag => ProblemTag.Imported(existing.Id, tag, DateTimeOffset.UtcNow)));
     }
 
     /// <summary>
@@ -928,18 +931,18 @@ public class DraftImportService(
         };
 
     /// <summary>
-    /// Resolves a draft's tag slugs to the stored tags' ids, each tag once however many spellings name it. A slug no
+    /// Resolves a draft's tag slugs to the stored tags, each tag once however many spellings name it. A slug no
     /// stored tag goes by resolves to nothing, since the import's findings refuse the draft over it.
     /// </summary>
     /// <param name="tagSlugs">The draft's tag slugs.</param>
-    /// <param name="tagIdsBySlug">Every stored tag's id by its slug.</param>
-    /// <returns>The tags' ids, in the order the draft first names them.</returns>
-    private static IEnumerable<Guid> TagIdsOf(
-        ImmutableArray<string> tagSlugs, IReadOnlyDictionary<string, Guid> tagIdsBySlug) =>
-        // Each canonical slug a stored tag goes by, once, as that tag's id
+    /// <param name="tagsBySlug">Every stored tag by its slug.</param>
+    /// <returns>The tags, in the order the draft first names them.</returns>
+    private static IEnumerable<Tag> TagsOf(
+        ImmutableArray<string> tagSlugs, IReadOnlyDictionary<string, Tag> tagsBySlug) =>
+        // Each canonical slug a stored tag goes by, once, as that tag
         TagSlug.DistinctCanonical(tagSlugs)
-            .Where(tagIdsBySlug.ContainsKey)
-            .Select(slug => tagIdsBySlug[slug]);
+            .Where(tagsBySlug.ContainsKey)
+            .Select(slug => tagsBySlug[slug]);
 
     /// <summary>
     /// What raising the round did: the row, what became of it, and the refusal of a draft that would move the embargo

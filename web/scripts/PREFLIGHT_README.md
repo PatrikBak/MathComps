@@ -98,7 +98,7 @@ tags: # slugs of tags in the database, written by hand
   - am-gm-inequality
 ```
 
-`authors` and `tags` share the same omit-vs-clear semantics on import: an **absent** key leaves a problem's existing values untouched, an **empty** list (`authors: []` / `tags: []`) clears them, and a populated list replaces them. So a partial re-import — say, attaching only a solution — can leave both authors and tags alone by omitting their keys. The C# bulk import refuses a tag slug no tag in the database's `tags` table goes by.
+On import an **absent** `authors` or `tags` key leaves a problem's existing values untouched, so a partial re-import (say, attaching only a solution) can leave both alone by omitting their keys. An **empty** `authors: []` clears the authors and a populated list replaces them. `tags` answers only for the tags that came with an import: `tags: []` takes those off, and a populated list puts on the slugs the problem doesn't hold and takes off the imported tags it doesn't list. Tags a person or a model run put on, and ones a person took off, stay as they are. The C# bulk import refuses a tag slug no tag in the database's `tags` table goes by.
 
 `solutionLink` follows the same omit-leaves-untouched rule: an **absent** key keeps the stored link, a value sets it. Being a scalar it has no empty-list analogue, so a re-import never clears a link — that's done directly in the DB.
 

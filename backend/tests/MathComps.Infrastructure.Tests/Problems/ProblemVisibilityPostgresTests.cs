@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using MathComps.Domain.Contracts.Helpers;
 using MathComps.Domain.Contracts.ProblemQuery;
 using MathComps.Domain.Contracts.SearchBar;
@@ -16,7 +17,8 @@ namespace MathComps.Infrastructure.Tests.Problems;
 /// <summary>
 /// Integration tests for what the archive leaves out: that a round stamped to open later, a round the site hosted
 /// even once it has opened, and a round of the proposals whatever its stamp says, are absent from everything the
-/// archive serves, and that any other round whose instant has passed is served like the rest.
+/// archive serves, and that any other round whose instant has passed is served like the rest. A tag a person took off
+/// a problem is left out the same way.
 /// </summary>
 /// <remarks>
 /// A class of its own rather than more facts on <see cref="ProblemFilterServicePostgresTests"/>, whose seed is
@@ -56,6 +58,11 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
     /// Slug of the problem parked among the proposals, whose round carries no stamp.
     /// </summary>
     private const string ProposedSlug = "75-mathcomps-proposals-5";
+
+    /// <summary>
+    /// Slug of the tag a person took off the open problem, which no other problem carries.
+    /// </summary>
+    private const string RemovedTagSlug = "inequality";
 
     /// <summary>
     /// Verifies that the page holds the unstamped and the opened round's problems, and none of the embargoed, the
@@ -186,6 +193,38 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
+    /// Verifies that a tag a person took off a problem is gone from everything the archive serves: the problem's own
+    /// tags, the tag facet, and a filter by that tag, whichever way the filter combines its tags.
+    /// </summary>
+    /// <param name="tagLogic">How the filter combines the tags it is given.</param>
+    [Theory]
+    [InlineData(LogicToggle.Or)]
+    [InlineData(LogicToggle.And)]
+    public Task A_removed_tag_is_absent_from_the_archive(LogicToggle tagLogic) => RunTestAsync(async service =>
+    {
+        // Ask the library for everything it holds
+        var (everything, _) = await service.FilterAsync(EverythingQuery());
+
+        // The problem the tag was taken off
+        var open = everything.Problems.Items.Single(problem => problem.Slug == OpenSlug);
+
+        // It keeps only the tag still on it
+        Assert.Equal(["algebra"], open.Tags.Select(tag => tag.Slug));
+
+        // The base options are built on a first-page request that asks for them
+        Assert.NotNull(everything.BaseOptions);
+
+        // The removed tag is the open problem's alone, so the tag facet must not know it
+        Assert.DoesNotContain(everything.BaseOptions.Tags, tag => tag.Slug == RemovedTagSlug);
+
+        // Filter the library by the removed tag
+        var (filtered, _) = await service.FilterAsync(EverythingQuery(tagSlugs: [RemovedTagSlug], tagLogic: tagLogic));
+
+        // Nothing answers
+        Assert.Equal(0, filtered.Problems.TotalCount);
+    });
+
+    /// <summary>
     /// Flattens a competition facet tree into the paths it names, at every depth.
     /// </summary>
     /// <param name="competitions">The roots of the tree.</param>
@@ -194,11 +233,15 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
         competitions.SelectMany(competition => CompetitionPaths(competition.Children).Prepend(competition.Path));
 
     /// <summary>
-    /// A query that asks the library for everything it holds, narrowed to a search text where one is given.
+    /// A query that asks the library for everything it holds, narrowed to a search text and to tags where they are
+    /// given.
     /// </summary>
     /// <param name="searchText">The text the statements are searched for, empty to run no search.</param>
+    /// <param name="tagSlugs">The tags the problems must carry, or null to filter by none.</param>
+    /// <param name="tagLogic">How the filter combines the tags it is given.</param>
     /// <returns>The query.</returns>
-    private static ProblemFilterOptions EverythingQuery(string searchText = "") => new(
+    private static ProblemFilterOptions EverythingQuery(
+        string searchText = "", ImmutableList<string>? tagSlugs = null, LogicToggle tagLogic = LogicToggle.Or) => new(
         new FilterQuery(
             new FilterParameters(
                 SearchText: searchText,
@@ -206,8 +249,8 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
                 OlympiadYears: [],
                 CompetitionPaths: [],
                 ProblemNumbers: [],
-                TagSlugs: [],
-                TagLogic: LogicToggle.Or,
+                TagSlugs: tagSlugs ?? [],
+                TagLogic: tagLogic,
                 AuthorSlugs: [],
                 AuthorLogic: LogicToggle.Or),
             PageSize: 10,
@@ -284,6 +327,24 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
 
         // The problem in the unstamped round.
         var open = Problem(context, OpenSlug, openRound, number: 1, alice, algebra, "Nech je dané prvočíslo.");
+
+        // The person who takes a tag off it.
+        var remover = new User { Id = Guid.CreateVersion7(), ExternalId = "ext-remover" };
+        context.Users.Add(remover);
+
+        // The stored tag the person takes off it.
+        var removedTag = await context.Tags.SingleAsync(tag => tag.Slug == RemovedTagSlug);
+
+        // That tag on the problem, taken off. No other problem carries it, so the tag showing up anywhere means the
+        // removal leaked.
+        open.ProblemTagsAll.Add(new ProblemTag
+        {
+            ProblemId = open.Id,
+            TagId = removedTag.Id,
+            TagType = removedTag.TagType,
+            RemovedAt = DateTimeOffset.UtcNow.AddDays(-1),
+            RemovedByUserId = remover.Id
+        });
 
         // The problem in the round that has already opened.
         var opened = Problem(context, OpenedSlug, openedRound, number: 2, bob, geometry, "Nech je daný trojuholník.");
@@ -428,13 +489,8 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
             Ordinal = 1
         });
 
-        // Its tag, fitting well enough to reach the facet
-        problem.ProblemTagsAll.Add(new ProblemTag
-        {
-            ProblemId = problem.Id,
-            TagId = tag.Id,
-            GoodnessOfFit = 1.0f
-        });
+        // Its tag, still on it, so it reaches the facet
+        problem.ProblemTagsAll.Add(ProblemTag.Imported(problem.Id, tag, DateTimeOffset.UtcNow));
 
         // Track it
         context.Problems.Add(problem);
