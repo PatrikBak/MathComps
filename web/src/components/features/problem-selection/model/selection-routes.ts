@@ -1,6 +1,10 @@
 import type { RouteHref } from '@/components/shared/components/AppLink'
 import { parseMember } from '@/components/shared/utils/collection-utils'
-import type { AddressedChoice } from '@/components/shared/utils/url-utils'
+import {
+  type AddressedChoice,
+  mergeOwnedParamsInto,
+  toQueryRecord,
+} from '@/components/shared/utils/url-utils'
 import { ROUTES } from '@/i18n/i18n'
 
 /** The query parameter naming the problem open in full. */
@@ -185,38 +189,26 @@ export function selectionHref(organization: string): SelectionHref {
 }
 
 /**
- * The board an address names, as the query parameters keeping it on screen.
- *
- * @param address - The query parameters of the current address; null for a link from outside the pool.
- *
- * @returns The parameter naming the board, or none where the address names no board.
- */
-function boardSearch(address: Pick<URLSearchParams, 'get'> | null): Record<string, string> {
-  // The board the address names
-  const boardId = address?.get(BOARD_PARAM) ?? null
-
-  // The board, or nothing to keep on screen
-  return boardId === null ? {} : { [BOARD_PARAM]: boardId }
-}
-
-/**
- * Where the pool lives with the board the current address names on screen, named by its route so each language gets
- * its own path.
+ * Where the pool lives with no page open over it, named by its route so each language gets its own path. Every other
+ * parameter of the current address stays, the board on screen and the pool's filter and layout among them.
  *
  * @param organization - The slug of the organization whose pool it is.
  * @param address - The query parameters of the current address.
  *
- * @returns The pool's route, carrying the board.
+ * @returns The pool's route, carrying every parameter of the address except the open page's.
  */
-export function poolHref(organization: string, address: Pick<URLSearchParams, 'get'>): RouteHref {
-  // The pool's route, carrying the board
-  return { ...selectionHref(organization), query: boardSearch(address) }
+export function poolHref(organization: string, address: URLSearchParams): RouteHref {
+  // The address without the page open over the pool
+  const query = mergeOwnedParamsInto(address, '', DETAIL_PARAMS)
+
+  // The pool's route, carrying the address's other parameters
+  return { ...selectionHref(organization), query: toQueryRecord(query) }
 }
 
 /**
- * Where one page lives, named by its route so each language gets its own path. The board the current address names
- * stays on screen beside every page. The paper it names stays beside a page that leaves it standing, as
- * {@link PAGE_PARAMS} has it, so the page opens over it.
+ * Where one page lives, named by its route so each language gets its own path. Every parameter of the current
+ * address the page doesn't write itself, as {@link PAGE_PARAMS} has it, stays: the board on screen, the pool's filter
+ * and layout, and the paper beneath a problem opened over it.
  *
  * @param organization - The slug of the organization whose selection holds the page's subject.
  * @param page - The page and the tab it opens on.
@@ -227,22 +219,17 @@ export function poolHref(organization: string, address: Pick<URLSearchParams, 'g
 export function detailHref(
   organization: string,
   page: DetailPage,
-  address: Pick<URLSearchParams, 'get'> | null
+  address: URLSearchParams | null
 ): RouteHref {
-  // The board, kept on screen beside every page
-  const board = boardSearch(address)
+  // The address with the page's own parameters set to the page
+  const query = mergeOwnedParamsInto(
+    address ?? new URLSearchParams(),
+    detailQuery(page),
+    PAGE_PARAMS[page.kind]
+  )
 
-  // The paper the address names
-  const paperId = address?.get(OPEN_PAPER_PARAM) ?? null
-
-  // The paper, wherever the page leaves it standing
-  const paper =
-    paperId === null || PAGE_PARAMS[page.kind].includes(OPEN_PAPER_PARAM)
-      ? {}
-      : { [OPEN_PAPER_PARAM]: paperId }
-
-  // The pool's route, carrying the board, the page's subject, the tab where one is asked for, and the paper beneath
-  return { ...selectionHref(organization), query: { ...board, ...detailSearch(page), ...paper } }
+  // The pool's route, with the page open over it and the rest of the address kept
+  return { ...selectionHref(organization), query: toQueryRecord(query) }
 }
 
 /**

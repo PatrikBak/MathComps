@@ -4,7 +4,6 @@ import { OPEN_PROPOSAL_PARAM } from '@/components/features/problem-selection/mod
 
 import messages from '../messages/en.json'
 import { locationParam } from './support/address'
-import { BACKEND_ORIGIN } from './support/backend-routes'
 import { stubNamedReader } from './support/comments'
 import { actionsCopy, editorCopy, modalCopy, SELECTION_PATH } from './support/competitions'
 import { returnToTab, slowDown } from './support/emulation'
@@ -13,6 +12,7 @@ import {
   clickInPlace,
   clickTwiceAtOnce,
   furthestScroll,
+  openInNewTab,
   scrollWindowTo,
   selectedTab,
   showsFocusRing,
@@ -599,9 +599,6 @@ test.describe("the selection's address and history", () => {
     // A reviewer whose selection holds a pool of problems
     await stubSelection(page, 'selection')
 
-    // Whatever the new tab asks the backend refused, the tab being the browser's and none of this test's
-    await page.context().route(`${BACKEND_ORIGIN}/**`, (route) => route.abort('connectionrefused'))
-
     // The pool
     await page.goto(SELECTION_PATH)
 
@@ -616,21 +613,8 @@ test.describe("the selection's address and history", () => {
     // Leading to the problem beside the board on screen, once the address names that board
     await expect(cardLink).toHaveAttribute('href', OPENED_ADDRESS)
 
-    // The problem's address asked for as a page of its own, which a tab the browser opens does. Playwright
-    // now and then loses a tab opened behind a page this long, or the address it reaches, while the request
-    // itself always reaches the context
-    const tabRequest = page
-      .context()
-      .waitForEvent(
-        'request',
-        (request) => request.isNavigationRequest() && request.url().endsWith(OPENED_ADDRESS)
-      )
-
-    // The card's link clicked with the key that opens a link in a new tab
-    await cardLink.click({ modifiers: ['ControlOrMeta'] })
-
-    // The problem's address, asked for by the browser
-    await tabRequest
+    // Opened in a new tab
+    await openInNewTab(cardLink, OPENED_ADDRESS)
 
     // This tab still on the pool's address
     await expect(page).toHaveURL(POOL_ADDRESS)

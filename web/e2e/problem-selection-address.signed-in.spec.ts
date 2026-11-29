@@ -3,10 +3,11 @@ import {
   detailQuery,
 } from '@/components/features/problem-selection/model/selection-routes'
 
-import { addressParams } from './support/address'
+import { addressOf, addressParams } from './support/address'
 import { facetsCopy } from './support/archive-filters'
 import { areaCopy, SELECTION_PATH } from './support/competitions'
 import { pickPillAnswer, pickPillOption, pillOf } from './support/facets'
+import { openInNewTab } from './support/interaction'
 import {
   ALGEBRA,
   boardMenu,
@@ -266,6 +267,52 @@ test.describe('the filter in the address', () => {
 
     // Still narrowed by it
     await expect(page.getByRole('article')).toHaveCount(1)
+  })
+
+  test('opens a problem in a new tab under the filter, and leads a new tab back to the pool under it too', async ({
+    page,
+  }) => {
+    // A reviewer whose selection holds a pool of problems
+    await stubSelection(page, 'selection')
+
+    // A link to the pool narrowed to two categories at once
+    await page.goto(`${SELECTION_PATH}?category=elementary&category=advanced`)
+
+    // The algebra problem and the geometry one alone
+    await expect(page.getByRole('article')).toHaveCount(2, { timeout: SETTLE_TIMEOUT_MS })
+
+    // Once the address names the board on screen
+    await expect.poll(() => addressParams(page).get(BOARD_PARAM)).toBe(DRAFT_BOARD.id)
+
+    // The pool's address, the filter and the board in it
+    const poolAddress = addressOf(page)
+
+    // The algebra problem's address under the filter and the board
+    const algebraAddress = `${poolAddress}&problem=${ALGEBRA.id}`
+
+    // The algebra problem's link
+    const cardLink = cardOf(page, ALGEBRA).getByRole('link', { name: ALGEBRA.title })
+
+    // Leading to the problem under the filter and the board
+    await expect(cardLink).toHaveAttribute('href', algebraAddress)
+
+    // Opened in a new tab
+    await openInNewTab(cardLink, algebraAddress)
+
+    // The problem, opened in this tab
+    await cardLink.click()
+
+    // Its page
+    await expect(headingOf(page, ALGEBRA)).toBeVisible()
+
+    // The link back to the pool
+    const backLink = page.getByRole('link', { name: selectionCopy.detail.backToPool })
+
+    // Leading to the pool under the filter and the board
+    await expect(backLink).toHaveAttribute('href', poolAddress)
+
+    // Opened in a new tab
+    await openInNewTab(backLink, poolAddress)
   })
 
   test('steps back through history to the filter each step held, with a problem open over the pool too', async ({

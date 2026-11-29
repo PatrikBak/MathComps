@@ -81,8 +81,8 @@ type DetailLinkProps = SelectionLinkBaseProps & {
 }
 
 /**
- * A link that opens a page in full over the pool without leaving the page. Clicked or followed, it keeps the board
- * and the paper the address names, as {@link detailHref} does.
+ * A link that opens a page in full over the pool without leaving the page. Clicked or followed in a new tab, it keeps
+ * every parameter of the address that the page it opens doesn't write itself, as {@link detailHref} does.
  */
 export function DetailLink({ page, ...rest }: DetailLinkProps) {
   // A function which opens a page in full over the pool
@@ -172,7 +172,7 @@ export function BackLink() {
   // The paper the open problem was opened over, where the selection still holds it
   const paperBeneath = paperBeneathId === null ? undefined : papersById.get(paperBeneathId)?.paper
 
-  // Back to the paper's page, or to the pool where no paper is there to go back to, each beside the board on screen
+  // Back to the paper's page, or to the pool where there is no paper, each keeping the board, filter and layout
   const back: WayBack =
     paperBeneath === undefined
       ? { href: poolHref(organization, searchParams), go: closeDetail, name: t('backToPool') }

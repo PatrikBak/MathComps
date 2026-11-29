@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { addressCarries, mergeOwnedParams } from '../url-utils'
+import { addressCarries, mergeOwnedParamsInto } from '../url-utils'
 
 /** The parameters the writer owns in every case. */
 const OWNED_PARAMS = ['category', 'area']
@@ -20,24 +20,24 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('mergeOwnedParams', () => {
+describe('mergeOwnedParamsInto', () => {
   it("leaves an address already carrying the writer's parameters as it is, order included", () => {
     // The filter written first, a problem opened after it
-    standOn('?category=intermediate&problem=4')
+    const address = new URLSearchParams('category=intermediate&problem=4')
 
     // The address once the filter says what the address already holds
-    const merged = mergeOwnedParams('category=intermediate', OWNED_PARAMS)
+    const merged = mergeOwnedParamsInto(address, 'category=intermediate', OWNED_PARAMS)
 
     // The address word for word
-    expect(merged).toBe('category=intermediate&problem=4')
+    expect(merged.toString()).toBe('category=intermediate&problem=4')
   })
 
   it('takes a changed parameter, keeping every parameter the writer does not own', () => {
     // The filter written first, a problem opened after it
-    standOn('?category=intermediate&problem=4')
+    const address = new URLSearchParams('category=intermediate&problem=4')
 
     // The address once the filter narrows to another paper
-    const merged = new URLSearchParams(mergeOwnedParams('category=advanced', OWNED_PARAMS))
+    const merged = mergeOwnedParamsInto(address, 'category=advanced', OWNED_PARAMS)
 
     // The new paper alone
     expect(merged.getAll('category')).toEqual(['advanced'])

@@ -133,18 +133,23 @@ export function pushQuery(query: string): void {
 }
 
 /**
- * The address's query with one writer's parameters set to what it says now, for an address several writers share.
+ * An address's query with one writer's parameters set to what it says now, for an address several writers share.
  * Every parameter the writer doesn't own stays as it stands. An address already carrying the writer's parameters as
  * it says them comes back unchanged, its order included.
  *
+ * @param address - The address's query parameters, left as they are.
  * @param query - What the writer says now, as a query string without its `?`.
  * @param ownedParams - Every parameter the writer owns; one the query leaves out is left out of the result.
  *
- * @returns The query to put on the address, without its `?`.
+ * @returns The query to put on the address.
  */
-export function mergeOwnedParams(query: string, ownedParams: readonly string[]): string {
-  // The query as it stands
-  const merged = new URLSearchParams(window.location.search)
+export function mergeOwnedParamsInto(
+  address: URLSearchParams,
+  query: string,
+  ownedParams: readonly string[]
+): URLSearchParams {
+  // The query as it stands, in a copy of its own
+  const merged = new URLSearchParams(address)
 
   // What the writer says now
   const said = new URLSearchParams(query)
@@ -153,7 +158,7 @@ export function mergeOwnedParams(query: string, ownedParams: readonly string[]):
   const carried = new URLSearchParams([...merged].filter(([param]) => ownedParams.includes(param)))
 
   // An address already saying what the writer says stays exactly as it stands
-  if (carried.toString() === said.toString()) return merged.toString()
+  if (carried.toString() === said.toString()) return merged
 
   // Without the writer's own parameters
   ownedParams.forEach((param) => merged.delete(param))
@@ -162,7 +167,40 @@ export function mergeOwnedParams(query: string, ownedParams: readonly string[]):
   said.forEach((value, param) => merged.append(param, value))
 
   // The query to put on the address
-  return merged.toString()
+  return merged
+}
+
+/**
+ * The query of the address the reader is on with one writer's parameters set to what it says now, as
+ * {@link mergeOwnedParamsInto} merges them.
+ *
+ * @param query - What the writer says now, as a query string without its `?`.
+ * @param ownedParams - Every parameter the writer owns; one the query leaves out is left out of the result.
+ *
+ * @returns The query to put on the address, without its `?`.
+ */
+export function mergeOwnedParams(query: string, ownedParams: readonly string[]): string {
+  // The address the reader is on, merged
+  return mergeOwnedParamsInto(
+    new URLSearchParams(window.location.search),
+    query,
+    ownedParams
+  ).toString()
+}
+
+/**
+ * A query as a plain record, each parameter holding every value it takes in order, so a parameter the query
+ * repeats survives as a list. {@link toUrlSearchParams} goes the other way.
+ *
+ * @param params - The query.
+ *
+ * @returns The values of each parameter, by its name.
+ */
+export function toQueryRecord(params: URLSearchParams): Record<string, string[]> {
+  // Every parameter once, in the order it first appears, with all its values
+  return Object.fromEntries(
+    [...new Set(params.keys())].map((param) => [param, params.getAll(param)])
+  )
 }
 
 /**

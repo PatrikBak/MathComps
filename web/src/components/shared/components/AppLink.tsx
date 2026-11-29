@@ -18,8 +18,8 @@ export type RouteHref = {
   pathname: string
   /** What fills those segments, by segment name. */
   params?: Record<string, string>
-  /** What to hang off the address. */
-  query?: Record<string, string | undefined>
+  /** What to hang off the address; a parameter given a list repeats once per value. */
+  query?: Record<string, string | string[] | undefined>
 }
 
 /**
