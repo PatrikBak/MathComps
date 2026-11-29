@@ -84,6 +84,11 @@ public static class ImportIssues
         // One blocking issue per reason the pool refuses a draft problem.
         issues.AddRange(findings.ProposalConflicts.Select(RefusalFor));
 
+        // One blocking issue per tag slug no stored tag goes by.
+        issues.AddRange(findings.UnknownTagSlugs.Select(unknown => Refusal("unknown-tag",
+            $"problem '{unknown.ProblemSlug}' names tag slug '{unknown.TagSlug}', "
+            + "which no tag in the database goes by")));
+
         // Every refusal.
         return issues;
     }

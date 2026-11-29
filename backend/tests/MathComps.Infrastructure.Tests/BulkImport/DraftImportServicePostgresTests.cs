@@ -10,7 +10,6 @@ using MathComps.Shared.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static Microsoft.Extensions.Options.Options;
-using MathComps.Domain.Tagging;
 using MathComps.Domain.Localization;
 using MathComps.Domain.Taxonomy;
 
@@ -1003,8 +1002,8 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// A draft carrying a populated tags list assigns each tag at the human-assigned convention (fit 1.0, no
-    /// confidence or justification) and creates the Tag rows with the category derived from the vocabulary.
+    /// A draft carrying a populated tags list assigns each stored tag it names at the human-assigned convention (fit
+    /// 1.0, no confidence or justification).
     /// </summary>
     [Fact]
     public Task A_populated_tags_list_assigns_the_tags() => RunTestAsync(async service =>
@@ -1017,9 +1016,8 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
         // Read the stored tags back from the database.
         await QueryAsync(async context =>
         {
-            // Both tags were created with the right category and joined to the problem.
-            Assert.Equal(TagType.Area, await TagTypeOfAsync(context, "algebra"));
-            Assert.Equal(TagType.Technique, await TagTypeOfAsync(context, "am-gm-inequality"));
+            // Both stored tags were joined to the problem.
+            Assert.Equal(["algebra", "am-gm-inequality"], await TagSlugsAsync(context));
 
             // Each join row follows the human-assigned convention.
             var rows = await context.ProblemTags.ToListAsync();
@@ -1150,28 +1148,6 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
         {
             Assert.Equal(1, await context.ProblemTags.CountAsync());
             Assert.Equal(["algebra"], await TagSlugsAsync(context));
-        });
-    });
-
-    /// <summary>
-    /// A tag shared by two problems in one run is created once — the run-scoped tag cache reuses the row rather than
-    /// inserting a duplicate the unique tag slug would reject (the tag analogue of the shared-author case).
-    /// </summary>
-    [Fact]
-    public Task A_tag_shared_across_problems_is_created_once() => RunTestAsync(async service =>
-    {
-        // Two problems in one run, both carrying the same tag.
-        await ImportOpenAsync(service, CsmoTarget(), RoundDate,
-        [
-            ProblemWithTags(1, ["algebra"], Original(Language.SK, "one")),
-            ProblemWithTags(2, ["algebra"], Original(Language.SK, "two"))
-        ], Path.GetTempPath());
-
-        // One Tag row, linked from both problems.
-        await QueryAsync(async context =>
-        {
-            Assert.Equal(1, await context.Tags.CountAsync());
-            Assert.Equal(2, await context.ProblemTags.CountAsync());
         });
     });
 
@@ -1981,15 +1957,6 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
             .Join(context.Tags, problemTag => problemTag.TagId, tag => tag.Id, (_, tag) => tag.Slug)
             .OrderBy(slug => slug)
             .ToListAsync();
-
-    /// <summary>
-    /// Reads the category stored for a tag slug.
-    /// </summary>
-    /// <param name="context">The query context.</param>
-    /// <param name="slug">The slug to look up.</param>
-    /// <returns>The tag's category.</returns>
-    private static async Task<TagType> TagTypeOfAsync(MathCompsDbContext context, string slug) =>
-        (await context.Tags.SingleAsync(tag => tag.Slug == slug)).TagType;
 
     /// <summary>
     /// The round date every draft in these tests imports under.

@@ -2166,6 +2166,33 @@ namespace MathComps.Infrastructure.Migrations
                     b.ToTable("tags", (string)null);
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.TagText", b =>
+                {
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tag_id");
+
+                    b.Property<Language>("Language")
+                        .HasColumnType("language")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.HasKey("TagId", "Language")
+                        .HasName("pk_tag_texts");
+
+                    b.ToTable("tag_texts", (string)null);
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3302,6 +3329,18 @@ namespace MathComps.Infrastructure.Migrations
                     b.Navigation("Proposal");
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.TagText", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Tag", "Tag")
+                        .WithMany("Texts")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tag_texts_tags_tag_id");
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.UserProblemList", b =>
                 {
                     b.HasOne("MathComps.Domain.EfCoreEntities.User", "User")
@@ -3473,6 +3512,8 @@ namespace MathComps.Infrastructure.Migrations
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.Tag", b =>
                 {
                     b.Navigation("ProblemTagsAll");
+
+                    b.Navigation("Texts");
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.UserProblemList", b =>

@@ -119,15 +119,13 @@ Mechanical parity only proves the math and structure survived; a prose-level mea
 
 ## Step 5 — Tag the draft
 
-Tag the problems before the dry run, so it checks the slugs against the approved vocabulary:
+A `pN.yaml` may carry a `tags:` list. Write it by hand, and only with tags you are sure of; leave it out otherwise. Keep **exactly one Area tag**.
+
+The vocabulary is the database's `tags` table, and each tag's English description in `tag_texts` decides the edge cases. The dry run refuses a slug no row in `tags` holds. To read the local vocabulary:
 
 ```bash
-dotnet run --project backend/src/MathComps.Cli.Tagging -- ./data/problems/my-draft
+docker exec -i backend-postgres-1 psql -U postgres -d mathcomps -c "SELECT tag_type, slug, name, description FROM tags JOIN tag_texts ON tag_id = id WHERE language = 'en' ORDER BY tag_type, slug"
 ```
-
-This writes a `tags:` list into each `pN.yaml`. It skips any problem that already has a `tags:` key, so it's safe to re-run; to redo everything pass `--retag`, or to redo one problem delete its `tags:` key. Names it proposes outside the approved vocabulary land in `tag-suggestions.json` for review, never in a `pN.yaml`. See the [Tagging CLI README](../../../backend/src/MathComps.Cli.Tagging/README.md). Needs `Llm:ApiKey` in that project's user secrets.
-
-Hand-editing the list afterwards: keep **exactly one Area tag**, and judge each candidate against its description in [`approved-tags.json`](../../../backend/src/MathComps.Infrastructure/Resources/approved-tags.json) — those descriptions decide the edge cases, and that file is the vocabulary, not the DB `tags` table, which holds slugs the import rejects.
 
 ## Step 6 — Dry run (the goal)
 
@@ -138,6 +136,6 @@ cd web && npm run draft:preflight -- ../data/problems/my-draft
 dotnet run --project backend/src/MathComps.Cli.BulkImport -- ./data/problems/my-draft
 ```
 
-A genuine pass shows the **Database** block (create/reuse competition, season, round) then `No issues.` and `PASS`. The preflight is the fast loop for body errors; the dry run adds the registry + DB checks (including that every tag slug is in the approved vocabulary). A draft with any error of its own never reaches the database, so its database issues show only once it is clean on its own terms.
+A genuine pass shows the **Database** block (create/reuse competition, season, round) then `No issues.` and `PASS`. The preflight is the fast loop for body errors; the dry run adds the registry + DB checks (including that every tag slug names a tag in the `tags` table). A draft with any error of its own never reaches the database, so its database issues show only once it is clean on its own terms.
 
 **The real import is explicit-only.** Stop at the dry run unless the user tells you to import in that same instruction — don't run it as a default last step, and don't offer to. The import writes to whatever `ConnectionStrings:DefaultConnection` points at, which is **localhost**; promoting to prod needs the connection repointed via the user's tunnel, so that stays user-run. When told to import, run `dotnet run -c Release --project=backend/src/MathComps.Cli.BulkImport -- ./data/problems/my-draft --write` against localhost. For prod or staging, never hand-roll a `dotnet run` with a repointed connection string — `backend/scripts/invoke-tool.sh -e prod bulk-import 'data/problems/my-draft-*' --write` opens the tunnel, injects the connection and takes a glob, so several rounds go in one call; its dry run is the same call without `--write`. It runs the tool from your CWD, so relative draft paths only resolve from the repo root.

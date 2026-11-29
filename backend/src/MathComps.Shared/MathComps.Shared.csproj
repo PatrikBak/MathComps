@@ -3,7 +3,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Slugify.Core" />
-    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
 </Project>

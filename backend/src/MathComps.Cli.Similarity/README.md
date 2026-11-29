@@ -31,7 +31,7 @@ dotnet run --project backend/src/MathComps.Cli.Similarity -- calculate-similarit
 
 Database connection: see the [main backend README](../../README.md).
 
-Generate embeddings first with the [Embeddings CLI](../MathComps.Cli.Embeddings/README.md) — this tool only reads what is already stored. Run the [Tagging CLI](../MathComps.Cli.Tagging/README.md) too: with no tags, the tag similarity score is 0 for every problem.
+Generate embeddings first with the [Embeddings CLI](../MathComps.Cli.Embeddings/README.md), since this tool only reads what is already stored. With no tags, the tag similarity score is 0 for every problem.
 
 Configuration lives in `appsettings.json` under `CalculateSimilarities`:
 

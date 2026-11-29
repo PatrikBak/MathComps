@@ -36,8 +36,11 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
     /// <summary>Join table for problem–author ordering.</summary>
     public DbSet<ProblemAuthor> ProblemAuthors => Set<ProblemAuthor>();
 
-    /// <summary>Freeform tags for problems (topic/technique).</summary>
+    /// <summary>The tag vocabulary, one row per tag.</summary>
     public DbSet<Tag> Tags => Set<Tag>();
+
+    /// <summary>Tag names and descriptions, one per tag and language.</summary>
+    public DbSet<TagText> TagTexts => Set<TagText>();
 
     /// <summary>Tags for problems.</summary>
     public DbSet<ProblemTag> ProblemTags => Set<ProblemTag>();
@@ -379,6 +382,22 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
         });
 
         #endregion Tag
+
+        #region TagText
+
+        modelBuilder.Entity<TagText>(e =>
+        {
+            // One text per tag and language
+            e.HasKey(text => new { text.TagId, text.Language });
+
+            // A tag's texts go with it
+            e.HasOne(text => text.Tag)
+             .WithMany(tag => tag.Texts)
+             .HasForeignKey(text => text.TagId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        #endregion TagText
 
         #region Author
 

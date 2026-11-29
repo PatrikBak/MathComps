@@ -315,6 +315,24 @@ public class DraftImportFindingsPostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
+    /// A tag slug no stored tag goes by refuses the import under its canonical spelling, while a stored tag named in
+    /// a stray spelling resolves.
+    /// </summary>
+    [Fact]
+    public Task A_tag_slug_no_stored_tag_goes_by_is_refused() => RunTestAsync(async service =>
+    {
+        // Problem 3 is net-new and names a stored tag in a stray spelling beside a slug no tag goes by.
+        var problem = Problem(3, Original(Language.SK)) with { Tags = ["  Algebra  ", "Not-A-Tag"] };
+
+        // Dry-run the draft.
+        var findings = await DryRunAsync(service, problem);
+
+        // Only the unknown slug is refused, against the problem naming it.
+        Assert.Equal(new UnknownTagSlug("74-csmo-a-iii-3", "not-a-tag"), Assert.Single(findings.UnknownTagSlugs));
+        Assert.True(findings.IsRefused);
+    });
+
+    /// <summary>
     /// Re-importing the original in its own language with a different body overwrites the existing original in place,
     /// while the solution half — which the seeded problem lacks — is reported as a clean add.
     /// </summary>

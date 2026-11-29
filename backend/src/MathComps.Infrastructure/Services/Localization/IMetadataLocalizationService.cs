@@ -84,15 +84,6 @@ public interface IMetadataLocalizationService
     IReadOnlyDictionary<Language, string>? GetNodeDescriptions(string path);
 
     /// <summary>
-    /// Gets the localized name for a tag.
-    /// </summary>
-    /// <param name="lang">The language to get the name for.</param>
-    /// <param name="slug">The tag slug (e.g., "kombinatorika", "geometria").</param>
-    /// <returns>The localized tag name.</returns>
-    /// <exception cref="InvalidOperationException">Thrown if the tag is not found.</exception>
-    string GetTagName(Language lang, string slug);
-
-    /// <summary>
     /// Gets a formatted season label.
     /// </summary>
     /// <param name="lang">The language to get the format for.</param>

@@ -1,5 +1,6 @@
 namespace MathComps.Domain.Tagging;
 
+// ReSharper disable UnusedMember.Global (kept: every member is a tag's kind, read off the database)
 /// <summary>
 /// Categorizes tags by their conceptual role in mathematical problem classification.
 /// </summary>

@@ -9,11 +9,6 @@ namespace MathComps.Domain.Resources;
 public static class ResourcePaths
 {
     /// <summary>
-    /// Path to the approved-tags.json file containing the tag vocabulary with localized names.
-    /// </summary>
-    public const string ApprovedTags = "Resources/approved-tags.json";
-
-    /// <summary>
     /// Path to one language's copy file, holding lines the backend writes to people in its own words, one section
     /// per feature.
     /// </summary>

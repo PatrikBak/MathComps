@@ -4,7 +4,8 @@ using MathComps.Domain.Tagging;
 namespace MathComps.Domain.EfCoreEntities;
 
 /// <summary>
-/// Categorized tag for mathematical problems, filed under one <see cref="Tagging.TagType"/>.
+/// Categorized tag for mathematical problems, filed under one <see cref="Tagging.TagType"/>. The table is the tag
+/// vocabulary: a slug is a tag exactly when it has a row here.
 /// </summary>
 public class Tag
 {
@@ -12,8 +13,6 @@ public class Tag
     /// Primary key.
     /// </summary>
     public Guid Id { get; set; } = Guid.CreateVersion7();
-
-
 
     /// <summary>
     /// URL-safe unique slug (lowercase, hyphenated).
@@ -23,9 +22,13 @@ public class Tag
 
     /// <summary>
     /// Classification of tag by conceptual role.
-    /// This categorization enables structured AI prompting and organized user filtering experience.
     /// </summary>
     public required TagType TagType { get; set; }
+
+    /// <summary>
+    /// The tag's name and description, one text per language.
+    /// </summary>
+    public ICollection<TagText> Texts { get; } = [];
 
     /// <summary>
     /// Problems associated with this tag.

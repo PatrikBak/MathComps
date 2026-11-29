@@ -93,12 +93,12 @@ One per problem, shared across its languages. Every field is optional:
 authors:
   - Jaromír Šimša
 solutionLink: https://example.com/p1 # external solution URL
-tags: # approved tag slugs; usually written by the Tagging CLI, hand-editable
+tags: # slugs of tags in the database, written by hand
   - algebra
   - am-gm-inequality
 ```
 
-`authors` and `tags` share the same omit-vs-clear semantics on import: an **absent** key leaves a problem's existing values untouched, an **empty** list (`authors: []` / `tags: []`) clears them, and a populated list replaces them. So a partial re-import — say, attaching only a solution — can leave both authors and tags alone by omitting their keys. Each tag slug must be in the approved vocabulary (`approved-tags.json`) — the C# bulk import rejects unknown ones.
+`authors` and `tags` share the same omit-vs-clear semantics on import: an **absent** key leaves a problem's existing values untouched, an **empty** list (`authors: []` / `tags: []`) clears them, and a populated list replaces them. So a partial re-import — say, attaching only a solution — can leave both authors and tags alone by omitting their keys. The C# bulk import refuses a tag slug no tag in the database's `tags` table goes by.
 
 `solutionLink` follows the same omit-leaves-untouched rule: an **absent** key keeps the stored link, a value sets it. Being a scalar it has no empty-list analogue, so a re-import never clears a link — that's done directly in the DB.
 

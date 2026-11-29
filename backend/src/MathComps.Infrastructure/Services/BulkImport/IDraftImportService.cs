@@ -33,8 +33,7 @@ public interface IDraftImportService
     /// <param name="dryRun">Whether to work out the import without uploading or keeping anything.</param>
     /// <returns>What the import did, or would have done, and every reason the database refuses it.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The registry cannot place a node on the draft's path, a tag slug is not in the approved vocabulary, or a new
-    /// problem carries no text.
+    /// The registry cannot place a node on the draft's path, or a new problem carries no text.
     /// </exception>
     Task<DraftImportOutcome> ImportAsync(
         DraftTarget target,

@@ -20,7 +20,7 @@ public class ImportIssuesTests
     private static readonly DraftImportFindings _clean = new(
         Entities: [], TextResolutions: [], Problems: [], MissingProblemOrders: [], SortOrderChanges: [],
         HostedGroupCountDisagreement: null, HostedEmbargoDisagreement: null, MovesProposalsEmbargo: false,
-        OrganizationProblem: null, ProposalConflicts: []);
+        OrganizationProblem: null, ProposalConflicts: [], UnknownTagSlugs: []);
 
     /// <summary>
     /// An import stopped at stored rows the registry can't place, and each refusal outside the texts set alone on
@@ -48,7 +48,8 @@ public class ImportIssuesTests
             {
                 ProposalConflicts = [new PlaceHoldsAnotherPoolsProposal("76-mathcomps-proposals-8", 14, "olympiad")]
             },
-            _clean with { ProposalConflicts = [new ProposalCategoryUnknown("76-mathcomps-proposals-8", "C", [])] }
+            _clean with { ProposalConflicts = [new ProposalCategoryUnknown("76-mathcomps-proposals-8", "C", [])] },
+            _clean with { UnknownTagSlugs = [new UnknownTagSlug("74-csmo-a-iii-1", "not-a-tag")] }
         ];
 
         // An import stopped at stored rows the registry can't place, then a dry run finding each refusal.

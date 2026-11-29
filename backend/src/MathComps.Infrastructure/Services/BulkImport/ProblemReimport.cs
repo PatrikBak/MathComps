@@ -131,7 +131,7 @@ public record ProblemReimport(
 
         // A tag set other than the stored one.
         var changesTags = problem.Tags is { } tagSlugs
-            && !tagSlugs.Select(TagVocabulary.Canonicalize).ToHashSet()
+            && !tagSlugs.Select(TagSlug.Canonicalize).ToHashSet()
                 .SetEquals(existing.ProblemTagsAll.Select(problemTag => problemTag.Tag.Slug));
 
         // A block filing the problem differently than its stored proposal does.

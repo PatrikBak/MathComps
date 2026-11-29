@@ -39,7 +39,7 @@ public class ImportReportTests
             ],
             MissingProblemOrders: [], SortOrderChanges: [], HostedGroupCountDisagreement: null,
             HostedEmbargoDisagreement: null, MovesProposalsEmbargo: false, OrganizationProblem: null,
-            ProposalConflicts: []);
+            ProposalConflicts: [], UnknownTagSlugs: []);
 
         // The report on a dry run of the draft.
         var report = RenderReport(await CleanDraftAsync(findings));
