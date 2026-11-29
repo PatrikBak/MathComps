@@ -1,4 +1,5 @@
 import { parseMember } from '@/components/shared/utils/collection-utils'
+import type { AddressedValue } from '@/components/shared/utils/url-utils'
 
 import { POOL_STANDINGS, type PoolFilter } from './pool-filter'
 import { PROPOSAL_AREAS } from './selection-types'
@@ -82,4 +83,11 @@ export function fromPoolFilterQuery(params: URLSearchParams): PoolFilter {
     isShowingSetAside: params.get(SET_ASIDE_PARAM) === '1',
     standing: parseMember(params.get(STANDING_PARAM), POOL_STANDINGS),
   }
+}
+
+/** The pool's filter as the address carries it, in the query parameters the filter owns. */
+export const POOL_FILTER_ADDRESS: AddressedValue<PoolFilter> = {
+  params: POOL_FILTER_PARAMS,
+  read: fromPoolFilterQuery,
+  toQuery: toPoolFilterQuery,
 }
