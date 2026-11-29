@@ -238,6 +238,41 @@ export function addressedOptionQuery<TOption extends string>(
 }
 
 /**
+ * A value the address names in query parameters of its own: which parameters those are, and how the value goes onto
+ * the address and comes back off it.
+ *
+ * @template TValue - The value.
+ */
+export type AddressedValue<TValue> = {
+  /** Every query parameter the value owns on the address. */
+  params: readonly string[]
+  /** The value an address names. */
+  read: (searchParams: URLSearchParams) => TValue
+  /**
+   * The query string naming a value, without its `?`. A value read off an address comes back as the parameters that
+   * address had.
+   */
+  toQuery: (value: TValue) => string
+}
+
+/**
+ * How a value one query parameter names goes onto the address and comes back off it. The address leaves the
+ * parameter out while there is no value.
+ *
+ * @param param - The query parameter.
+ *
+ * @returns The value's place on the address.
+ */
+export function paramAddress(param: string): AddressedValue<string | null> {
+  // The parameter alone, holding the value, or left out while there is none
+  return {
+    params: [param],
+    read: (searchParams) => searchParams.get(param),
+    toQuery: (value) => (value === null ? '' : new URLSearchParams({ [param]: value }).toString()),
+  }
+}
+
+/**
  * The path the reader is on with a query string on it, in place of whatever query and fragment the address had.
  *
  * @param query - The query string, without its `?`; an empty one leaves the address bare.

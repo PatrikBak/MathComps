@@ -1,10 +1,10 @@
 'use client'
 
-import { useWindowEvent } from '@mantine/hooks'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 
-import { useAddressSync } from './use-address-sync'
-import { useInitialUrlState } from './use-initial-url-state'
+import { paramAddress } from '@/components/shared/utils/url-utils'
+
+import { useAddressedState } from './use-addressed-state'
 
 /**
  * What {@link useAddressedDisclosure} hands back.
@@ -25,7 +25,7 @@ export type AddressedDisclosure = {
  * Hold it above every thing that shares the parameter rather than inside each of them: one opening has to
  * close the last, and per-thing copies of the same parameter would each keep their own answer.
  *
- * {@link useAddressSync} keeps the address. An opening replaces it in place, and a navigation that drops the
+ * {@link useAddressedState} keeps the address. An opening replaces it in place, and a navigation that drops the
  * parameter leaves the thing open and puts the parameter back. A step back or forward through history opens
  * what that step's address names, and closes the open thing when the address names none.
  *
@@ -34,35 +34,17 @@ export type AddressedDisclosure = {
  * @returns What is open, and the two ways to change it.
  */
 export function useAddressedDisclosure(param: string): AddressedDisclosure {
-  // What the address asked for when the page opened, which is what starts open
-  const initialValue = useInitialUrlState((params) => params.get(param))
+  // The open thing's place on the address, in the one query parameter it owns
+  const address = useMemo(() => paramAddress(param), [param])
 
-  // What is open now
-  const [openedValue, setOpenedValue] = useState(initialValue)
-
-  // The one query parameter this disclosure owns on the address
-  const ownedParams = useMemo(() => [param], [param])
-
-  // What is open, as the address should say it, or nothing while none is
-  const query = openedValue === null ? '' : new URLSearchParams({ [param]: openedValue }).toString()
-
-  // The address kept saying what is open, every other parameter left as it stands
-  useAddressSync(query, ownedParams)
+  // What is open now, at first what the address asked for when the page opened
+  const [openedValue, setOpenedValue] = useAddressedState({ address })
 
   // A function which opens the thing a value names
-  const open = useCallback((value: string) => setOpenedValue(value), [])
+  const open = useCallback((value: string) => setOpenedValue(value), [setOpenedValue])
 
   // A function which closes whatever is open
-  const close = useCallback(() => setOpenedValue(null), [])
-
-  // A function which opens what the address names, or closes whatever is open when it names nothing
-  const followAddress = useCallback(
-    () => setOpenedValue(new URLSearchParams(window.location.search).get(param)),
-    [param]
-  )
-
-  // What the address names, open after every step back or forward through history
-  useWindowEvent('popstate', followAddress)
+  const close = useCallback(() => setOpenedValue(null), [setOpenedValue])
 
   // What is open, and the two ways to change it
   return { openedValue, open, close }

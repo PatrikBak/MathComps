@@ -1,15 +1,14 @@
 'use client'
 
-import { useWindowEvent } from '@mantine/hooks'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 import {
   type AddressedChoice,
   addressedOptionOf,
   addressedOptionQuery,
+  type AddressedValue,
 } from '@/components/shared/utils/url-utils'
-import { useAddressSync } from '@/hooks/use-address-sync'
-import { useInitialUrlState } from '@/hooks/use-initial-url-state'
+import { useAddressedState } from '@/hooks/use-addressed-state'
 
 /**
  * What {@link useAddressedChoice} hands back.
@@ -37,27 +36,19 @@ export type UseAddressedChoiceResult<TOption extends string> = {
 export function useAddressedChoice<TOption extends string>(
   choice: AddressedChoice<TOption>
 ): UseAddressedChoiceResult<TOption> {
-  // The option the URL held when the hook first ran
-  const addressed = useInitialUrlState((searchParams) => addressedOptionOf(searchParams, choice))
-
-  // The option picked, the URL's at first
-  const [option, setOption] = useState(addressed)
-
-  // The query parameter this setting owns
-  const ownedParams = useMemo(() => [choice.param], [choice.param])
-
-  // The URL kept in step with the option, other parameters left alone
-  useAddressSync(addressedOptionQuery(choice, option), ownedParams)
-
-  // A function which sets the option the URL names
-  const followAddress = useCallback(
-    () => setOption(addressedOptionOf(new URLSearchParams(window.location.search), choice)),
+  // The setting's place on the URL, in the one query parameter it owns
+  const address = useMemo(
+    (): AddressedValue<TOption> => ({
+      params: [choice.param],
+      read: (searchParams) => addressedOptionOf(searchParams, choice),
+      toQuery: (option) => addressedOptionQuery(choice, option),
+    }),
     [choice]
   )
 
-  // The URL's option after every step back or forward through history
-  useWindowEvent('popstate', followAddress)
+  // The option picked, the URL's at first
+  const [option, setOption] = useAddressedState({ address })
 
   // The option picked and the way to pick another, the same object while the option stays
-  return useMemo(() => ({ option, choose: setOption }), [option])
+  return useMemo(() => ({ option, choose: setOption }), [option, setOption])
 }
