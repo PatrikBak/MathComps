@@ -3,12 +3,12 @@ using MathComps.Domain.Contracts.ProblemQuery;
 using MathComps.Domain.Contracts.SearchBar;
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Domain.Localization;
-using MathComps.Domain.Tagging;
 using MathComps.Domain.Taxonomy;
 using MathComps.Infrastructure.Extensions;
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Problems;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MathComps.Infrastructure.Tests.Problems;
@@ -275,12 +275,12 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
         var dave = Author(context, "Dave Hosted", "dave-hosted");
         var erin = Author(context, "Erin Proposed", "erin-proposed");
 
-        // One tag per problem, so a tag surfacing at all names which problem leaked.
-        var algebra = Tag(context, "algebra");
-        var geometry = Tag(context, "geometry");
-        var numberTheory = Tag(context, "number-theory");
-        var combinatorics = Tag(context, "combinatorics");
-        var graphTheory = Tag(context, "graph-theory");
+        // One stored tag per problem, so a tag surfacing at all names which problem leaked.
+        var algebra = await context.Tags.SingleAsync(tag => tag.Slug == "algebra");
+        var geometry = await context.Tags.SingleAsync(tag => tag.Slug == "geometry");
+        var numberTheory = await context.Tags.SingleAsync(tag => tag.Slug == "number-theory");
+        var combinatorics = await context.Tags.SingleAsync(tag => tag.Slug == "combinatorics");
+        var graphTheory = await context.Tags.SingleAsync(tag => tag.Slug == "graph-theory");
 
         // The problem in the unstamped round.
         var open = Problem(context, OpenSlug, openRound, number: 1, alice, algebra, "Nech je dané prvočíslo.");
@@ -376,22 +376,6 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
 
         // The tracked author
         return author;
-    }
-
-    /// <summary>
-    /// Tracks one area tag.
-    /// </summary>
-    /// <param name="context">The seeding context.</param>
-    /// <param name="slug">The tag's slug.</param>
-    /// <returns>The tracked tag.</returns>
-    private static Tag Tag(MathCompsDbContext context, string slug)
-    {
-        // The tag row
-        var tag = new Tag { Id = Guid.NewGuid(), Slug = slug, TagType = TagType.Area };
-        context.Tags.Add(tag);
-
-        // The tracked tag
-        return tag;
     }
 
     /// <summary>

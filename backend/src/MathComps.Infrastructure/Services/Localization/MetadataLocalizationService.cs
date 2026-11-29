@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using MathComps.Infrastructure.Constants;
 using MathComps.Domain.Taxonomy;
 using MathComps.Domain.Localization;
-using MathComps.Domain.Tagging;
 using MathComps.Domain.Resources;
 using MathComps.Shared.Serialization;
 
@@ -10,7 +9,7 @@ namespace MathComps.Infrastructure.Services.Localization;
 
 /// <summary>
 /// Implementation of <see cref="IMetadataLocalizationService"/> that loads
-/// metadata and tag translations from JSON files.
+/// metadata from JSON files.
 /// </summary>
 public class MetadataLocalizationService : IMetadataLocalizationService
 {
@@ -20,18 +19,6 @@ public class MetadataLocalizationService : IMetadataLocalizationService
     /// Loaded metadata containing per-locale translations.
     /// </summary>
     private readonly ImmutableDictionary<Language, PerLocaleMetadata> _metadata = LoadAllMetadata();
-
-    /// <summary>
-    /// Loaded tag lookup dictionary from slug to localized tag.
-    /// </summary>
-    private readonly ImmutableDictionary<string, LocalizedTag> _tagLookup = File.ReadAllText(
-            Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                ResourcePaths.ApprovedTags))
-            .FromJson<LocalizedTagsByCategory>()
-            .Data
-            .SelectMany(tags => tags.Value)
-            .ToImmutableDictionary(tag => tag.Slug, tag => tag);
 
     /// <summary>
     /// Every URL name any locale gives a node, pointing back at the node it names.
@@ -119,12 +106,6 @@ public class MetadataLocalizationService : IMetadataLocalizationService
             ? null
             // Any other node is described in every language, or the one leaving it out throws
             : InEveryLanguage(path, node => node.Description, "competition description");
-
-    /// <inheritdoc />
-    public string GetTagName(Language language, string slug) =>
-        _tagLookup.TryGetValue(slug, out var tag)
-            ? tag.Names.GetValueOrDefault(language) ?? throw MissingLocalization("tag name", $"{slug}/{language}", language)
-            : throw MissingLocalization("tag", slug, language);
 
     /// <inheritdoc />
     public string GetSeasonLabel(Language language, int editionNumber, int startYear) =>
@@ -224,7 +205,7 @@ public class MetadataLocalizationService : IMetadataLocalizationService
     /// <summary>
     /// Creates an exception for missing localization data.
     /// </summary>
-    /// <param name="entityType">The type of the entity, e.g. "competition", "tag".</param>
+    /// <param name="entityType">The type of the entity, e.g. "competition", "competition URL name".</param>
     /// <param name="identifier">The identifier of the entity, e.g. imo, csmo-a-iii, memo-i.</param>
     /// <param name="language">The language.</param>
     /// <returns>An exception for missing localization data.</returns>

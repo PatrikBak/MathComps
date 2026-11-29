@@ -1267,6 +1267,68 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
 
     #endregion
 
+    #region Tag Name Tests
+
+    /// <summary>
+    /// A tag shows under its name in the reader's language, both on a problem's card and among the tag options.
+    /// </summary>
+    /// <param name="language">The reader's language.</param>
+    /// <param name="expectedName">The tag's name in that language.</param>
+    [Theory]
+    [InlineData(Language.SK, "Značka po slovensky")]
+    [InlineData(Language.CS, "Štítek česky")]
+    [InlineData(Language.EN, "Tag in English")]
+    public async Task FilterNamesATagInTheReadersLanguage(Language language, string expectedName)
+    {
+        // Tag a seeded problem with a tag named differently in every language
+        await QueryAsync(async context =>
+        {
+            // The tag, under a slug no stored tag uses
+            var tag = new Tag { Slug = "tag-with-three-names", TagType = TagType.Type };
+
+            // The tag's name and description in every language
+            TagText[] texts =
+            [
+                new() { TagId = tag.Id, Language = Language.SK, Name = "Značka po slovensky", Description = "Opis" },
+                new() { TagId = tag.Id, Language = Language.CS, Name = "Štítek česky", Description = "Popis" },
+                new() { TagId = tag.Id, Language = Language.EN, Name = "Tag in English", Description = "Description" }
+            ];
+
+            // A seeded problem the library serves
+            var problem = await context.Problems.SingleAsync(problem => problem.Slug == "75-b-i-1");
+
+            // Store the tag with its texts
+            context.Tags.Add(tag);
+            context.TagTexts.AddRange(texts);
+
+            // Put the tag on the problem
+            context.ProblemTags.Add(ProblemTag.HumanAssigned(problem.Id, tag.Id));
+
+            // Commit the tag, so the service under test sees it
+            await context.SaveChangesAsync();
+        });
+
+        // Read the library back through the service under test
+        await RunTestAsync(async service =>
+        {
+            // The library as the reader sees it
+            var (result, _) = await service.FilterAsync(EverythingQuery() with { Language = language });
+
+            // The problem's card
+            var card = result.Problems.Items.Single(problem => problem.Slug == "75-b-i-1");
+
+            // The card names the tag in the reader's language
+            Assert.Equal(expectedName, card.Tags.Single(tag => tag.Slug == "tag-with-three-names").DisplayName);
+
+            // The tag's filter option names it in the reader's language too
+            Assert.NotNull(result.BaseOptions);
+            Assert.Equal(
+                expectedName, result.BaseOptions.Tags.Single(tag => tag.Slug == "tag-with-three-names").DisplayName);
+        });
+    }
+
+    #endregion
+
     #region Language-Aware Statement Selection Tests
 
     /// <summary>
@@ -2080,27 +2142,10 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
         };
         context.Authors.AddRange(authorBak, authorTkadlec, authorDomanyova);
 
-        // Tags - Create different mathematical area tags to test tag filtering and combinations
-        // These tags are strategically assigned to test both OR and AND logic scenarios
-        var tagAlgebra = new Tag
-        {
-            Id = Guid.NewGuid(),
-            Slug = "algebra",
-            TagType = TagType.Area
-        };
-        var tagGeometry = new Tag
-        {
-            Id = Guid.NewGuid(),
-            Slug = "geometry",
-            TagType = TagType.Area
-        };
-        var tagNumberTheory = new Tag
-        {
-            Id = Guid.NewGuid(),
-            Slug = "number-theory",
-            TagType = TagType.Area
-        };
-        context.Tags.AddRange(tagAlgebra, tagGeometry, tagNumberTheory);
+        // Tags - Stored area tags, strategically assigned to test tag filtering under both OR and AND logic
+        var tagAlgebra = await context.Tags.SingleAsync(tag => tag.Slug == "algebra");
+        var tagGeometry = await context.Tags.SingleAsync(tag => tag.Slug == "geometry");
+        var tagNumberTheory = await context.Tags.SingleAsync(tag => tag.Slug == "number-theory");
 
         // Problems - Create a diverse set of problems to test various filtering scenarios
         // Each problem is carefully designed to test specific aspects of the filtering system

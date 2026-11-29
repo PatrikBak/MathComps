@@ -143,9 +143,11 @@ public class ProblemFilterService(
                     .Where(ProblemTag.IsGoodEnoughTag)
                     .Select(problemTag => new TagDto(
                         problemTag.Tag.Slug,
-                        localization.GetTagName(
-                            language,
-                            problemTag.Tag.Slug),
+                        problemTag.Tag.Texts
+                            // The tag's name in the reader's language
+                            .Where(text => text.Language == language)
+                            .Select(text => text.Name)
+                            .First(),
                         problemTag.Tag.TagType)
                     )
                     .ToImmutableList(),
@@ -551,32 +553,28 @@ public class ProblemFilterService(
         var tagGroups = await tagsScope
             // Extract tags for grouping
             .SelectMany(Problem.GoodTags)
-            .Select(pt => pt.Tag)
-            // Group by unique tag (slug + type)
-            .GroupBy(tag => new { tag.Slug, tag.TagType })
+            // Each tag with its name in the reader's language
+            .SelectMany(
+                problemTag => problemTag.Tag.Texts.Where(text => text.Language == language),
+                (problemTag, text) => new { problemTag.Tag.Slug, problemTag.Tag.TagType, text.Name })
+            // Group by unique tag (slug + type + name)
+            .GroupBy(tag => new { tag.Slug, tag.TagType, tag.Name })
             // Project to intermediate structure with counts
             .Select(tagGroup => new
             {
                 tagGroup.Key.Slug,
                 tagGroup.Key.TagType,
+                tagGroup.Key.Name,
                 Count = tagGroup.Count()
             })
             // Most popular tags first
             .OrderByDescending(tag => tag.Count)
             // Then alphabetical
             .ThenBy(tag => tag.Slug)
-            // Execute the query to materialize data for localization
+            // Project to TagFacetOption
+            .Select(tag => new TagFacetOption(tag.Slug, tag.Name, FullName: null, tag.Count, tag.TagType))
+            // Execute the query
             .ToListAsync();
-
-        // Apply localization to tag display names (in-memory)
-        var localizedTagGroups = tagGroups
-            .Select(tag => new TagFacetOption(
-                tag.Slug,
-                localization.GetTagName(language, tag.Slug),
-                FullName: null,
-                tag.Count,
-                tag.TagType))
-            .ToList();
 
         // Build author facet options sorted by problem count then alphabetically
         var authorGroups = await authorsScope
@@ -637,7 +635,7 @@ public class ProblemFilterService(
             competitions,
             [.. seasonGroups],
             [.. problemNumbers],
-            [.. localizedTagGroups],
+            [.. tagGroups],
             [.. authorGroups]
         );
     }
