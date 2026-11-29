@@ -167,6 +167,13 @@ public record TaxonomyOrphan(string Path);
 public record HostedGroupCountDisagreement(int RoundWouldHold, int GroupAnnounces);
 
 /// <summary>
+/// A tag slug a draft problem names that no stored tag goes by. A hard error.
+/// </summary>
+/// <param name="ProblemSlug">The would-be slug of the problem naming the tag.</param>
+/// <param name="TagSlug">The tag slug, in its canonical form.</param>
+public record UnknownTagSlug(string ProblemSlug, string TagSlug);
+
+/// <summary>
 /// One reason a draft problem can't be filed in the pool the way the draft says. Every one refuses the import.
 /// </summary>
 /// <param name="Slug">The would-be problem slug, which names the problem's place in its round.</param>
@@ -341,6 +348,7 @@ public sealed record DraftImportStoppedAtOrphans : DraftImportOutcome
 /// <param name="ProposalConflicts">
 /// Every reason a draft problem can't be filed in the pool the way the draft says — empty in the normal case.
 /// </param>
+/// <param name="UnknownTagSlugs">Every tag slug a draft problem names that no stored tag goes by.</param>
 public record DraftImportFindings(
     ImmutableArray<EntityResolution> Entities,
     ImmutableArray<ProblemTextResolution> TextResolutions,
@@ -351,21 +359,23 @@ public record DraftImportFindings(
     HostedEmbargoDisagreement? HostedEmbargoDisagreement,
     bool MovesProposalsEmbargo,
     DraftOrganizationProblem? OrganizationProblem,
-    ImmutableArray<ProposalConflict> ProposalConflicts)
+    ImmutableArray<ProposalConflict> ProposalConflicts,
+    ImmutableArray<UnknownTagSlug> UnknownTagSlugs)
 {
     /// <summary>
     /// Whether the database refuses the draft.
     /// </summary>
     public bool IsRefused =>
         // A text the import may not write, a gap, a broken promise of a group or the pool, an organization the draft
-        // can't name, or a problem the pool won't file
+        // can't name, a problem the pool won't file, or a tag slug no stored tag goes by
         TextResolutions.Any(resolution => resolution.IsRefused)
         || !MissingProblemOrders.IsEmpty
         || HostedGroupCountDisagreement is not null
         || HostedEmbargoDisagreement is not null
         || MovesProposalsEmbargo
         || OrganizationProblem is not null
-        || !ProposalConflicts.IsEmpty;
+        || !ProposalConflicts.IsEmpty
+        || !UnknownTagSlugs.IsEmpty;
 }
 
 /// <summary>

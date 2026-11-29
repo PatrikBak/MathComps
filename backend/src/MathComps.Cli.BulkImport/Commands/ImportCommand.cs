@@ -126,8 +126,7 @@ public class ImportCommand(
 
     /// <summary>
     /// Collects every issue a draft has on its own terms: the preflight's, then any figure that can't be sized, any tag
-    /// slug outside the approved vocabulary or listed twice and, when its taxonomy is usable, any gap in its registry
-    /// links.
+    /// slug listed twice and, when its taxonomy is usable, any gap in its registry links.
     /// </summary>
     /// <param name="manifest">The preflight manifest.</param>
     /// <param name="folderPath">The draft folder's absolute path.</param>
@@ -140,7 +139,7 @@ public class ImportCommand(
         // Every referenced image must size cleanly, the exact read the import performs.
         issues.AddRange(ImageRefValidator.Check(manifest.Problems, folderPath));
 
-        // Tag slugs must resolve to the approved vocabulary, each listed once.
+        // A tag slug listed twice is worth a warning.
         issues.AddRange(TagSlugValidator.Check(manifest.Problems));
 
         // An unusable meta has already reported its own error, which the registry check would only bury under
