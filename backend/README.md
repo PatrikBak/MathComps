@@ -10,7 +10,7 @@ Source projects live flat under `src/`, named `MathComps.*`:
   - See the [API README](src/MathComps.Api/README.md) for setup and running instructions
 - **`src/MathComps.Domain`**, **`src/MathComps.TexParser`** – Domain models and parsing logic
 - **`src/MathComps.Infrastructure`** – Persistence (EF Core, migrations) and the services the API and the CLIs share, the defense engine and its prompts among them
-  - **`Resources/`** – Shared metadata files (e.g., `approved-tags.json`, `metadata.*.json`)
+  - **`Resources/`** – Shared metadata files (e.g., `metadata.*.json`, `copy.*.json`)
 - **`src/MathComps.Shared`**, **`src/MathComps.Shared.Cli`** – Shared utilities and CLI bootstrap
   - **`MathComps.Shared.Cli`** – `CliApp` host bootstrap, `CliRunner`, and `RepoPaths` (lets the CLI tools run from any directory)
 - **`src/MathComps.Cli.*`** – CLI tools for data processing (see below)
@@ -37,7 +37,10 @@ The API supports multiple languages via the `Accept-Language` HTTP header. The f
 | `metadata.shared.json`   | Language-neutral taxonomy structure & order     |
 | `metadata.{locale}.json` | Localized competition names, round labels, etc. |
 | `copy.{locale}.json`     | What the backend writes to people, by feature   |
-| `approved-tags.json`     | Tag vocabulary with English slugs (canonical)   |
+
+**Tags:**
+
+The tag vocabulary lives in the database. `tags` holds each tag's slug and kind, and `tag_texts` its name and description in every language.
 
 **Problem translations:**
 
@@ -162,9 +165,6 @@ cd backend
 # Embeddings CLI (and anything else using the Gemini embedding API)
 dotnet user-secrets set "Gemini:ApiKey" "your-gemini-api-key" --project src/MathComps.Api
 
-# Tagging CLI — reaches its model through the configured LLM provider
-dotnet user-secrets set "Llm:ApiKey" "your-llm-api-key" --project src/MathComps.Cli.Tagging
-
 # Defense feature (AI examiner) in the API — reaches its models through the configured LLM provider.
 # Optional: with "Examiner:UseFake": true the API serves defenses cost-free without a key.
 dotnet user-secrets set "Llm:ApiKey" "your-llm-api-key" --project src/MathComps.Api
@@ -270,7 +270,6 @@ env 'Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command=Informati
 
 ### AI-Powered Tools
 
-- **[Tagging Assistant](src/MathComps.Cli.Tagging/README.md)** – AI-powered problem categorization via the configured LLM provider
 - **[Embeddings CLI](src/MathComps.Cli.Embeddings/README.md)** – Gemini-based vector embedding generator
 - **[Similarity System](src/MathComps.Cli.Similarity/README.md)** – Problem similarity calculation using embeddings + tags and other things
 - **[Examiner CLI](src/MathComps.Cli.Examiner/README.md)** – AI oral-exam examiner that probes a student's defense of a solution, via the configured LLM provider

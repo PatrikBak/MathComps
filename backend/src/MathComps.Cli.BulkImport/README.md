@@ -10,20 +10,18 @@ Each folder is checked on its own terms first:
 
 - **Preflight** — the `web/` TypeScript preflight (`npm run draft:preflight`) reads the folder and reports any format, markdown or image problem.
 - **Figures** — every referenced image must size cleanly, the same read the import performs.
-- **Tag slugs** — every slug in a `pN.yaml` must be in the approved vocabulary, which the preflight cannot see.
+- **Tag slugs** — a slug a `pN.yaml` lists twice, in any spelling, is a warning.
 - **Registry** — every competition on the path must be registered in the shared taxonomy and carry both names in every locale, and the last one must be a leaf.
 
 A folder with an error here never reaches the database. A clean one is imported in one transaction: the taxonomy and its sort order, the round, the problems, their texts, authors and tags, and a pool problem's proposal. Only texts whose content changed are rewritten.
 
-On the way the import collects every reason the database refuses the draft: a gap in the round's numbering, a new problem without its `pN.yaml` or without an original text, a second original, a hosted round's announced problem count or embargo, and [the pool's own checks](#filling-the-pool). The report lists every refusal at once. A stored taxonomy node the registry can't place is the one refusal that stops the import before the rest are checked.
+On the way the import collects every reason the database refuses the draft: a gap in the round's numbering, a new problem without its `pN.yaml` or without an original text, a second original, a hosted round's announced problem count or embargo, a tag slug no tag in the `tags` table goes by, and [the pool's own checks](#filling-the-pool). The report lists every refusal at once. A stored taxonomy node the registry can't place is the one refusal that stops the import before the rest are checked.
 
 A dry run is the same import, rolled back before it commits and before any figure uploads, so a clean dry run of a folder is a clean import of it into the database as it stands. A real run (`--write`) uploads the figures to R2 once the import is known to land, then commits. The import rewrites each figure ref to the `media:` key the site resolves, stamped with the figure's size. The key ends in a hash of the figure's bytes, so a redrawn figure gets a new URL, and its re-import rewrites every text showing it.
 
 Image uploads are deduplicated against a gitignored ledger per bucket (`data/problems/.r2-uploads/<bucket>.json`) mapping each storage key to a hash of the bytes last pushed under it. The report's `Images` line counts what was uploaded and skipped; delete a bucket's ledger to force a fresh upload of everything to it.
 
 The figures go to the dev bucket the user secrets name. `--publish` sends them to prod's and needs prod's keys in the environment, which the scripts writing prod load (`invoke-tool.sh -e prod bulk-import` passes the flag itself). A run whose flag and keys disagree refuses to start.
-
-Tag the draft before the dry run, so the [Tagging CLI](../MathComps.Cli.Tagging/README.md)'s slugs get checked.
 
 ## Usage
 
