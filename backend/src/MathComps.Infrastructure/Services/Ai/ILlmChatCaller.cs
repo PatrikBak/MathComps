@@ -13,8 +13,8 @@ public interface ILlmChatCaller
 {
     /// <summary>
     /// Sends one completion and binds the reply to <typeparamref name="TResponse"/>, retrying a few times on a
-    /// transient failure — a reply that comes back malformed counts as one — before surfacing it. The bound reply
-    /// comes back paired with the call's billed cost and token usage.
+    /// transient failure — a reply that comes back malformed or holding a NUL character counts as one — before
+    /// surfacing it. The bound reply comes back paired with the call's billed cost and token usage.
     /// </summary>
     /// <typeparam name="TResponse">The structured shape the reply is bound into.</typeparam>
     /// <param name="request">The call's messages, the model it routes to, and its limits.</param>
@@ -26,8 +26,8 @@ public interface ILlmChatCaller
 
     /// <summary>
     /// Sends one completion and takes the reply as the model's own text, retrying a few times on a transient failure —
-    /// a reply that comes back blank counts as one — before surfacing it. The text comes back trimmed and paired with
-    /// the call's billed cost and token usage.
+    /// a reply that comes back blank or holding a NUL character counts as one — before surfacing it. The text comes
+    /// back trimmed and paired with the call's billed cost and token usage.
     /// <para>
     /// This is the path for content the model writes backslashes in — LaTeX above all. A structured reply carries its
     /// text as a JSON string, where the model must double every backslash and reliably doesn't: <c>\text</c> and
