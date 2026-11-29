@@ -198,7 +198,7 @@ test.describe('the filter in the address', () => {
     await expect(searchBox(page)).toHaveValue('game')
   })
 
-  test('leaves "Not selected" out of the address, keeping it through a step back but not a reload', async ({
+  test('carries "Not selected" in the address beside the board, and comes back to it on a reload', async ({
     page,
   }) => {
     // A reviewer whose selection holds a finalized board and the drafts after it
@@ -210,33 +210,21 @@ test.describe('the filter in the address', () => {
     // Narrowed to what the board on screen does not hold
     await pickPillAnswer(page, selectionCopy.filters.state, selectionCopy.filters.notSelected)
 
-    // A problem, opened
-    await cardOf(page, OPENED).getByRole('link', { name: OPENED.title }).click()
-
-    // Named alone in the address beside the board, "Not selected" nowhere in it
+    // Named in the address beside the board it follows
     await expect
       .poll(() => addressParams(page).toString())
-      .toBe(`${ON_FIRST_DRAFT}&problem=${OPENED.id}`)
-
-    // Back
-    await page.goBack()
-
-    // The pool, still leaving out what the first draft holds
-    await expect(page.getByRole('article')).toHaveCount(ON_OFFER_COUNT - 2)
-
-    // With "Not selected" still picked
-    await expect(pillOf(page, selectionCopy.filters.notSelected)).toBeVisible()
+      .toBe(`${ON_FIRST_DRAFT}&state=notSelected`)
 
     // Reloaded
     await page.reload()
 
-    // Every live problem again
-    await expect(page.getByRole('article')).toHaveCount(ON_OFFER_COUNT, {
+    // Still leaving out what the first draft holds
+    await expect(page.getByRole('article')).toHaveCount(ON_OFFER_COUNT - 2, {
       timeout: SETTLE_TIMEOUT_MS,
     })
 
-    // "Not selected" let go, the pill naming its facet again
-    await expect(pillOf(page, selectionCopy.filters.state)).toBeVisible()
+    // With "Not selected" still picked
+    await expect(pillOf(page, selectionCopy.filters.notSelected)).toBeVisible()
   })
 
   test('keeps the filter in the address while a problem is open, and brings the pool back narrowed', async ({
