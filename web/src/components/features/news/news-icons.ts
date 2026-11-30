@@ -12,6 +12,7 @@ import {
   Newspaper,
   Palette,
   Route,
+  School,
   SquareCheckBig,
   Tent,
   Trophy,
@@ -36,6 +37,7 @@ export type NewsIconName =
   | 'bot'
   | 'camera'
   | 'book-open'
+  | 'school'
 
 /**
  * Maps each {@link NewsIconName} to its Lucide component.
@@ -56,4 +58,5 @@ export const NEWS_ICONS: Record<NewsIconName, LucideIcon> = {
   bot: Bot,
   camera: Camera,
   'book-open': BookOpen,
+  school: School,
 }
