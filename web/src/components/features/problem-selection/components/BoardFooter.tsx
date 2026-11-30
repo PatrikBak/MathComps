@@ -76,6 +76,8 @@ export function BoardFooter({ board, onFinalize }: BoardFooterProps) {
         variant="primary"
         size="sm"
         fullWidth
+        // Capped in width, and centered in a footer wider than the cap
+        className="mx-auto flex max-w-sm"
         aria-disabled={!isReady || isChangingSlots}
         aria-describedby={blockersId}
         onClick={onFinalize}
