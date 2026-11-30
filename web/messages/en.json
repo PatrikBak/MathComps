@@ -1342,7 +1342,6 @@
       "backToPool": "Back to the pool",
       "draft": "Draft",
       "empty": "Empty",
-      "emptyCount": "{count, plural, one {One slot is empty.} other {# slots are empty.}}",
       "finalize": "Finalize",
       "finalized": "Finalized",
       "fold": "Fold the board",
