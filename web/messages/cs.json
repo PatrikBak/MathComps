@@ -1342,7 +1342,6 @@
       "backToPool": "Zpět do zásobníku",
       "draft": "Rozpracovaná",
       "empty": "Prázdné",
-      "emptyCount": "{count, plural, one {Jedno místo je prázdné.} few {# místa jsou prázdná.} other {# míst je prázdných.}}",
       "finalize": "Uzavřít",
       "finalized": "Uzavřená",
       "fold": "Sbalit sestavu",

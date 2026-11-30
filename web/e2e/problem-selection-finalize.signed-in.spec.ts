@@ -805,7 +805,7 @@ test.describe('deleting a problem', () => {
 })
 
 test.describe('finalizing a board', () => {
-  test('lists what stands between a draft and its rounds, and offers Finalize only once nothing does', async ({
+  test('lists the problems a round would refuse, and offers Finalize only once nothing stands in the way', async ({
     page,
   }) => {
     // A reviewer whose first draft has empty slots and a problem written in English alone
@@ -814,10 +814,7 @@ test.describe('finalizing a board', () => {
     // The pool
     await openPool(page)
 
-    // How many slots stand empty
-    await expect(boardPanel(page)).toContainText(selectionText('board.emptyCount', { count: 7 }))
-
-    // And the problem a round would refuse, a link to it beside what it lacks
+    // The problem a round would refuse, a link to it beside what it lacks
     await expect(
       boardPanel(page)
         .getByRole('listitem')
