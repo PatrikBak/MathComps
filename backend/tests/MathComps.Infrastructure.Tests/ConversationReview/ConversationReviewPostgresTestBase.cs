@@ -1,6 +1,7 @@
 using MathComps.Infrastructure.Extensions;
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Admin;
+using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.ConversationReview;
 using MathComps.Infrastructure.Services.Defense;
 using MathComps.Infrastructure.Services.Localization;
@@ -27,6 +28,9 @@ public abstract class ConversationReviewPostgresTestBase<TService>(PostgresConta
 
         // The reader of who prepares competitions.
         services.AddOrganizationMembers();
+
+        // The hosted competitions' note window.
+        services.AddSingleton<IHostedNoteWindow, HostedNoteWindow>();
 
         // The admin's queue over the conversations.
         services.AddScoped<IAdminDefenseReviewService, AdminDefenseReviewService>();

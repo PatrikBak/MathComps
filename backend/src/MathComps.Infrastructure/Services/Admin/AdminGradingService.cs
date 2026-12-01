@@ -117,7 +117,6 @@ public class AdminGradingService(
             group.OpensAt,
             group.ClosesAt,
             group.ClockMinutes,
-            noteWindow.GraceMinutes,
             [
                 .. group.Rounds.Select(round =>
                 {
@@ -132,7 +131,8 @@ public class AdminGradingService(
                         round.Problems,
                         // The round's entrants who spoke while their entry counted, each with where they compete
                         // from, where they were in school when the group opened, when their clock started, when
-                        // they handed in, and how far into the clock they last wrote about each problem, summed.
+                        // they handed in, when their notes close, and how far into the clock they last wrote about
+                        // each problem, summed.
                         [
                             .. roundEntries.Select(entry => new GradingEntrantDto(
                                 entry.User,
@@ -140,6 +140,8 @@ public class AdminGradingService(
                                 SchoolYear.GradeAt(entry.GraduationYear, entry.HasLeftHighSchool, group.OpensAt),
                                 entry.StartedAt,
                                 entry.FinishedAt,
+                                noteWindow.ClosesAt(
+                                    HostedEntryRules.EndedAt(entry.StartedAt, entry.FinishedAt, group.ClockMinutes)),
                                 gradings.FinishedAfter(entry.Id).TotalSeconds)),
                         ],
                         // Every entrant who spoke, on every problem: their conversations about it and the grade.
@@ -196,6 +198,10 @@ public class AdminGradingService(
         // The present, to the microsecond the database keeps.
         var now = DateTimeOffset.UtcNow.TruncateToMicroseconds();
 
+        // Made final while the student can still add to the entry, which is refused.
+        if (after.IsFinal && !before.IsFinal && noteWindow.ClosesAt(entry.Window.EndedAt) > now)
+            throw new HostedGradeNotesOpenException();
+
         // The new version.
         dbContext.HostedGrades.Add(new HostedGrade
         {
@@ -229,17 +235,31 @@ public class AdminGradingService(
         // This write's own context.
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        // The listed students' entries into the round the problem belongs to, each with its student.
-        var studentByEntry = await dbContext.HostedEntries
+        // The entries the listed students sat in the round the problem belongs to, the only kind anybody grades, each
+        // with its student, when its clock started, when it was handed in, and how long its clock runs.
+        var entries = await dbContext.HostedEntries
             .AsNoTracking()
             .Where(entry => userIds.Contains(entry.UserId)
+                && entry.StartedAt != null
                 && entry.Round.Problems.Any(problem => problem.Id == problemId))
-            .Select(entry => new { entry.Id, entry.UserId })
-            .ToDictionaryAsync(entry => entry.Id, entry => entry.UserId, cancellationToken);
+            .Select(entry => new
+            {
+                entry.Id,
+                entry.UserId,
+                // Set on every sat entry, which is the only kind the filter lets through.
+                StartedAt = entry.StartedAt!.Value,
+                entry.FinishedAt,
+                // Set on every entry's round, since only a hosted round takes entries.
+                entry.Round.HostedGroup!.ClockMinutes,
+            })
+            .ToListAsync(cancellationToken);
 
-        // Nobody listed entered the round, so nobody holds a grade on the problem.
-        if (studentByEntry.Count == 0)
+        // Nobody listed sat the round, so nobody holds a grade on the problem.
+        if (entries.Count == 0)
             return [];
+
+        // Each entry's student.
+        var studentByEntry = entries.ToDictionary(entry => entry.Id, entry => entry.UserId);
 
         // The entries in the order they are locked in, which two writes locking several of them then share.
         Guid[] entryIds = [.. studentByEntry.Keys.Order()];
@@ -257,10 +277,20 @@ public class AdminGradingService(
         // The present, to the microsecond the database keeps.
         var now = DateTimeOffset.UtcNow.TruncateToMicroseconds();
 
-        // A final version of every grade on the problem that carries a mark and is not final yet, otherwise as it
-        // stands.
+        // The entries whose notes have closed, so their students can no longer add to them.
+        var closedEntryIds = entries
+            .Where(entry =>
+                noteWindow.ClosesAt(HostedEntryRules.EndedAt(entry.StartedAt, entry.FinishedAt, entry.ClockMinutes))
+                <= now)
+            .Select(entry => entry.Id)
+            .ToHashSet();
+
+        // A final version of every grade on the problem that carries a mark, is not final yet and belongs to an entry
+        // whose notes have closed, otherwise as it stands.
         dbContext.HostedGrades.AddRange(current
-            .Where(grade => grade.Key.ProblemId == problemId && grade.Value is { Mark: not null, IsFinal: false })
+            .Where(grade => grade.Key.ProblemId == problemId
+                && grade.Value is { Mark: not null, IsFinal: false }
+                && closedEntryIds.Contains(grade.Key.EntryId))
             .Select(grade => new HostedGrade
             {
                 EntryId = grade.Key.EntryId,
@@ -292,7 +322,7 @@ public class AdminGradingService(
     }
 
     /// <summary>
-    /// Applies a change to a grade, refusing what it would leave if that breaks the grade's rules.
+    /// Applies a change to a grade, refusing one that would take back a final grade or leave it breaking its rules.
     /// </summary>
     /// <param name="grade">The grade as it stands.</param>
     /// <param name="change">What changed.</param>
@@ -305,8 +335,13 @@ public class AdminGradingService(
         // The help the change sets, or the standing one kept within the mark.
         var help = change.Help ?? Math.Min(grade.Help, mark ?? 0);
 
-        // Whether the grade is settled: only while there is a mark to settle, unless the change says otherwise.
-        var isFinal = change.IsFinal ?? (grade.IsFinal && mark is not null);
+        // A final grade stays final with a mark: unsettling it or taking its mark back is refused, correcting the mark
+        // is not.
+        if (grade.IsFinal && (mark is null || change.IsFinal == false))
+            throw new HostedGradeFinalException();
+
+        // Whether the grade is settled, as the change says or as it stands.
+        var isFinal = change.IsFinal ?? grade.IsFinal;
 
         // The comment the change writes, or the standing one.
         var internalComment = change.InternalComment ?? grade.InternalComment;

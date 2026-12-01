@@ -10,14 +10,10 @@ namespace MathComps.Domain.Contracts.Admin;
 /// <param name="OpensAt"><inheritdoc cref="EfCoreEntities.HostedGroup.OpensAt" path="/summary"/></param>
 /// <param name="ClosesAt">When the group stops taking entries.</param>
 /// <param name="ClockMinutes"><inheritdoc cref="EfCoreEntities.HostedGroup.ClockMinutes" path="/summary"/></param>
-/// <param name="NoteGraceMinutes">
-/// <inheritdoc cref="Competitions.HostedCompetitionsViewDto" path="/param[@name='NoteGraceMinutes']"/>
-/// </param>
 /// <param name="Competitions">Its competitions, in the order the taxonomy sets the categories out.</param>
 public record GradingBoardDto(
     IReadOnlyDictionary<Language, string> Name,
     DateTimeOffset OpensAt,
     DateTimeOffset ClosesAt,
     int ClockMinutes,
-    int NoteGraceMinutes,
     IReadOnlyList<GradingCompetitionDto> Competitions);
