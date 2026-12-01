@@ -20,5 +20,15 @@
     "messages": "{count, plural, one {# nová zpráva} few {# nové zprávy} other {# nových zpráv}}",
     "messagesFrom": "{student}: {messages}",
     "unnamedStudent": "Uživatel"
+  },
+  "resultsMail": {
+    "subject": "Hodnocení je hotové: {round}",
+    "intro": "všechna tvoje řešení v kole {round} jsou ohodnocená.",
+    "total": "Tvoje body celkem: {total}",
+    "feedback": "Na stránce kola najdeš své body a případně i komentáře k hodnocení. Když ti něco nebude jasné, můžeš se tam zeptat.",
+    "roundLink": "Otevřít stránku kola",
+    "discordBeforeClose": "Jestli nám chceš říct, jak se ti kolo líbilo, přijď na náš Discord. O úlohách se tam bavme až po {date}, kdy se kolo uzavře.",
+    "discordAfterClose": "Jestli nám chceš říct, jak se ti kolo líbilo, nebo se pobavit o úlohách, přijď na náš Discord.",
+    "discordLink": "Přidat se na Discord"
   }
 }

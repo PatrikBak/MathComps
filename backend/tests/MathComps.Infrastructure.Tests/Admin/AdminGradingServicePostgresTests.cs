@@ -9,9 +9,11 @@ using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Admin;
 using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.Localization;
+using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
 using static MathComps.Infrastructure.Tests.TestInfrastructure.HostedSeed;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MathComps.Infrastructure.Tests.Admin;
@@ -162,6 +164,12 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
 
         // How long a note about a solution stays open.
         services.Configure<HostedNoteWindowOptions>(options => options.GraceMinutes = NoteGraceMinutes);
+
+        // The test site, which a results mail links into.
+        services.AddSiteSettings(new ConfigurationBuilder().AddInMemoryCollection(TestSite.Configuration).Build());
+
+        // The writer of the mail a finalize sends once a round is graded.
+        services.AddScoped<IResultsMailWriter, ResultsMailWriter>();
 
         // The bounds the review service is built with.
         services.AddPaginationOptions();
