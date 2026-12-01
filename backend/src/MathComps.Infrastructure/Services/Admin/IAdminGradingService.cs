@@ -31,9 +31,13 @@ public interface IAdminGradingService
     /// Changes one entrant's grade on one problem, applying only what the change carries to the grade as it
     /// stands when the write lands, so two changes to different parts of the grade arriving together both
     /// survive. Lowering the mark below the help pulls the help down to it unless the change sets the help too,
-    /// and taking the mark back clears the help and leaves the grade unsettled. A change leaving the grade as it
-    /// was writes nothing.
+    /// and taking the mark back clears the help. A change leaving the grade as it was writes nothing.
     /// </summary>
+    /// <remarks>
+    /// Final is one-way: a final grade's mark can be corrected and the grade stays final, but it cannot be
+    /// unsettled or have its mark taken back. A grade goes final only once its student can no longer add to the
+    /// entry (<see cref="HostedEntryRules.NotesCloseAt"/>).
+    /// </remarks>
     /// <param name="graderId">The grader making the change.</param>
     /// <param name="problemId">The problem.</param>
     /// <param name="userId">The entrant.</param>
@@ -44,6 +48,10 @@ public interface IAdminGradingService
     /// Nobody grades the entrant on the problem, or nothing they said about it counts.
     /// </exception>
     /// <exception cref="HostedGradeValueException">The grade the change leaves breaks its rules.</exception>
+    /// <exception cref="HostedGradeFinalException">The change would take back a final grade.</exception>
+    /// <exception cref="HostedGradeNotesOpenException">
+    /// The change makes the grade final while its student can still comment on their solutions.
+    /// </exception>
     Task<GradeDto?> UpdateGradeAsync(
         Guid graderId,
         Guid problemId,
@@ -53,7 +61,8 @@ public interface IAdminGradingService
 
     /// <summary>
     /// Makes final every grade on one problem among the listed entrants that carries a mark and is not final yet,
-    /// all of them or none. A grade with no mark, and one already final, is left as it stands.
+    /// all of them or none. A grade with no mark, one already final, and one whose student can still add to the entry
+    /// (<see cref="HostedEntryRules.NotesCloseAt"/>) is left as it stands.
     /// </summary>
     /// <param name="graderId">The grader making them final.</param>
     /// <param name="problemId">The problem.</param>
@@ -85,6 +94,25 @@ public sealed class HostedGradeTargetException()
         "Nobody grades this student on this problem, or nothing they said about it counts",
         RefusalKind.NotFound,
         LogLevel.Error);
+
+/// <summary>
+/// Thrown when a change would take back a final grade: unsettle it, or take its mark back.
+/// </summary>
+public sealed class HostedGradeFinalException()
+    : MathCompsException(
+        "A final grade cannot be taken back",
+        RefusalKind.Conflict,
+        LogLevel.Information);
+
+/// <summary>
+/// Thrown when a grade is made final while its student can still comment on their solutions
+/// (<see cref="HostedEntryRules.NotesCloseAt"/>).
+/// </summary>
+public sealed class HostedGradeNotesOpenException()
+    : MathCompsException(
+        "The student can still comment on their solutions",
+        RefusalKind.Conflict,
+        LogLevel.Information);
 
 /// <summary>
 /// Thrown when a change would leave a grade breaking the rules its fields state (<see cref="HostedGrade"/>).

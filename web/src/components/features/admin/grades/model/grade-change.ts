@@ -5,26 +5,26 @@ import type { Grade, GradeChange } from './grade-types'
 /**
  * Works out the change a click on a mark makes.
  *
- * Clicking the chosen mark again takes it back, and with it the help and the final flag, since neither means
- * anything without a mark. A mark below the help pulls the help down to it, since the help is a part of the mark.
+ * Clicking the chosen mark again takes it back, and with it the help, which means nothing without a mark. A final
+ * grade's mark can be corrected but never taken back. A mark below the help pulls the help down to it, since the
+ * help is a part of the mark.
  *
  * @param grade - The grade as it stands; null while none has been given.
  * @param mark - The mark clicked.
  *
- * @returns The change, carrying only the fields it moves.
+ * @returns The change, carrying only the fields it moves; null when the click moves nothing.
  */
-export function markClickChange(grade: Grade | null, mark: number): GradeChange {
-  // The help and the final flag as they stand, which a grade not yet given holds at none
+export function markClickChange(grade: Grade | null, mark: number): GradeChange | null {
+  // The help as it stands, which a grade not yet given holds at none
   const help = grade?.help ?? 0
-  const isFinal = grade?.isFinal ?? false
 
-  // The chosen mark clicked again, taking it back along with whatever rested on it
+  // The chosen mark clicked again
   if (grade?.mark === mark) {
-    return {
-      mark: { value: null },
-      ...(help !== 0 && { help: 0 }),
-      ...(isFinal && { isFinal: false }),
-    }
+    // A final grade keeps its mark
+    if (grade.isFinal) return null
+
+    // Otherwise the mark is taken back along with the help resting on it
+    return { mark: { value: null }, ...(help !== 0 && { help: 0 }) }
   }
 
   // The help, never more than the new mark

@@ -9,6 +9,8 @@ import type { Grade, SelfAssessment } from '../../grades/model/grade-types'
  * Where a student's graded entry stands on one problem.
  */
 export type StudentGrading = CountingWindow & {
+  /** When the student can no longer comment on their own solutions, as an ISO-8601 string. */
+  notesCloseAt: string
   /** The grade; null while nobody has given one. */
   grade: Grade | null
   /** What the student said about their own solution; null when they said nothing. */

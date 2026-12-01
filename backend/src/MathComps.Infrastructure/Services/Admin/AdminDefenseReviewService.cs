@@ -29,11 +29,13 @@ namespace MathComps.Infrastructure.Services.Admin;
 /// <param name="members">
 /// Reads the organizations a reviewer is a member of, and when a student started preparing the competitions.
 /// </param>
+/// <param name="noteWindow"><inheritdoc cref="IHostedNoteWindow" path="/summary"/></param>
 /// <param name="paginationOptions">The bounds a page of the queue is cut by.</param>
 public class AdminDefenseReviewService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
     IMetadataLocalizationService localization,
     IOrganizationMemberService members,
+    IHostedNoteWindow noteWindow,
     IOptions<PaginationOptions> paginationOptions)
     : IAdminDefenseReviewService
 {
@@ -535,8 +537,11 @@ public class AdminDefenseReviewService(
             .Select(assessment => new SelfAssessmentDto(assessment.Comment, assessment.UpdatedAt))
             .FirstOrDefaultAsync(cancellationToken);
 
+        // When the student can no longer add to the entry.
+        var notesCloseAt = noteWindow.ClosesAt(entry.Window.EndedAt);
+
         // The grading.
-        return new StudentGradingDto(countingIds, entry.Window.EndedAt, grade, selfAssessment);
+        return new StudentGradingDto(countingIds, entry.Window.EndedAt, notesCloseAt, grade, selfAssessment);
     }
 
     /// <summary>

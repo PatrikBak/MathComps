@@ -7,14 +7,14 @@ import {
   pairKey,
 } from '@/components/features/admin/grades/model/grade-types'
 import type {
-  GradeSummary,
   GradingBoard,
+  GradingCompetition,
   GradingEntrant,
 } from '@/components/features/admin/grading-board/model/grading-types'
 import type { ConversationDetail } from '@/components/features/conversation-review/model/conversation-detail'
 
 import { createAnswerGate } from './answer-gate'
-import { BACKEND_ORIGIN } from './backend-routes'
+import { BACKEND_ORIGIN, refuse } from './backend-routes'
 import { type ConversationBackend, installConversationBackend } from './conversation-backend'
 import { wholeConversationOf } from './conversation-review'
 
@@ -46,7 +46,6 @@ const BOARD: GradingBoard = {
   opensAt: '2026-09-01T00:00:00Z',
   closesAt: '2026-09-14T22:00:00Z',
   clockMinutes: 120,
-  noteGraceMinutes: 30,
   competitions: [
     {
       roundId: 'elementary-round',
@@ -62,6 +61,7 @@ const BOARD: GradingBoard = {
           grade: { kind: 'highSchool', year: 2 },
           startedAt: '2026-09-10T08:00:00Z',
           finishedAt: '2026-09-10T09:00:00Z',
+          notesCloseAt: '2026-09-10T09:30:00Z',
           finishedAfterSeconds: 2400,
         },
         {
@@ -70,6 +70,7 @@ const BOARD: GradingBoard = {
           grade: { kind: 'primarySchool', year: 8 },
           startedAt: '2026-09-11T08:00:00Z',
           finishedAt: null,
+          notesCloseAt: '2026-09-11T10:30:00Z',
           finishedAfterSeconds: 1800,
         },
         {
@@ -78,6 +79,7 @@ const BOARD: GradingBoard = {
           grade: { kind: 'pastHighSchool' },
           startedAt: '2026-09-12T08:00:00Z',
           finishedAt: null,
+          notesCloseAt: '2026-09-12T10:30:00Z',
           finishedAfterSeconds: 3000,
         },
       ],
@@ -106,6 +108,7 @@ const BOARD: GradingBoard = {
           grade: { kind: 'highSchool', year: 2 },
           startedAt: '2026-09-10T12:00:00Z',
           finishedAt: null,
+          notesCloseAt: '2026-09-10T14:30:00Z',
           finishedAfterSeconds: 900,
         },
         {
@@ -114,6 +117,7 @@ const BOARD: GradingBoard = {
           grade: { kind: 'highSchool', year: 4 },
           startedAt: '2026-09-13T08:00:00Z',
           finishedAt: null,
+          notesCloseAt: '2026-09-13T10:30:00Z',
           finishedAfterSeconds: 1200,
         },
       ],
@@ -169,15 +173,17 @@ type GradingBackend = ConversationBackend & {
  * What to vary about the fake.
  */
 type GradingBackendOptions = {
-  /** Which changes the backend refuses as leaving a grade invalid. Absent while every change is taken. */
+  /** Which changes the backend refuses as leaving a grade invalid. Absent while none is. */
   refuses?: (change: GradeChange) => boolean
   /** Whether the backend fails every request to make grades final. Absent while it takes them. */
   failsFinals?: boolean
   /**
-   * When students started their clocks and handed in, by user, in place of the board's own. Absent while those
-   * stand.
+   * When students started their clocks, handed in and can no longer comment, by user, in place of the board's own.
+   * Absent while those stand.
    */
-  clocks?: Readonly<Record<string, Pick<GradingEntrant, 'startedAt' | 'finishedAt'>>>
+  clocks?: Readonly<
+    Record<string, Pick<GradingEntrant, 'startedAt' | 'finishedAt' | 'notesCloseAt'>>
+  >
   /**
    * Whether the group runs its first competition alone, at no level, as a group of one competition does. Absent
    * while it runs every competition of the board at its level.
@@ -187,8 +193,7 @@ type GradingBackendOptions = {
 
 /**
  * Lands a change on a grade the way the backend lands one it takes: a lowered mark pulls the help down with it
- * unless the change sets the help too, and taking the mark back clears the help and settles nothing. A change is
- * refused only where the fake's options say so.
+ * unless the change sets the help too, and taking the mark back clears the help.
  *
  * @param grade - The grade as it stands; null while none is given.
  * @param change - What the page sent.
@@ -283,9 +288,40 @@ function conversationsOf(board: GradingBoard): ReadonlyMap<string, ConversationD
 }
 
 /**
+ * Finds the competition a problem belongs to.
+ *
+ * @param board - The board, as the backend holds it.
+ * @param problemId - The problem.
+ *
+ * @returns The competition; undefined for a problem the board doesn't hold.
+ */
+function competitionOf(board: GradingBoard, problemId: string): GradingCompetition | undefined {
+  // The one competition listing the problem
+  return board.competitions.find((candidate) =>
+    candidate.problems.some((problem) => problem.id === problemId)
+  )
+}
+
+/**
+ * Reads whether a student's notes on their entry have closed.
+ *
+ * @param competition - The competition, as the board holds it; undefined for a problem the board doesn't hold.
+ * @param userId - The student.
+ *
+ * @returns Whether the notes have closed; false for a student the competition doesn't list.
+ */
+function haveNotesClosed(competition: GradingCompetition | undefined, userId: string): boolean {
+  // The student, as the competition lists them
+  const entrant = competition?.entrants.find((candidate) => candidate.user.id === userId)
+
+  // Closed once the instant is behind the backend's clock
+  return entrant !== undefined && Date.parse(entrant.notesCloseAt) <= Date.now()
+}
+
+/**
  * Reads where one student stands on the grade for one problem, as the board holds it.
  *
- * @param grades - Every grade the board holds, as the backend holds them.
+ * @param board - The board, as the backend holds it.
  * @param held - The pair's conversations, oldest first, the ones the entry counted leading.
  * @param userId - The student.
  * @param problemId - The problem.
@@ -293,18 +329,24 @@ function conversationsOf(board: GradingBoard): ReadonlyMap<string, ConversationD
  * @returns The grading, with the conversations the entry counted; null for a pair the board doesn't hold.
  */
 function gradingOf(
-  grades: readonly GradeSummary[],
+  board: GradingBoard,
   held: readonly ConversationDetail[],
   userId: string,
   problemId: string
 ): StudentGrading | null {
-  // Where the board holds the grade
-  const summary = grades.find(
+  // The competition the problem belongs to
+  const competition = competitionOf(board, problemId)
+
+  // Where the competition holds the grade
+  const summary = competition?.grades.find(
     (candidate) => candidate.userId === userId && candidate.problemId === problemId
   )
 
+  // The student, as the competition lists them
+  const entrant = competition?.entrants.find((candidate) => candidate.user.id === userId)
+
   // A pair the board doesn't hold is nobody's to grade
-  if (summary === undefined) return null
+  if (summary === undefined || entrant === undefined) return null
 
   // Ada said something about her first solution, and nobody else said anything
   const selfAssessment =
@@ -321,6 +363,7 @@ function gradingOf(
       .map((conversation) => conversation.id),
     // Ended after the last turn of every conversation, so none of them stops counting partway
     endedAt: '2026-09-30T00:00:00Z',
+    notesCloseAt: entrant.notesCloseAt,
     grade: summary.grade,
     selfAssessment,
   }
@@ -384,12 +427,7 @@ export async function installGradingBackend(
     page,
     () => conversations,
     (userId, problemId) =>
-      gradingOf(
-        grades,
-        conversationsByPair.get(pairKey(userId, problemId)) ?? [],
-        userId,
-        problemId
-      )
+      gradingOf(board, conversationsByPair.get(pairKey(userId, problemId)) ?? [], userId, problemId)
   )
 
   // One grade, changed
@@ -416,13 +454,20 @@ export async function installGradingBackend(
     // Answered only once whatever holds it lets go
     await answers.passed()
 
+    // A final grade's mark taken back, which the backend refuses
+    if (summary.grade?.isFinal === true && change.mark?.value === null) {
+      return refuse(route, 409, 'HostedGradeFinal')
+    }
+
     // A change the backend turns down leaves the grade as it was
-    if (options.refuses?.(change) === true) {
-      return route.fulfill({
-        status: 400,
-        contentType: 'application/json',
-        body: JSON.stringify({ errorCode: 'HostedGradeValue' }),
-      })
+    if (options.refuses?.(change) === true) return refuse(route, 400, 'HostedGradeValue')
+
+    // Whether the change makes the grade final
+    const isMadeFinal = change.isFinal === true && summary.grade?.isFinal !== true
+
+    // Made final while the student can still comment, which the backend refuses
+    if (isMadeFinal && !haveNotesClosed(competitionOf(board, problemId), userId)) {
+      return refuse(route, 409, 'HostedGradeNotesOpen')
     }
 
     // Taken, the grade moved to where the change leaves it
@@ -458,10 +503,15 @@ export async function installGradingBackend(
       (summary) => summary.problemId === problemId && userIds.includes(summary.userId)
     )
 
-    // Each one carrying a mark made final, the rest left as they stand
+    // The problem's competition
+    const competition = competitionOf(board, problemId)
+
+    // Each one carrying a mark whose student's notes have closed made final, the rest left as they stand
     named.forEach((summary) => {
-      // Final only beside a mark
-      if (summary.grade?.mark != null) summary.grade = { ...summary.grade, isFinal: true }
+      // Final only beside a mark, once the student can no longer comment
+      if (summary.grade?.mark != null && haveNotesClosed(competition, summary.userId)) {
+        summary.grade = { ...summary.grade, isFinal: true }
+      }
     })
 
     // Answered with where each named student's grade now stands, none for one holding no grade
@@ -481,9 +531,7 @@ export async function installGradingBackend(
   // A function which puts a student on the board with one conversation about the problem, and its mark if given
   const enter = (username: string, problemId: string, mark?: number) => {
     // The competition the problem belongs to
-    const competition = board.competitions.find((candidate) =>
-      candidate.problems.some((problem) => problem.id === problemId)
-    )
+    const competition = competitionOf(board, problemId)
 
     // Only a problem on the board can be written about
     if (competition === undefined) throw new Error(`No competition holds ${problemId}`)
@@ -498,6 +546,7 @@ export async function installGradingBackend(
       grade: { kind: 'highSchool', year: 1 },
       startedAt: '2026-09-14T21:00:00Z',
       finishedAt: null,
+      notesCloseAt: '2026-09-14T23:30:00Z',
       finishedAfterSeconds: 600,
     })
 

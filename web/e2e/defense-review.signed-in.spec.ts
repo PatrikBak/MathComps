@@ -330,6 +330,7 @@ test.describe('the conversation dialog', () => {
           'user-ada@students.test': {
             countingConversationIds: ['session-early'],
             endedAt: '2026-09-27T09:01:00Z',
+            notesCloseAt: '2026-09-27T09:31:00Z',
             grade: null,
             selfAssessment: null,
           },
@@ -400,6 +401,7 @@ test.describe('the conversation dialog', () => {
           'user-graded@students.test': {
             countingConversationIds: ['session-graded@students.test'],
             endedAt: '2026-09-27T12:00:00Z',
+            notesCloseAt: '2026-09-27T12:30:00Z',
             grade: null,
             selfAssessment: null,
           },
@@ -450,6 +452,7 @@ test.describe('the conversation dialog', () => {
           'user-late@students.test': {
             countingConversationIds: [],
             endedAt: '2026-09-27T09:00:00Z',
+            notesCloseAt: '2026-09-27T09:30:00Z',
             grade: null,
             selfAssessment: null,
           },

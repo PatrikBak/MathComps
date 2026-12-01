@@ -51,7 +51,6 @@ function boardOf(name: string, problemId: string): GradingBoard {
     opensAt: '2026-09-01T00:00:00Z',
     closesAt: '2026-09-14T22:00:00Z',
     clockMinutes: 120,
-    noteGraceMinutes: 30,
     competitions: [
       {
         roundId: `${name}-round`,
@@ -64,6 +63,7 @@ function boardOf(name: string, problemId: string): GradingBoard {
             grade: { kind: 'highSchool', year: 2 },
             startedAt: '2026-09-10T10:00:00Z',
             finishedAt: null,
+            notesCloseAt: '2026-09-10T12:30:00Z',
             finishedAfterSeconds: 600,
           },
           {
@@ -72,6 +72,7 @@ function boardOf(name: string, problemId: string): GradingBoard {
             grade: { kind: 'highSchool', year: 2 },
             startedAt: '2026-09-10T10:00:00Z',
             finishedAt: null,
+            notesCloseAt: '2026-09-10T12:30:00Z',
             finishedAfterSeconds: 900,
           },
         ],
@@ -98,6 +99,7 @@ function cacheConversations(queryClient: QueryClient, userId: string): void {
     grading: {
       countingConversationIds: [`${userId}-1`],
       endedAt: '2026-09-02T12:00:00Z',
+      notesCloseAt: '2026-09-02T12:30:00Z',
       grade: null,
       selfAssessment: null,
     },

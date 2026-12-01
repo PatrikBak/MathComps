@@ -603,8 +603,8 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the competitions the site hosts itself: the service backing what a student sees of them and what
     /// they do with an entry. Pulls in <see cref="AddLocalization"/> since a competition's name is read from the
-    /// taxonomy metadata. Registers the terms a hosted competition runs on, and expects the DbContext from
-    /// <see cref="AddMathCompsDbContext"/>.
+    /// taxonomy metadata. Registers the terms a hosted competition runs on and its note window, and expects the
+    /// DbContext from <see cref="AddMathCompsDbContext"/>.
     /// </summary>
     /// <param name="services">The service collection to add the competition services to.</param>
     /// <returns>The service collection for chaining.</returns>
@@ -617,11 +617,16 @@ public static class ServiceCollectionExtensions
         services.AddOptions<HostedCompetitionOptions>()
             .BindConfiguration(HostedCompetitionOptions.ConfigurationSectionName)
             .Validate(
-                options => options.NoteGraceMinutes >= 0,
-                $"{nameof(HostedCompetitionOptions.NoteGraceMinutes)} must be >= 0.")
-            .Validate(
                 options => options.MaxNoteChars > 0,
                 $"{nameof(HostedCompetitionOptions.MaxNoteChars)} must be > 0.")
+            .ValidateOnStart();
+
+        // How long a student may still comment after an entry ends, checked at startup so a bad value fails fast.
+        services.AddOptions<HostedNoteWindowOptions>()
+            .BindConfiguration(HostedNoteWindowOptions.ConfigurationSectionName)
+            .Validate(
+                options => options.GraceMinutes >= 0,
+                $"{nameof(HostedNoteWindowOptions.GraceMinutes)} must be >= 0.")
             .ValidateOnStart();
 
         // What the hosted competition service asks about a student before it holds them to a competition's
@@ -630,6 +635,9 @@ public static class ServiceCollectionExtensions
 
         // Runs the competitions the site hosts itself.
         services.TryAddScoped<IHostedCompetitionService, HostedCompetitionService>();
+
+        // The hosted competitions' note window.
+        services.TryAddSingleton<IHostedNoteWindow, HostedNoteWindow>();
 
         // Builder pattern
         return services;
@@ -699,7 +707,7 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Adds the admin services: the queue of every student's defense conversations, the feed of the notes written
-    /// across them, and grading the hosted groups. Expects the competitions service from
+    /// across them, and grading the hosted groups. Expects the hosted competitions' note window from
     /// <see cref="AddCompetitionServices"/>.
     /// </summary>
     /// <param name="services">The service collection to add the admin services to.</param>

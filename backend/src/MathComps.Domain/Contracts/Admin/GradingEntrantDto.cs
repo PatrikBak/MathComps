@@ -11,6 +11,9 @@ namespace MathComps.Domain.Contracts.Admin;
 /// <param name="Grade"><inheritdoc cref="ResultStudentDto.Grade" path="/summary"/></param>
 /// <param name="StartedAt">When their clock started.</param>
 /// <param name="FinishedAt"><inheritdoc cref="EfCoreEntities.HostedEntry.FinishedAt" path="/summary"/></param>
+/// <param name="NotesCloseAt">
+/// When they can no longer comment on their own solutions, so nothing more can come to their entry.
+/// </param>
 /// <param name="FinishedAfterSeconds">
 /// The sum, over the competition's problems, of how far into their own clock they last wrote about each one while
 /// their entry counted, in seconds.
@@ -21,4 +24,5 @@ public record GradingEntrantDto(
     SchoolGradeDto Grade,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
+    DateTimeOffset NotesCloseAt,
     double FinishedAfterSeconds);

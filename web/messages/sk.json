@@ -82,8 +82,12 @@
         "comment": "Komentár pre hodnotiteľov",
         "commentPlaceholder": "Čítajú ho len admini.",
         "final": "Finálne",
+        "finalConfirmMessage": "Študent uvidí svoje body. Finálne hodnotenie sa nedá vrátiť späť, body v ňom sa však dajú ešte opraviť.",
+        "finalConfirmTitle": "Finalizovať hodnotenie?",
+        "finalOpensAt": "Finalizovať sa dá od {time}, keď už študent nemôže komentovať.",
         "help": "Z toho od Mathildy",
         "helpHint": "Každý taký bod sa počíta za polovicu.",
+        "makeFinal": "Finalizovať",
         "mark": "Body",
         "score": "Skóre",
         "selfAssessment": "Komentár študenta"
@@ -96,8 +100,8 @@
       "finalize": {
         "confirm": "Finalizovať",
         "message": "{count, plural, one {# študent uvidí svoje body} few {# študenti uvidia svoje body} other {# študentov uvidí svoje body}} z Ú{number}.{unmarked, plural, =0 {} one { # študenta bez bodov sa to netýka.} other { # študentov bez bodov sa to netýka.}}",
-        "stillSolving": "{count, plural, one {# z tých, čo uvidia body, ešte rieši.} few {# z tých, čo uvidia body, ešte riešia.} other {# z tých, čo uvidia body, ešte rieši.}}",
-        "title": "Finalizovať Ú{number}?"
+        "title": "Finalizovať Ú{number}?",
+        "waiting": "{count, plural, one {Ďalší # študent s bodmi ešte rieši alebo komentuje, jeho body počkajú.} few {Ďalší # študenti s bodmi ešte riešia alebo komentujú, ich body počkajú.} other {Ďalších # študentov s bodmi ešte rieši alebo komentuje, ich body počkajú.}}"
       },
       "grid": {
         "columnFinal": "Všetky hodnotenia Ú{number} sú finálne",
@@ -156,6 +160,8 @@
     "HostedEntryNotRunning": "Túto súťaž už máš za sebou.",
     "HostedEntryProfileIncomplete": "Pred vstupom si doplň meno, rok maturity a e-mail.",
     "HostedEntryRequired": "Úlohy uvidíš, až keď vstúpiš do súťaže.",
+    "HostedGradeFinal": "Finálne hodnotenie sa nedá vrátiť späť.",
+    "HostedGradeNotesOpen": "Študent ešte môže komentovať, hodnotenie zatiaľ nemôže byť finálne.",
     "HostedGradeTarget": "Toto riešenie sa nehodnotí.",
     "HostedGradeValue": "Toto hodnotenie nie je platné.",
     "HostedGroupNotFound": "Pod týmto názvom nie je čo hodnotiť.",

@@ -249,7 +249,7 @@ export function hasEntryEnded(entry: AreaEntry, now: number): boolean {
  *
  * @returns The instant, in epoch milliseconds.
  */
-export function noteWindowClosesAt(endsAt: string, graceMinutes: number): number {
+function noteWindowClosesAt(endsAt: string, graceMinutes: number): number {
   // The grace, counted from the end
   return Date.parse(endsAt) + graceMinutes * MINUTE_MS
 }

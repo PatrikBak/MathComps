@@ -82,8 +82,12 @@
         "comment": "Komentář pro hodnotitele",
         "commentPlaceholder": "Čtou ho jen admini.",
         "final": "Finální",
+        "finalConfirmMessage": "Student uvidí své body. Finální hodnocení nejde vrátit zpět, body v něm ale jde ještě opravit.",
+        "finalConfirmTitle": "Finalizovat hodnocení?",
+        "finalOpensAt": "Finalizovat jde od {time}, kdy už student nemůže komentovat.",
         "help": "Z toho od Mathildy",
         "helpHint": "Každý takový bod se počítá za polovinu.",
+        "makeFinal": "Finalizovat",
         "mark": "Body",
         "score": "Skóre",
         "selfAssessment": "Komentář studenta"
@@ -96,8 +100,8 @@
       "finalize": {
         "confirm": "Finalizovat",
         "message": "{count, plural, one {# student uvidí své body} few {# studenti uvidí své body} other {# studentů uvidí své body}} z Ú{number}.{unmarked, plural, =0 {} one { # studenta bez bodů se to netýká.} other { # studentů bez bodů se to netýká.}}",
-        "stillSolving": "{count, plural, one {# z těch, co uvidí body, ještě řeší.} few {# z těch, co uvidí body, ještě řeší.} other {# z těch, co uvidí body, ještě řeší.}}",
-        "title": "Finalizovat Ú{number}?"
+        "title": "Finalizovat Ú{number}?",
+        "waiting": "{count, plural, one {Další # student s body ještě řeší nebo komentuje, jeho body počkají.} few {Další # studenti s body ještě řeší nebo komentují, jejich body počkají.} other {Dalších # studentů s body ještě řeší nebo komentuje, jejich body počkají.}}"
       },
       "grid": {
         "columnFinal": "Všechna hodnocení Ú{number} jsou finální",
@@ -156,6 +160,8 @@
     "HostedEntryNotRunning": "Tuto soutěž už máš za sebou.",
     "HostedEntryProfileIncomplete": "Před vstupem si doplň jméno, rok maturity a e-mail.",
     "HostedEntryRequired": "Úlohy uvidíš, až když vstoupíš do soutěže.",
+    "HostedGradeFinal": "Finální hodnocení nejde vrátit zpět.",
+    "HostedGradeNotesOpen": "Student ještě může komentovat, hodnocení zatím nemůže být finální.",
     "HostedGradeTarget": "Toto řešení se nehodnotí.",
     "HostedGradeValue": "Toto hodnocení není platné.",
     "HostedGroupNotFound": "Pod tímto názvem není co hodnotit.",
