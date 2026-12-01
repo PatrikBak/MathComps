@@ -145,12 +145,14 @@ public class HostedCompetitionServicePostgresTests(PostgresContainerFixture fixt
         // The registry the group's name is read out of.
         services.AddLocalization();
 
-        // The window a note about a solution stays open in, and the longest a note may be.
-        services.Configure<HostedCompetitionOptions>(options =>
-        {
-            options.NoteGraceMinutes = NoteGraceMinutes;
-            options.MaxNoteChars = NoteCharCap;
-        });
+        // The longest a note about a solution may be.
+        services.Configure<HostedCompetitionOptions>(options => options.MaxNoteChars = NoteCharCap);
+
+        // How long a note about a solution stays open.
+        services.Configure<HostedNoteWindowOptions>(options => options.GraceMinutes = NoteGraceMinutes);
+
+        // The window a note about a solution stays open in.
+        services.AddSingleton<IHostedNoteWindow, HostedNoteWindow>();
 
         // What the service asks about the student calling it.
         services.AddOrganizationMembers();

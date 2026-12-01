@@ -107,11 +107,10 @@ public class HostedCompetitionResultsPostgresTests(PostgresContainerFixture fixt
         services.AddLocalization();
 
         // The terms the service runs on, none of which the results read
-        services.Configure<HostedCompetitionOptions>(options =>
-        {
-            options.NoteGraceMinutes = 30;
-            options.MaxNoteChars = 1000;
-        });
+        services.Configure<HostedCompetitionOptions>(options => options.MaxNoteChars = 1000);
+
+        // The window after an entry in which its student may still comment, which the results never read
+        services.AddSingleton<IHostedNoteWindow, HostedNoteWindow>();
 
         // Who prepares competitions
         services.AddOrganizationMembers();

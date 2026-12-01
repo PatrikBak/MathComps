@@ -18,14 +18,12 @@ namespace MathComps.Infrastructure.Services.Admin;
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
 /// <param name="localization">The names the taxonomy gives the nodes a group's rounds run under.</param>
 /// <param name="members"><inheritdoc cref="HostedGrading.FindGradedEntryAsync" path="/param[@name='members']"/></param>
-/// <param name="competitionService">
-/// The service running the hosted competitions, which says how long a student may still comment after an entry ends.
-/// </param>
+/// <param name="noteWindow"><inheritdoc cref="IHostedNoteWindow" path="/summary"/></param>
 public class AdminGradingService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
     IMetadataLocalizationService localization,
     IOrganizationMemberService members,
-    IHostedCompetitionService competitionService) : IAdminGradingService
+    IHostedNoteWindow noteWindow) : IAdminGradingService
 {
     /// <summary>
     /// A grade nobody has touched: no mark, no help, nothing written, nothing settled.
@@ -119,7 +117,7 @@ public class AdminGradingService(
             group.OpensAt,
             group.ClosesAt,
             group.ClockMinutes,
-            competitionService.NoteGraceMinutes,
+            noteWindow.GraceMinutes,
             [
                 .. group.Rounds.Select(round =>
                 {

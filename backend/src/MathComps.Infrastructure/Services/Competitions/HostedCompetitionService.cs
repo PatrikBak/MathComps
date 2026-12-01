@@ -25,19 +25,18 @@ namespace MathComps.Infrastructure.Services.Competitions;
 /// The node a competition runs under: its localized name, and the URL name it is addressed by.
 /// </param>
 /// <param name="members">Reads whether a student prepares the competitions, and since when.</param>
+/// <param name="noteWindow"><inheritdoc cref="IHostedNoteWindow" path="/summary"/></param>
 /// <param name="options">The terms a hosted competition runs on.</param>
 public sealed class HostedCompetitionService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
     IMetadataLocalizationService localization,
     IOrganizationMemberService members,
+    IHostedNoteWindow noteWindow,
     IOptions<HostedCompetitionOptions> options)
     : IHostedCompetitionService
 {
     /// <inheritdoc cref="HostedCompetitionOptions.MaxNoteChars" path="/summary"/>
     private readonly int _maxNoteChars = options.Value.MaxNoteChars;
-
-    /// <inheritdoc/>
-    public int NoteGraceMinutes { get; } = options.Value.NoteGraceMinutes;
 
     /// <inheritdoc/>
     public async Task<HostedCompetitionsViewDto> GetViewAsync(
@@ -135,7 +134,7 @@ public sealed class HostedCompetitionService(
                         ProblemsReady: AreProblemsReady(round.ProblemIds.Count, group.ProblemCount))),
                 ])),
             ],
-            NoteGraceMinutes,
+            noteWindow.GraceMinutes,
             preparesCompetitions);
     }
 
@@ -936,8 +935,8 @@ public sealed class HostedCompetitionService(
         // Where the entry stopped counting.
         var endedAt = HostedEntryRules.EndedAt(startedAt, entry.FinishedAt, entry.ClockMinutes);
 
-        // Past the grace that follows it, so the note and the transcript have both settled.
-        if (endedAt.AddMinutes(NoteGraceMinutes) <= DateTimeOffset.UtcNow)
+        // The entry's notes have closed, so the note and the transcript have both settled.
+        if (noteWindow.ClosesAt(endedAt) <= DateTimeOffset.UtcNow)
             throw new HostedEntryNotRunningException();
     }
 

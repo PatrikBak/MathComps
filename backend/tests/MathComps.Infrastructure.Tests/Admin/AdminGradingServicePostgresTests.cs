@@ -157,11 +157,11 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         // The service under test.
         services.AddScoped<IAdminGradingService, AdminGradingService>();
 
-        // The competitions service, which says how long a note about a solution stays open.
-        services.AddScoped<IHostedCompetitionService, HostedCompetitionService>();
+        // The hosted competitions' note window.
+        services.AddSingleton<IHostedNoteWindow, HostedNoteWindow>();
 
-        // The window a note about a solution stays open in.
-        services.Configure<HostedCompetitionOptions>(options => options.NoteGraceMinutes = NoteGraceMinutes);
+        // How long a note about a solution stays open.
+        services.Configure<HostedNoteWindowOptions>(options => options.GraceMinutes = NoteGraceMinutes);
 
         // The bounds the review service is built with.
         services.AddPaginationOptions();

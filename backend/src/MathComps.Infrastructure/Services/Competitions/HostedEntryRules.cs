@@ -108,6 +108,19 @@ public static class HostedEntryRules
     }
 
     /// <summary>
+    /// When a sat entry's notes close: the grace after it stopped counting runs out, and from then on the student
+    /// can no longer add anything to it.
+    /// </summary>
+    /// <param name="endedAt"><inheritdoc cref="EndedAt" path="/summary"/></param>
+    /// <param name="noteGraceMinutes">
+    /// <inheritdoc cref="Options.HostedNoteWindowOptions.GraceMinutes" path="/summary"/>
+    /// </param>
+    /// <returns>The instant the grace runs out.</returns>
+    public static DateTimeOffset NotesCloseAt(DateTimeOffset endedAt, int noteGraceMinutes) =>
+        // The grace, counted from the end
+        endedAt.AddMinutes(noteGraceMinutes);
+
+    /// <summary>
     /// Whether a student is competing in a round at an instant: their clock in a group that closes has started and
     /// not yet ended. A group that never closes runs practice, and an entry given up for the problems ran no clock.
     /// </summary>
