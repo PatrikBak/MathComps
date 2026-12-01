@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useCallback, useMemo, useRef } from 'react'
 
-import ContactButton from '@/components/features/contact/ContactButton'
+import { ProseContactLink } from '@/components/features/contact/ProseContactLink'
 import { Eyebrow } from '@/components/shared/components/Eyebrow'
 import { Pager } from '@/components/shared/components/Pager'
 import { assertNever } from '@/components/shared/utils/assert-never'
@@ -209,12 +209,7 @@ export function GuideDeck({ initialState, richDescriptions }: GuideDeckProps) {
           {tGuide.rich('hero.description', {
             // The closing CTA opens the contact form, pre-set to a content suggestion
             link: (chunks) => (
-              <ContactButton
-                reason="contentContribution"
-                className="text-link underline transition-colors hover:text-link-hover"
-              >
-                {chunks}
-              </ContactButton>
+              <ProseContactLink reason="contentContribution">{chunks}</ProseContactLink>
             ),
           })}
         </p>
