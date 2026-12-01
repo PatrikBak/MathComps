@@ -425,7 +425,7 @@
     "rounds": "Rounds",
     "rules": {
       "accept": "I agree to the rules and will follow them.",
-      "contact": "Anything unclear? <link>Write to us</link> rather than guessing.",
+      "contact": "Anything unclear? Ask on our <discord>Discord</discord> or <link>write to us</link> rather than guessing.",
       "lines": [
         "No other AI, no outside help of any kind. These competitions train you to solve problems, not to have them solved for you.",
         "Your phone is for photographing your own solution and figures for Mathilda, nothing else.",
@@ -765,6 +765,7 @@
     }
   },
   "footer": {
+    "discord": "Discord",
     "privacy": "Privacy and terms"
   },
   "guide": {
@@ -951,8 +952,7 @@
     "about": {
       "help": {
         "code": "The project is <link>open-source</link> and help with the code is welcome.",
-        "content": "Do get in touch too if you'd like to <link>contribute content</link>.",
-        "feedback": "<link>Write to me</link> if you found a bug or have an idea for a new feature."
+        "feedback": "Join our <discord>Discord</discord>, where we can share ideas or report bugs. Another option is the <link>contact form</link>."
       },
       "helpTitle": "How to help",
       "intro": "MathComps is a non-profit project that aims to help everyone interested in math competitions, students and teachers alike, as much as possible.",
