@@ -52,6 +52,9 @@ function cellOf(page: Page, student: string, problemNumber: number): Locator {
     .getByRole('button')
 }
 
+/** The time zone the site writes its times in. */
+const SITE_TIME_ZONE = 'Europe/Bratislava'
+
 /**
  * Writes an instant the way the board's clock and pen markers write a time.
  *
@@ -61,9 +64,24 @@ function cellOf(page: Page, student: string, problemNumber: number): Locator {
  */
 function clockTime(instant: number): string {
   // The hour and minute, as the page writes them
+  return new Intl.DateTimeFormat('en', { timeStyle: 'short', timeZone: SITE_TIME_ZONE }).format(
+    instant
+  )
+}
+
+/**
+ * Writes an instant the way the grade panel writes when Final opens.
+ *
+ * @param instant - The instant, in epoch milliseconds.
+ *
+ * @returns The date, hour and minute, in English, in the site's time zone.
+ */
+function clockDateTime(instant: number): string {
+  // The date, hour and minute, as the page writes them
   return new Intl.DateTimeFormat('en', {
+    dateStyle: 'short',
     timeStyle: 'short',
-    timeZone: 'Europe/Bratislava',
+    timeZone: SITE_TIME_ZONE,
   }).format(instant)
 }
 
@@ -742,10 +760,10 @@ test.describe('a grade', () => {
     // Its controls
     const marks = dialog.getByRole('group', { name: gradeCopy.panel.mark })
     const help = dialog.getByRole('group', { name: gradeCopy.panel.help })
-    const final = dialog.getByRole('checkbox', { name: gradeCopy.panel.final })
+    const makeFinal = dialog.getByRole('button', { name: gradeCopy.panel.makeFinal })
 
     // Nothing to be final about before there is a mark
-    await expect(final).toBeDisabled()
+    await expect(makeFinal).toBeDisabled()
 
     // A 5
     await marks.getByRole('button', { name: '5', exact: true }).click()
@@ -762,11 +780,18 @@ test.describe('a grade', () => {
       'true'
     )
 
-    // Settled
-    await final.click()
+    // Asked to be made final
+    await makeFinal.click()
 
-    // Which the checkbox shows
-    await expect(final).toBeChecked()
+    // Confirmed
+    await page
+      .getByRole('dialog', { name: gradeCopy.panel.finalConfirmTitle })
+      .getByRole('button', { name: gradeCopy.panel.makeFinal })
+      .click()
+
+    // Which the panel shows in place of the press
+    await expect(dialog.getByText(gradeCopy.panel.final, { exact: true })).toBeVisible()
+    await expect(makeFinal).toHaveCount(0)
 
     // The dialog closed
     await page.keyboard.press('Escape')
@@ -777,14 +802,16 @@ test.describe('a grade', () => {
     // Opened again
     await cellOf(page, 'Ada', 1).click()
 
-    // The mark taken back by clicking it again, with whatever rested on it
+    // The chosen mark clicked again, which a final grade keeps
     await marks.getByRole('button', { name: '2', exact: true }).click()
 
-    // Which leaves nothing to be final about
-    await expect(final).not.toBeChecked()
-    await expect(final).toBeDisabled()
+    // Then corrected to a 4
+    await marks.getByRole('button', { name: '4', exact: true }).click()
 
-    // Every click sent exactly what it moved
+    // Still final
+    await expect(dialog.getByText(gradeCopy.panel.final, { exact: true })).toBeVisible()
+
+    // Every click sent exactly what it moved, the one on the kept mark nothing
     await expect
       .poll(() => backend.changes())
       .toEqual([
@@ -792,8 +819,39 @@ test.describe('a grade', () => {
         { pair: 'ada|p1', change: { help: 3 } },
         { pair: 'ada|p1', change: { mark: { value: 2 }, help: 2 } },
         { pair: 'ada|p1', change: { isFinal: true } },
-        { pair: 'ada|p1', change: { mark: { value: null }, help: 0, isFinal: false } },
+        { pair: 'ada|p1', change: { mark: { value: 4 } } },
       ])
+  })
+
+  test('keeps focus on the grade once it is made final from the keyboard', async ({ page }) => {
+    // A backend serving the test group's board
+    const backend = await installGradingBackend(page, GROUP_SLUG)
+
+    // Ada's second problem, pre-graded a 4
+    const dialog = await openGrade(page, 'Ada', 2)
+
+    // The press, focused
+    await dialog.getByRole('button', { name: gradeCopy.panel.makeFinal }).focus()
+
+    // And Enter pressed on it
+    await page.keyboard.press('Enter')
+
+    // The question's confirm button, focused
+    await page
+      .getByRole('dialog', { name: gradeCopy.panel.finalConfirmTitle })
+      .getByRole('button', { name: gradeCopy.panel.makeFinal })
+      .focus()
+
+    // And Enter pressed on it
+    await page.keyboard.press('Enter')
+
+    // Focus where the press stood, which now says the grade is final
+    await expect(page.locator(':focus')).toHaveText(gradeCopy.panel.final)
+
+    // Sent once
+    await expect
+      .poll(() => backend.changes())
+      .toEqual([{ pair: 'ada|p2', change: { isFinal: true } }])
   })
 
   test('shows a change at once, and puts back what the server holds when it refuses', async ({
@@ -937,7 +995,7 @@ test.describe('a grade', () => {
 })
 
 test.describe('a round still running', () => {
-  test('marks who is still solving and who can still comment, and counts the solving before a column goes final', async ({
+  test('marks who is still solving and who can still comment, and leaves their marks out of a column made final', async ({
     page,
   }) => {
     // The instant the test starts at
@@ -950,15 +1008,23 @@ test.describe('a round still running', () => {
     const adasCommentingCloses = now + 10 * MINUTE_MS
 
     // A backend serving the test group's board, Cyril half an hour into his clock and Ada handed in twenty minutes ago
-    await installGradingBackend(page, GROUP_SLUG, {
+    const backend = await installGradingBackend(page, GROUP_SLUG, {
       clocks: {
-        cyril: { startedAt: new Date(now - 30 * MINUTE_MS).toISOString(), finishedAt: null },
+        cyril: {
+          startedAt: new Date(now - 30 * MINUTE_MS).toISOString(),
+          finishedAt: null,
+          notesCloseAt: new Date(cyrilsClockEnds + 30 * MINUTE_MS).toISOString(),
+        },
         ada: {
           startedAt: new Date(now - 60 * MINUTE_MS).toISOString(),
           finishedAt: new Date(now - 20 * MINUTE_MS).toISOString(),
+          notesCloseAt: new Date(adasCommentingCloses).toISOString(),
         },
       },
     })
+
+    // Zora, long done, pre-graded on the second problem too
+    backend.enter('Zora', 'p2', 5)
 
     // The board, opened
     await page.goto(BOARD_PATH)
@@ -1003,33 +1069,90 @@ test.describe('a round still running', () => {
       timeout: SETTLE_TIMEOUT_MS,
     })
 
-    // A 3 for him, beside Ada's pre-graded 4
+    // A 3 for him, beside Ada's pre-graded 4 and Zora's 5
     await dialog
       .getByRole('group', { name: gradeCopy.panel.mark })
       .getByRole('button', { name: '3', exact: true })
       .click({ timeout: SETTLE_TIMEOUT_MS })
 
+    // Which cannot be made final while he is still solving
+    await expect(dialog.getByRole('button', { name: gradeCopy.panel.makeFinal })).toBeDisabled()
+
     // The dialog closed
     await page.keyboard.press('Escape')
 
-    // The column of both marks, asked to be made final
-    await page.getByRole('button', { name: 'Make 2 marks on P2 final' }).click()
+    // The column, offering only Zora's mark, asked to be made final
+    await page.getByRole('button', { name: 'Make 1 mark on P2 final' }).click()
 
     // The question
     const question = page.getByRole('dialog')
 
-    // Saying who sees their mark, and counting Cyril as still solving but not Ada, who can only comment
-    await expect(question).toContainText('2 students will see their mark on P2.')
-    await expect(question).toContainText('1 student who will see their mark is still solving.')
+    // Saying who sees their mark, and counting Cyril, still solving, and Ada, still commenting, as waiting
+    await expect(question).toContainText('1 student will see their mark on P2.')
+    await expect(question).toContainText(
+      '2 more students with a mark are still solving or commenting, so their marks wait.'
+    )
+  })
+
+  test("opens a grade's Final the moment the student can no longer comment", async ({ page }) => {
+    // The clock under the test's hand, so the student's commenting closes when the test says
+    await page.clock.install()
+
+    // The instant the test starts at
+    const now = Date.now()
+
+    // When Ada's commenting closes, a minute from now
+    const adasCommentingCloses = now + MINUTE_MS
+
+    // A backend serving the test group's board, Ada handed in twenty minutes ago
+    await installGradingBackend(page, GROUP_SLUG, {
+      clocks: {
+        ada: {
+          startedAt: new Date(now - 60 * MINUTE_MS).toISOString(),
+          finishedAt: new Date(now - 20 * MINUTE_MS).toISOString(),
+          notesCloseAt: new Date(adasCommentingCloses).toISOString(),
+        },
+      },
+    })
+
+    // Her second problem, pre-graded a 4
+    const dialog = await openGrade(page, 'Ada', 2)
+
+    // The press making it final
+    const makeFinal = dialog.getByRole('button', { name: gradeCopy.panel.makeFinal })
+
+    // When it opens, as the panel writes it
+    const opensAt = gradeCopy.panel.finalOpensAt.replace(
+      '{time}',
+      clockDateTime(adasCommentingCloses)
+    )
+
+    // Shut while she can still comment, saying when it opens
+    await expect(makeFinal).toBeDisabled({ timeout: SETTLE_TIMEOUT_MS })
+    await expect(dialog.getByText(opensAt)).toBeVisible()
+
+    // Her commenting over, the dialog still open
+    await page.clock.fastForward('01:01')
+
+    // The press open, with nothing left to wait for
+    await expect(makeFinal).toBeEnabled()
+    await expect(dialog.getByText(opensAt)).toHaveCount(0)
   })
 
   test('shows a student who writes for the first time without a reload', async ({ page }) => {
     // The clock under the test's hand, so the next read comes when the test says
     await page.clock.install()
 
-    // A backend serving the test group's board, Cyril on his clock from now, which keeps the board read again
+    // A backend serving the test group's board, Cyril on his two-hour clock from now with half an hour of commenting
+    // after it, which keeps the board read again
     const backend = await installGradingBackend(page, GROUP_SLUG, {
-      clocks: { cyril: { startedAt: new Date().toISOString(), finishedAt: null } },
+      clocks: {
+        cyril: {
+          startedAt: new Date().toISOString(),
+          finishedAt: null,
+          notesCloseAt: new Date(Date.now() + 150 * MINUTE_MS).toISOString(),
+        },
+      },
     })
 
     // The board, opened

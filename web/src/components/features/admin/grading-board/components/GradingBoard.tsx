@@ -26,7 +26,7 @@ import { AdminConversationDialog } from '../../conversation/components/AdminConv
 import { type Grade, pairKey, scoreOf } from '../../grades/model/grade-types'
 import { type ColumnToFinalize, useColumnFinalizing } from '../hooks/use-column-finalizing'
 import { useGradingBoard } from '../hooks/use-grading-board'
-import { type EntrantRun, IS_STILL_SOLVING } from '../model/entrant-run'
+import type { EntrantRun } from '../model/entrant-run'
 import {
   type BoardRow,
   type ColumnFinality,
@@ -93,14 +93,6 @@ export function GradingBoard({ groupSlug }: GradingBoardProps) {
   // The open student's run, while a student is open
   const openRun =
     board.studentProblem === null ? undefined : board.runs.get(board.studentProblem.user.id)
-
-  // How many of the students whose marks the grader is asked to make final are still solving
-  const stillSolving =
-    finalizing.asking === null
-      ? 0
-      : finalizing.asking.column.userIds
-          .map((userId) => board.runs.get(userId))
-          .filter((run) => run !== undefined && IS_STILL_SOLVING[run.kind]).length
 
   return (
     <div className="mx-auto w-full max-w-4xl">
@@ -207,9 +199,9 @@ export function GradingBoard({ groupSlug }: GradingBoardProps) {
                     count: finalizing.asking.column.userIds.length,
                     unmarked: finalizing.asking.column.unmarked,
                   })}
-                  {stillSolving > 0 && (
+                  {finalizing.asking.column.waiting > 0 && (
                     <span className="mt-1 block">
-                      {t('finalize.stillSolving', { count: stillSolving })}
+                      {t('finalize.waiting', { count: finalizing.asking.column.waiting })}
                     </span>
                   )}
                 </>
@@ -461,7 +453,7 @@ function GradingGrid({
               >
                 <FinalizeCell
                   problem={problem}
-                  finality={columnFinality(competition, problem.id, grades)}
+                  finality={columnFinality(competition, problem.id, grades, runs)}
                   onFinalize={onFinalize}
                 />
               </td>
@@ -490,7 +482,7 @@ type FinalizeCellProps = {
 
 /**
  * One problem's column, under its last pair: a button with how many marks it would make final, a check once every
- * pair in it is final, or a dash while it has no mark to make final.
+ * pair in it is final, or a dash while it has no mark that can be made final yet.
  */
 function FinalizeCell({ problem, finality, onFinalize }: FinalizeCellProps) {
   // Grading copy
@@ -530,7 +522,7 @@ function FinalizeCell({ problem, finality, onFinalize }: FinalizeCellProps) {
         />
       )
 
-    // No mark to make final
+    // No mark that can be made final yet
     case 'idle':
       return <span className="text-muted/50">–</span>
 

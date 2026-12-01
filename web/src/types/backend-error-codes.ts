@@ -32,6 +32,8 @@ export const BACKEND_ERROR_CODES = [
   'HostedEntryNotRunning',
   'HostedEntryProfileIncomplete',
   'HostedEntryRequired',
+  'HostedGradeFinal',
+  'HostedGradeNotesOpen',
   'HostedGradeTarget',
   'HostedGradeValue',
   'HostedGroupNotFound',

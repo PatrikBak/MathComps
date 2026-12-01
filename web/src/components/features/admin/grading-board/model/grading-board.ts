@@ -4,6 +4,7 @@ import { assertNever } from '@/components/shared/utils/assert-never'
 import type { TableSort } from '@/components/shared/utils/table-sort'
 
 import { pairKey, scoreOf } from '../../grades/model/grade-types'
+import { type EntrantRun, IS_RUN_LIVE } from './entrant-run'
 import { type GradeSummary, type GradingCompetition } from './grading-types'
 
 /**
@@ -49,15 +50,17 @@ export type GradingProgress = {
 }
 
 /**
- * A problem's column holding marks that aren't final yet.
+ * A problem's column holding marks that can be made final.
  */
 export type ColumnReady = {
   /** Which state the column is in. */
   kind: 'ready'
-  /** The entrants whose mark on the problem is not final yet. */
+  /** The entrants whose mark on the problem is not final yet and who can no longer write. */
   userIds: string[]
   /** How many entrants discussed the problem and carry no mark on it. */
   unmarked: number
+  /** How many entrants carry a mark on the problem that is not final yet while they can still write. */
+  waiting: number
 }
 
 /**
@@ -69,7 +72,8 @@ type ColumnDone = {
 }
 
 /**
- * A problem's column with no mark to make final, while it still has pairs without one or nobody discussed it.
+ * A problem's column with no mark that can be made final, while it still has pairs without one, pairs whose
+ * entrant can still write, or nobody discussed it.
  */
 type ColumnIdle = {
   /** Which state the column is in. */
@@ -253,36 +257,51 @@ export function walkOrder(
 }
 
 /**
- * Works out where a problem's column stands on being made final.
+ * Works out where a problem's column stands on being made final. A mark can be made final only once its entrant can
+ * no longer write.
  *
  * @param competition - The competition.
  * @param problemId - The problem.
  * @param grades - The competition's grades, by pair.
+ * @param runs - Where each entrant stands on their own run, by user.
  *
- * @returns Ready while some mark in the column isn't final, done once every pair with a conversation is, and idle
- * otherwise.
+ * @returns Ready while some mark in the column can be made final, done once every pair with a conversation is
+ * final, and idle otherwise.
  */
 export function columnFinality(
   competition: GradingCompetition,
   problemId: string,
-  grades: ReadonlyMap<string, GradeSummary>
+  grades: ReadonlyMap<string, GradeSummary>,
+  runs: ReadonlyMap<string, EntrantRun>
 ): ColumnFinality {
   // The column's pairs with a conversation
   const discussed = competition.entrants
     .map(({ user }) => grades.get(pairKey(user.id, problemId)))
     .filter((summary): summary is GradeSummary => (summary?.conversationCount ?? 0) > 0)
 
-  // The entrants whose mark isn't final yet
-  const userIds = discussed
-    .filter((summary) => summary.grade?.mark != null && !summary.grade.isFinal)
+  // The pairs whose mark isn't final yet
+  const notFinal = discussed.filter(
+    (summary) => summary.grade?.mark != null && !summary.grade.isFinal
+  )
+
+  // The entrants among them who can no longer write, the only ones whose mark can be made final
+  const userIds = notFinal
+    .filter((summary) => {
+      // Where the entrant stands, which an entrant on the board always has
+      const run = runs.get(summary.userId)
+
+      // Done writing
+      return run !== undefined && !IS_RUN_LIVE[run.kind]
+    })
     .map((summary) => summary.userId)
 
-  // Marks to make final, beside however many pairs carry none
+  // Marks to make final, beside however many pairs carry none and however many still wait on their entrant
   if (userIds.length > 0) {
     return {
       kind: 'ready',
       userIds,
       unmarked: discussed.filter((summary) => summary.grade?.mark == null).length,
+      waiting: notFinal.length - userIds.length,
     }
   }
 
@@ -291,7 +310,7 @@ export function columnFinality(
     return { kind: 'done' }
   }
 
-  // Nothing to make final
+  // Nothing that can be made final yet
   return { kind: 'idle' }
 }
 

@@ -21,10 +21,14 @@ const CLOSES_AT = STARTED_AT + 9 * MINUTE_MS
  * Builds the entrant.
  *
  * @param finishedAt - When they handed in, in epoch milliseconds; null while they have not.
+ * @param notesCloseAt - When they can no longer comment, in epoch milliseconds.
  *
  * @returns The entrant.
  */
-function entrantOf(finishedAt: number | null): GradingEntrant {
+function entrantOf(
+  finishedAt: number | null,
+  notesCloseAt: number = NOTE_CLOSES_AT
+): GradingEntrant {
   // A late starter, handed in or not
   return {
     user: { id: 'ada', username: 'Ada', email: null },
@@ -32,6 +36,7 @@ function entrantOf(finishedAt: number | null): GradingEntrant {
     grade: { kind: 'highSchool', year: 2 },
     startedAt: new Date(STARTED_AT).toISOString(),
     finishedAt: finishedAt === null ? null : new Date(finishedAt).toISOString(),
+    notesCloseAt: new Date(notesCloseAt).toISOString(),
     finishedAfterSeconds: 0,
   }
 }
@@ -39,22 +44,17 @@ function entrantOf(finishedAt: number | null): GradingEntrant {
 /**
  * Builds a board closing nine minutes after the entrant started, holding only them.
  *
- * @param noteGraceMinutes - How long a note stays open after an entry ends.
  * @param entrant - The one entrant on it.
  *
  * @returns The board.
  */
-function boardOf(
-  noteGraceMinutes: number,
-  entrant: GradingEntrant = entrantOf(null)
-): GradingBoard {
+function boardOf(entrant: GradingEntrant = entrantOf(null)): GradingBoard {
   // Two-hour clocks, one competition, the one entrant
   return {
     name: { sk: 'Kolo', cs: 'Kolo', en: 'Round' },
     opensAt: '2026-10-20T00:00:00Z',
     closesAt: new Date(CLOSES_AT).toISOString(),
     clockMinutes: 120,
-    noteGraceMinutes,
     competitions: [
       {
         roundId: 'round',
@@ -70,10 +70,10 @@ function boardOf(
 describe('entrantRun', () => {
   it('turns from solving to commenting the moment the clock runs out', () => {
     // A millisecond before the clock runs out
-    const before = entrantRun(entrantOf(null), boardOf(30), CLOCK_ENDS_AT - 1)
+    const before = entrantRun(entrantOf(null), boardOf(), CLOCK_ENDS_AT - 1)
 
     // The moment it runs out
-    const after = entrantRun(entrantOf(null), boardOf(30), CLOCK_ENDS_AT)
+    const after = entrantRun(entrantOf(null), boardOf(), CLOCK_ENDS_AT)
 
     // Solving until the clock's end
     expect(before).toEqual({ kind: 'solving', until: new Date(CLOCK_ENDS_AT).toISOString() })
@@ -84,24 +84,27 @@ describe('entrantRun', () => {
 
   it('is done the moment the half hour of commenting closes', () => {
     // A millisecond before the half hour of commenting closes
-    const inside = entrantRun(entrantOf(null), boardOf(30), NOTE_CLOSES_AT - 1)
+    const inside = entrantRun(entrantOf(null), boardOf(), NOTE_CLOSES_AT - 1)
 
     // Still commenting
     expect(inside.kind).toBe('noteOpen')
 
     // The moment the half hour closes
-    const closed = entrantRun(entrantOf(null), boardOf(30), NOTE_CLOSES_AT)
+    const closed = entrantRun(entrantOf(null), boardOf(), NOTE_CLOSES_AT)
 
     // Done
     expect(closed).toEqual({ kind: 'done' })
   })
 
-  it('stops solving at a hand-in made while the clock still ran, and counts the commenting from it', () => {
+  it('stops solving at a hand-in made while the clock still ran', () => {
     // Handed in half an hour in
     const handedInAt = STARTED_AT + 30 * MINUTE_MS
 
+    // The entrant, the half hour of commenting counted from the hand-in
+    const entrant = entrantOf(handedInAt, handedInAt + 30 * MINUTE_MS)
+
     // Read a minute later, the clock itself still having most of its time
-    const run = entrantRun(entrantOf(handedInAt), boardOf(30), handedInAt + MINUTE_MS)
+    const run = entrantRun(entrant, boardOf(entrant), handedInAt + MINUTE_MS)
 
     // Commenting for the half hour after the hand-in
     expect(run).toEqual({
@@ -114,8 +117,11 @@ describe('entrantRun', () => {
     // Stamped two seconds past the instant it is read at
     const handedInAt = STARTED_AT + 30 * MINUTE_MS + 2000
 
+    // The entrant, the half hour of commenting counted from the stamp
+    const entrant = entrantOf(handedInAt, handedInAt + 30 * MINUTE_MS)
+
     // Read before the stamp's own time
-    const run = entrantRun(entrantOf(handedInAt), boardOf(30), handedInAt - 2000)
+    const run = entrantRun(entrant, boardOf(entrant), handedInAt - 2000)
 
     // Commenting already, counted from the stamp
     expect(run).toEqual({
@@ -123,39 +129,20 @@ describe('entrantRun', () => {
       until: new Date(handedInAt + 30 * MINUTE_MS).toISOString(),
     })
   })
-
-  it('counts the half hour of commenting from the clock, under a hand-in stamped after it ran out', () => {
-    // Handed in ten minutes after the clock ran out, as a page left open past it can
-    const handedInAt = CLOCK_ENDS_AT + 10 * MINUTE_MS
-
-    // Read a minute after the hand-in
-    const run = entrantRun(entrantOf(handedInAt), boardOf(30), handedInAt + MINUTE_MS)
-
-    // Commenting until the half hour after the clock's end, not after the stamp
-    expect(run).toEqual({ kind: 'noteOpen', until: new Date(NOTE_CLOSES_AT).toISOString() })
-  })
-
-  it('goes straight from solving to done where notes close with the entry', () => {
-    // The moment the clock runs out, with no time for commenting
-    const run = entrantRun(entrantOf(null), boardOf(0), CLOCK_ENDS_AT)
-
-    // Done
-    expect(run).toEqual({ kind: 'done' })
-  })
 })
 
 describe('isBoardLive', () => {
   it('stays live past the close until a late starter is done', () => {
     // Long past the close, with the entrant still able to comment
-    expect(isBoardLive(boardOf(30), NOTE_CLOSES_AT - 1)).toBe(true)
+    expect(isBoardLive(boardOf(), NOTE_CLOSES_AT - 1)).toBe(true)
 
     // And once they are done
-    expect(isBoardLive(boardOf(30), NOTE_CLOSES_AT)).toBe(false)
+    expect(isBoardLive(boardOf(), NOTE_CLOSES_AT)).toBe(false)
   })
 
   it('stays live past the close while a clock started at the close could still run', () => {
-    // A board whose only entrant handed in long ago, leaving nobody on it to wait for
-    const board = boardOf(0, entrantOf(STARTED_AT + MINUTE_MS))
+    // A board whose only entrant handed in long ago with no time for commenting, leaving nobody on it to wait for
+    const board = boardOf(entrantOf(STARTED_AT + MINUTE_MS, STARTED_AT + MINUTE_MS))
 
     // A minute before a clock started at the very close would stop, a student not on the board yet may still write
     expect(isBoardLive(board, CLOSES_AT + 119 * MINUTE_MS)).toBe(true)

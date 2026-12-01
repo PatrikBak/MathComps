@@ -82,8 +82,12 @@
         "comment": "Comment for graders",
         "commentPlaceholder": "Only admins read this.",
         "final": "Final",
+        "finalConfirmMessage": "The student will see their mark. A final grade can't be taken back, though its mark can still be corrected.",
+        "finalConfirmTitle": "Make this grade final?",
+        "finalOpensAt": "Final opens {time}, once the student can no longer comment.",
         "help": "Of which from Mathilda",
         "helpHint": "Each such point counts half.",
+        "makeFinal": "Make final",
         "mark": "Mark",
         "score": "Score",
         "selfAssessment": "Student's comment"
@@ -96,8 +100,8 @@
       "finalize": {
         "confirm": "Make final",
         "message": "{count, plural, one {# student} other {# students}} will see their mark on P{number}.{unmarked, plural, =0 {} one { # student without a mark is left out.} other { # students without a mark are left out.}}",
-        "stillSolving": "{count, plural, one {# student who will see their mark is still solving.} other {# students who will see their mark are still solving.}}",
-        "title": "Make P{number} final?"
+        "title": "Make P{number} final?",
+        "waiting": "{count, plural, one {# more student with a mark is still solving or commenting, so their mark waits.} other {# more students with a mark are still solving or commenting, so their marks wait.}}"
       },
       "grid": {
         "columnFinal": "Every mark on P{number} is final",
@@ -156,6 +160,8 @@
     "HostedEntryNotRunning": "You've already finished this competition.",
     "HostedEntryProfileIncomplete": "Fill in your name, graduation year and email before entering.",
     "HostedEntryRequired": "You'll see the problems once you enter the competition.",
+    "HostedGradeFinal": "A final grade can't be taken back.",
+    "HostedGradeNotesOpen": "The student can still comment, so the grade can't be final yet.",
     "HostedGradeTarget": "This solution isn't graded.",
     "HostedGradeValue": "That grade isn't valid.",
     "HostedGroupNotFound": "There's nothing to grade under this name.",

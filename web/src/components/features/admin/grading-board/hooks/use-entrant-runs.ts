@@ -13,7 +13,7 @@ const NO_RUNS = new Map<string, never>()
  * Options for {@link useEntrantRuns}.
  */
 type UseEntrantRunsOptions = {
-  /** The board, which sets how long entries run and how long a note stays open; null until it has been read. */
+  /** The board, which sets how long entries run; null until it has been read. */
   board: GradingBoard | null
   /** The competition on screen; null while there is none. */
   competition: GradingCompetition | null
