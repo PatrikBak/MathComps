@@ -34,7 +34,7 @@ type DefenseHistoryMenuProps = {
 /**
  * The header's history control: a dropdown listing this problem's past defenses, each resumable, and
  * deletable unless the student is graded on it. `modal={false}` keeps it from fighting the surrounding
- * dialog's focus trap.
+ * dialog's focus trap. Its panel opens over that dialog, so it takes the card fill.
  * Memoized so composer keystrokes don't re-render the session rows.
  */
 export const DefenseHistoryMenu = memo(function DefenseHistoryMenu({
@@ -94,7 +94,7 @@ export const DefenseHistoryMenu = memo(function DefenseHistoryMenu({
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuContent align="end" opensOver="card" className="w-72">
           {/* One row per session: resume by selecting it, delete by the overlaid control or the
               Delete key on the focused row */}
           {sessions.map((session) => {
