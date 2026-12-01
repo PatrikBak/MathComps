@@ -171,7 +171,7 @@ export type HostedBackendOptions = {
   refuseDropWith?: DropRefusal
 
   /**
-   * Whether the student's marks are out, final on every problem of a competition they sat that has closed.
+   * Whether the student's marks are out, final on every problem of a competition where their entry has ended.
    * Absent while no mark is out, so no problem carries a result.
    */
   areMarksOut?: boolean
@@ -590,20 +590,21 @@ export async function installHostedBackend(
         // Where the page's clock stands
         const now = await pageNow(page)
 
-        // The competition's whole set, carrying the solutions where they are owed them
-        const problems = buildProblems(
-          state,
-          competition.slug.en,
-          isSolutionOpen(group, competition, state.view.preparesCompetitions, now)
+        // Whether the reader is owed the solutions: for an entry they sat, once it has ended
+        const isSolutionOwed = isSolutionOpen(
+          group,
+          competition,
+          state.view.preparesCompetitions,
+          now
         )
 
-        // Whether the student's marks on it are out: the backend has them out, the student sat it, and it has
-        // closed
+        // The competition's whole set, carrying the solutions where they are owed them
+        const problems = buildProblems(state, competition.slug.en, isSolutionOwed)
+
+        // Whether the student's marks on it are out: the backend has them out, and the student sat it and their
+        // entry has ended, the group closed or not
         const hasMarks =
-          options.areMarksOut === true &&
-          competition.entry?.kind === 'sat' &&
-          group !== undefined &&
-          derivePhase(group, now) === 'closed'
+          options.areMarksOut === true && competition.entry?.kind === 'sat' && isSolutionOwed
 
         // Answered with the set, marked where the marks are out
         await answer(page, route, hasMarks ? withFinalMarks(problems) : problems)

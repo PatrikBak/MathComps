@@ -68,28 +68,18 @@ public static class HostedEntryRules
     }
 
     /// <summary>
-    /// Whether the official solution to a round's problems may be put in front of a student: a clock of theirs
-    /// still running is what holds it back.
+    /// Whether a student's entry into a round has ended: they handed it in, its clock ran out, or no clock ever ran,
+    /// the entry having been given up for the problems.
     /// </summary>
-    /// <remarks>
-    /// Everything else opens it: an entry they handed in, a clock that ran out, an entry they gave up for the
-    /// problems, and a competition that has closed, which anybody may then read.
-    ///
-    /// A reader who prepares competitions is held to their clock like everybody else.
-    ///
-    /// The round's embargo is a separate gate, deciding whether the problems may be reached at all, and
-    /// <see cref="EnsureEntitled"/> has settled it by the time anything asks this.
-    /// </remarks>
     /// <param name="startedAt"><inheritdoc cref="HostedEntry.StartedAt" path="/summary"/></param>
     /// <param name="finishedAt"><inheritdoc cref="HostedEntry.FinishedAt" path="/summary"/></param>
     /// <param name="clockMinutes"><inheritdoc cref="HostedGroup.ClockMinutes" path="/summary"/></param>
     /// <param name="now">The instant to read the clock against.</param>
-    /// <returns>Whether the solution may be served.</returns>
-    public static bool IsSolutionOpen(
+    /// <returns>Whether the entry has ended.</returns>
+    public static bool HasEnded(
         DateTimeOffset? startedAt, DateTimeOffset? finishedAt, int clockMinutes, DateTimeOffset now)
     {
-        // No clock ever ran, so there is no run of theirs to hold anything back from: the entry was given up
-        // for the problems.
+        // No clock ever ran, so nothing of the entry is left running: it was given up for the problems.
         if (startedAt is not { } clockStartedAt)
             return true;
 
@@ -163,13 +153,13 @@ public static class HostedEntryRules
         groupClosesAt is not null && !isPreparersRun;
 
     /// <summary>
-    /// Whether a group's results are out to a reader: once the group has closed and the reader's own entry into it
-    /// has ended, by the clock running out or by the student handing in. A group with no closing instant grades
-    /// nobody, so it has none.
+    /// Whether a round's results, the list of every graded student, are out to a reader: once the group has closed
+    /// and the reader's own entry into it has ended (see <see cref="HasEnded"/>). A group with no closing instant
+    /// grades nobody, so it has none.
     /// </summary>
     /// <remarks>
-    /// A clock started just before the close runs on past it, and its student's results wait for it. A reader no
-    /// clock ever ran for, one who never sat the round or gave the entry up, waits on the close alone.
+    /// A clock started just before the close runs on past it, and its student waits for it. A reader no clock ever
+    /// ran for, one who never sat the round or gave the entry up, waits on the close alone.
     /// </remarks>
     /// <param name="groupClosesAt"><inheritdoc cref="HostedGroup.ClosesAt" path="/summary"/></param>
     /// <param name="startedAt">When the reader's clock in the round started; null where none ever ran.</param>
@@ -182,15 +172,11 @@ public static class HostedEntryRules
         DateTimeOffset? startedAt,
         DateTimeOffset? finishedAt,
         int clockMinutes,
-        DateTimeOffset now)
-    {
-        // Nothing is out before the group closes, nor ever where it never does.
-        if (groupClosesAt is not { } closesAt || closesAt > now)
-            return false;
-
-        // From then on, out once the reader's own entry has ended. A reader no clock ever ran for has none to wait on.
-        return startedAt is not { } clockStartedAt || EndedAt(clockStartedAt, finishedAt, clockMinutes) <= now;
-    }
+        DateTimeOffset now) =>
+        // The group closed, which one with no closing instant never is, and the reader's own entry over
+        groupClosesAt is { } closesAt
+        && closesAt <= now
+        && HasEnded(startedAt, finishedAt, clockMinutes, now);
 }
 
 /// <summary>

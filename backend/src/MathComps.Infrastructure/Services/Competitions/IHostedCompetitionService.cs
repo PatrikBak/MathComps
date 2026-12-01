@@ -80,7 +80,7 @@ public interface IHostedCompetitionService
 
     /// <summary>
     /// Reads one competition's problem set, with whatever the student has said about each and their own result on
-    /// it once their results are out. An embargoed set is served only to a student who has spent an entry into it
+    /// it once their entry has ended. An embargoed set is served only to a student who has spent an entry into it
     /// or who prepares the competitions, and a competition still running only to an account; once it is over the
     /// set reads for anybody, carrying nothing of anyone's own.
     /// </summary>

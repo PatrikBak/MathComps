@@ -13,10 +13,10 @@ namespace MathComps.Infrastructure.Tests.Comments;
 /// <summary>
 /// Integration tests for the grade conversation, the private thread between the graders and one student about one
 /// problem they were graded on, as <see cref="ICommentService"/> keeps it against a real PostgreSQL database: that
-/// admins read and write it, that its student joins once their group has closed and their own entry has ended,
-/// while the grade is final, that nobody else reaches it and a refusal reads like a thread that is not there, that
-/// each conversation keeps to itself and no reply crosses into another thread, and that it takes no reactions and
-/// is never counted in bulk.
+/// admins read and write it, that its student joins once their own entry has ended, while the grade is final, the
+/// group closed or not, that nobody else reaches it and a refusal reads like a thread that is not there, that each
+/// conversation keeps to itself and no reply crosses into another thread, and that it takes no reactions and is
+/// never counted in bulk.
 /// </summary>
 /// <param name="fixture">The shared PostgreSQL container fixture.</param>
 public class HostedGradeCommentPostgresTests(PostgresContainerFixture fixture)
@@ -248,21 +248,26 @@ public class HostedGradeCommentPostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// A grade ticked final while the student's group is still taking entries keeps its conversation from the
-    /// student until the group closes, their own clock having run out long before.
+    /// A grade ticked final while the student's group is still taking entries opens its conversation to the student
+    /// at once, their own clock having run out long before: they read the grader's word and write back.
     /// </summary>
     [Fact]
-    public Task A_final_grade_opens_nothing_to_its_student_before_the_group_closes() => RunTestAsync(async service =>
+    public Task A_final_grade_opens_to_its_student_before_the_group_closes() => RunTestAsync(async service =>
     {
         // The conversation about the final grade in the running group
         var target = GradeConversation(_openProblemId, _student);
 
-        // The student does not read it
-        await Assert.ThrowsAsync<CommentTargetNotFoundException>(() => service.GetCommentsAsync(target, _student));
+        // A grader's word in it
+        await service.CreateCommentAsync(target, _grader, "Seven.");
 
-        // Nor write in it
-        await Assert.ThrowsAsync<CommentTargetNotFoundException>(
-            () => service.CreateCommentAsync(target, _student, "Why?"));
+        // The student writes back
+        await service.CreateCommentAsync(target, _student, "Why?");
+
+        // The conversation as the student reads it
+        var thread = await service.GetCommentsAsync(target, _student);
+
+        // Both messages in it
+        Assert.Equal(["Seven.", "Why?"], thread.Select(comment => comment.Content));
     });
 
     /// <summary>

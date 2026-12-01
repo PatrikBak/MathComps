@@ -58,7 +58,7 @@ export function PracticeBar({ group, now, preparesCompetitions, onEnter }: Pract
             key={competition.slug[locale]}
             className="ml-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-1 text-sm"
           >
-            <StandingLabel phase={phase} standing={standing} now={now} />
+            <StandingLabel standing={standing} now={now} />
             <EntryAction
               competition={competition}
               phase={phase}

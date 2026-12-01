@@ -89,7 +89,7 @@ public sealed class HostedCompetitionService(
         var preparesCompetitions = userId is not null
             && await members.IsMemberAsync(userId.Value, Organization.MathCompsSlug, cancellationToken);
 
-        // The reader's own cells in every competition they sat whose results are out, by round.
+        // The reader's own cells in every competition where their entry has ended, by round.
         var cells = await ReadCellsAsync(
             dbContext,
             [
@@ -214,11 +214,10 @@ public sealed class HostedCompetitionService(
         // The close itself.
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // The round the student's own cells are read against. A clock started just before the close runs past it,
-        // so a hand-in after the close is what puts their results out.
+        // The round the student's own cells are read against. Handing in ended the entry, so they are out.
         var round = await ReadRoundTermsAsync(dbContext, roundId, cancellationToken);
 
-        // Their own cells, where the results are out.
+        // Their own cells, where anybody grades them.
         var cells = await ReadCellsAsync(
             dbContext,
             [new EntryInRound(entry, round)],
@@ -269,17 +268,20 @@ public sealed class HostedCompetitionService(
                 .FirstOrDefaultAsync(cancellationToken)
             : null;
 
-        // Whether they are past competing here, which is what the official solution waits on. Holding no entry
-        // leaves the round's own embargo to say it: a set already public carries its answers to anybody, and
-        // one still embargoed is reached only by a reader who prepares competitions, whose run has yet to start.
+        // Whether they hold an entry here that has ended, which both the official solution and their own result on
+        // each problem wait on. A reader who prepares competitions is held to their clock like everybody else.
+        var hasEnded = entry is not null
+            && HostedEntryRules.HasEnded(entry.StartedAt, entry.FinishedAt, entry.ClockMinutes, now);
+
+        // The official solution, once their entry has ended. Holding no entry leaves the round's own embargo to say
+        // it: a set already public carries its answers to anybody, and one still embargoed is reached only by a
+        // reader who prepares competitions, whose run has yet to start.
         var isSolutionOpen = entry is not null
-            ? HostedEntryRules.IsSolutionOpen(entry.StartedAt, entry.FinishedAt, entry.ClockMinutes, now)
+            ? hasEnded
             : access.VisibleSince is null || access.VisibleSince <= now;
 
-        // Their entry once their results are out, which is what their own result on each problem waits on.
-        var resultEntry = entry is not null
-            && HostedEntryRules.AreResultsOut(
-                access.ClosesAt, entry.StartedAt, entry.FinishedAt, entry.ClockMinutes, now)
+        // Their entry once it has ended, for their own result on each problem.
+        var resultEntry = entry is not null && hasEnded
             ? new HostedGrading.SpentEntry(
                 entry.Id,
                 entry.UserId,
@@ -535,8 +537,8 @@ public sealed class HostedCompetitionService(
             dbContext,
             userId,
             roundId,
-            HostedEntryRules.IsSolutionOpen(entry.StartedAt, entry.FinishedAt, group.ClockMinutes, now),
-            // No result: an entry is spent only into a group still open, unless nobody grades the reader spending it.
+            HostedEntryRules.HasEnded(entry.StartedAt, entry.FinishedAt, group.ClockMinutes, now),
+            // No result: a sat entry's clock starts only now, and nobody grades an entry given up.
             resultEntry: null,
             cancellationToken);
 
@@ -651,16 +653,16 @@ public sealed class HostedCompetitionService(
 
     /// <summary>
     /// Reads one competition's problems with the student's conversations about each, what they claim of their own
-    /// solution, and their result on it once the results are out.
+    /// solution, and their result on it once their entry has ended.
     /// </summary>
     /// <param name="dbContext">The operation's database context.</param>
     /// <param name="userId">The student reading, null where the reader has no account.</param>
     /// <param name="roundId">The competition whose problems these are.</param>
     /// <param name="isSolutionOpen">
-    /// Whether the reader is past competing here, which <see cref="HostedEntryRules.IsSolutionOpen"/> settles.
+    /// Whether the official solution may be put in front of the reader.
     /// </param>
     /// <param name="resultEntry">
-    /// The reader's entry into the competition where its results are out; null where they have no result.
+    /// The reader's entry into the competition once it has ended; null where they have no result.
     /// </param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The problems, in the order the competition sets them.</returns>
@@ -785,7 +787,7 @@ public sealed class HostedCompetitionService(
     /// Reads a student's result on each problem of the round they hold an entry in, where anybody grades it.
     /// </summary>
     /// <param name="dbContext">The operation's database context.</param>
-    /// <param name="entry">The student's entry, into a group whose results are out.</param>
+    /// <param name="entry">The student's entry, once it has ended.</param>
     /// <param name="problemIds">The round's problems.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result, keyed by the problem; null where nobody grades the entry.</returns>
@@ -1043,12 +1045,12 @@ public sealed class HostedCompetitionService(
             .SingleAsync(cancellationToken);
 
     /// <summary>
-    /// Reads the reader's own cells in each competition they sat whose results are out, one per problem in the
-    /// order the competition sets them. A competition nobody grades them in has none.
+    /// Reads the reader's own cells in each competition where their entry has ended, one per problem in the order
+    /// the competition sets them. A competition nobody grades them in has none.
     /// </summary>
     /// <param name="dbContext">The operation's database context.</param>
     /// <param name="entries">The reader's entries, each with what reading its cells takes.</param>
-    /// <param name="now">The instant the closes and the clocks are read against.</param>
+    /// <param name="now">The instant the clocks are read against.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The cells, keyed by the round.</returns>
     private async Task<Dictionary<Guid, IReadOnlyList<ResultCellDto>>> ReadCellsAsync(
@@ -1057,10 +1059,9 @@ public sealed class HostedCompetitionService(
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        // The entries whose results are out.
+        // The entries that have ended, which is what the reader's own results wait on.
         var entriesWithResults = entries
-            .Where(entryInRound => HostedEntryRules.AreResultsOut(
-                entryInRound.Round.ClosesAt,
+            .Where(entryInRound => HostedEntryRules.HasEnded(
                 entryInRound.Entry.StartedAt,
                 entryInRound.Entry.FinishedAt,
                 entryInRound.Round.ClockMinutes,

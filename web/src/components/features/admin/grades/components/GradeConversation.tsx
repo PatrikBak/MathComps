@@ -16,7 +16,7 @@ type GradeConversationProps = {
 
 /**
  * The conversation between the graders and one student about one problem they were graded on: a comment thread
- * any admin writes in, which opens to the student once the competition has closed, while the grade is final. Reactions
+ * any admin writes in, which opens to the student once their entry has ended, while the grade is final. Reactions
  * mean nothing between them, so there are none.
  */
 export function GradeConversation({ problemId, userId }: GradeConversationProps) {

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace MathComps.Domain.Contracts.Competitions;
 
 /// <summary>
-/// A student's own result on one problem of a competition whose results are out.
+/// A student's own result on one problem of a competition where their entry has ended.
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(NoConversationResultDto), typeDiscriminator: "none")]

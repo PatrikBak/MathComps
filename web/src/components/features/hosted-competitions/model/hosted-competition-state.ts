@@ -53,10 +53,7 @@ type StandingForfeited = {
 type StandingDone = {
   /** The discriminant. */
   kind: 'done'
-  /**
-   * The student's own row of the results; null until the group has closed and this entry has ended, and where
-   * nobody grades them.
-   */
+  /** The student's own row of the results, as {@link SatEntry.cells} carries it. */
   cells: ResultCell[] | null
 }
 

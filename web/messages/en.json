@@ -89,7 +89,7 @@
         "selfAssessment": "Student's comment"
       },
       "saveFailed": "Couldn't save the grade",
-      "studentSeesOnceFinal": "The student sees this once the competition has closed and the grade is final."
+      "studentSeesOnceFinal": "The student sees this once they have finished and the grade is final."
     },
     "grading": {
       "empty": "Nobody to grade in this group.",
