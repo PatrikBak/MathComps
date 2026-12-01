@@ -238,11 +238,7 @@ export function HostedCompetitionGroupPanel({
               left, or on a line of their own once this one runs out of room */}
           {soleCompetition !== undefined && (
             <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1 empty:hidden sm:gap-x-5">
-              <StandingLabel
-                phase={phase}
-                standing={deriveStanding(group, soleCompetition, now)}
-                now={now}
-              />
+              <StandingLabel standing={deriveStanding(group, soleCompetition, now)} now={now} />
 
               <EntryAction
                 competition={soleCompetition}
@@ -337,7 +333,7 @@ function CompetitionRow({
           {competition.category !== null && <CategoryBadge category={competition.category} />}
         </span>
 
-        <StandingLabel phase={phase} standing={standing} now={now} />
+        <StandingLabel standing={standing} now={now} />
       </div>
 
       {/* The ways onward, under each other on a phone, where two never fit beside the category */}
@@ -359,8 +355,6 @@ function CompetitionRow({
  * Props for the {@link StandingLabel} component.
  */
 type StandingLabelProps = {
-  /** Where its group sits in its own life. */
-  phase: GroupPhase
   /** Where the student stands with it. */
   standing: HostedCompetitionStanding
   /** The instant its clock is read against, in epoch milliseconds. */
@@ -373,7 +367,7 @@ type StandingLabelProps = {
  *
  * Its own component because a group holding a single competition has no row and still has a standing.
  */
-export function StandingLabel({ phase, standing, now }: StandingLabelProps) {
+export function StandingLabel({ standing, now }: StandingLabelProps) {
   // Competitions copy
   const t = useTranslations('competitions')
 
@@ -397,14 +391,9 @@ export function StandingLabel({ phase, standing, now }: StandingLabelProps) {
     case 'forfeited':
       return null
 
-    // Over, so what is left to say is how the marks stand
+    // Over, so what is left to say is how the marks stand, where the student has any to read
     case 'done':
-      if (phase !== 'closed') return null
-      return standing.cells !== null ? (
-        <MarkingLabel cells={standing.cells} />
-      ) : (
-        <span className="text-muted/80">{t('resultsPending')}</span>
-      )
+      return standing.cells !== null ? <MarkingLabel cells={standing.cells} /> : null
 
     // Every standing is handled above
     default:
