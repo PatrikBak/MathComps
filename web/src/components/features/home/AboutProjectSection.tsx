@@ -153,9 +153,9 @@ export default function AboutProjectSection() {
 
   return (
     <HomeSection id="about-project">
-      <SurfacePanel radius="2xl" className="p-5 text-pretty hyphens-none sm:p-6">
+      <SurfacePanel radius="2xl" className="p-5 text-pretty hyphens-none sm:p-6 md:p-8">
         {/* Narrative and the ways to help, side by side */}
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-x-12 gap-y-8 md:grid-cols-2">
           {/* What it is */}
           <div>
             {/* Section title */}
@@ -169,13 +169,13 @@ export default function AboutProjectSection() {
           </div>
 
           {/* How to help: an icon-led line per contribution channel */}
-          <div className="md:border-l md:border-foreground/10 md:pl-12">
+          <div>
             {/* Column heading */}
-            <h3 className="text-base font-semibold text-foreground">{t('helpTitle')}</h3>
-            <ul className="mt-5 space-y-4 text-sm text-muted-foreground">
+            <h3 className="text-lg font-semibold text-foreground">{t('helpTitle')}</h3>
+            <ul className="mt-5 space-y-4 text-[15px] leading-6 text-muted-foreground">
               {HELP_ITEMS.map((item) => (
                 <li key={item.descriptionKey} className="flex gap-3">
-                  <item.icon size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden />
+                  <item.icon size={18} className="mt-0.75 shrink-0 text-muted" aria-hidden />
                   <span>{t.rich(item.descriptionKey, item.tags)}</span>
                 </li>
               ))}
