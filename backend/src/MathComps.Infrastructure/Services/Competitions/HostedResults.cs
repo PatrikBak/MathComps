@@ -1,9 +1,11 @@
+using System.Globalization;
 using MathComps.Domain.Contracts.Competitions;
 
 namespace MathComps.Infrastructure.Services.Competitions;
 
 /// <summary>
-/// What a hosted competition's results are made of: what each grade shows as, and the order the rows stand in.
+/// What a hosted competition's results are made of: what each grade shows as, what an entry's grades add up to and
+/// how a score is written, and the order the rows stand in.
 /// </summary>
 internal static class HostedResults
 {
@@ -34,6 +36,43 @@ internal static class HostedResults
                 ? (grade.Mark ?? throw new InvalidOperationException("A final grade carries no mark."), grade.Help)
                 : null;
     }
+
+    /// <summary>
+    /// What one graded entry's standing on each problem of its round adds up to.
+    /// </summary>
+    /// <param name="cells">The entry's cells, one per problem of its round.</param>
+    extension(IReadOnlyList<ResultCellDto> cells)
+    {
+        /// <summary>
+        /// The entry's total: the sum of its scored cells, or null while none is scored.
+        /// </summary>
+        public decimal? Total =>
+            // The scores, summed where there is any
+            cells.OfType<ScoredCellDto>().Select(cell => cell.Score).ToList() is { Count: > 0 } scores
+                ? scores.Sum()
+                : null;
+
+        /// <summary>
+        /// Whether the graders are done with the entry: every problem its student wrote about is scored.
+        /// </summary>
+        public bool IsComplete =>
+            // Each cell scored, or never written about
+            cells.All(cell => cell switch
+            {
+                ScoredCellDto or NoConversationCellDto => true,
+                PendingCellDto => false,
+                _ => throw new ArgumentOutOfRangeException(nameof(cells), cell, "Unknown result cell"),
+            });
+    }
+
+    /// <summary>
+    /// Writes a score the way the site writes it: whole points bare, a half point with its one decimal after a dot.
+    /// </summary>
+    /// <param name="score">The score.</param>
+    /// <returns>The score as text.</returns>
+    public static string ScoreText(decimal score) =>
+        // At most one decimal, the half points being the only fractions there are
+        score.ToString("0.#", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// What one graded entry's standing on one problem shows as to the student themselves.
@@ -67,14 +106,8 @@ internal static class HostedResults
     /// <returns>The rows in the order they stand, placed.</returns>
     public static IReadOnlyList<ResultRowDto> Place(IReadOnlyList<UnplacedRow> rows)
     {
-        // Each row with its total, the sum of its scored cells where it has any
-        var totalled = rows
-            .Select(row => (
-                Row: row,
-                Total: row.Cells.OfType<ScoredCellDto>().Select(cell => cell.Score).ToList() is { Count: > 0 } scores
-                    ? scores.Sum()
-                    : (decimal?)null))
-            .ToList();
+        // Each row with its total
+        var totalled = rows.Select(row => (Row: row, row.Cells.Total)).ToList();
 
         // Totals first, the best on top and the smaller FinishedAfter on a tie; those with none last; names settle
         // the rest

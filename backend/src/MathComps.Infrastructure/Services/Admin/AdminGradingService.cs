@@ -6,7 +6,9 @@ using MathComps.Domain.Taxonomy;
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.Localization;
+using MathComps.Infrastructure.Services.Mail;
 using MathComps.Infrastructure.Services.Organizations;
+using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Shared.Extensions;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,11 +21,13 @@ namespace MathComps.Infrastructure.Services.Admin;
 /// <param name="localization">The names the taxonomy gives the nodes a group's rounds run under.</param>
 /// <param name="members"><inheritdoc cref="HostedGrading.FindGradedEntryAsync" path="/param[@name='members']"/></param>
 /// <param name="noteWindow"><inheritdoc cref="IHostedNoteWindow" path="/summary"/></param>
+/// <param name="resultsMailWriter">Writes the mail telling a student their graders are done with a round.</param>
 public class AdminGradingService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
     IMetadataLocalizationService localization,
     IOrganizationMemberService members,
-    IHostedNoteWindow noteWindow) : IAdminGradingService
+    IHostedNoteWindow noteWindow,
+    IResultsMailWriter resultsMailWriter) : IAdminGradingService
 {
     /// <summary>
     /// A grade nobody has touched: no mark, no help, nothing written, nothing settled.
@@ -218,6 +222,16 @@ public class AdminGradingService(
         // Write the version.
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        // A grade going final may be the last the graders owed the student, whose mail then goes with it.
+        if (!before.IsFinal && after.IsFinal)
+        {
+            // The mail, if the entry is now complete.
+            await QueueResultsMailsAsync(dbContext, [entry.Id], now, cancellationToken);
+
+            // Write the mail.
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
         // Land the version and release the entry to the next change.
         await transaction.CommitAsync(cancellationToken);
 
@@ -285,25 +299,35 @@ public class AdminGradingService(
             .Select(entry => entry.Id)
             .ToHashSet();
 
-        // A final version of every grade on the problem that carries a mark, is not final yet and belongs to an entry
-        // whose notes have closed, otherwise as it stands.
-        dbContext.HostedGrades.AddRange(current
+        // Every grade on the problem that carries a mark, is not final yet and belongs to an entry whose notes have
+        // closed.
+        var finalizing = current
             .Where(grade => grade.Key.ProblemId == problemId
                 && grade.Value is { Mark: not null, IsFinal: false }
                 && closedEntryIds.Contains(grade.Key.EntryId))
-            .Select(grade => new HostedGrade
-            {
-                EntryId = grade.Key.EntryId,
-                ProblemId = problemId,
-                Mark = grade.Value.Mark,
-                Help = grade.Value.Help,
-                InternalComment = grade.Value.InternalComment,
-                IsFinal = true,
-                AuthorId = graderId,
-                CreatedAt = NextVersionAt(grade.Value, now),
-            }));
+            .ToList();
+
+        // A final version of each of those grades, otherwise as it stands.
+        dbContext.HostedGrades.AddRange(finalizing.Select(grade => new HostedGrade
+        {
+            EntryId = grade.Key.EntryId,
+            ProblemId = problemId,
+            Mark = grade.Value.Mark,
+            Help = grade.Value.Help,
+            InternalComment = grade.Value.InternalComment,
+            IsFinal = true,
+            AuthorId = graderId,
+            CreatedAt = NextVersionAt(grade.Value, now),
+        }));
 
         // Write the versions.
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        // The results mail of each entry those final versions completed.
+        await QueueResultsMailsAsync(
+            dbContext, [.. finalizing.Select(grade => grade.Key.EntryId)], now, cancellationToken);
+
+        // Write the mails.
         await dbContext.SaveChangesAsync(cancellationToken);
 
         // Land them and release the entries.
@@ -319,6 +343,29 @@ public class AdminGradingService(
                 .Where(grade => grade.Key.ProblemId == problemId)
                 .Select(grade => new StudentGradeDto(studentByEntry[grade.Key.EntryId], grade.Value)),
         ];
+    }
+
+    /// <summary>
+    /// Queues the results mail of each entry a write has just left complete, to be saved with the rest of the write.
+    /// </summary>
+    /// <param name="dbContext">The write's context, its new grades saved in its transaction.</param>
+    /// <param name="finalizedEntryIds">
+    /// The entries the write has made a grade final in, which were incomplete before it.
+    /// </param>
+    /// <param name="now">The instant of the write.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    private async Task QueueResultsMailsAsync(
+        MathCompsDbContext dbContext,
+        IReadOnlyCollection<Guid> finalizedEntryIds,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // The entries the write left complete.
+        var completed = await CompletedEntries.ReadAsync(dbContext, members, finalizedEntryIds, cancellationToken);
+
+        // Each student's mail, waiting to be saved with the write.
+        foreach (var entry in completed)
+            OutgoingMails.Queue(dbContext, entry.Email, resultsMailWriter.Write(entry, now), now);
     }
 
     /// <summary>
