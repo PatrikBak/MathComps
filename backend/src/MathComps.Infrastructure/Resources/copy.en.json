@@ -4,19 +4,21 @@
   },
   "mail": {
     "about": "About",
-    "privacy": "Privacy and terms"
+    "privacy": "Privacy and terms",
+    "greeting": "Hi {name},",
+    "greetingWithoutName": "Hi,",
+    "optOut": "Don't want these emails? Just reply and tell me."
+  },
+  "hostedRoundName": {
+    "atLevel": "{competition} ({category}, {season})",
+    "atNoLevel": "{competition} ({season})"
   },
   "gradeMessageMail": {
     "subject": "New comments on the marking",
-    "greeting": "Hi {name},",
-    "greetingWithoutName": "Hi,",
     "intro": "there are new comments on the marking:",
-    "competition": "{competition} ({category}, {season})",
-    "competitionAtNoLevel": "{competition} ({season})",
     "problem": "Problem {number}",
     "messages": "{count, plural, one {# new message} other {# new messages}}",
     "messagesFrom": "{student}: {messages}",
-    "unnamedStudent": "User",
-    "optOut": "Don't want these emails? Just reply and tell me."
+    "unnamedStudent": "User"
   }
 }
