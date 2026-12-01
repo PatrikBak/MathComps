@@ -1,5 +1,20 @@
 [
   {
+    "id": "NgBOsLsgZxj9ehu5SN-9o",
+    "slug": "discord",
+    "title": {
+      "sk": "MathComps na Discorde",
+      "cs": "MathComps na Discordu",
+      "en": "MathComps on Discord"
+    },
+    "date": "2026-12-01",
+    "category": "misc",
+    "cover": {
+      "kind": "icon",
+      "name": "discord"
+    }
+  },
+  {
     "id": "Kn_V7kn6kG4N_MCoSn5Iy",
     "slug": "mathilding-round-3",
     "title": {

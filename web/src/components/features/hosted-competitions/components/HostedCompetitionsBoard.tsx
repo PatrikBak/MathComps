@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { ProseContactLink } from '@/components/features/contact/ProseContactLink'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
 import { PageHeader } from '@/components/shared/components/PageHeader'
+import { ProseLink } from '@/components/shared/components/ProseLink'
+import { DISCORD_URL } from '@/constants/links'
 import { useAddressedDisclosure } from '@/hooks/use-addressed-disclosure'
 
 import { useHostedCompetitionsBoard } from '../hooks/use-hosted-competitions-board'
@@ -89,6 +91,11 @@ export function HostedCompetitionsBoard({ entryIntentSlug }: HostedCompetitionsB
             {/* Where to take anything the rules do not answer */}
             <DisclosureNote icon={MessageSquarePlus}>
               {t.rich('rules.contact', {
+                discord: (chunks) => (
+                  <ProseLink href={DISCORD_URL} newTab>
+                    {chunks}
+                  </ProseLink>
+                ),
                 link: (chunks) => <ProseContactLink reason="other">{chunks}</ProseContactLink>,
               })}
             </DisclosureNote>

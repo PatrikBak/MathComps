@@ -16,3 +16,6 @@ export const MATIKA_CESKU_URL = 'https://www.matikacesku.cz/matematicke-krouzky-
 
 /** Global Talent Fund's site. Funds the upcoming AI-judged competitions. */
 export const GLOBAL_TALENT_FUND_URL = 'https://www.globtalent.org/'
+
+/** The invite to the MathComps Discord server. It never expires. */
+export const DISCORD_URL = 'https://discord.gg/sFnbFUv6YR'

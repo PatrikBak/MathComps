@@ -3,6 +3,7 @@ import React from 'react'
 
 import ContactButton from '@/components/features/contact/ContactButton'
 import { AppLink } from '@/components/shared/components/AppLink'
+import { DISCORD_URL } from '@/constants/links'
 import { ROUTES } from '@/i18n/i18n'
 
 import { cn } from '../shared/utils/css-utils'
@@ -42,6 +43,9 @@ export default function Footer({ hasToc }: FooterProps) {
           <ContactButton className="hover:text-foreground transition-colors duration-300">
             {tNav('contact')}
           </ContactButton>
+          <AppLink href={DISCORD_URL} newTab>
+            {tFooter('discord')}
+          </AppLink>
           <AppLink href={ROUTES.PRIVACY}>{tFooter('privacy')}</AppLink>
           <span className="hyphens-none">© {BUILD_YEAR} MathComps z.s.</span>
         </p>

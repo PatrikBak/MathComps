@@ -425,7 +425,7 @@
     "rounds": "Kola",
     "rules": {
       "accept": "Souhlasím s pravidly a budu se jimi řídit.",
-      "contact": "Není něco jasné? <link>Napiš nám</link>, radši se zeptej dopředu.",
+      "contact": "Není něco jasné? Radši se dopředu zeptej na našem <discord>Discordu</discord> nebo nám <link>napiš</link>.",
       "lines": [
         "Použití jiné AI nebo jakékoli externí pomoci a komunikace je zakázané. Naše soutěže jsou tréninkem řešení úloh, a ne tréninkem toho, jak si je nechat vyřešit od někoho jiného.",
         "Mobil smíš použít jen na focení svého řešení a obrázků pro Mathildu.",
@@ -765,6 +765,7 @@
     }
   },
   "footer": {
+    "discord": "Discord",
     "privacy": "Soukromí a podmínky"
   },
   "guide": {
@@ -951,8 +952,7 @@
     "about": {
       "help": {
         "code": "Projekt je <link>open-source</link> a pomoc s kódem je vítána.",
-        "content": "Určitě se také <link>ozvěte</link>, pokud chcete přispět obsahem.",
-        "feedback": "<link>Napište</link>, pokud jste našli chybu nebo máte nápad na novou funkcionalitu."
+        "feedback": "Připojte se na náš <discord>Discord</discord>, kde můžeme sdílet nápady nebo hlásit chyby. Jiná možnost je <link>kontaktní formulář</link>."
       },
       "helpTitle": "Jak pomoct",
       "intro": "MathComps je neziskový projekt, jehož cílem je co nejvíc pomoct zájemcům o matematické soutěže, studentům i učitelům.",
