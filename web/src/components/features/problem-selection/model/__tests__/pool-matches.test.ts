@@ -277,4 +277,17 @@ describe('matchPool', () => {
     expect(bare.shown.map((shown) => shown.number)).toEqual([4])
     expect(accented.shown.map((shown) => shown.number)).toEqual([4])
   })
+
+  it('finds every problem a list of numbers names, and only those', () => {
+    // Searched by three numbers, spaced and comma-separated, beside problems sharing a first digit with them
+    const matches = matchPool(
+      [proposal(7), proposal(70), proposal(12), proposal(15), proposal(1)],
+      { ...OPEN_POOL_FILTER, query: '#7 #12, #15' },
+      null,
+      MATHCOMPS
+    )
+
+    // Problems 7, 12 and 15 alone
+    expect(matches.shown.map((shown) => shown.number)).toEqual([7, 12, 15])
+  })
 })
