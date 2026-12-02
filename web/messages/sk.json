@@ -82,22 +82,33 @@
         "comment": "Komentár pre hodnotiteľov",
         "commentPlaceholder": "Čítajú ho len admini.",
         "final": "Finálne",
+        "finalConfirmMessage": "Študent uvidí svoje body. Finálne hodnotenie sa nedá vrátiť späť, body v ňom sa však dajú ešte opraviť.",
+        "finalConfirmTitle": "Finalizovať hodnotenie?",
+        "finalOpensAt": "Finalizovať sa dá od {time}, keď už študent nemôže komentovať.",
         "help": "Z toho od Mathildy",
         "helpHint": "Každý taký bod sa počíta za polovicu.",
+        "makeFinal": "Finalizovať",
         "mark": "Body",
         "score": "Skóre",
         "selfAssessment": "Komentár študenta"
       },
       "saveFailed": "Hodnotenie sa nepodarilo uložiť",
-      "studentSeesOnceFinal": "Študent to uvidí, keď sa súťaž skončí a hodnotenie bude finálne."
+      "studentSeesOnceFinal": "Študent to uvidí, keď dorieši a hodnotenie bude finálne."
     },
     "grading": {
+      "claim": {
+        "claim": "Ohodnotím ja",
+        "failed": "Nepodarilo sa zmeniť, kto to hodnotí",
+        "heldBy": "Hodnotí {name}",
+        "heldByYou": "Hodnotíš ty",
+        "release": "Prepustiť"
+      },
       "empty": "V tejto skupine nie je koho hodnotiť.",
       "finalize": {
         "confirm": "Finalizovať",
         "message": "{count, plural, one {# študent uvidí svoje body} few {# študenti uvidia svoje body} other {# študentov uvidí svoje body}} z Ú{number}.{unmarked, plural, =0 {} one { # študenta bez bodov sa to netýka.} other { # študentov bez bodov sa to netýka.}}",
-        "stillSolving": "{count, plural, one {# z tých, čo uvidia body, ešte rieši.} few {# z tých, čo uvidia body, ešte riešia.} other {# z tých, čo uvidia body, ešte rieši.}}",
-        "title": "Finalizovať Ú{number}?"
+        "title": "Finalizovať Ú{number}?",
+        "waiting": "{count, plural, one {Ďalší # študent s bodmi ešte rieši alebo komentuje, jeho body počkajú.} few {Ďalší # študenti s bodmi ešte riešia alebo komentujú, ich body počkajú.} other {Ďalších # študentov s bodmi ešte rieši alebo komentuje, ich body počkajú.}}"
       },
       "grid": {
         "columnFinal": "Všetky hodnotenia Ú{number} sú finálne",
@@ -156,6 +167,10 @@
     "HostedEntryNotRunning": "Túto súťaž už máš za sebou.",
     "HostedEntryProfileIncomplete": "Pred vstupom si doplň meno, rok maturity a e-mail.",
     "HostedEntryRequired": "Úlohy uvidíš, až keď vstúpiš do súťaže.",
+    "HostedGradeClaimed": "Toto riešenie už hodnotí niekto iný.",
+    "HostedGradeClaimFinal": "Toto hodnotenie je už finálne.",
+    "HostedGradeFinal": "Finálne hodnotenie sa nedá vrátiť späť.",
+    "HostedGradeNotesOpen": "Študent ešte môže komentovať, hodnotenie zatiaľ nemôže byť finálne.",
     "HostedGradeTarget": "Toto riešenie sa nehodnotí.",
     "HostedGradeValue": "Toto hodnotenie nie je platné.",
     "HostedGroupNotFound": "Pod týmto názvom nie je čo hodnotiť.",
@@ -425,7 +440,7 @@
     "rounds": "Kolá",
     "rules": {
       "accept": "Súhlasím s pravidlami a budem sa nimi riadiť.",
-      "contact": "Nie je niečo jasné? <link>Napíš nám</link>, radšej sa opýtaj vopred.",
+      "contact": "Nie je niečo jasné? Radšej sa vopred opýtaj na našom <discord>Discorde</discord> alebo nám <link>napíš</link>.",
       "lines": [
         "Použitie inej AI alebo akejkoľvek externej pomoci a komunikácie je zakázané. Naše súťaže sú tréningom riešenia úloh, a nie tréningom toho, ako si ich nechať vyriešiť od niekoho iného.",
         "Mobil smieš použiť len na fotenie svojho riešenia a obrázkov pre Mathildu.",
@@ -765,6 +780,7 @@
     }
   },
   "footer": {
+    "discord": "Discord",
     "privacy": "Súkromie a podmienky"
   },
   "guide": {
@@ -951,8 +967,7 @@
     "about": {
       "help": {
         "code": "Projekt je <link>open-source</link> a pomoc na kóde je vítaná.",
-        "content": "Určite sa tiež <link>ozvite</link>, ak chcete prispieť obsahom.",
-        "feedback": "<link>Napíšte</link>, ak ste našli chybu alebo máte nápad na novú funkcionalitu."
+        "feedback": "Pripojte sa na náš <discord>Discord</discord>, kde môžeme zdieľať nápady alebo nahlasovať chyby. Iná možnosť je <link>kontaktný formulár</link>."
       },
       "helpTitle": "Ako pomôcť",
       "intro": "MathComps je neziskový projekt, ktorého cieľom je čo najviac pomôcť záujemcom o matematické súťaže, študentom aj učiteľom.",
@@ -1342,7 +1357,6 @@
       "backToPool": "Späť do zásobníka",
       "draft": "Rozpracovaná",
       "empty": "Prázdne",
-      "emptyCount": "{count, plural, one {Jedno miesto je prázdne.} few {# miesta sú prázdne.} other {# miest je prázdnych.}}",
       "finalize": "Uzavrieť",
       "finalized": "Uzavretá",
       "fold": "Zbaliť zostavu",

@@ -14,10 +14,10 @@ namespace MathComps.Infrastructure.Tests.Competitions;
 /// <summary>
 /// Integration tests for a hosted competition's results as <see cref="IHostedCompetitionService"/> reads them
 /// against a real PostgreSQL database: who is listed, what each cell shows, how a tie on the total is broken and
-/// when a place is shared, the school grade at the time of the round, that nothing is out before the group
-/// closes, nor to a student whose clock started before the close and still runs, and the reader's own cells and
-/// results on the competitions view, the problems and an entry handed in after the close, or whose clock ran out
-/// after it.
+/// when a place is shared, and the school grade at the time of the round. The results are out to nobody before the
+/// group closes, nor to a student whose clock started before the close and still runs. The reader's own cells and
+/// results, on the competitions view, the problems and an entry they hand in, are out once their own entry has
+/// ended, the group closed or not.
 /// </summary>
 /// <param name="fixture">The shared PostgreSQL container fixture.</param>
 public class HostedCompetitionResultsPostgresTests(PostgresContainerFixture fixture)
@@ -107,11 +107,10 @@ public class HostedCompetitionResultsPostgresTests(PostgresContainerFixture fixt
         services.AddLocalization();
 
         // The terms the service runs on, none of which the results read
-        services.Configure<HostedCompetitionOptions>(options =>
-        {
-            options.NoteGraceMinutes = 30;
-            options.MaxNoteChars = 1000;
-        });
+        services.Configure<HostedCompetitionOptions>(options => options.MaxNoteChars = 1000);
+
+        // The window after an entry in which its student may still comment, which the results never read
+        services.AddSingleton<IHostedNoteWindow, HostedNoteWindow>();
 
         // Who prepares competitions
         services.AddOrganizationMembers();
@@ -282,12 +281,11 @@ public class HostedCompetitionResultsPostgresTests(PostgresContainerFixture fixt
     });
 
     /// <summary>
-    /// The entry on the competitions view carries the reader's own cells once a group has closed: one cell per
-    /// problem. A competition still running carries none, a final grade in it included, though the reader's own
-    /// clock has run out.
+    /// The entry on the competitions view carries the reader's own cells once their entry has ended: one cell per
+    /// problem, in a group that has closed and in one still taking entries alike.
     /// </summary>
     [Fact]
-    public Task The_readers_own_cells_appear_once_the_group_closes() => RunTestAsync(async service =>
+    public Task The_readers_own_cells_appear_once_their_entry_has_ended() => RunTestAsync(async service =>
     {
         // The view, as Bob reads it
         var view = await service.GetViewAsync(_bobId);
@@ -295,12 +293,12 @@ public class HostedCompetitionResultsPostgresTests(PostgresContainerFixture fixt
         // His row of the closed round
         Assert.Equal([new ScoredCellDto(7m), new NoConversationCellDto()], CellsIn(view, RoundSlug));
 
-        // Nothing for the round still running
-        Assert.Null(CellsIn(view, OpenSlug));
+        // And of the round still running, his clock there long run out and a grade already final
+        Assert.Equal([new ScoredCellDto(7m), new NoConversationCellDto()], CellsIn(view, OpenSlug));
     });
 
     /// <summary>
-    /// Once the group has closed, each problem carries the reader's own result: a final grade with its mark, its
+    /// Once the reader's entry has ended, each problem carries their own result: a final grade with its mark, its
     /// help and the conversation the graders hold with them about it, named by the problem and the student and
     /// counting the messages standing in it, replies included and deleted or replaced ones not, and the messages
     /// of anybody else's conversation never; a problem still waiting on a final grade says so; and one written
@@ -406,18 +404,26 @@ public class HostedCompetitionResultsPostgresTests(PostgresContainerFixture fixt
     });
 
     /// <summary>
-    /// Nothing of a competition's results is out while its group is still taking entries, to anybody: who took
-    /// part is not public until it closes, and a student whose own clock has run out finds no result on their
-    /// problems, a final grade included.
+    /// A competition's results are out to nobody while its group is still taking entries, since who took part is
+    /// not public until it closes. A student whose own clock has run out there still finds their own result on each
+    /// problem: the final grade with the conversation it opens, and nothing on a problem never written about.
     /// </summary>
     [Fact]
-    public Task Nothing_is_out_before_the_group_closes() => RunTestAsync(async service =>
+    public Task Only_the_readers_own_results_are_out_before_the_group_closes() => RunTestAsync(async service =>
     {
         // The results of a round still running, refused
         await Assert.ThrowsAsync<HostedResultsNotOutException>(() => service.GetResultsAsync(_bobId, OpenSlug));
 
-        // Bob's problems there, none of them with a result
-        Assert.All(await service.GetProblemsAsync(_bobId, OpenSlug), problem => Assert.Null(problem.Result));
+        // Bob's problems there
+        var problems = await service.GetProblemsAsync(_bobId, OpenSlug);
+
+        // The first final, with nothing written in its conversation yet
+        Assert.Equal(
+            new FinalResultDto(7, 0, new GradeConversationDto($"{problems[0].Id}:{_bobId}", 0)),
+            problems[0].Result);
+
+        // The second never written about
+        Assert.Equal(new NoConversationResultDto(), problems[1].Result);
     });
 
     /// <inheritdoc/>

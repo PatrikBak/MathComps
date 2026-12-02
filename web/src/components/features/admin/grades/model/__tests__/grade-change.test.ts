@@ -30,12 +30,23 @@ describe('markClickChange', () => {
     expect(markClickChange(null, 4)).toEqual({ mark: { value: 4 } })
   })
 
-  it('takes the mark back when the chosen one is clicked again, and whatever rested on it', () => {
-    // A final 5 with 2 of it from Mathilda
-    const grade = gradeOf({ mark: 5, help: 2, isFinal: true })
+  it('takes the mark back when the chosen one is clicked again, and the help resting on it', () => {
+    // A 5 with 2 of it from Mathilda
+    const grade = gradeOf({ mark: 5, help: 2 })
 
-    // Clicking 5 again leaves nothing that needs a mark
-    expect(markClickChange(grade, 5)).toEqual({ mark: { value: null }, help: 0, isFinal: false })
+    // Clicking 5 again leaves no help, which needs a mark
+    expect(markClickChange(grade, 5)).toEqual({ mark: { value: null }, help: 0 })
+  })
+
+  it('keeps a final mark when the chosen one is clicked again, and still corrects it', () => {
+    // A final 5
+    const grade = gradeOf({ mark: 5, isFinal: true })
+
+    // Clicking 5 again moves nothing
+    expect(markClickChange(grade, 5)).toBeNull()
+
+    // Clicking 3 corrects it
+    expect(markClickChange(grade, 3)).toEqual({ mark: { value: 3 } })
   })
 
   it('pulls the help down with a mark lowered beneath it, and only then', () => {

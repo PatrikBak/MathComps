@@ -3,8 +3,9 @@ using MathComps.Infrastructure.Services.Competitions;
 namespace MathComps.Infrastructure.Tests.Competitions;
 
 /// <summary>
-/// Tests <see cref="HostedEntryRules.EndedAt"/>: a sat entry stops counting at whichever comes first, the student
-/// handing it in or the clock running out.
+/// Tests <see cref="HostedEntryRules.EndedAt"/> and <see cref="HostedEntryRules.HasEnded"/>: a sat entry stops
+/// counting at whichever comes first, the student handing it in or the clock running out, and only a clock still
+/// running keeps an entry going.
 /// </summary>
 public class HostedEntryRulesEndTests
 {
@@ -56,5 +57,51 @@ public class HostedEntryRulesEndTests
 
         // The clock still says where it stopped
         Assert.Equal(_startedAt.AddMinutes(ClockMinutes), endedAt);
+    }
+
+    /// <summary>
+    /// Handing in ends the entry outright, whatever is left on the clock.
+    /// </summary>
+    [Fact]
+    public void A_handed_in_entry_has_ended()
+    {
+        // Ask about a student ten minutes into the clock who closed the entry a moment ago
+        var hasEnded = HostedEntryRules.HasEnded(
+            _startedAt, _startedAt.AddMinutes(9), ClockMinutes, _startedAt.AddMinutes(10));
+
+        // They chose to stop
+        Assert.True(hasEnded);
+    }
+
+    /// <summary>
+    /// An entry given up for the problems never ran a clock, so nothing of it is left running.
+    /// </summary>
+    [Fact]
+    public void A_given_up_entry_has_ended()
+    {
+        // Ask about a forfeit, which carries no start, its clock never having run
+        var hasEnded = HostedEntryRules.HasEnded(startedAt: null, finishedAt: null, ClockMinutes, _startedAt);
+
+        // Nothing of it is left running
+        Assert.True(hasEnded);
+    }
+
+    /// <summary>
+    /// An entry with nothing handed in ends the instant its clock runs out, and not a second before.
+    /// </summary>
+    [Fact]
+    public void An_entry_ends_the_instant_its_clock_runs_out()
+    {
+        // Ask about the clock with one second left on it
+        var aSecondLeft = HostedEntryRules.HasEnded(
+            _startedAt, finishedAt: null, ClockMinutes, _startedAt.AddMinutes(ClockMinutes).AddSeconds(-1));
+
+        // And about the same clock exactly spent
+        var exactlySpent = HostedEntryRules.HasEnded(
+            _startedAt, finishedAt: null, ClockMinutes, _startedAt.AddMinutes(ClockMinutes));
+
+        // The boundary falls between them
+        Assert.False(aSecondLeft);
+        Assert.True(exactlySpent);
     }
 }

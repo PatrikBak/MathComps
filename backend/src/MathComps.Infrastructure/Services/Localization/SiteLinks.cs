@@ -68,6 +68,15 @@ public sealed record SiteLinks(string SiteUrl, Language Language)
     }
 
     /// <summary>
+    /// A hosted competition's page.
+    /// </summary>
+    /// <param name="competitionSlug">What addresses the competition in the language.</param>
+    /// <returns>The address.</returns>
+    public string Competition(string competitionSlug) =>
+        // The page under the language's home, among the competitions
+        $"{Home}/{CompetitionsSegment}/{Uri.EscapeDataString(competitionSlug)}";
+
+    /// <summary>
     /// The student's way into a grade conversation: their competition's page, opening the conversation about one
     /// problem.
     /// </summary>
@@ -76,7 +85,7 @@ public sealed record SiteLinks(string SiteUrl, Language Language)
     /// <returns>The address.</returns>
     public string StudentThread(string competitionSlug, Guid problemId) =>
         // The competition's page, asked to open the problem's conversation
-        $"{Home}/{CompetitionsSegment}/{Uri.EscapeDataString(competitionSlug)}?feedback={problemId}";
+        $"{Competition(competitionSlug)}?feedback={problemId}";
 
     /// <summary>
     /// A grader's way into a grade conversation: the group's grading board, opening the student's grade on one

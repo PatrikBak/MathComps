@@ -1,5 +1,4 @@
 using MathComps.Domain.Contracts.Competitions;
-using MathComps.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
 
 namespace MathComps.Infrastructure.Services.Competitions;
@@ -15,9 +14,6 @@ namespace MathComps.Infrastructure.Services.Competitions;
 /// </remarks>
 public interface IHostedCompetitionService
 {
-    /// <inheritdoc cref="HostedCompetitionOptions.NoteGraceMinutes" path="/summary"/>
-    int NoteGraceMinutes { get; }
-
     /// <summary>
     /// Reads every group, with the entry the student currently holds in each competition and their own cells in its
     /// results once those are out.
@@ -80,7 +76,7 @@ public interface IHostedCompetitionService
 
     /// <summary>
     /// Reads one competition's problem set, with whatever the student has said about each and their own result on
-    /// it once their results are out. An embargoed set is served only to a student who has spent an entry into it
+    /// it once their entry has ended. An embargoed set is served only to a student who has spent an entry into it
     /// or who prepares the competitions, and a competition still running only to an account; once it is over the
     /// set reads for anybody, carrying nothing of anyone's own.
     /// </summary>

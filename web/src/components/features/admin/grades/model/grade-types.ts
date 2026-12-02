@@ -57,8 +57,8 @@ export type GradeChange = {
   help?: number
   /** The new comment for graders. */
   internalComment?: string
-  /** Whether it is now final. */
-  isFinal?: boolean
+  /** True to make it final, which it then stays. */
+  isFinal?: true
 }
 
 /**

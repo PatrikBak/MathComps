@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 
 import { ProblemBand } from '@/components/domain/problem/ProblemBand'
 import { DefenseTranscript } from '@/components/features/defense/components/DefenseTranscript'
-import { findFirstUncountedTurnId } from '@/components/features/defense/hooks/use-defense-competition-mode'
+import { findFirstUncountedTurnId } from '@/components/features/defense/model/defense-clock-boundary'
 import { MATHILDA_NAME } from '@/constants/mathilda'
 
 import { useConversationTranscript } from '../hooks/use-conversation-transcript'

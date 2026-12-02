@@ -1,14 +1,20 @@
-import { Code2, FileText, type LucideIcon, MessageSquarePlus } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { Messages } from 'next-intl'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import { ProseContactLink } from '@/components/features/contact/ProseContactLink'
 import { AppLink } from '@/components/shared/components/AppLink'
+import { DiscordIcon, GithubIcon } from '@/components/shared/components/brand-icons'
 import { ProseLink } from '@/components/shared/components/ProseLink'
 import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
 import { cn } from '@/components/shared/utils/css-utils'
-import { GLOBAL_TALENT_FUND_URL, MATHCOMPS_REPO_URL, WINCENT_URL } from '@/constants/links'
+import {
+  DISCORD_URL,
+  GLOBAL_TALENT_FUND_URL,
+  MATHCOMPS_REPO_URL,
+  WINCENT_URL,
+} from '@/constants/links'
 import { ROUTES } from '@/i18n/i18n'
 
 import { HomeSection, SectionHeading } from './HomeSection'
@@ -19,40 +25,44 @@ import { HomeSection, SectionHeading } from './HomeSection'
 type HelpDescriptionKey = `help.${string & keyof Messages['home']['about']['help']}`
 
 /**
- * One row of the "how to help" list: an icon, the sentence's translation key, and the renderer for
- * that sentence's inline `<link>` chunk.
+ * One row of the "how to help" list: an icon, the sentence's translation key, and the renderers for
+ * that sentence's inline links.
  */
 type HelpItem = {
   /** The row's lead icon. */
   icon: LucideIcon
   /** Translation key for the row's sentence. */
   descriptionKey: HelpDescriptionKey
-  /** Renders the sentence's inline link. */
-  link: (chunks: ReactNode) => ReactNode
+  /** Renders each of the sentence's inline links, by its tag. */
+  tags: Record<string, (chunks: ReactNode) => ReactNode>
 }
 
 /**
- * The three channels for contributing, each pairing an icon with its sentence's link target.
+ * The channels for contributing, each pairing an icon with its sentence's link targets.
  */
 const HELP_ITEMS: HelpItem[] = [
   {
-    icon: MessageSquarePlus,
+    icon: DiscordIcon,
     descriptionKey: 'help.feedback',
-    link: (chunks) => <ProseContactLink reason="feedback">{chunks}</ProseContactLink>,
+    tags: {
+      discord: (chunks) => (
+        <ProseLink href={DISCORD_URL} newTab>
+          {chunks}
+        </ProseLink>
+      ),
+      link: (chunks) => <ProseContactLink reason="feedback">{chunks}</ProseContactLink>,
+    },
   },
   {
-    icon: Code2,
+    icon: GithubIcon,
     descriptionKey: 'help.code',
-    link: (chunks) => (
-      <ProseLink href={MATHCOMPS_REPO_URL} newTab>
-        {chunks}
-      </ProseLink>
-    ),
-  },
-  {
-    icon: FileText,
-    descriptionKey: 'help.content',
-    link: (chunks) => <ProseContactLink reason="contentContribution">{chunks}</ProseContactLink>,
+    tags: {
+      link: (chunks) => (
+        <ProseLink href={MATHCOMPS_REPO_URL} newTab>
+          {chunks}
+        </ProseLink>
+      ),
+    },
   },
 ]
 
@@ -143,9 +153,9 @@ export default function AboutProjectSection() {
 
   return (
     <HomeSection id="about-project">
-      <SurfacePanel radius="2xl" className="p-5 text-pretty hyphens-none sm:p-6">
+      <SurfacePanel radius="2xl" className="p-5 text-pretty hyphens-none sm:p-6 md:p-8">
         {/* Narrative and the ways to help, side by side */}
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-x-12 gap-y-8 md:grid-cols-2">
           {/* What it is */}
           <div>
             {/* Section title */}
@@ -159,14 +169,14 @@ export default function AboutProjectSection() {
           </div>
 
           {/* How to help: an icon-led line per contribution channel */}
-          <div className="md:border-l md:border-foreground/10 md:pl-12">
+          <div>
             {/* Column heading */}
-            <h3 className="text-base font-semibold text-foreground">{t('helpTitle')}</h3>
-            <ul className="mt-5 space-y-4 text-sm text-muted-foreground">
+            <h3 className="text-lg font-semibold text-foreground">{t('helpTitle')}</h3>
+            <ul className="mt-5 space-y-4 text-[15px] leading-6 text-muted-foreground">
               {HELP_ITEMS.map((item) => (
                 <li key={item.descriptionKey} className="flex gap-3">
-                  <item.icon size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden />
-                  <span>{t.rich(item.descriptionKey, { link: item.link })}</span>
+                  <item.icon size={18} className="mt-0.75 shrink-0 text-muted" aria-hidden />
+                  <span>{t.rich(item.descriptionKey, item.tags)}</span>
                 </li>
               ))}
             </ul>

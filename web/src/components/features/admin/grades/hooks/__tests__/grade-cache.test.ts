@@ -1,5 +1,5 @@
-// The grade cache: which cached copies of a grade its writer reaches and which it leaves where they are, and where
-// its reader finds a grade.
+// The grade cache: which cached copies of a grade, and of who holds it, its writers reach and which they leave
+// where they are, and where its reader finds a grade.
 
 import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
@@ -8,9 +8,18 @@ import type { NamedProblemTarget } from '@/components/features/defense/model/def
 
 import { studentConversationsQueryKey } from '../../../conversation/hooks/conversation-cache'
 import type { StudentConversations } from '../../../conversation/model/student-conversations'
-import type { GradingBoard } from '../../../grading-board/model/grading-types'
+import type {
+  GradeClaim,
+  GradeSummary,
+  GradingBoard,
+} from '../../../grading-board/model/grading-types'
 import type { Grade, PairIds } from '../../model/grade-types'
-import { gradingBoardQueryKey, readCachedGrade, writeCachedGrade } from '../grade-cache'
+import {
+  gradingBoardQueryKey,
+  readCachedGrade,
+  writeCachedClaim,
+  writeCachedGrade,
+} from '../grade-cache'
 
 /** The grade written in every case. */
 const GRADE: Grade = {
@@ -20,6 +29,12 @@ const GRADE: Grade = {
   isFinal: false,
   updatedAt: '2026-09-27T10:00:00Z',
   updatedBy: { id: 'grader', username: 'Grader', email: null },
+}
+
+/** Another grader's hold on a grade. */
+const CLAIM: GradeClaim = {
+  holder: { id: 'other-grader', username: 'Other', email: null },
+  isOwn: false,
 }
 
 /** The first group's problem as a conversation names it, with everything a reader sees it by. */
@@ -51,7 +66,6 @@ function boardOf(name: string, problemId: string): GradingBoard {
     opensAt: '2026-09-01T00:00:00Z',
     closesAt: '2026-09-14T22:00:00Z',
     clockMinutes: 120,
-    noteGraceMinutes: 30,
     competitions: [
       {
         roundId: `${name}-round`,
@@ -64,6 +78,7 @@ function boardOf(name: string, problemId: string): GradingBoard {
             grade: { kind: 'highSchool', year: 2 },
             startedAt: '2026-09-10T10:00:00Z',
             finishedAt: null,
+            notesCloseAt: '2026-09-10T12:30:00Z',
             finishedAfterSeconds: 600,
           },
           {
@@ -72,12 +87,13 @@ function boardOf(name: string, problemId: string): GradingBoard {
             grade: { kind: 'highSchool', year: 2 },
             startedAt: '2026-09-10T10:00:00Z',
             finishedAt: null,
+            notesCloseAt: '2026-09-10T12:30:00Z',
             finishedAfterSeconds: 900,
           },
         ],
         grades: [
-          { userId: 'ada', problemId, conversationCount: 1, grade: null },
-          { userId: 'bruno', problemId, conversationCount: 1, grade: null },
+          { userId: 'ada', problemId, conversationCount: 1, grade: null, claim: null },
+          { userId: 'bruno', problemId, conversationCount: 1, grade: null, claim: null },
         ],
       },
     ],
@@ -98,6 +114,7 @@ function cacheConversations(queryClient: QueryClient, userId: string): void {
     grading: {
       countingConversationIds: [`${userId}-1`],
       endedAt: '2026-09-02T12:00:00Z',
+      notesCloseAt: '2026-09-02T12:30:00Z',
       grade: null,
       selfAssessment: null,
     },
@@ -108,26 +125,26 @@ function cacheConversations(queryClient: QueryClient, userId: string): void {
 }
 
 /**
- * Reads one grade off a cached board.
+ * Reads one grade's summary off a cached board.
  *
  * @param queryClient - The cache.
  * @param groupSlug - The board's group.
  * @param address - Which grade.
  *
- * @returns The grade the board holds; undefined while no such board is cached or it holds no such grade.
+ * @returns The summary the board holds; undefined while no such board is cached or it holds no such grade.
  */
-function boardGradeOf(
+function boardSummaryOf(
   queryClient: QueryClient,
   groupSlug: string,
   address: PairIds
-): Grade | null | undefined {
+): GradeSummary | undefined {
   // The board as it is cached
   const board = queryClient.getQueryData<GradingBoard>(gradingBoardQueryKey(groupSlug))
 
-  // The grade on it for that student and problem
+  // The summary on it for that student and problem
   return board?.competitions[0].grades.find(
     (summary) => summary.userId === address.userId && summary.problemId === address.problemId
-  )?.grade
+  )
 }
 
 describe('writeCachedGrade', () => {
@@ -148,14 +165,80 @@ describe('writeCachedGrade', () => {
     expect(readCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' })).toEqual(GRADE)
 
     // Ada's grade on the first group's board
-    expect(boardGradeOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })).toEqual(GRADE)
+    expect(boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })?.grade).toEqual(
+      GRADE
+    )
 
     // Ada's grade on the second group's problem, left as it was
-    expect(boardGradeOf(queryClient, 'second', { userId: 'ada', problemId: 'p2' })).toBeNull()
+    expect(
+      boardSummaryOf(queryClient, 'second', { userId: 'ada', problemId: 'p2' })?.grade
+    ).toBeNull()
 
     // Bruno's grade on the first group's problem, left as it was in both places
     expect(readCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' })).toBeNull()
-    expect(boardGradeOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })).toBeNull()
+    expect(
+      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.grade
+    ).toBeNull()
+  })
+})
+
+describe('writeCachedClaim', () => {
+  it('holds the one grade on every board, and keeps a grade written either side of it', () => {
+    // Two groups' boards, both over the same problem
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(gradingBoardQueryKey('first'), boardOf('first', 'p1'))
+    queryClient.setQueryData(gradingBoardQueryKey('second'), boardOf('second', 'p1'))
+
+    // Ada graded
+    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, GRADE)
+
+    // Her grade taken by another grader
+    writeCachedClaim(queryClient, { userId: 'ada', problemId: 'p1' }, CLAIM)
+
+    // A later mark for her
+    const regraded = { ...GRADE, mark: 6 }
+
+    // Written while she is held
+    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, regraded)
+
+    // Her claim and her latest grade side by side on both boards
+    expect(boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })).toMatchObject({
+      claim: CLAIM,
+      grade: regraded,
+    })
+    expect(boardSummaryOf(queryClient, 'second', { userId: 'ada', problemId: 'p1' })).toMatchObject(
+      {
+        claim: CLAIM,
+        grade: regraded,
+      }
+    )
+
+    // Bruno, held by nobody still
+    expect(
+      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.claim
+    ).toBeNull()
+  })
+
+  it('ends with the grade going final', () => {
+    // One group's board
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(gradingBoardQueryKey('first'), boardOf('first', 'p1'))
+
+    // Both students held by another grader
+    writeCachedClaim(queryClient, { userId: 'ada', problemId: 'p1' }, CLAIM)
+    writeCachedClaim(queryClient, { userId: 'bruno', problemId: 'p1' }, CLAIM)
+
+    // Ada's grade made final, Bruno's only marked
+    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, { ...GRADE, isFinal: true })
+    writeCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' }, GRADE)
+
+    // Ada held by nobody, Bruno still held
+    expect(
+      boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })?.claim
+    ).toBeNull()
+    expect(
+      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.claim
+    ).toEqual(CLAIM)
   })
 })
 

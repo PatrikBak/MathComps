@@ -1,5 +1,35 @@
 [
   {
+    "id": "NgBOsLsgZxj9ehu5SN-9o",
+    "slug": "discord",
+    "title": {
+      "sk": "MathComps na Discorde",
+      "cs": "MathComps na Discordu",
+      "en": "MathComps on Discord"
+    },
+    "date": "2026-12-01",
+    "category": "misc",
+    "cover": {
+      "kind": "icon",
+      "name": "discord"
+    }
+  },
+  {
+    "id": "Kn_V7kn6kG4N_MCoSn5Iy",
+    "slug": "mathilding-round-3",
+    "title": {
+      "sk": "Príprava na školské kolo A",
+      "cs": "Příprava na školní kolo A",
+      "en": "School round A warm-up"
+    },
+    "date": "2026-12-01",
+    "category": "competitions",
+    "cover": {
+      "kind": "icon",
+      "name": "school"
+    }
+  },
+  {
     "id": "nzfAuELbcdN4AzbmX9svQ",
     "slug": "archive-solutions",
     "title": {

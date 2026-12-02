@@ -8,9 +8,13 @@ import {
   OTHER_COMPETITION_FACETS,
 } from '../content/guide-content'
 import { useGuideLabels } from '../content/guide-labels'
+import {
+  type AnyFilterDimension,
+  toOptions,
+  useFilteredDeckPage,
+} from '../hooks/use-filtered-deck-page'
 import { DeckGrid, type DeckPageProps } from './DeckPrimitives'
 import { FilteredDeckPage } from './FilteredDeckPage'
-import { type AnyFilterDimension, toOptions, useFilteredDeckPage } from './use-filtered-deck-page'
 
 /**
  * Deck page: other (non-olympiad) competitions in one filterable grid (kind/level/country).

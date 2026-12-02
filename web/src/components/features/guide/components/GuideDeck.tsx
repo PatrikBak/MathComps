@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useCallback, useMemo, useRef } from 'react'
 
-import ContactButton from '@/components/features/contact/ContactButton'
+import { ProseContactLink } from '@/components/features/contact/ProseContactLink'
 import { Eyebrow } from '@/components/shared/components/Eyebrow'
 import { Pager } from '@/components/shared/components/Pager'
 import { assertNever } from '@/components/shared/utils/assert-never'
@@ -15,6 +15,10 @@ import { useStickyScroll } from '@/hooks/use-sticky-scroll'
 import { GUIDE_PAGES, type GuidePage } from '../content/guide-content-types'
 import { type GuideDeckState, type GuideFilters } from '../content/guide-filters'
 import { useGuideLabels } from '../content/guide-labels'
+import { useDeckEntityRequest } from '../hooks/use-deck-entity-request'
+import { useDeckKeyboard } from '../hooks/use-deck-keyboard'
+import { useDeckUrlState } from '../hooks/use-deck-url-state'
+import { useModalRegistry } from '../hooks/use-modal-registry'
 import { GetStartedPage } from '../pages/GetStartedPage'
 import { OlympiadPage } from '../pages/OlympiadPage'
 import { OtherPage } from '../pages/OtherPage'
@@ -23,10 +27,6 @@ import { SeminarsPage } from '../pages/SeminarsPage'
 import { WhyPage } from '../pages/WhyPage'
 import { GuideDeckContext, type GuideDeckContextValue } from './guide-deck-context'
 import { GuideTabStrip } from './GuideTabStrip'
-import { useDeckEntityRequest } from './use-deck-entity-request'
-import { useDeckKeyboard } from './use-deck-keyboard'
-import { useDeckUrlState } from './use-deck-url-state'
-import { useModalRegistry } from './use-modal-registry'
 
 /**
  * Props for the {@link ArrowButton} component.
@@ -209,12 +209,7 @@ export function GuideDeck({ initialState, richDescriptions }: GuideDeckProps) {
           {tGuide.rich('hero.description', {
             // The closing CTA opens the contact form, pre-set to a content suggestion
             link: (chunks) => (
-              <ContactButton
-                reason="contentContribution"
-                className="text-link underline transition-colors hover:text-link-hover"
-              >
-                {chunks}
-              </ContactButton>
+              <ProseContactLink reason="contentContribution">{chunks}</ProseContactLink>
             ),
           })}
         </p>

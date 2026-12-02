@@ -7,7 +7,7 @@ import {
   type HandoutProblemRefEmphasis,
   HandoutProblemRefLabel,
 } from '@/components/features/handouts/HandoutProblemRefLabel'
-import { useHandoutProblemLabel } from '@/components/features/handouts/use-handout-problem-label'
+import { useHandoutProblemLabel } from '@/components/features/handouts/hooks/use-handout-problem-label'
 import { describeProblemRef } from '@/components/features/problems/problem-ref-label'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'

@@ -1120,6 +1120,32 @@ namespace MathComps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.HostedGradeClaim", b =>
+                {
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entry_id");
+
+                    b.Property<Guid>("ProblemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("problem_id");
+
+                    b.Property<Guid>("GraderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grader_id");
+
+                    b.HasKey("EntryId", "ProblemId")
+                        .HasName("pk_hosted_grade_claims");
+
+                    b.HasIndex("GraderId")
+                        .HasDatabaseName("ix_hosted_grade_claims_grader_id");
+
+                    b.HasIndex("ProblemId")
+                        .HasDatabaseName("ix_hosted_grade_claims_problem_id");
+
+                    b.ToTable("hosted_grade_claims", (string)null);
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.HostedGradeComment", b =>
                 {
                     b.Property<Guid>("EntryId")
@@ -2920,6 +2946,36 @@ namespace MathComps.Infrastructure.Migrations
                     b.Navigation("Author");
 
                     b.Navigation("Entry");
+
+                    b.Navigation("Problem");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.HostedGradeClaim", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.HostedEntry", "Entry")
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_hosted_grade_claims_hosted_entries_entry_id");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.User", "Grader")
+                        .WithMany()
+                        .HasForeignKey("GraderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_hosted_grade_claims_users_grader_id");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Problem", "Problem")
+                        .WithMany()
+                        .HasForeignKey("ProblemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_hosted_grade_claims_problems_problem_id");
+
+                    b.Navigation("Entry");
+
+                    b.Navigation("Grader");
 
                     b.Navigation("Problem");
                 });

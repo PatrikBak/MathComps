@@ -1,0 +1,180 @@
+import { type Grade, pairKey } from '@/components/features/admin/grades/model/grade-types'
+import type { GradingBoard } from '@/components/features/admin/grading-board/model/grading-types'
+import type { ConversationDetail } from '@/components/features/conversation-review/model/conversation-detail'
+
+import { wholeConversationOf } from './conversation-review'
+
+/** The page's grader, who stamps every grade the fake writes and holds every claim the page takes. */
+export const GRADER = { id: 'grader', username: 'Grader', email: null }
+
+/** A grade already given, pre-graded, before the page opens. */
+export const PRE_GRADED: Grade = {
+  mark: 4,
+  help: 0,
+  internalComment: '',
+  isFinal: false,
+  updatedAt: '2026-09-27T09:00:00Z',
+  updatedBy: GRADER,
+}
+
+/** What the fake's group is called, in English. */
+export const GROUP_NAME = 'September round'
+
+/**
+ * The board the fake opens on: two competitions, the first with three students on two problems. Ada spoke about
+ * her first problem twice while her entry counted and once more after she handed in, and was pre-graded on her
+ * second; Bruno was graded final on his first and never spoke about his second; and Cyril is not graded yet. The
+ * second competition holds Dora, who spoke about its problem twice, and Ada again, who entered it too and spoke
+ * about it once, so four students made five entries. Nobody holds any of their grades to begin with.
+ */
+export const BOARD: GradingBoard = {
+  name: { sk: 'Septembrové kolo', cs: 'Zářijové kolo', en: GROUP_NAME },
+  opensAt: '2026-09-01T00:00:00Z',
+  closesAt: '2026-09-14T22:00:00Z',
+  clockMinutes: 120,
+  competitions: [
+    {
+      roundId: 'elementary-round',
+      category: 'elementary',
+      problems: [
+        { id: 'p1', slug: 'elementary-1', number: 1 },
+        { id: 'p2', slug: 'elementary-2', number: 2 },
+      ],
+      entrants: [
+        {
+          user: { id: 'ada', username: 'Ada', email: null },
+          countryCode: 'SK',
+          grade: { kind: 'highSchool', year: 2 },
+          startedAt: '2026-09-10T08:00:00Z',
+          finishedAt: '2026-09-10T09:00:00Z',
+          notesCloseAt: '2026-09-10T09:30:00Z',
+          finishedAfterSeconds: 2400,
+        },
+        {
+          user: { id: 'bruno', username: 'Bruno', email: null },
+          countryCode: 'CZ',
+          grade: { kind: 'primarySchool', year: 8 },
+          startedAt: '2026-09-11T08:00:00Z',
+          finishedAt: null,
+          notesCloseAt: '2026-09-11T10:30:00Z',
+          finishedAfterSeconds: 1800,
+        },
+        {
+          user: { id: 'cyril', username: 'Cyril', email: null },
+          countryCode: null,
+          grade: { kind: 'pastHighSchool' },
+          startedAt: '2026-09-12T08:00:00Z',
+          finishedAt: null,
+          notesCloseAt: '2026-09-12T10:30:00Z',
+          finishedAfterSeconds: 3000,
+        },
+      ],
+      grades: [
+        { userId: 'ada', problemId: 'p1', conversationCount: 2, grade: null, claim: null },
+        { userId: 'ada', problemId: 'p2', conversationCount: 1, grade: PRE_GRADED, claim: null },
+        {
+          userId: 'bruno',
+          problemId: 'p1',
+          conversationCount: 1,
+          grade: { ...PRE_GRADED, mark: 6, isFinal: true },
+          claim: null,
+        },
+        { userId: 'bruno', problemId: 'p2', conversationCount: 0, grade: null, claim: null },
+        { userId: 'cyril', problemId: 'p1', conversationCount: 1, grade: null, claim: null },
+        { userId: 'cyril', problemId: 'p2', conversationCount: 1, grade: null, claim: null },
+      ],
+    },
+    {
+      roundId: 'intermediate-round',
+      category: 'intermediate',
+      problems: [{ id: 'q1', slug: 'intermediate-1', number: 1 }],
+      entrants: [
+        {
+          user: { id: 'ada', username: 'Ada', email: null },
+          countryCode: 'SK',
+          grade: { kind: 'highSchool', year: 2 },
+          startedAt: '2026-09-10T12:00:00Z',
+          finishedAt: null,
+          notesCloseAt: '2026-09-10T14:30:00Z',
+          finishedAfterSeconds: 900,
+        },
+        {
+          user: { id: 'dora', username: 'Dora', email: null },
+          countryCode: 'SK',
+          grade: { kind: 'highSchool', year: 4 },
+          startedAt: '2026-09-13T08:00:00Z',
+          finishedAt: null,
+          notesCloseAt: '2026-09-13T10:30:00Z',
+          finishedAfterSeconds: 1200,
+        },
+      ],
+      grades: [
+        { userId: 'ada', problemId: 'q1', conversationCount: 1, grade: null, claim: null },
+        { userId: 'dora', problemId: 'q1', conversationCount: 2, grade: null, claim: null },
+      ],
+    },
+  ],
+}
+
+/** How many conversations each student started about each problem after handing in, by `user|problem`. */
+const AFTER_HAND_IN: Record<string, number> = { 'ada|p1': 1 }
+
+/**
+ * Builds every conversation the board's students held about its problems: the ones their entries counted, then
+ * the ones started after they handed in, oldest first. Each first answer names the student, problem and
+ * conversation it belongs to.
+ *
+ * @param board - The board the students and problems are read off.
+ *
+ * @returns The conversations, by the pair they belong to.
+ */
+export function conversationsOf(board: GradingBoard): ReadonlyMap<string, ConversationDetail[]> {
+  // Every entrant on every problem of every competition, each with the conversations it holds
+  return new Map(
+    board.competitions.flatMap((competition) =>
+      competition.grades.flatMap((summary): [string, ConversationDetail[]][] => {
+        // The student, as the competition names them
+        const user = competition.entrants.find(
+          (entrant) => entrant.user.id === summary.userId
+        )?.user
+
+        // The problem, with its place in the competition
+        const problem = competition.problems.find((candidate) => candidate.id === summary.problemId)
+
+        // Nothing to build for a pair the board doesn't name in full
+        if (user === undefined || problem === undefined) return []
+
+        // How many conversations the pair holds, those after the hand-in last
+        const count = summary.conversationCount + (AFTER_HAND_IN[`${user.id}|${problem.id}`] ?? 0)
+
+        // Each conversation whole, oldest first, its first answer saying whose it is
+        const conversations = Array.from({ length: count }, (_unused, index) => {
+          // The conversation, held against the archive problem the pair is graded on
+          return wholeConversationOf({
+            id: `${user.id}-${problem.id}-${index + 1}`,
+            user,
+            target: {
+              kind: 'problem',
+              problemId: problem.id,
+              competitionSlug: 'mathilding',
+              slug: problem.slug,
+              source: {
+                season: { slug: '1', displayName: 'Season 1', fullName: null },
+                startYear: 2026,
+                competition: [{ slug: 'mathilding', displayName: 'Mathilding', fullName: null }],
+                number: problem.number,
+              },
+            },
+            statement: `The statement of ${problem.id}.`,
+            reference: `The reference for ${problem.id}.`,
+            answer: `Answer ${index + 1} by ${user.id} on ${problem.id}.`,
+            startedAt: `2026-09-2${index + 1}T10:00:00Z`,
+          })
+        })
+
+        // Held under the pair they belong to
+        return [[pairKey(user.id, problem.id), conversations]]
+      })
+    )
+  )
+}

@@ -1,4 +1,5 @@
 using MathComps.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MathComps.Infrastructure.Tests.TestInfrastructure;
@@ -170,5 +171,36 @@ public abstract class PostgresTestBase<TService>(PostgresContainerFixture fixtur
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<MathCompsDbContext>();
         return await query(context);
+    }
+
+    /// <summary>
+    /// Waits until some connection to this test's database is queued behind a lock, so a test holding a lock by hand
+    /// knows the call it started is now waiting on it.
+    /// </summary>
+    /// <returns>A task that completes once a connection waits on a lock.</returns>
+    protected async Task WaitForLockWaiterAsync()
+    {
+        // Asked often, for a few seconds at most
+        for (var attempt = 0; attempt < 200; attempt += 1)
+        {
+            // How many connections to this database are waiting on a lock right now
+            var waiters = await QueryValueAsync(context => context.Database
+                .SqlQueryRaw<int>(
+                    """
+                    SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                    WHERE datname = current_database() AND wait_event_type = 'Lock'
+                    """)
+                .SingleAsync());
+
+            // One is what the test was waiting for
+            if (waiters > 0)
+                return;
+
+            // Otherwise give it a moment
+            await Task.Delay(25);
+        }
+
+        // Nothing ever queued, which is what a call taking no lock looks like
+        throw new TimeoutException("Nothing ever waited on a lock.");
     }
 }

@@ -1,44 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { canStepFrom, describePosition, stepTarget } from '../stepping'
+import { describePosition, stepTarget } from '../stepping'
 
 /** A list of four items, in the order it shows them. */
 const LIST = ['a', 'b', 'c', 'd']
-
-describe('canStepFrom', () => {
-  it('lets a reader with nothing open step into the list', () => {
-    // Entering it is a move forward onto the first item
-    expect(canStepFrom(LIST, null, 1)).toBe(true)
-  })
-
-  it('offers no way backwards out of a list nobody has entered', () => {
-    // There is nothing behind the first item to land on
-    expect(canStepFrom(LIST, null, -1)).toBe(false)
-  })
-
-  it('offers nothing to step into while the list is empty', () => {
-    // Nothing listed, so entering it would land nowhere
-    expect(canStepFrom([], null, 1)).toBe(false)
-  })
-
-  it('holds at either end', () => {
-    // Neither before the first item nor past the last is a place in the list
-    expect(canStepFrom(LIST, 'a', -1)).toBe(false)
-    expect(canStepFrom(LIST, 'd', 1)).toBe(false)
-  })
-
-  it('steps either way from the middle', () => {
-    // Both neighbours are there to move to
-    expect(canStepFrom(LIST, 'b', 1)).toBe(true)
-    expect(canStepFrom(LIST, 'b', -1)).toBe(true)
-  })
-
-  it('stays put on an item the list does not hold', () => {
-    // An item the list doesn't hold has no place to walk from, either way
-    expect(canStepFrom(LIST, 'elsewhere', 1)).toBe(false)
-    expect(canStepFrom(LIST, 'elsewhere', -1)).toBe(false)
-  })
-})
 
 describe('stepTarget', () => {
   it('enters the list at its first item', () => {
@@ -52,14 +17,55 @@ describe('stepTarget', () => {
     expect(stepTarget(LIST, 'b', -1)).toBe('a')
   })
 
-  it('names nowhere to go at the end of the list', () => {
-    // Forward from the last item has nowhere to land
+  it('names nowhere to go at either end of the list', () => {
+    // Neither before the first item nor past the last is a place in the list
+    expect(stepTarget(LIST, 'a', -1)).toBeNull()
     expect(stepTarget(LIST, 'd', 1)).toBeNull()
   })
 
-  it('names nowhere to go from an item outside the list', () => {
+  it('offers no way backwards out of a list nobody has entered', () => {
+    // There is nothing behind the first item to land on
+    expect(stepTarget(LIST, null, -1)).toBeNull()
+  })
+
+  it('names nowhere to go from an item outside the list, either way', () => {
     // There is no place in the list for the move to start from
     expect(stepTarget(LIST, 'elsewhere', 1)).toBeNull()
+    expect(stepTarget(LIST, 'elsewhere', -1)).toBeNull()
+  })
+
+  it('passes over skipped items either way', () => {
+    // The two in the middle are passed over
+    const isSkipped = (id: string) => id === 'b' || id === 'c'
+
+    // So the ends are each other's neighbours
+    expect(stepTarget(LIST, 'a', 1, isSkipped)).toBe('d')
+    expect(stepTarget(LIST, 'd', -1, isSkipped)).toBe('a')
+  })
+
+  it('names nowhere to go once everything ahead is skipped', () => {
+    // Everything past the first item is passed over
+    const isSkipped = (id: string) => id !== 'a'
+
+    // Nothing ahead to land on
+    expect(stepTarget(LIST, 'a', 1, isSkipped)).toBeNull()
+  })
+
+  it('enters the list at its first item not skipped', () => {
+    // The first item is passed over
+    const isSkipped = (id: string) => id === 'a'
+
+    // Nothing open, so forward lands on the second
+    expect(stepTarget(LIST, null, 1, isSkipped)).toBe('b')
+  })
+
+  it('steps off a skipped item that is open', () => {
+    // The open item is one the walk passes over
+    const isSkipped = (id: string) => id === 'b'
+
+    // It still has neighbours to move to
+    expect(stepTarget(LIST, 'b', 1, isSkipped)).toBe('c')
+    expect(stepTarget(LIST, 'b', -1, isSkipped)).toBe('a')
   })
 })
 

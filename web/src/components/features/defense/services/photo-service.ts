@@ -1,4 +1,3 @@
-import { assertNever } from '@/components/shared/utils/assert-never'
 import { MEGABYTE_BYTES } from '@/components/shared/utils/size-units'
 import type { ApiCaller } from '@/hooks/use-api'
 import type { ApiResult } from '@/types/api'
@@ -21,8 +20,7 @@ import {
   getHandoffPhotosUrl,
   getPhotoHandoffPagesUrl,
   getPhotoHandoffUrl,
-  getReadHandoutPhotoUrl,
-  getReadProblemPhotoUrl,
+  getReadPhotoUrl,
 } from './defense-api-urls'
 
 /**
@@ -75,26 +73,10 @@ export function readPhoto(
   target: DefenseTarget,
   request: PhotoReadRequest
 ): Promise<ApiResult<DefensePhotoReading>> {
-  // The target as the API names it, which settles which route reads the photo
-  const wireTarget = toWireTarget(target)
-
-  // The photo, sent to be read
+  // The photo, sent to be read by the target's own route
   return postPhoto<DefensePhotoReading>(
     apiCall,
-    () => {
-      // The route for the kind of target the photo is for
-      switch (wireTarget.kind) {
-        // An archive problem is located by its own id
-        case 'problem':
-          return getReadProblemPhotoUrl(wireTarget.problemId)
-        // A handout environment takes the two content ids that locate it
-        case 'handout':
-          return getReadHandoutPhotoUrl(wireTarget)
-        // Every target is handled above
-        default:
-          return assertNever(wireTarget)
-      }
-    },
+    () => getReadPhotoUrl(toWireTarget(target)),
     request
   )
 }

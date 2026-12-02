@@ -489,15 +489,19 @@ test.describe('acting on a problem the screen has no opinion about', () => {
   test('shows a problem just marked on the screen that asks for the marked ones', async ({
     page,
   }) => {
+    // Every reading the list takes
+    const readings = await recordListReadings(page)
+
     // Every action accepted, slowly
     const actions = await stubProblemActions(page)
 
-    // An archive answering as the reader's marks stand: the screen of marked problems holds what
-    // they have marked, which is nothing until they mark something
+    // An archive answering as the reader's marks stand. The screen of marked problems holds what they
+    // have marked, which is nothing until they mark something. The library holds the problem either
+    // way, beside one they never mark.
     await stubSearchRule(page, (query) =>
-      query.markStatus === 'marked' && actions().length === 0
-        ? searchAnswerWith({})
-        : searchAnswerWith({ [EDITED]: { marked: actions().length > 0 } })
+      query.markStatus === 'marked'
+        ? searchAnswerWith(actions().length === 0 ? {} : { [EDITED]: { marked: true } })
+        : searchAnswerWith({ [EDITED]: { marked: actions().length > 0 }, [UNTOUCHED]: {} })
     )
 
     // Open the marked problems, which the reader has none of yet
@@ -525,31 +529,29 @@ test.describe('acting on a problem the screen has no opinion about', () => {
     // The reader goes back to look at what they have marked
     await pickMarkStatus(page, filtersCopy.markStatusMarked)
 
-    // The problem they just marked is on it, rather than the answer that screen was given before
-    await expect(rowFor(page, EDITED)).toBeVisible({
-      timeout: SETTLE_TIMEOUT_MS,
-    })
+    // The problem they just marked is on it, rather than the answer that screen was given before.
+    // The library's rows hold it too, and stay on screen until the marked screen draws an answer of
+    // its own, so only a list holding this problem alone is the marked screen's.
+    await expect
+      .poll(() => readings().at(-1), { timeout: SETTLE_TIMEOUT_MS })
+      .toEqual({ slugs: [EDITED], problemCount: 1 })
   })
 
   test('leaves the whole library holding a problem unliked on the favorites screen', async ({
     page,
   }) => {
+    // Every reading the list takes
+    const readings = await recordListReadings(page)
+
     // Every action accepted, slowly
     const actions = await stubProblemActions(page)
 
-    // An archive answering as the reader's likes stand: their own likes lose the problem once they
-    // unlike it, and the library holds it either way
+    // An archive answering as the reader's likes stand. Their own likes lose the problem once they
+    // unlike it. The library holds it either way, beside one they never like.
     const searches = await stubSearchRule(page, (query) =>
       query.favoritesOnly
-        ? searchAnswerWith(
-            actions().length === 0
-              ? { [EDITED]: { liked: true }, [UNTOUCHED]: { liked: true } }
-              : { [UNTOUCHED]: { liked: true } }
-          )
-        : searchAnswerWith({
-            [EDITED]: { liked: actions().length === 0 },
-            [UNTOUCHED]: { liked: true },
-          })
+        ? searchAnswerWith(actions().length === 0 ? { [EDITED]: { liked: true } } : {})
+        : searchAnswerWith({ [EDITED]: { liked: actions().length === 0 }, [UNTOUCHED]: {} })
     )
 
     // Open the whole library, which is the answer this test is about
@@ -568,12 +570,18 @@ test.describe('acting on a problem the screen has no opinion about', () => {
     // The reader looks at their own likes
     await openListsMenu(page, filtersCopy.allProblems)
     await page.getByRole('dialog').getByRole('button', { name: filtersCopy.myFavorites }).click()
-    await expect(rowFor(page, EDITED)).toBeVisible({
-      timeout: SETTLE_TIMEOUT_MS,
-    })
 
-    // And unlikes one from there, which takes it off that screen
+    // Their likes are on screen once the list holds the one problem they like. The library's rows
+    // hold it too, and stay on screen until their likes have been searched. An unlike made before
+    // then leaves the row on screen until the archive has answered the unlike.
+    await expect
+      .poll(() => readings().at(-1), { timeout: SETTLE_TIMEOUT_MS })
+      .toEqual({ slugs: [EDITED], problemCount: 1 })
+
+    // And unlikes that problem from there
     await actionOn(page, EDITED, problemsCopy.unlike).click()
+
+    // The row goes at once, on the app's say-so, while the archive is still answering
     await expect(rowFor(page, EDITED)).toHaveCount(0, { timeout: 1000 })
 
     // Then goes back to the whole library

@@ -82,22 +82,33 @@
         "comment": "Comment for graders",
         "commentPlaceholder": "Only admins read this.",
         "final": "Final",
+        "finalConfirmMessage": "The student will see their mark. A final grade can't be taken back, though its mark can still be corrected.",
+        "finalConfirmTitle": "Make this grade final?",
+        "finalOpensAt": "Final opens {time}, once the student can no longer comment.",
         "help": "Of which from Mathilda",
         "helpHint": "Each such point counts half.",
+        "makeFinal": "Make final",
         "mark": "Mark",
         "score": "Score",
         "selfAssessment": "Student's comment"
       },
       "saveFailed": "Couldn't save the grade",
-      "studentSeesOnceFinal": "The student sees this once the competition has closed and the grade is final."
+      "studentSeesOnceFinal": "The student sees this once they have finished and the grade is final."
     },
     "grading": {
+      "claim": {
+        "claim": "I'll grade it",
+        "failed": "Couldn't change who grades this",
+        "heldBy": "{name} is grading",
+        "heldByYou": "You're grading",
+        "release": "Release"
+      },
       "empty": "Nobody to grade in this group.",
       "finalize": {
         "confirm": "Make final",
         "message": "{count, plural, one {# student} other {# students}} will see their mark on P{number}.{unmarked, plural, =0 {} one { # student without a mark is left out.} other { # students without a mark are left out.}}",
-        "stillSolving": "{count, plural, one {# student who will see their mark is still solving.} other {# students who will see their mark are still solving.}}",
-        "title": "Make P{number} final?"
+        "title": "Make P{number} final?",
+        "waiting": "{count, plural, one {# more student with a mark is still solving or commenting, so their mark waits.} other {# more students with a mark are still solving or commenting, so their marks wait.}}"
       },
       "grid": {
         "columnFinal": "Every mark on P{number} is final",
@@ -156,6 +167,10 @@
     "HostedEntryNotRunning": "You've already finished this competition.",
     "HostedEntryProfileIncomplete": "Fill in your name, graduation year and email before entering.",
     "HostedEntryRequired": "You'll see the problems once you enter the competition.",
+    "HostedGradeClaimed": "Someone else is already grading this solution.",
+    "HostedGradeClaimFinal": "This grade is already final.",
+    "HostedGradeFinal": "A final grade can't be taken back.",
+    "HostedGradeNotesOpen": "The student can still comment, so the grade can't be final yet.",
     "HostedGradeTarget": "This solution isn't graded.",
     "HostedGradeValue": "That grade isn't valid.",
     "HostedGroupNotFound": "There's nothing to grade under this name.",
@@ -425,7 +440,7 @@
     "rounds": "Rounds",
     "rules": {
       "accept": "I agree to the rules and will follow them.",
-      "contact": "Anything unclear? <link>Write to us</link> rather than guessing.",
+      "contact": "Anything unclear? Ask on our <discord>Discord</discord> or <link>write to us</link> rather than guessing.",
       "lines": [
         "No other AI, no outside help of any kind. These competitions train you to solve problems, not to have them solved for you.",
         "Your phone is for photographing your own solution and figures for Mathilda, nothing else.",
@@ -765,6 +780,7 @@
     }
   },
   "footer": {
+    "discord": "Discord",
     "privacy": "Privacy and terms"
   },
   "guide": {
@@ -951,8 +967,7 @@
     "about": {
       "help": {
         "code": "The project is <link>open-source</link> and help with the code is welcome.",
-        "content": "Do get in touch too if you'd like to <link>contribute content</link>.",
-        "feedback": "<link>Write to me</link> if you found a bug or have an idea for a new feature."
+        "feedback": "Join our <discord>Discord</discord>, where we can share ideas or report bugs. Another option is the <link>contact form</link>."
       },
       "helpTitle": "How to help",
       "intro": "MathComps is a non-profit project that aims to help everyone interested in math competitions, students and teachers alike, as much as possible.",
@@ -1342,7 +1357,6 @@
       "backToPool": "Back to the pool",
       "draft": "Draft",
       "empty": "Empty",
-      "emptyCount": "{count, plural, one {One slot is empty.} other {# slots are empty.}}",
       "finalize": "Finalize",
       "finalized": "Finalized",
       "fold": "Fold the board",

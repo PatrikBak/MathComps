@@ -8,6 +8,12 @@
 const SHY = '\u00AD'
 
 /**
+ * Word joiner character (Unicode U+2060): an invisible, zero-width character that forbids a line
+ * break on either side of it.
+ */
+export const WORD_JOINER = '\u2060'
+
+/**
  * Converts TeX-style hyphenation hints (\-) to soft hyphen characters.
  * This allows you to write hyphenation hints in a TeX-like syntax.
  *

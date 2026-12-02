@@ -1,7 +1,4 @@
-import {
-  entryEndsAt,
-  noteWindowClosesAt,
-} from '@/components/features/hosted-competitions/model/hosted-competition-state'
+import { entryEndsAt } from '@/components/features/hosted-competitions/model/hosted-competition-state'
 import { MINUTE_MS } from '@/components/shared/utils/time-units'
 
 import type { GradingBoard, GradingEntrant } from './grading-types'
@@ -49,29 +46,20 @@ export const IS_RUN_LIVE: Record<EntrantRun['kind'], boolean> = {
 }
 
 /**
- * Whether an entrant is still on their clock, by the state they are in.
- */
-export const IS_STILL_SOLVING: Record<EntrantRun['kind'], boolean> = {
-  solving: true,
-  noteOpen: false,
-  done: false,
-}
-
-/**
  * Reads where an entrant stands on their own run at one instant.
  *
  * A hand-in stops the clock outright, even a stamp sitting a moment ahead of the instant it is read against, since a
  * browser and whatever wrote the stamp never agree to the second.
  *
  * @param entrant - The entrant.
- * @param terms - How long the board's entries run, and how long a note stays open after one ends.
+ * @param terms - How long the board's entries run.
  * @param now - The instant to read it against, in epoch milliseconds.
  *
  * @returns The state, with when it ends.
  */
 export function entrantRun(
   entrant: GradingEntrant,
-  terms: Pick<GradingBoard, 'clockMinutes' | 'noteGraceMinutes'>,
+  terms: Pick<GradingBoard, 'clockMinutes'>,
   now: number
 ): EntrantRun {
   // When the entry stops counting: its clock running out, or the hand-in ahead of that
@@ -82,12 +70,9 @@ export function entrantRun(
     return { kind: 'solving', until: endsAt }
   }
 
-  // When their window for commenting closes
-  const noteClosesAt = noteWindowClosesAt(endsAt, terms.noteGraceMinutes)
-
   // Still inside the window for commenting
-  if (noteClosesAt > now) {
-    return { kind: 'noteOpen', until: new Date(noteClosesAt).toISOString() }
+  if (Date.parse(entrant.notesCloseAt) > now) {
+    return { kind: 'noteOpen', until: entrant.notesCloseAt }
   }
 
   // Nothing more to come

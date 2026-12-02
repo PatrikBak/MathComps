@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Grade } from '../../../grades/model/grade-types'
+import type { EntrantRun } from '../entrant-run'
 import {
   type BoardRow,
   buildRows,
   columnFinality,
   countProgress,
   indexGrades,
+  isBoardGraded,
   rankOf,
   sortRows,
   walkOrder,
 } from '../grading-board'
-import type { GradeSummary, GradingCompetition } from '../grading-types'
+import type { GradeSummary, GradingBoard, GradingCompetition } from '../grading-types'
 
 /** The grader every grade here was last changed by. */
 const GRADER = { id: 'grader', username: 'Grader', email: null }
@@ -49,8 +51,8 @@ function summaryOf(
   conversationCount: number,
   grade: Grade | null
 ): GradeSummary {
-  // The summary
-  return { userId, problemId, conversationCount, grade }
+  // The summary, held by nobody
+  return { userId, problemId, conversationCount, grade, claim: null }
 }
 
 /**
@@ -71,6 +73,7 @@ const COMPETITION: GradingCompetition = {
       grade: { kind: 'highSchool', year: 2 },
       startedAt: '2026-09-10T08:00:00Z',
       finishedAt: null,
+      notesCloseAt: '2026-09-10T11:30:00Z',
       finishedAfterSeconds: 2400,
     },
     {
@@ -79,6 +82,7 @@ const COMPETITION: GradingCompetition = {
       grade: { kind: 'highSchool', year: 2 },
       startedAt: '2026-09-10T08:00:00Z',
       finishedAt: null,
+      notesCloseAt: '2026-09-10T11:30:00Z',
       finishedAfterSeconds: 600,
     },
     {
@@ -87,6 +91,7 @@ const COMPETITION: GradingCompetition = {
       grade: { kind: 'highSchool', year: 2 },
       startedAt: '2026-09-10T08:00:00Z',
       finishedAt: null,
+      notesCloseAt: '2026-09-10T11:30:00Z',
       finishedAfterSeconds: 1200,
     },
   ],
@@ -102,6 +107,11 @@ const COMPETITION: GradingCompetition = {
 
 /** The competition's grades, by pair. */
 const GRADES = indexGrades(COMPETITION)
+
+/** The competition's runs, every one done, by user. */
+const DONE_RUNS: ReadonlyMap<string, EntrantRun> = new Map(
+  COMPETITION.entrants.map((entrant) => [entrant.user.id, { kind: 'done' }])
+)
 
 /** The competition's rows, named by username. */
 const ROWS = buildRows(COMPETITION, GRADES, (user) => user.username ?? '')
@@ -226,16 +236,48 @@ describe('countProgress', () => {
 describe('columnFinality', () => {
   it('lists the marks not yet final, counting the pairs without a mark beside them', () => {
     // Adam pre-graded on the first problem, Zora final, Emil not graded
-    expect(columnFinality(COMPETITION, 'p1', GRADES)).toEqual({
+    expect(columnFinality(COMPETITION, 'p1', GRADES, DONE_RUNS)).toEqual({
       kind: 'ready',
       userIds: ['adam'],
       unmarked: 1,
+      waiting: 0,
     })
+  })
+
+  it('leaves out the marks of entrants who can still write, counting them as waiting', () => {
+    // Emil pre-graded on the first problem beside Adam
+    const competition = {
+      ...COMPETITION,
+      grades: COMPETITION.grades.map((summary) =>
+        summary.userId === 'emil' && summary.problemId === 'p1'
+          ? { ...summary, grade: gradeOf(4, 0, false) }
+          : summary
+      ),
+    }
+
+    // Adam still able to comment
+    const runs = new Map(DONE_RUNS).set('adam', { kind: 'noteOpen', until: '2026-09-10T11:30:00Z' })
+
+    // Emil's mark alone can go final, Adam's waits
+    expect(columnFinality(competition, 'p1', indexGrades(competition), runs)).toEqual({
+      kind: 'ready',
+      userIds: ['emil'],
+      unmarked: 0,
+      waiting: 1,
+    })
+  })
+
+  it('is idle while every mark not yet final waits on its entrant', () => {
+    // Adam, the one pre-graded on the first problem, still solving
+    const runs = new Map(DONE_RUNS).set('adam', { kind: 'solving', until: '2026-09-10T11:00:00Z' })
+
+    // No mark that can go final yet
+    expect(columnFinality(COMPETITION, 'p1', GRADES, runs)).toEqual({ kind: 'idle' })
   })
 
   it('is idle while a pair without a mark sits beside final ones', () => {
     // Zora final on the second problem, Emil not graded
-    expect(columnFinality(COMPETITION, 'p2', GRADES)).toEqual({ kind: 'idle' })
+    expect(columnFinality(COMPETITION, 'p2', GRADES, DONE_RUNS)).toEqual({ kind: 'idle' })
   })
 
   it('is done once every pair with a conversation is final', () => {
@@ -250,7 +292,9 @@ describe('columnFinality', () => {
     }
 
     // Nothing left to make final
-    expect(columnFinality(competition, 'p2', indexGrades(competition))).toEqual({ kind: 'done' })
+    expect(columnFinality(competition, 'p2', indexGrades(competition), DONE_RUNS)).toEqual({
+      kind: 'done',
+    })
   })
 
   it('is idle, not done, where nobody discussed the problem', () => {
@@ -262,6 +306,37 @@ describe('columnFinality', () => {
     }
 
     // Nothing to be final about
-    expect(columnFinality(competition, 'p3', indexGrades(competition))).toEqual({ kind: 'idle' })
+    expect(columnFinality(competition, 'p3', indexGrades(competition), DONE_RUNS)).toEqual({
+      kind: 'idle',
+    })
+  })
+})
+
+describe('isBoardGraded', () => {
+  it('waits on a pair not final in any competition, never on a pair nobody discussed', () => {
+    // Every discussed pair final, and Adam's second problem, which he never discussed, ungraded
+    const finished: GradingCompetition = {
+      ...COMPETITION,
+      grades: [
+        summaryOf('zora', 'p1', 1, gradeOf(6, 0, true)),
+        summaryOf('adam', 'p1', 1, gradeOf(6, 1, true)),
+        summaryOf('adam', 'p2', 0, null),
+      ],
+    }
+
+    // A function which builds the group's board around its competitions
+    const boardOf = (competitions: GradingCompetition[]): GradingBoard => ({
+      name: { sk: 'Kolo', cs: 'Kolo', en: 'Round' },
+      opensAt: '2026-09-01T00:00:00Z',
+      closesAt: '2026-09-14T22:00:00Z',
+      clockMinutes: 120,
+      competitions,
+    })
+
+    // Graded with only the finished competition on it
+    expect(isBoardGraded(boardOf([finished]))).toBe(true)
+
+    // Not graded while a second competition still has pairs to settle
+    expect(isBoardGraded(boardOf([finished, COMPETITION]))).toBe(false)
   })
 })

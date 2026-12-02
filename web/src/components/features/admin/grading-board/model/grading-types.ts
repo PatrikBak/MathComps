@@ -29,6 +29,8 @@ export type GradingEntrant = {
   startedAt: string
   /** When they closed the entry themselves, as an ISO-8601 string; null while they have not. */
   finishedAt: string | null
+  /** When they can no longer comment on their own solutions, as an ISO-8601 string. */
+  notesCloseAt: string
   /**
    * The sum, over the competition's problems, of how far into their own clock they last wrote about each one while
    * their entry counted, in seconds.
@@ -48,6 +50,18 @@ export type GradeSummary = {
   conversationCount: number
   /** Where it stands; null while nobody has given one. */
   grade: Grade | null
+  /** Who holds it to grade; null while nobody does. */
+  claim: GradeClaim | null
+}
+
+/**
+ * One grader's hold on one entrant's answer to one problem, which keeps every other grader from taking it too.
+ */
+export type GradeClaim = {
+  /** The grader holding it. */
+  holder: UserIdentity
+  /** Whether the reader is the one holding it. */
+  isOwn: boolean
 }
 
 /**
@@ -84,12 +98,9 @@ export type GradingGroup = {
 }
 
 /**
- * Everything grading one group starts from: which group it is, how long a note stays open after an entry ends, and
- * each of its competitions.
+ * Everything grading one group starts from: which group it is, and each of its competitions.
  */
 export type GradingBoard = GradingGroup & {
-  /** How long after an entry ends its student may still comment on their own solutions, in minutes. */
-  noteGraceMinutes: number
   /** Its competitions, in the order it sets the categories out. */
   competitions: GradingCompetition[]
 }

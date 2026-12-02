@@ -53,10 +53,7 @@ type StandingForfeited = {
 type StandingDone = {
   /** The discriminant. */
   kind: 'done'
-  /**
-   * The student's own row of the results; null until the group has closed and this entry has ended, and where
-   * nobody grades them.
-   */
+  /** The student's own row of the results, as {@link SatEntry.cells} carries it. */
   cells: ResultCell[] | null
 }
 
@@ -252,7 +249,7 @@ export function hasEntryEnded(entry: AreaEntry, now: number): boolean {
  *
  * @returns The instant, in epoch milliseconds.
  */
-export function noteWindowClosesAt(endsAt: string, graceMinutes: number): number {
+function noteWindowClosesAt(endsAt: string, graceMinutes: number): number {
   // The grace, counted from the end
   return Date.parse(endsAt) + graceMinutes * MINUTE_MS
 }

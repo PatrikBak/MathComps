@@ -6,7 +6,9 @@ using MathComps.Domain.Taxonomy;
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.Localization;
+using MathComps.Infrastructure.Services.Mail;
 using MathComps.Infrastructure.Services.Organizations;
+using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Shared.Extensions;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,23 +20,18 @@ namespace MathComps.Infrastructure.Services.Admin;
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
 /// <param name="localization">The names the taxonomy gives the nodes a group's rounds run under.</param>
 /// <param name="members"><inheritdoc cref="HostedGrading.FindGradedEntryAsync" path="/param[@name='members']"/></param>
-/// <param name="competitionService">
-/// The service running the hosted competitions, which says how long a student may still comment after an entry ends.
-/// </param>
+/// <param name="noteWindow"><inheritdoc cref="IHostedNoteWindow" path="/summary"/></param>
+/// <param name="resultsMailWriter">Writes the mail telling a student their graders are done with a round.</param>
 public class AdminGradingService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
     IMetadataLocalizationService localization,
     IOrganizationMemberService members,
-    IHostedCompetitionService competitionService) : IAdminGradingService
+    IHostedNoteWindow noteWindow,
+    IResultsMailWriter resultsMailWriter) : IAdminGradingService
 {
-    /// <summary>
-    /// A grade nobody has touched: no mark, no help, nothing written, nothing settled.
-    /// </summary>
-    private static readonly GradeState _blank = new(null, 0, string.Empty, false);
-
     /// <inheritdoc/>
     public async Task<GradingBoardDto> GetBoardAsync(
-        string groupSlug, CancellationToken cancellationToken = default)
+        Guid readerId, string groupSlug, CancellationToken cancellationToken = default)
     {
         // This read's own context, since reading a board is a unit of work in itself.
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -109,9 +106,14 @@ public class AdminGradingService(
         // The graded entries with a counted conversation about any problem of their round, by username.
         var spoken = entries.Where(entry => gradings.HasSpoken(entry.Id)).ToList();
 
-        // Their grades, everything the graders wrote included.
-        var grades = await HostedGrading.ReadCurrentGradesAsync(
-            dbContext, [.. spoken.Select(entry => entry.Id)], cancellationToken);
+        // The spoken entries' ids.
+        List<Guid> spokenIds = [.. spoken.Select(entry => entry.Id)];
+
+        // The spoken entries' grades, everything the graders wrote included.
+        var grades = await HostedGrading.ReadCurrentGradesAsync(dbContext, spokenIds, cancellationToken);
+
+        // The claims on the spoken entries' grades, the reader's own told apart.
+        var claims = await ReadClaimsAsync(dbContext, readerId, spokenIds, cancellationToken);
 
         // The board: which group it is and the terms its entries run on, then one competition per round.
         return new GradingBoardDto(
@@ -119,7 +121,6 @@ public class AdminGradingService(
             group.OpensAt,
             group.ClosesAt,
             group.ClockMinutes,
-            competitionService.NoteGraceMinutes,
             [
                 .. group.Rounds.Select(round =>
                 {
@@ -134,7 +135,8 @@ public class AdminGradingService(
                         round.Problems,
                         // The round's entrants who spoke while their entry counted, each with where they compete
                         // from, where they were in school when the group opened, when their clock started, when
-                        // they handed in, and how far into the clock they last wrote about each problem, summed.
+                        // they handed in, when their notes close, and how far into the clock they last wrote about
+                        // each problem, summed.
                         [
                             .. roundEntries.Select(entry => new GradingEntrantDto(
                                 entry.User,
@@ -142,15 +144,19 @@ public class AdminGradingService(
                                 SchoolYear.GradeAt(entry.GraduationYear, entry.HasLeftHighSchool, group.OpensAt),
                                 entry.StartedAt,
                                 entry.FinishedAt,
+                                noteWindow.ClosesAt(
+                                    HostedEntryRules.EndedAt(entry.StartedAt, entry.FinishedAt, group.ClockMinutes)),
                                 gradings.FinishedAfter(entry.Id).TotalSeconds)),
                         ],
-                        // Every entrant who spoke, on every problem: their conversations about it and the grade.
+                        // Every entrant who spoke, on every problem: their conversations about it, the grade, and who
+                        // holds the claim on it.
                         [
                             .. roundEntries.SelectMany(entry => round.Problems.Select(problem => new GradeSummaryDto(
                                 entry.User.Id,
                                 problem.Id,
                                 gradings.Of(entry.Id, problem.Id).Conversations,
-                                grades.GetValueOrDefault((entry.Id, problem.Id))))),
+                                grades.GetValueOrDefault((entry.Id, problem.Id)),
+                                claims.GetValueOrDefault((entry.Id, problem.Id))))),
                         ]);
                 }),
             ]);
@@ -185,11 +191,11 @@ public class AdminGradingService(
 
         // The standing grade in the shape a change applies to, blank where nobody has graded yet.
         var before = current is null
-            ? _blank
-            : new GradeState(current.Mark, current.Help, current.InternalComment, current.IsFinal);
+            ? GradeChanges.Blank
+            : new GradeChanges.GradeState(current.Mark, current.Help, current.InternalComment, current.IsFinal);
 
         // What the change leaves.
-        var after = Apply(before, change);
+        var after = GradeChanges.Apply(before, change);
 
         // Nothing moved, so there is nothing to record. The transaction rolls back on its way out, having only read.
         if (after == before)
@@ -197,6 +203,10 @@ public class AdminGradingService(
 
         // The present, to the microsecond the database keeps.
         var now = DateTimeOffset.UtcNow.TruncateToMicroseconds();
+
+        // Made final while the student can still add to the entry, which is refused.
+        if (after.IsFinal && !before.IsFinal && noteWindow.ClosesAt(entry.Window.EndedAt) > now)
+            throw new HostedGradeNotesOpenException();
 
         // The new version.
         dbContext.HostedGrades.Add(new HostedGrade
@@ -208,11 +218,27 @@ public class AdminGradingService(
             InternalComment = after.InternalComment,
             IsFinal = after.IsFinal,
             AuthorId = graderId,
-            CreatedAt = NextVersionAt(current, now),
+            CreatedAt = GradeChanges.NextVersionAt(current, now),
         });
 
         // Write the version.
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // A grade going final ends any claim on it, and may be the last the graders owed the student, whose mail then
+        // goes with it.
+        if (!before.IsFinal && after.IsFinal)
+        {
+            // A final grade is nobody's to claim, so any claim on it goes.
+            await dbContext.HostedGradeClaims
+                .Where(claim => claim.EntryId == entry.Id && claim.ProblemId == problemId)
+                .ExecuteDeleteAsync(cancellationToken);
+
+            // The mail, if the entry is now complete.
+            await QueueResultsMailsAsync(dbContext, [entry.Id], now, cancellationToken);
+
+            // Write the mail.
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
 
         // Land the version and release the entry to the next change.
         await transaction.CommitAsync(cancellationToken);
@@ -231,17 +257,31 @@ public class AdminGradingService(
         // This write's own context.
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        // The listed students' entries into the round the problem belongs to, each with its student.
-        var studentByEntry = await dbContext.HostedEntries
+        // The entries the listed students sat in the round the problem belongs to, the only kind anybody grades, each
+        // with its student, when its clock started, when it was handed in, and how long its clock runs.
+        var entries = await dbContext.HostedEntries
             .AsNoTracking()
             .Where(entry => userIds.Contains(entry.UserId)
+                && entry.StartedAt != null
                 && entry.Round.Problems.Any(problem => problem.Id == problemId))
-            .Select(entry => new { entry.Id, entry.UserId })
-            .ToDictionaryAsync(entry => entry.Id, entry => entry.UserId, cancellationToken);
+            .Select(entry => new
+            {
+                entry.Id,
+                entry.UserId,
+                // Set on every sat entry, which is the only kind the filter lets through.
+                StartedAt = entry.StartedAt!.Value,
+                entry.FinishedAt,
+                // Set on every entry's round, since only a hosted round takes entries.
+                entry.Round.HostedGroup!.ClockMinutes,
+            })
+            .ToListAsync(cancellationToken);
 
-        // Nobody listed entered the round, so nobody holds a grade on the problem.
-        if (studentByEntry.Count == 0)
+        // Nobody listed sat the round, so nobody holds a grade on the problem.
+        if (entries.Count == 0)
             return [];
+
+        // Each entry's student.
+        var studentByEntry = entries.ToDictionary(entry => entry.Id, entry => entry.UserId);
 
         // The entries in the order they are locked in, which two writes locking several of them then share.
         Guid[] entryIds = [.. studentByEntry.Keys.Order()];
@@ -259,23 +299,50 @@ public class AdminGradingService(
         // The present, to the microsecond the database keeps.
         var now = DateTimeOffset.UtcNow.TruncateToMicroseconds();
 
-        // A final version of every grade on the problem that carries a mark and is not final yet, otherwise as it
-        // stands.
-        dbContext.HostedGrades.AddRange(current
-            .Where(grade => grade.Key.ProblemId == problemId && grade.Value is { Mark: not null, IsFinal: false })
-            .Select(grade => new HostedGrade
-            {
-                EntryId = grade.Key.EntryId,
-                ProblemId = problemId,
-                Mark = grade.Value.Mark,
-                Help = grade.Value.Help,
-                InternalComment = grade.Value.InternalComment,
-                IsFinal = true,
-                AuthorId = graderId,
-                CreatedAt = NextVersionAt(grade.Value, now),
-            }));
+        // The entries whose notes have closed, so their students can no longer add to them.
+        var closedEntryIds = entries
+            .Where(entry =>
+                noteWindow.ClosesAt(HostedEntryRules.EndedAt(entry.StartedAt, entry.FinishedAt, entry.ClockMinutes))
+                <= now)
+            .Select(entry => entry.Id)
+            .ToHashSet();
+
+        // Every grade on the problem that carries a mark, is not final yet and belongs to an entry whose notes have
+        // closed.
+        var finalizing = current
+            .Where(grade => grade.Key.ProblemId == problemId
+                && grade.Value is { Mark: not null, IsFinal: false }
+                && closedEntryIds.Contains(grade.Key.EntryId))
+            .ToList();
+
+        // A final version of each of those grades, otherwise as it stands.
+        dbContext.HostedGrades.AddRange(finalizing.Select(grade => new HostedGrade
+        {
+            EntryId = grade.Key.EntryId,
+            ProblemId = problemId,
+            Mark = grade.Value.Mark,
+            Help = grade.Value.Help,
+            InternalComment = grade.Value.InternalComment,
+            IsFinal = true,
+            AuthorId = graderId,
+            CreatedAt = GradeChanges.NextVersionAt(grade.Value, now),
+        }));
 
         // Write the versions.
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        // The entries those final versions went to.
+        List<Guid> finalizedEntryIds = [.. finalizing.Select(grade => grade.Key.EntryId)];
+
+        // A final grade is nobody's to claim, so every claim on those grades goes.
+        await dbContext.HostedGradeClaims
+            .Where(claim => claim.ProblemId == problemId && finalizedEntryIds.Contains(claim.EntryId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        // The results mail of each entry those final versions completed.
+        await QueueResultsMailsAsync(dbContext, finalizedEntryIds, now, cancellationToken);
+
+        // Write the mails.
         await dbContext.SaveChangesAsync(cancellationToken);
 
         // Land them and release the entries.
@@ -293,59 +360,121 @@ public class AdminGradingService(
         ];
     }
 
-    /// <summary>
-    /// Applies a change to a grade, refusing what it would leave if that breaks the grade's rules.
-    /// </summary>
-    /// <param name="grade">The grade as it stands.</param>
-    /// <param name="change">What changed.</param>
-    /// <returns>The grade the change leaves.</returns>
-    private static GradeState Apply(GradeState grade, UpdateGradeRequest change)
+    /// <inheritdoc/>
+    public async Task ClaimAsync(
+        Guid graderId, Guid problemId, Guid userId, CancellationToken cancellationToken = default)
     {
-        // The mark the change sets or takes back, or the one standing.
-        var mark = change.Mark is { } markChange ? markChange.Value : grade.Mark;
+        // This write's own context.
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        // The help the change sets, or the standing one kept within the mark.
-        var help = change.Help ?? Math.Min(grade.Help, mark ?? 0);
+        // The entry the grade belongs to, refused where there is nothing to grade.
+        var entry = await HostedGrading.FindGradableEntryAsync(
+                dbContext, members, problemId, userId, cancellationToken)
+            ?? throw new HostedGradeTargetException();
 
-        // Whether the grade is settled: only while there is a mark to settle, unless the change says otherwise.
-        var isFinal = change.IsFinal ?? (grade.IsFinal && mark is not null);
+        // One transaction for the check and the write, so the lock below spans both.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        // The comment the change writes, or the standing one.
-        var internalComment = change.InternalComment ?? grade.InternalComment;
+        // Lock the entry against changes to its grades. A change making this grade final then lands wholly before the
+        // check below, or after the claim, which it then ends.
+        await dbContext.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM hosted_entries WHERE id = {entry.Id} FOR SHARE", cancellationToken);
 
-        // A mark below nothing or past the ceiling is refused.
-        if (mark is < 0 or > HostedGrade.MaxMark)
-            throw new HostedGradeValueException();
+        // A final grade is nobody's to claim.
+        if (await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken)
+            is { IsFinal: true })
+            throw new HostedGradeClaimFinalException();
 
-        // Help outside nothing to the whole mark is refused.
-        if (help < 0 || help > (mark ?? 0))
-            throw new HostedGradeValueException();
+        // The claim, written where nobody holds one and rewritten as it stands where the grader already does. In one
+        // statement, so when two graders claim at once, the one the database serves second finds the other's claim.
+        var written = await dbContext.HostedGradeClaims
+            .Upsert(new HostedGradeClaim { EntryId = entry.Id, ProblemId = problemId, GraderId = graderId })
+            .On(claim => new { claim.EntryId, claim.ProblemId })
+            .UpdateIf((stored, sent) => stored.GraderId == sent.GraderId)
+            .RunAsync(cancellationToken);
 
-        // A grade settled with no mark is refused.
-        if (isFinal && mark is null)
-            throw new HostedGradeValueException();
+        // Nothing written means another grader holds the claim.
+        if (written == 0)
+            throw new HostedGradeClaimedException();
 
-        // What the grade becomes.
-        return new GradeState(mark, help, internalComment, isFinal);
+        // Land the claim and release the entry.
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task ReleaseAsync(
+        Guid graderId, Guid problemId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        // This write's own context.
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        // The claim on the entrant's grade on the problem.
+        var claims = dbContext.HostedGradeClaims
+            .Where(claim => claim.ProblemId == problemId && claim.Entry.UserId == userId);
+
+        // Let go of the grader's own claim, if they hold it.
+        var deleted = await claims
+            .Where(claim => claim.GraderId == graderId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        // Another grader holding the claim refuses the release, while nobody holding it leaves nothing to do.
+        if (deleted == 0 && await claims.AnyAsync(cancellationToken))
+            throw new HostedGradeClaimedException();
     }
 
     /// <summary>
-    /// Works out when a new version of a grade is written: now, unless the clock is not past the version it builds
-    /// on, in which case just past that one, since the newest stamp is what makes a version the grade.
+    /// Reads the claims on the grades of entries, the reader's own told apart.
     /// </summary>
-    /// <param name="current">The grade the version builds on, or null where nobody has graded yet.</param>
-    /// <param name="now">The present, to the microsecond the database keeps.</param>
-    /// <returns>When the version is written.</returns>
-    private static DateTimeOffset NextVersionAt(GradeDto? current, DateTimeOffset now) =>
-        // Now, or just past the version it builds on where the clock is not past that
-        current is not null && current.UpdatedAt >= now ? current.UpdatedAt.AddMicroseconds(1) : now;
+    /// <param name="dbContext">The operation's database context.</param>
+    /// <param name="readerId">The grader reading the claims.</param>
+    /// <param name="entryIds">The entries whose grades the claims are on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Each claim, by entry and problem, where a grader holds one.</returns>
+    private static async Task<Dictionary<(Guid EntryId, Guid ProblemId), GradeClaimDto>> ReadClaimsAsync(
+        MathCompsDbContext dbContext,
+        Guid readerId,
+        List<Guid> entryIds,
+        CancellationToken cancellationToken)
+    {
+        // The claims on the entries' grades, each with its holder named.
+        var claims = await dbContext.HostedGradeClaims
+            .AsNoTracking()
+            .Where(claim => entryIds.Contains(claim.EntryId))
+            .Select(claim => new
+            {
+                claim.EntryId,
+                claim.ProblemId,
+                Holder = new UserIdentityDto(
+                    claim.Grader.Id, claim.Grader.IsDeleted ? null : claim.Grader.Username, claim.Grader.Email),
+            })
+            .ToListAsync(cancellationToken);
+
+        // Each by its grade, telling whether the reader holds it.
+        return claims.ToDictionary(
+            claim => (claim.EntryId, claim.ProblemId),
+            claim => new GradeClaimDto(claim.Holder, claim.Holder.Id == readerId));
+    }
 
     /// <summary>
-    /// What one grade holds, apart from who wrote it and when: what a change is applied to and compared by.
+    /// Queues the results mail of each entry a write has just left complete, to be saved with the rest of the write.
     /// </summary>
-    /// <param name="Mark"><inheritdoc cref="HostedGrade.Mark" path="/summary"/></param>
-    /// <param name="Help"><inheritdoc cref="HostedGrade.Help" path="/summary"/></param>
-    /// <param name="InternalComment"><inheritdoc cref="HostedGrade.InternalComment" path="/summary"/></param>
-    /// <param name="IsFinal"><inheritdoc cref="HostedGrade.IsFinal" path="/summary"/></param>
-    private sealed record GradeState(int? Mark, int Help, string InternalComment, bool IsFinal);
+    /// <param name="dbContext">The write's context, its new grades saved in its transaction.</param>
+    /// <param name="finalizedEntryIds">
+    /// The entries the write has made a grade final in, which were incomplete before it.
+    /// </param>
+    /// <param name="now">The instant of the write.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    private async Task QueueResultsMailsAsync(
+        MathCompsDbContext dbContext,
+        IReadOnlyCollection<Guid> finalizedEntryIds,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // The entries the write left complete.
+        var completed = await CompletedEntries.ReadAsync(dbContext, members, finalizedEntryIds, cancellationToken);
+
+        // Each student's mail, waiting to be saved with the write.
+        foreach (var entry in completed)
+            OutgoingMails.Queue(dbContext, entry.Email, resultsMailWriter.Write(entry, now), now);
+    }
 }

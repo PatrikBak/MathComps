@@ -288,12 +288,12 @@ internal static class HostedGrading
 
     /// <summary>
     /// Whether the conversation about one entry's grade on one problem is open to the student it is with: once
-    /// their results are out (see <see cref="HostedEntryRules.AreResultsOut"/>), and while the grade is final.
+    /// their entry has ended (see <see cref="HostedEntryRules.HasEnded"/>), and while the grade is final.
     /// </summary>
     /// <param name="dbContext">The operation's database context.</param>
     /// <param name="entryId">The entry.</param>
     /// <param name="problemId">The problem.</param>
-    /// <param name="now">The instant to read the group's close and the entry's clock against.</param>
+    /// <param name="now">The instant to read the entry's clock against.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Whether the student may read and write in it.</returns>
     public static async Task<bool> IsOutToStudentAsync(
@@ -303,7 +303,7 @@ internal static class HostedGrading
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        // When the entry started and was handed in, with when the student's group closes and how long its clock runs
+        // When the entry started and was handed in, with how long its group's clock runs
         var entry = await dbContext.HostedEntries
             .AsNoTracking()
             .Where(candidate => candidate.Id == entryId)
@@ -311,15 +311,12 @@ internal static class HostedGrading
             {
                 candidate.StartedAt,
                 candidate.FinishedAt,
-                candidate.Round.HostedGroup!.ClosesAt,
-                candidate.Round.HostedGroup.ClockMinutes,
+                candidate.Round.HostedGroup!.ClockMinutes,
             })
             .FirstAsync(cancellationToken);
 
-        // Nothing of the student's results is out before their group closes and their own entry ends, a final grade
-        // included
-        if (!HostedEntryRules.AreResultsOut(
-                entry.ClosesAt, entry.StartedAt, entry.FinishedAt, entry.ClockMinutes, now))
+        // Nothing of the student's own result is out while their entry still runs, a final grade included
+        if (!HostedEntryRules.HasEnded(entry.StartedAt, entry.FinishedAt, entry.ClockMinutes, now))
             return false;
 
         // Open while the grade is final

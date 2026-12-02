@@ -9,4 +9,6 @@ namespace MathComps.Domain.Contracts.Admin;
 /// How many conversations <see cref="StudentGradingDto.CountingConversationIds"/> holds for the entrant on the problem.
 /// </param>
 /// <param name="Grade"><inheritdoc cref="StudentGradingDto.Grade" path="/summary"/></param>
-public record GradeSummaryDto(Guid UserId, Guid ProblemId, int ConversationCount, GradeDto? Grade);
+/// <param name="Claim">The claim a grader holds on the grade, or null while nobody holds one.</param>
+public record GradeSummaryDto(
+    Guid UserId, Guid ProblemId, int ConversationCount, GradeDto? Grade, GradeClaimDto? Claim);
