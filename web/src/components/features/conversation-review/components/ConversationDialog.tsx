@@ -97,6 +97,10 @@ export type ConversationDialogProps = {
  * own, and left to itself the dialog lands on the first control in the header, which a reader paging with the
  * space bar would then press.
  *
+ * Wider than a phone, the line naming the problem runs the whole width of the header, under the name and the
+ * controls alike, since a competition's name with everything it sits under runs long. On a phone the controls take
+ * a row of their own under that line.
+ *
  * The read toggle carries words beside its envelope wherever the header has room for them: an envelope on its
  * own says nothing about which way it is about to go.
  */
@@ -166,96 +170,114 @@ export function ConversationDialog({
       }
       onClosed={handleClosed}
     >
-      {/* The header: who and what, whether it is read, and the way through the list */}
+      {/* The header: who and what, whether it is read, and the way through the list, opted out of the hyphenation
+          the page turns on globally */}
       <header
         className={cn(
-          'flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-foreground/10',
-          'px-4 py-2.5 sm:flex-nowrap sm:px-5'
+          'grid shrink-0 grid-cols-1 items-center border-b border-foreground/10 px-4 py-2.5 hyphens-none',
+          'sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-4 sm:px-5'
         )}
       >
-        {/* Who and what, opted out of the hyphenation the page turns on globally */}
-        <div className="w-full min-w-0 hyphens-none sm:w-auto sm:flex-1" aria-live="polite">
-          <p className="flex min-w-0 items-center gap-1.5 font-bold text-foreground">
-            <span className="truncate">{authorName ?? '\u00a0'}</span>
-            {authorMarker}
-          </p>
-          <p className="flex items-baseline gap-2 text-xs text-muted">
-            {detail === null ? (
-              <span>&nbsp;</span>
-            ) : (
-              <DefenseTargetRef target={detail.target} emphasis="muted" />
-            )}
-          </p>
-        </div>
-
-        {/* Any further way of acting on it */}
-        {itemAction}
-
-        {/* Whether it counts as read */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="shrink-0 gap-1.5 px-2"
-          onClick={readMarking.toggleRead}
+        {/* Who */}
+        <p
+          className="flex min-w-0 items-center gap-1.5 font-bold text-foreground sm:col-start-1 sm:row-start-1"
+          aria-live="polite"
         >
-          {readMarking.isRead ? (
-            <MailOpen size={16} aria-hidden="true" />
+          <span className="truncate">{authorName ?? '\u00a0'}</span>
+          {authorMarker}
+        </p>
+
+        {/* What, across the whole header */}
+        <p
+          className="flex min-w-0 items-baseline gap-2 text-xs text-muted sm:col-span-2 sm:row-start-2"
+          aria-live="polite"
+        >
+          {detail === null ? (
+            <span>&nbsp;</span>
           ) : (
-            <Mail size={16} aria-hidden="true" />
+            <DefenseTargetRef target={detail.target} emphasis="muted" />
           )}
-          <ActionLabel>{readMarking.isRead ? t('markUnread') : t('markRead')}</ActionLabel>
-        </Button>
+        </p>
 
-        {/* The way through the list, in the order the list shows it */}
-        <div className="mx-auto flex shrink-0 items-center gap-1 text-xs text-muted sm:mx-0">
-          {/* Back one */}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('previous')}
-            aria-keyshortcuts={STEP_KEYS.previous}
-            disabled={!selection.canStep(-1)}
-            onClick={() => selection.step(-1)}
-          >
-            <ChevronLeft size={16} />
-          </Button>
-
-          {/* Where it sits in the list */}
-          {selection.position !== null && (
-            <span className="tabular-nums">
-              {t('position', {
-                index: selection.position.index,
-                total: selection.position.total,
-              })}
-            </span>
+        {/* The controls */}
+        <div
+          className={cn(
+            'mt-2 flex flex-wrap items-center gap-x-3 gap-y-2',
+            'sm:col-start-2 sm:row-start-1 sm:mt-0 sm:flex-nowrap'
           )}
-
-          {/* On one */}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('next')}
-            aria-keyshortcuts={STEP_KEYS.next}
-            disabled={!selection.canStep(1)}
-            onClick={() => selection.step(1)}
-          >
-            <ChevronRight size={16} />
-          </Button>
-
-          {/* Any further way through */}
-          {stepActions}
-        </div>
-
-        {/* Out of the dialog. Last of the controls, so a narrow header wraps it to the far end of their row */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="ml-auto sm:ml-0"
-          aria-label={tActions('close')}
-          onClick={selection.close}
         >
-          <X size={16} />
-        </Button>
+          {/* What can be done to the open item */}
+          <div className="flex min-w-0 items-center gap-1">
+            {/* Any further way of acting on the open item */}
+            {itemAction}
+
+            {/* Whether the open item counts as read */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 gap-1.5 px-2"
+              onClick={readMarking.toggleRead}
+            >
+              {readMarking.isRead ? (
+                <MailOpen size={16} aria-hidden="true" />
+              ) : (
+                <Mail size={16} aria-hidden="true" />
+              )}
+              <ActionLabel>{readMarking.isRead ? t('markUnread') : t('markRead')}</ActionLabel>
+            </Button>
+          </div>
+
+          {/* The way through the list, in the order the list shows it */}
+          <div className="mx-auto flex shrink-0 items-center gap-1 text-xs text-muted sm:mx-0">
+            {/* Back one */}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('previous')}
+              aria-keyshortcuts={STEP_KEYS.previous}
+              disabled={!selection.canStep(-1)}
+              onClick={() => selection.step(-1)}
+            >
+              <ChevronLeft size={16} />
+            </Button>
+
+            {/* Where it sits in the list */}
+            {selection.position !== null && (
+              <span className="tabular-nums">
+                {t('position', {
+                  index: selection.position.index,
+                  total: selection.position.total,
+                })}
+              </span>
+            )}
+
+            {/* On one */}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('next')}
+              aria-keyshortcuts={STEP_KEYS.next}
+              disabled={!selection.canStep(1)}
+              onClick={() => selection.step(1)}
+            >
+              <ChevronRight size={16} />
+            </Button>
+
+            {/* Any further way through */}
+            {stepActions}
+          </div>
+
+          {/* Out of the dialog. Last of the controls, so a narrow header wraps it to the far end of their row */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ml-auto sm:ml-0"
+            aria-label={tActions('close')}
+            onClick={selection.close}
+          >
+            <X size={16} />
+          </Button>
+        </div>
       </header>
 
       {/* The conversation, once it, its author and their list have arrived */}
