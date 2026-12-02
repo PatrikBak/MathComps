@@ -1,5 +1,7 @@
-import type { HandoutEnvironmentTarget } from '@/components/features/handouts/handout-metadata-types'
+import { assertNever } from '@/components/shared/utils/assert-never'
 import { buildApiUrl } from '@/components/shared/utils/url-utils'
+
+import type { DefenseSessionTarget } from '../model/defense-types'
 
 /**
  * The base path for the defense sessions endpoints.
@@ -17,6 +19,34 @@ const PHOTOS_PATH = '/defense/photos'
 const PHOTO_HANDOFF_PATH = `${PHOTOS_PATH}/handoff`
 
 /**
+ * Builds the URL of a route that acts on one defense target. A handout environment goes as query parameters on
+ * the base path, and an archive problem as a `problems/<id>` segment under it.
+ *
+ * @param basePath - The route's base path.
+ * @param target - What the route acts on, as the API names it.
+ * @returns The route's URL for the target.
+ */
+function getTargetUrl(basePath: string, target: DefenseSessionTarget): string {
+  // Each kind of target is located its own way
+  switch (target.kind) {
+    // A handout environment is located by its two content ids
+    case 'handout':
+      return buildApiUrl(basePath, {
+        handoutContentId: target.handoutContentId,
+        environmentId: target.environmentId,
+      })
+
+    // An archive problem is located by its own id
+    case 'problem':
+      return buildApiUrl(`${basePath}/problems/${encodeURIComponent(target.problemId)}`)
+
+    // Every target is handled above
+    default:
+      return assertNever(target)
+  }
+}
+
+/**
  * Builds the URL for reading the examiner's canned lines.
  *
  * @returns The copy URL.
@@ -27,28 +57,14 @@ export function getDefenseCopyUrl(): string {
 }
 
 /**
- * Builds the URL for listing the user's own defense sessions against a handout environment.
+ * Builds the URL for listing the user's own defense sessions against a target.
  *
- * @param target - The handout environment whose sessions to list.
+ * @param target - What the sessions are held against, as the API names it.
  * @returns The list URL.
  */
-export function getDefenseSessionsUrl(target: HandoutEnvironmentTarget): string {
-  // The list endpoint, filtered to the environment
-  return buildApiUrl(SESSIONS_PATH, {
-    handoutContentId: target.handoutContentId,
-    environmentId: target.environmentId,
-  })
-}
-
-/**
- * Builds the URL for listing the user's own defense sessions against an archive problem.
- *
- * @param problemId - The archive problem whose sessions to list.
- * @returns The list URL.
- */
-export function getProblemDefenseSessionsUrl(problemId: string): string {
-  // The list endpoint for one archive problem
-  return buildApiUrl(`${SESSIONS_PATH}/problems/${encodeURIComponent(problemId)}`)
+export function getDefenseSessionsUrl(target: DefenseSessionTarget): string {
+  // The list endpoint for the target
+  return getTargetUrl(SESSIONS_PATH, target)
 }
 
 /**
@@ -130,17 +146,14 @@ export function getDefenseFeedbackUrl(sessionId: string): string {
 }
 
 /**
- * Builds the URL for reading a photo for a defense of a handout environment.
+ * Builds the URL for reading a photo for a defense of a target.
  *
- * @param target - The handout environment being defended.
+ * @param target - What is being defended, as the API names it.
  * @returns The read URL.
  */
-export function getReadHandoutPhotoUrl(target: HandoutEnvironmentTarget): string {
-  // The read endpoint, told which environment the photo is for
-  return buildApiUrl(PHOTOS_PATH, {
-    handoutContentId: target.handoutContentId,
-    environmentId: target.environmentId,
-  })
+export function getReadPhotoUrl(target: DefenseSessionTarget): string {
+  // The read endpoint for the target
+  return getTargetUrl(PHOTOS_PATH, target)
 }
 
 /**
@@ -151,17 +164,6 @@ export function getReadHandoutPhotoUrl(target: HandoutEnvironmentTarget): string
 export function getDefensePhotoLinksUrl(): string {
   // The links endpoint, under the photos one
   return buildApiUrl(`${PHOTOS_PATH}/links`)
-}
-
-/**
- * Builds the URL for reading a photo for a defense of an archive problem.
- *
- * @param problemId - The archive problem being defended.
- * @returns The read URL.
- */
-export function getReadProblemPhotoUrl(problemId: string): string {
-  // The read endpoint for one archive problem
-  return buildApiUrl(`${PHOTOS_PATH}/problems/${encodeURIComponent(problemId)}`)
 }
 
 /**
