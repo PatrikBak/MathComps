@@ -1,5 +1,6 @@
 'use client'
 
+import { AppLink } from '@/components/shared/components/AppLink'
 import { buttonVariants } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
@@ -57,9 +58,9 @@ export function ActionPill(props: ActionPillProps) {
   switch (props.kind) {
     case 'link':
       return (
-        <a href={props.href} target="_blank" rel="noopener noreferrer" className={className}>
+        <AppLink href={props.href} newTab plain className={className}>
           {content}
-        </a>
+        </AppLink>
       )
     case 'button':
       return (
