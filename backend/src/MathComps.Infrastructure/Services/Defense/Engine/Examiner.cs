@@ -589,7 +589,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
         {
             // A section the file doesn't hold has nothing to show.
             if (!sections.Remove(name, out var text))
-                throw new InvalidOperationException($"The examiner note at '{path}' has no [{name}] section.");
+                throw new ExaminerNoteMissingSectionException(path, name);
 
             // Hand back the section, checked.
             return CheckNote(text, $"The [{name}] section of the examiner note at '{path}'", tokens);
@@ -612,8 +612,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
 
         // A section left over is a misspelt name or one nothing reads.
         if (sections.Keys.FirstOrDefault() is { } unread)
-            throw new InvalidOperationException(
-                $"The examiner note at '{path}' has a [{unread}] section nothing reads.");
+            throw new ExaminerNoteUnreadSectionException(path, unread);
 
         // Hand back the note.
         return note;
@@ -634,7 +633,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
 
         // Refuse text standing above the first section, which no section would carry to the model.
         if (text[..(headers.FirstOrDefault()?.Index ?? text.Length)].Trim().Length > 0)
-            throw new InvalidOperationException($"{description} has text above its first section.");
+            throw new ExaminerNoteTextAboveFirstSectionException(description);
 
         // The first name that opens more than one section, which would leave all but one of them unread.
         var repeated = headers
@@ -643,7 +642,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
 
         // Refuse the repeated section by name.
         if (repeated is not null)
-            throw new InvalidOperationException($"{description} has more than one [{repeated.Key}] section.");
+            throw new ExaminerNoteRepeatedSectionException(description, repeated.Key);
 
         // Where each section ends: at the next header, or at the end of the file for the last.
         var ends = headers.Skip(1).Select(header => header.Index).Append(text.Length);
@@ -674,7 +673,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
         // An empty note instructs the model in nothing. The revision note is the costly one: it would still read as
         // a note, so the loop would send every flagged draft back and burn its whole cap under no instruction.
         if (trimmed.Length == 0)
-            throw new InvalidOperationException($"{description} is empty.");
+            throw new ExaminerNoteEmptyException(description);
 
         // The note's first placeholder that nothing fills.
         var unfilled = _placeholderPattern.Matches(trimmed)
@@ -683,15 +682,14 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
 
         // Refuse a note carrying a hole nothing fills.
         if (unfilled is not null)
-            throw new InvalidOperationException(
-                $"{description} carries a '{{{unfilled}}}' placeholder that nothing fills.");
+            throw new ExaminerNoteUnfilledPlaceholderException(description, unfilled);
 
         // The note's first placeholder that it should carry and doesn't.
         var missing = tokens.FirstOrDefault(token => !trimmed.Contains($"{{{token}}}", StringComparison.Ordinal));
 
         // Refuse a note that would drop the value meant for that placeholder.
         if (missing is not null)
-            throw new InvalidOperationException($"{description} has no '{{{missing}}}' placeholder.");
+            throw new ExaminerNoteMissingPlaceholderException(description, missing);
 
         // Hand back the note.
         return trimmed;
