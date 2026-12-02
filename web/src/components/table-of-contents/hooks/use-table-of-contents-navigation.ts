@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useCustomScrollSpy } from '@/hooks/use-custom-scroll-spy'
 import { useScrollOffset } from '@/hooks/use-scroll-offset'
 
-import type { TableOfContentsItem } from './table-of-contents-types'
+import type { TableOfContentsItem } from '../table-of-contents-types'
 
 /**
  * Options for the table of contents navigation hook.

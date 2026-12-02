@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { useStickyScroll } from '@/hooks/use-sticky-scroll'
 
-import { useGuideDeck } from './guide-deck-context'
+import { useGuideDeck } from '../components/guide-deck-context'
 
 /** How long the reveal ring lingers before fading, in ms. */
 const RING_DURATION_MS = 1600

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { AppLink } from '@/components/shared/components/AppLink'
 import { cn } from '@/components/shared/utils/css-utils'
 
+import { useTableOfContentsNavigation } from './hooks/use-table-of-contents-navigation'
 import {
   TOC_CONTAINER_STYLES,
   TOC_LINK_ACTIVE_STYLES,
@@ -12,7 +13,6 @@ import {
   TOC_LINK_INACTIVE_STYLES,
 } from './table-of-contents-styles'
 import type { TableOfContentsItem, TableOfContentsProps } from './table-of-contents-types'
-import { useTableOfContentsNavigation } from './use-table-of-contents-navigation'
 
 /**
  * Props for the TocLinks presentational component.

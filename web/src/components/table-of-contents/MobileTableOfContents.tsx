@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { cn } from '@/components/shared/utils/css-utils'
 
+import { useTableOfContentsNavigation } from './hooks/use-table-of-contents-navigation'
 import {
   TOC_CONTAINER_STYLES,
   TOC_LINK_ACTIVE_STYLES,
@@ -13,7 +14,6 @@ import {
   TOC_LINK_INACTIVE_STYLES,
 } from './table-of-contents-styles'
 import type { TableOfContentsProps } from './table-of-contents-types'
-import { useTableOfContentsNavigation } from './use-table-of-contents-navigation'
 
 /**
  * Mobile table of contents that shows as a fixed bottom bar with collapsible menu.

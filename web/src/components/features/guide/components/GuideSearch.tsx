@@ -7,8 +7,8 @@ import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import { useGuideLabels } from '../content/guide-labels'
+import { useGuideSearch } from '../hooks/use-guide-search'
 import type { GuideSearchEntry } from './guide-search'
-import { useGuideSearch } from './use-guide-search'
 
 /**
  * Props for the {@link GuideSearch} component.
