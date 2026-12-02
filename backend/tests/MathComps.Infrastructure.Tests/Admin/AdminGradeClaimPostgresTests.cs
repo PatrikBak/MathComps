@@ -118,7 +118,7 @@ public class AdminGradeClaimPostgresTests(PostgresContainerFixture fixture)
         Assert.Equal((_graderId, false), ClaimOf(otherBoard, _aliceId, _firstId));
 
         // Nobody's claim on Bob's grade
-        Assert.Null(GradeOf(otherBoard, _bobId, _firstId).Claim);
+        Assert.Null(Assert.IsType<OpenGradeCellDto>(GradeOf(otherBoard, _bobId, _firstId).Cell).Claim);
     });
 
     /// <summary>
@@ -463,8 +463,8 @@ public class AdminGradeClaimPostgresTests(PostgresContainerFixture fixture)
     /// <returns>The holder and whether the claim is the reader's own.</returns>
     private static (Guid? HolderId, bool? IsOwn) ClaimOf(GradingBoardDto board, Guid userId, Guid problemId)
     {
-        // The claim on the grade, if any
-        var claim = GradeOf(board, userId, problemId).Claim;
+        // The claim on the grade, which only an open grade takes, if any
+        var claim = Assert.IsType<OpenGradeCellDto>(GradeOf(board, userId, problemId).Cell).Claim;
 
         // Its holder and whose it is
         return (claim?.Holder.Id, claim?.IsOwn);

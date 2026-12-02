@@ -60,11 +60,11 @@ public static class AdminGradingEndpoints
             var graderId = await userManager.RequireUserIdAsync(context);
 
             // Apply the change
-            var grade = await gradingService.UpdateGradeAsync(
+            var standing = await gradingService.UpdateGradeAsync(
                 graderId, problemId, userId, request, cancellationToken);
 
-            // Return it, or nothing while a change that moved nothing left the student ungraded on the problem
-            return grade is null ? Results.NoContent() : Results.Ok(grade);
+            // Return where the grade now stands
+            return Results.Ok(standing);
         })
         .RequireAuthorization(AuthorizationPolicies.Admin)
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);

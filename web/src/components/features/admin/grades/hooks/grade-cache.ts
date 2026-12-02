@@ -4,12 +4,9 @@ import { dropReadsInFlight } from '@/lib/query-config'
 
 import { studentConversationsQueryKey } from '../../conversation/hooks/conversation-cache'
 import type { StudentConversations } from '../../conversation/model/student-conversations'
-import type {
-  GradeClaim,
-  GradeSummary,
-  GradingBoard,
-} from '../../grading-board/model/grading-types'
-import type { Grade, PairIds } from '../model/grade-types'
+import type { GradeSummary, GradingBoard } from '../../grading-board/model/grading-types'
+import { cellOf, claimOf, type GradeClaim, standingOf } from '../model/grade-cell'
+import { type GradeStanding, type PairIds, UNGRADED } from '../model/grade-types'
 
 /** The prefix every group's board hangs off, so one call can match all of them. */
 const BOARD_QUERY_KEY = ['adminGrading', 'board'] as const
@@ -59,41 +56,42 @@ function studentConversationsKeyOf(address: PairIds): QueryKey {
 
 /**
  * Reads one grade wherever it is cached: beside the student's conversations about the problem, else on any board
- * that holds it.
+ * that lists it.
  *
  * @param queryClient - The cache.
  * @param address - Which grade.
- * @returns The grade; null while none is given, and while nothing holds it.
+ * @returns Where the grade stands; ungraded while nothing caches it.
  */
-export function readCachedGrade(queryClient: QueryClient, address: PairIds): Grade | null {
+export function readCachedGrade(queryClient: QueryClient, address: PairIds): GradeStanding {
   // The student's conversations about the problem, with the grading beside them
   const cached = queryClient.getQueryData<StudentConversations>(studentConversationsKeyOf(address))
 
-  // The grade as they hold it, where they are cached and graded
-  if (cached?.grading != null) return cached.grading.grade
+  // Where the grade stands beside the student's conversations, where those are cached and graded
+  if (cached?.grading != null) return cached.grading.standing
 
-  // Otherwise the grade as a cached board lists it
-  return (
-    queryClient
-      .getQueriesData<GradingBoard>({ queryKey: BOARD_QUERY_KEY })
-      .flatMap(([, board]) => board?.competitions ?? [])
-      .flatMap((competition) => competition.grades)
-      .find((summary) => isSummaryOf(summary, address))?.grade ?? null
-  )
+  // Otherwise the grade's cell on whichever cached board lists it
+  const cell = queryClient
+    .getQueriesData<GradingBoard>({ queryKey: BOARD_QUERY_KEY })
+    .flatMap(([, board]) => board?.competitions ?? [])
+    .flatMap((competition) => competition.grades)
+    .find((summary) => isSummaryOf(summary, address))?.cell
+
+  // Where the grade stands, without whoever holds it; ungraded while no board lists it either
+  return cell === undefined ? UNGRADED : standingOf(cell)
 }
 
 /**
  * Rewrites one grade wherever it is cached: beside the student's conversations about the problem, and on every
- * board that holds it. A final grade is nobody's to hold, so writing one ends any claim on it.
+ * board that lists it. An open grade keeps whoever holds it.
  *
  * @param queryClient - The cache.
  * @param address - Which grade.
- * @param grade - What the grade now says; null for none given.
+ * @param standing - Where the grade now stands.
  */
 export function writeCachedGrade(
   queryClient: QueryClient,
   address: PairIds,
-  grade: Grade | null
+  standing: GradeStanding
 ): void {
   // Where the student's conversations are cached
   const conversationsKey = studentConversationsKeyOf(address)
@@ -104,19 +102,19 @@ export function writeCachedGrade(
   // The grading beside the student's conversations, where there is one to rewrite
   queryClient.setQueryData<StudentConversations>(conversationsKey, (cached) =>
     // Nothing to rewrite while they aren't cached, or while nobody grades them
-    cached?.grading == null ? cached : { ...cached, grading: { ...cached.grading, grade } }
+    cached?.grading == null ? cached : { ...cached, grading: { ...cached.grading, standing } }
   )
 
-  // The grade on every board holding it, held by nobody once it is final
+  // The grade on every board listing it, still held by whoever held it while it stays open
   rewriteCachedSummaries(queryClient, (summary) =>
     isSummaryOf(summary, address)
-      ? { ...summary, grade, claim: grade?.isFinal === true ? null : summary.claim }
+      ? { ...summary, cell: cellOf(standing, claimOf(summary.cell)) }
       : summary
   )
 }
 
 /**
- * Rewrites who holds one grade on every cached board that holds it.
+ * Rewrites who holds one grade on every cached board that lists it. A final grade stays as it is.
  *
  * @param queryClient - The cache.
  * @param address - Which grade.
@@ -127,9 +125,9 @@ export function writeCachedClaim(
   address: PairIds,
   claim: GradeClaim | null
 ): void {
-  // The claim on every board holding the grade
+  // The claim on every board listing the grade, where it is open
   rewriteCachedSummaries(queryClient, (summary) =>
-    isSummaryOf(summary, address) ? { ...summary, claim } : summary
+    isSummaryOf(summary, address) ? { ...summary, cell: cellOf(summary.cell, claim) } : summary
   )
 }
 

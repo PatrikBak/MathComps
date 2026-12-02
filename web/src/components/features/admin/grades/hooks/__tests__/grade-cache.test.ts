@@ -8,12 +8,9 @@ import type { NamedProblemTarget } from '@/components/features/defense/model/def
 
 import { studentConversationsQueryKey } from '../../../conversation/hooks/conversation-cache'
 import type { StudentConversations } from '../../../conversation/model/student-conversations'
-import type {
-  GradeClaim,
-  GradeSummary,
-  GradingBoard,
-} from '../../../grading-board/model/grading-types'
-import type { Grade, PairIds } from '../../model/grade-types'
+import type { GradeSummary, GradingBoard } from '../../../grading-board/model/grading-types'
+import type { GradeClaim } from '../../model/grade-cell'
+import { type Grade, type GradeStanding, type PairIds, UNGRADED } from '../../model/grade-types'
 import {
   gradingBoardQueryKey,
   readCachedGrade,
@@ -26,10 +23,12 @@ const GRADE: Grade = {
   mark: 5,
   help: 1,
   internalComment: '',
-  isFinal: false,
   updatedAt: '2026-09-27T10:00:00Z',
   updatedBy: { id: 'grader', username: 'Grader', email: null },
 }
+
+/** The grade written, still a first pass. */
+const OPEN: GradeStanding = { kind: 'open', grade: GRADE }
 
 /** Another grader's hold on a grade. */
 const CLAIM: GradeClaim = {
@@ -92,8 +91,18 @@ function boardOf(name: string, problemId: string): GradingBoard {
           },
         ],
         grades: [
-          { userId: 'ada', problemId, conversationCount: 1, grade: null, claim: null },
-          { userId: 'bruno', problemId, conversationCount: 1, grade: null, claim: null },
+          {
+            userId: 'ada',
+            problemId,
+            conversationCount: 1,
+            cell: { kind: 'open', grade: null, claim: null },
+          },
+          {
+            userId: 'bruno',
+            problemId,
+            conversationCount: 1,
+            cell: { kind: 'open', grade: null, claim: null },
+          },
         ],
       },
     ],
@@ -115,7 +124,7 @@ function cacheConversations(queryClient: QueryClient, userId: string): void {
       countingConversationIds: [`${userId}-1`],
       endedAt: '2026-09-02T12:00:00Z',
       notesCloseAt: '2026-09-02T12:30:00Z',
-      grade: null,
+      standing: UNGRADED,
       selfAssessment: null,
     },
   }
@@ -159,25 +168,29 @@ describe('writeCachedGrade', () => {
     cacheConversations(queryClient, 'bruno')
 
     // Ada graded on the first group's problem
-    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, GRADE)
+    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, OPEN)
 
     // Ada's grade read back where her conversations are kept, whichever way the problem was named there
-    expect(readCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' })).toEqual(GRADE)
+    expect(readCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' })).toEqual(OPEN)
 
-    // Ada's grade on the first group's board
-    expect(boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })?.grade).toEqual(
-      GRADE
-    )
+    // Ada's grade on the first group's board, held by nobody
+    expect(boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })?.cell).toEqual({
+      kind: 'open',
+      grade: GRADE,
+      claim: null,
+    })
 
     // Ada's grade on the second group's problem, left as it was
     expect(
-      boardSummaryOf(queryClient, 'second', { userId: 'ada', problemId: 'p2' })?.grade
+      boardSummaryOf(queryClient, 'second', { userId: 'ada', problemId: 'p2' })?.cell.grade
     ).toBeNull()
 
-    // Bruno's grade on the first group's problem, left as it was in both places
-    expect(readCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' })).toBeNull()
+    // Bruno's grade on the first group's problem, left as it was where his conversations are kept
+    expect(readCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' })).toEqual(UNGRADED)
+
+    // And left as it was on the first group's board
     expect(
-      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.grade
+      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.cell.grade
     ).toBeNull()
   })
 })
@@ -190,7 +203,7 @@ describe('writeCachedClaim', () => {
     queryClient.setQueryData(gradingBoardQueryKey('second'), boardOf('second', 'p1'))
 
     // Ada graded
-    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, GRADE)
+    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, OPEN)
 
     // Her grade taken by another grader
     writeCachedClaim(queryClient, { userId: 'ada', problemId: 'p1' }, CLAIM)
@@ -199,24 +212,32 @@ describe('writeCachedClaim', () => {
     const regraded = { ...GRADE, mark: 6 }
 
     // Written while she is held
-    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, regraded)
+    writeCachedGrade(
+      queryClient,
+      { userId: 'ada', problemId: 'p1' },
+      { kind: 'open', grade: regraded }
+    )
 
-    // Her claim and her latest grade side by side on both boards
-    expect(boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })).toMatchObject({
-      claim: CLAIM,
+    // Her claim and her latest grade side by side on the first board
+    expect(boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })?.cell).toEqual({
+      kind: 'open',
       grade: regraded,
+      claim: CLAIM,
     })
-    expect(boardSummaryOf(queryClient, 'second', { userId: 'ada', problemId: 'p1' })).toMatchObject(
+
+    // The same on the second board
+    expect(boardSummaryOf(queryClient, 'second', { userId: 'ada', problemId: 'p1' })?.cell).toEqual(
       {
-        claim: CLAIM,
+        kind: 'open',
         grade: regraded,
+        claim: CLAIM,
       }
     )
 
-    // Bruno, held by nobody still
+    // Bruno, still ungraded and held by nobody
     expect(
-      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.claim
-    ).toBeNull()
+      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.cell
+    ).toEqual({ kind: 'open', grade: null, claim: null })
   })
 
   it('ends with the grade going final', () => {
@@ -228,32 +249,43 @@ describe('writeCachedClaim', () => {
     writeCachedClaim(queryClient, { userId: 'ada', problemId: 'p1' }, CLAIM)
     writeCachedClaim(queryClient, { userId: 'bruno', problemId: 'p1' }, CLAIM)
 
-    // Ada's grade made final, Bruno's only marked
-    writeCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' }, { ...GRADE, isFinal: true })
-    writeCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' }, GRADE)
+    // Ada's grade made final
+    writeCachedGrade(
+      queryClient,
+      { userId: 'ada', problemId: 'p1' },
+      { kind: 'final', grade: GRADE }
+    )
 
-    // Ada held by nobody, Bruno still held
+    // Bruno's only marked
+    writeCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' }, OPEN)
+
+    // Ada final, and held by nobody
+    expect(boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })?.cell).toEqual({
+      kind: 'final',
+      grade: GRADE,
+    })
+
+    // Bruno still held
     expect(
-      boardSummaryOf(queryClient, 'first', { userId: 'ada', problemId: 'p1' })?.claim
-    ).toBeNull()
-    expect(
-      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.claim
-    ).toEqual(CLAIM)
+      boardSummaryOf(queryClient, 'first', { userId: 'bruno', problemId: 'p1' })?.cell
+    ).toEqual({ kind: 'open', grade: GRADE, claim: CLAIM })
   })
 })
 
 describe('readCachedGrade', () => {
-  it("reads a grade off the board where the student's conversations aren't cached", () => {
-    // A board on which Ada is graded, with nobody's conversations cached
-    const queryClient = new QueryClient()
+  it("reads a grade off the board where the student's conversations aren't cached, without its holder", () => {
+    // A board on which Ada is graded and held
     const board = boardOf('first', 'p1')
-    board.competitions[0].grades[0].grade = GRADE
+    board.competitions[0].grades[0].cell = { kind: 'open', grade: GRADE, claim: CLAIM }
+
+    // That board alone in the cache, with nobody's conversations cached
+    const queryClient = new QueryClient()
     queryClient.setQueryData(gradingBoardQueryKey('first'), board)
 
     // Ada's grade, read off the board
-    expect(readCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' })).toEqual(GRADE)
+    expect(readCachedGrade(queryClient, { userId: 'ada', problemId: 'p1' })).toEqual(OPEN)
 
     // Bruno's, which the board holds as none
-    expect(readCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' })).toBeNull()
+    expect(readCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' })).toEqual(UNGRADED)
   })
 })

@@ -4,15 +4,52 @@ using MathComps.Domain.EfCoreEntities;
 namespace MathComps.Infrastructure.Services.Admin;
 
 /// <summary>
-/// The rules a change to a grade follows: what it leaves the grade as, which changes are refused, and when the
-/// version it writes is stamped.
+/// The rules a change to a grade follows: what a grade holds and whether it is settled, what a change leaves it as,
+/// which changes are refused, and when the version a change writes is stamped.
 /// </summary>
 internal static class GradeChanges
 {
     /// <summary>
-    /// A grade nobody has touched: no mark, no help, nothing written, nothing settled.
+    /// What a grade's standing holds, and whether it is settled.
     /// </summary>
-    public static GradeState Blank { get; } = new(null, 0, string.Empty, false);
+    /// <param name="standing">The grade where it stands.</param>
+    extension(GradeStandingDto standing)
+    {
+        /// <summary>
+        /// What the grade holds. One nobody has given holds no mark, no help and nothing written, and is not settled.
+        /// </summary>
+        public GradeState State =>
+            // What the graders last wrote, where they wrote anything
+            standing.Written is { } grade
+                // Settled where the grade is final
+                ? new GradeState(grade.Mark, grade.Help, grade.InternalComment, standing.IsFinal)
+                // Untouched while they wrote nothing
+                : new GradeState(null, 0, string.Empty, false);
+
+        /// <inheritdoc cref="HostedGrade.IsFinal" path="/summary"/>
+        public bool IsFinal => standing switch
+        {
+            // Only a final grade is settled
+            OpenGradeDto => false,
+            FinalGradeDto => true,
+
+            // An unhandled standing is a wiring bug.
+            _ => throw new ArgumentOutOfRangeException(nameof(standing), standing, "Unknown grade standing."),
+        };
+
+        /// <summary>
+        /// What the graders last wrote for the grade, whether it is open or final; null while nobody has given one.
+        /// </summary>
+        private GradeDto? Written => standing switch
+        {
+            // Either stage carries what was written
+            OpenGradeDto open => open.Grade,
+            FinalGradeDto final => final.Grade,
+
+            // An unhandled standing is a wiring bug.
+            _ => throw new ArgumentOutOfRangeException(nameof(standing), standing, "Unknown grade standing."),
+        };
+    }
 
     /// <summary>
     /// Applies a change to a grade, refusing one that would take back a final grade or leave it breaking its rules.
@@ -59,12 +96,12 @@ internal static class GradeChanges
     /// Works out when a new version of a grade is written: now, unless the clock is not past the version it builds
     /// on, in which case just past that one, since the newest stamp is what makes a version the grade.
     /// </summary>
-    /// <param name="current">The grade the version builds on, or null where nobody has graded yet.</param>
+    /// <param name="current">The grade the version builds on, where it stands.</param>
     /// <param name="now">The present, to the microsecond the database keeps.</param>
     /// <returns>When the version is written.</returns>
-    public static DateTimeOffset NextVersionAt(GradeDto? current, DateTimeOffset now) =>
+    public static DateTimeOffset NextVersionAt(GradeStandingDto current, DateTimeOffset now) =>
         // Now, or just past the version it builds on where the clock is not past that
-        current is not null && current.UpdatedAt >= now ? current.UpdatedAt.AddMicroseconds(1) : now;
+        current.Written is { } builtOn && builtOn.UpdatedAt >= now ? builtOn.UpdatedAt.AddMicroseconds(1) : now;
 
     /// <summary>
     /// What one grade holds, apart from who wrote it and when: what a change is applied to and compared by.

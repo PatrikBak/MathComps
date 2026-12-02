@@ -234,16 +234,16 @@ internal static class HostedGrading
     /// <param name="entryId">The entry.</param>
     /// <param name="problemId">The problem.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The grade, or null while nobody has given one.</returns>
-    public static async Task<GradeDto?> ReadCurrentGradeAsync(
+    /// <returns>The grade where it stands, open with no grade while nobody has given one.</returns>
+    public static async Task<GradeStandingDto> ReadCurrentGradeAsync(
         MathCompsDbContext dbContext, Guid entryId, Guid problemId, CancellationToken cancellationToken)
     {
         // The newest version of this one grade.
         var grades = await ReadCurrentGradesAsync(
             dbContext, grade => grade.EntryId == entryId && grade.ProblemId == problemId, cancellationToken);
 
-        // The grade, if there is one.
-        return grades.SingleOrDefault()?.Grade;
+        // The grade, or an open one holding nothing while nobody has given one.
+        return grades.SingleOrDefault()?.Standing ?? new OpenGradeDto(null);
     }
 
     /// <summary>
@@ -252,12 +252,12 @@ internal static class HostedGrading
     /// <param name="dbContext">The operation's database context.</param>
     /// <param name="entryIds">The entries.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>Each grade, by entry and problem, where anybody has given one.</returns>
-    public static async Task<Dictionary<(Guid EntryId, Guid ProblemId), GradeDto>> ReadCurrentGradesAsync(
+    /// <returns>Where each grade anybody has given stands, by entry and problem.</returns>
+    public static async Task<Dictionary<(Guid EntryId, Guid ProblemId), GradeStandingDto>> ReadCurrentGradesAsync(
         MathCompsDbContext dbContext, IReadOnlyCollection<Guid> entryIds, CancellationToken cancellationToken) =>
         // The newest version of every grade of the entries
         (await ReadCurrentGradesAsync(dbContext, grade => entryIds.Contains(grade.EntryId), cancellationToken))
-            .ToDictionary(current => (current.EntryId, current.ProblemId), current => current.Grade);
+            .ToDictionary(current => (current.EntryId, current.ProblemId), current => current.Standing);
 
     /// <summary>
     /// Reads who gave one entry's grade on one problem its mark as it stands: the grader of the version that set the
@@ -368,14 +368,17 @@ internal static class HostedGrading
             .Select(grade => new CurrentGrade(
                 grade.EntryId,
                 grade.ProblemId,
-                new GradeDto(
-                    grade.Mark,
-                    grade.Help,
-                    grade.InternalComment,
+                StandingOf(
                     grade.IsFinal,
-                    grade.CreatedAt,
-                    new UserIdentityDto(
-                        grade.Author.Id, grade.Author.IsDeleted ? null : grade.Author.Username, grade.Author.Email))))
+                    new GradeDto(
+                        grade.Mark,
+                        grade.Help,
+                        grade.InternalComment,
+                        grade.CreatedAt,
+                        new UserIdentityDto(
+                            grade.Author.Id,
+                            grade.Author.IsDeleted ? null : grade.Author.Username,
+                            grade.Author.Email)))))
             .ToListAsync(cancellationToken);
 
     /// <summary>
@@ -415,12 +418,22 @@ internal static class HostedGrading
     }
 
     /// <summary>
+    /// Says where a grade the graders wrote stands.
+    /// </summary>
+    /// <param name="isFinal"><inheritdoc cref="HostedGrade.IsFinal" path="/summary"/></param>
+    /// <param name="grade">What the graders wrote.</param>
+    /// <returns>The grade, final or open.</returns>
+    private static GradeStandingDto StandingOf(bool isFinal, GradeDto grade) =>
+        // Final where the version says so, open otherwise
+        isFinal ? new FinalGradeDto(grade) : new OpenGradeDto(grade);
+
+    /// <summary>
     /// A grade where it stands, with the entry and the problem it is for.
     /// </summary>
     /// <param name="EntryId"><inheritdoc cref="HostedGrade.EntryId" path="/summary"/></param>
     /// <param name="ProblemId"><inheritdoc cref="HostedGrade.ProblemId" path="/summary"/></param>
-    /// <param name="Grade">The grade.</param>
-    private sealed record CurrentGrade(Guid EntryId, Guid ProblemId, GradeDto Grade);
+    /// <param name="Standing"><inheritdoc cref="GradeStandingDto" path="/summary"/></param>
+    private sealed record CurrentGrade(Guid EntryId, Guid ProblemId, GradeStandingDto Standing);
 
     /// <summary>
     /// Where graded entries stand on the problems of their rounds.
