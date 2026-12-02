@@ -7,6 +7,7 @@ import {
   pairKey,
 } from '@/components/features/admin/grades/model/grade-types'
 import type {
+  GradeClaim,
   GradingBoard,
   GradingCompetition,
   GradingEntrant,
@@ -16,121 +17,7 @@ import type { ConversationDetail } from '@/components/features/conversation-revi
 import { createAnswerGate } from './answer-gate'
 import { BACKEND_ORIGIN, refuse } from './backend-routes'
 import { type ConversationBackend, installConversationBackend } from './conversation-backend'
-import { wholeConversationOf } from './conversation-review'
-
-/** The grader every grade the fake writes is stamped by. */
-const GRADER = { id: 'grader', username: 'Grader', email: null }
-
-/** A grade already given, pre-graded, before the page opens. */
-const PRE_GRADED: Grade = {
-  mark: 4,
-  help: 0,
-  internalComment: '',
-  isFinal: false,
-  updatedAt: '2026-09-27T09:00:00Z',
-  updatedBy: GRADER,
-}
-
-/** What the fake's group is called, in English. */
-export const GROUP_NAME = 'September round'
-
-/**
- * The board the fake opens on: two competitions, the first with three students on two problems. Ada spoke about
- * her first problem twice while her entry counted and once more after she handed in, and was pre-graded on her
- * second; Bruno was graded final on his first and never spoke about his second; and Cyril is not graded yet. The
- * second competition holds Dora, who spoke about its problem twice, and Ada again, who entered it too and spoke
- * about it once, so four students made five entries.
- */
-const BOARD: GradingBoard = {
-  name: { sk: 'Septembrové kolo', cs: 'Zářijové kolo', en: GROUP_NAME },
-  opensAt: '2026-09-01T00:00:00Z',
-  closesAt: '2026-09-14T22:00:00Z',
-  clockMinutes: 120,
-  competitions: [
-    {
-      roundId: 'elementary-round',
-      category: 'elementary',
-      problems: [
-        { id: 'p1', slug: 'elementary-1', number: 1 },
-        { id: 'p2', slug: 'elementary-2', number: 2 },
-      ],
-      entrants: [
-        {
-          user: { id: 'ada', username: 'Ada', email: null },
-          countryCode: 'SK',
-          grade: { kind: 'highSchool', year: 2 },
-          startedAt: '2026-09-10T08:00:00Z',
-          finishedAt: '2026-09-10T09:00:00Z',
-          notesCloseAt: '2026-09-10T09:30:00Z',
-          finishedAfterSeconds: 2400,
-        },
-        {
-          user: { id: 'bruno', username: 'Bruno', email: null },
-          countryCode: 'CZ',
-          grade: { kind: 'primarySchool', year: 8 },
-          startedAt: '2026-09-11T08:00:00Z',
-          finishedAt: null,
-          notesCloseAt: '2026-09-11T10:30:00Z',
-          finishedAfterSeconds: 1800,
-        },
-        {
-          user: { id: 'cyril', username: 'Cyril', email: null },
-          countryCode: null,
-          grade: { kind: 'pastHighSchool' },
-          startedAt: '2026-09-12T08:00:00Z',
-          finishedAt: null,
-          notesCloseAt: '2026-09-12T10:30:00Z',
-          finishedAfterSeconds: 3000,
-        },
-      ],
-      grades: [
-        { userId: 'ada', problemId: 'p1', conversationCount: 2, grade: null },
-        { userId: 'ada', problemId: 'p2', conversationCount: 1, grade: PRE_GRADED },
-        {
-          userId: 'bruno',
-          problemId: 'p1',
-          conversationCount: 1,
-          grade: { ...PRE_GRADED, mark: 6, isFinal: true },
-        },
-        { userId: 'bruno', problemId: 'p2', conversationCount: 0, grade: null },
-        { userId: 'cyril', problemId: 'p1', conversationCount: 1, grade: null },
-        { userId: 'cyril', problemId: 'p2', conversationCount: 1, grade: null },
-      ],
-    },
-    {
-      roundId: 'intermediate-round',
-      category: 'intermediate',
-      problems: [{ id: 'q1', slug: 'intermediate-1', number: 1 }],
-      entrants: [
-        {
-          user: { id: 'ada', username: 'Ada', email: null },
-          countryCode: 'SK',
-          grade: { kind: 'highSchool', year: 2 },
-          startedAt: '2026-09-10T12:00:00Z',
-          finishedAt: null,
-          notesCloseAt: '2026-09-10T14:30:00Z',
-          finishedAfterSeconds: 900,
-        },
-        {
-          user: { id: 'dora', username: 'Dora', email: null },
-          countryCode: 'SK',
-          grade: { kind: 'highSchool', year: 4 },
-          startedAt: '2026-09-13T08:00:00Z',
-          finishedAt: null,
-          notesCloseAt: '2026-09-13T10:30:00Z',
-          finishedAfterSeconds: 1200,
-        },
-      ],
-      grades: [
-        { userId: 'ada', problemId: 'q1', conversationCount: 1, grade: null },
-        { userId: 'dora', problemId: 'q1', conversationCount: 2, grade: null },
-      ],
-    },
-  ],
-}
-
-/** How many conversations each student started about each problem after handing in, by `user|problem`. */
-const AFTER_HAND_IN: Record<string, number> = { 'ada|p1': 1 }
+import { BOARD, conversationsOf, GRADER, PRE_GRADED } from './grading-fixture'
 
 /**
  * One change the page sent, and which grade it was sent to.
@@ -167,6 +54,13 @@ type GradingBackend = ConversationBackend & {
    * given.
    */
   enter: (username: string, problemId: string, mark?: number) => void
+  /**
+   * Has another grader, named as given, take one student's grade on one problem as the backend lets them, which the
+   * page sees once it reads the board again.
+   */
+  claimAs: (graderName: string, userId: string, problemId: string) => void
+  /** Who holds one student's grade on one problem, as the backend has it; null for nobody. */
+  claimOf: (userId: string, problemId: string) => GradeClaim | null
 }
 
 /**
@@ -225,66 +119,6 @@ function applyAsBackend(grade: Grade | null, change: GradeChange): Grade | null 
     updatedAt: '2026-09-27T10:00:00Z',
     updatedBy: GRADER,
   }
-}
-
-/**
- * Builds every conversation the board's students held about its problems: the ones their entries counted, then
- * the ones started after they handed in, oldest first. Each first answer names the student, problem and
- * conversation it belongs to.
- *
- * @param board - The board the students and problems are read off.
- *
- * @returns The conversations, by the pair they belong to.
- */
-function conversationsOf(board: GradingBoard): ReadonlyMap<string, ConversationDetail[]> {
-  // Every entrant on every problem of every competition, each with the conversations it holds
-  return new Map(
-    board.competitions.flatMap((competition) =>
-      competition.grades.flatMap((summary): [string, ConversationDetail[]][] => {
-        // The student, as the competition names them
-        const user = competition.entrants.find(
-          (entrant) => entrant.user.id === summary.userId
-        )?.user
-
-        // The problem, with its place in the competition
-        const problem = competition.problems.find((candidate) => candidate.id === summary.problemId)
-
-        // Nothing to build for a pair the board doesn't name in full
-        if (user === undefined || problem === undefined) return []
-
-        // How many conversations the pair holds, those after the hand-in last
-        const count = summary.conversationCount + (AFTER_HAND_IN[`${user.id}|${problem.id}`] ?? 0)
-
-        // Each conversation whole, oldest first, its first answer saying whose it is
-        const conversations = Array.from({ length: count }, (_unused, index) => {
-          // The conversation, held against the archive problem the pair is graded on
-          return wholeConversationOf({
-            id: `${user.id}-${problem.id}-${index + 1}`,
-            user,
-            target: {
-              kind: 'problem',
-              problemId: problem.id,
-              competitionSlug: 'mathilding',
-              slug: problem.slug,
-              source: {
-                season: { slug: '1', displayName: 'Season 1', fullName: null },
-                startYear: 2026,
-                competition: [{ slug: 'mathilding', displayName: 'Mathilding', fullName: null }],
-                number: problem.number,
-              },
-            },
-            statement: `The statement of ${problem.id}.`,
-            reference: `The reference for ${problem.id}.`,
-            answer: `Answer ${index + 1} by ${user.id} on ${problem.id}.`,
-            startedAt: `2026-09-2${index + 1}T10:00:00Z`,
-          })
-        })
-
-        // Held under the pair they belong to
-        return [[pairKey(user.id, problem.id), conversations]]
-      })
-    )
-  )
 }
 
 /**
@@ -371,7 +205,7 @@ function gradingOf(
 
 /**
  * Stands in for the grading endpoints of one group: its board, each change to a grade, a problem's grades made
- * final together, and everything the conversation dialog reads and writes.
+ * final together, a grade taken and released, and everything the conversation dialog reads and writes.
  *
  * @param page - The page to intercept requests on.
  * @param groupSlug - The group the board is served for.
@@ -401,6 +235,16 @@ export async function installGradingBackend(
 
   // Every grade on it, the same objects the board holds so a change lands on both
   const grades = board.competitions.flatMap((competition) => competition.grades)
+
+  // A function which finds one student's grade on one problem among them, undefined where there is nothing to grade:
+  // a pair the board doesn't hold, or one the student said nothing about while their entry counted
+  const summaryOf = (userId: string, problemId: string) =>
+    grades.find(
+      (candidate) =>
+        candidate.userId === userId &&
+        candidate.problemId === problemId &&
+        candidate.conversationCount > 0
+    )
 
   // Every conversation the board's students held, by the pair it belongs to
   const conversationsByPair = conversationsOf(board)
@@ -438,12 +282,10 @@ export async function installGradingBackend(
     const userId = segments.at(-1) ?? ''
 
     // Where the board holds it
-    const summary = grades.find(
-      (candidate) => candidate.userId === userId && candidate.problemId === problemId
-    )
+    const summary = summaryOf(userId, problemId)
 
-    // A grade the board doesn't hold, answered as not found
-    if (summary === undefined) return route.fulfill({ status: 404 })
+    // Nothing to grade, answered as not found
+    if (summary === undefined) return refuse(route, 404, 'HostedGradeTarget')
 
     // What the page sent
     const change = route.request().postDataJSON() as GradeChange
@@ -472,6 +314,9 @@ export async function installGradingBackend(
 
     // Taken, the grade moved to where the change leaves it
     summary.grade = applyAsBackend(summary.grade, change)
+
+    // A grade gone final, which is nobody's to hold
+    if (summary.grade?.isFinal === true) summary.claim = null
 
     // Answered with where the grade now stands
     return summary.grade === null
@@ -510,7 +355,11 @@ export async function installGradingBackend(
     named.forEach((summary) => {
       // Final only beside a mark, once the student can no longer comment
       if (summary.grade?.mark != null && haveNotesClosed(competition, summary.userId)) {
+        // Made final
         summary.grade = { ...summary.grade, isFinal: true }
+
+        // Nobody's to hold any more
+        summary.claim = null
       }
     })
 
@@ -520,6 +369,52 @@ export async function installGradingBackend(
         summary.grade === null ? [] : [{ userId: summary.userId, grade: summary.grade }]
       ),
     })
+  })
+
+  // One grade, taken by the page's grader or released
+  await page.route(`${BACKEND_ORIGIN}/admin/grading/problems/*/students/*/claim`, (route) => {
+    // Which grade, named by the path's problem and student
+    const segments = new URL(route.request().url()).pathname.split('/')
+    const problemId = segments.at(-4) ?? ''
+    const userId = segments.at(-2) ?? ''
+
+    // Where the board holds it, undefined where there is nothing to grade
+    const summary = summaryOf(userId, problemId)
+
+    // Which way the hold changes
+    switch (route.request().method()) {
+      // Taken
+      case 'PUT':
+        // Nothing to grade, answered as not found
+        if (summary === undefined) return refuse(route, 404, 'HostedGradeTarget')
+
+        // A final grade, which nobody can take
+        if (summary.grade?.isFinal === true) return refuse(route, 409, 'HostedGradeClaimFinal')
+
+        // Another grader holding it
+        if (summary.claim?.isOwn === false) return refuse(route, 409, 'HostedGradeClaimed')
+
+        // Held by the page's grader
+        summary.claim = { holder: GRADER, isOwn: true }
+
+        // Answered with nothing
+        return route.fulfill({ status: 204 })
+
+      // Let go
+      case 'DELETE':
+        // Another grader holding it, so the release is refused
+        if (summary?.claim?.isOwn === false) return refuse(route, 409, 'HostedGradeClaimed')
+
+        // Held by nobody, wherever there is something to grade
+        if (summary !== undefined) summary.claim = null
+
+        // Answered with nothing
+        return route.fulfill({ status: 204 })
+
+      // Nothing else is served here
+      default:
+        return route.fulfill({ status: 405 })
+    }
   })
 
   // A function which snapshots the changes so far, so the list cannot grow underneath an assertion
@@ -556,6 +451,7 @@ export async function installGradingBackend(
       problemId: problem.id,
       conversationCount: problem.id === problemId ? 1 : 0,
       grade: problem.id === problemId && mark !== undefined ? { ...PRE_GRADED, mark } : null,
+      claim: null,
     }))
 
     // On the board
@@ -565,6 +461,29 @@ export async function installGradingBackend(
     grades.push(...summaries)
   }
 
+  // A function which has another grader take one student's grade on one problem
+  const claimAs = (graderName: string, userId: string, problemId: string) => {
+    // Where the board holds the grade
+    const summary = summaryOf(userId, problemId)
+
+    // Only a pair with something to grade can be taken
+    if (summary === undefined) throw new Error(`Nothing to grade for ${userId} on ${problemId}`)
+
+    // A final grade, or one somebody already holds, can't be taken either
+    if (summary.grade?.isFinal === true || summary.claim !== null) {
+      throw new Error(`The grade for ${userId} on ${problemId} cannot be taken`)
+    }
+
+    // Held by the other grader, whose id the fake spells as the name in lower case
+    summary.claim = {
+      holder: { id: graderName.toLowerCase(), username: graderName, email: null },
+      isOwn: false,
+    }
+  }
+
+  // A function which reads who holds one student's grade on one problem
+  const claimOf = (userId: string, problemId: string) => summaryOf(userId, problemId)?.claim ?? null
+
   // The backend, to watch, to hold and to add to
-  return { changes, finals, hold: answers.hold, readMarks, enter }
+  return { changes, finals, hold: answers.hold, readMarks, enter, claimAs, claimOf }
 }

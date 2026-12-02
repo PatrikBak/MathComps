@@ -8,11 +8,12 @@ import {
   columnFinality,
   countProgress,
   indexGrades,
+  isBoardGraded,
   rankOf,
   sortRows,
   walkOrder,
 } from '../grading-board'
-import type { GradeSummary, GradingCompetition } from '../grading-types'
+import type { GradeSummary, GradingBoard, GradingCompetition } from '../grading-types'
 
 /** The grader every grade here was last changed by. */
 const GRADER = { id: 'grader', username: 'Grader', email: null }
@@ -50,8 +51,8 @@ function summaryOf(
   conversationCount: number,
   grade: Grade | null
 ): GradeSummary {
-  // The summary
-  return { userId, problemId, conversationCount, grade }
+  // The summary, held by nobody
+  return { userId, problemId, conversationCount, grade, claim: null }
 }
 
 /**
@@ -308,5 +309,34 @@ describe('columnFinality', () => {
     expect(columnFinality(competition, 'p3', indexGrades(competition), DONE_RUNS)).toEqual({
       kind: 'idle',
     })
+  })
+})
+
+describe('isBoardGraded', () => {
+  it('waits on a pair not final in any competition, never on a pair nobody discussed', () => {
+    // Every discussed pair final, and Adam's second problem, which he never discussed, ungraded
+    const finished: GradingCompetition = {
+      ...COMPETITION,
+      grades: [
+        summaryOf('zora', 'p1', 1, gradeOf(6, 0, true)),
+        summaryOf('adam', 'p1', 1, gradeOf(6, 1, true)),
+        summaryOf('adam', 'p2', 0, null),
+      ],
+    }
+
+    // A function which builds the group's board around its competitions
+    const boardOf = (competitions: GradingCompetition[]): GradingBoard => ({
+      name: { sk: 'Kolo', cs: 'Kolo', en: 'Round' },
+      opensAt: '2026-09-01T00:00:00Z',
+      closesAt: '2026-09-14T22:00:00Z',
+      clockMinutes: 120,
+      competitions,
+    })
+
+    // Graded with only the finished competition on it
+    expect(isBoardGraded(boardOf([finished]))).toBe(true)
+
+    // Not graded while a second competition still has pairs to settle
+    expect(isBoardGraded(boardOf([finished, COMPETITION]))).toBe(false)
   })
 })

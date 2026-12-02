@@ -52,6 +52,8 @@ export type ConversationDialogProps = {
   author: UserIdentity | null
   /** What stands right after the author's name, saying something more about them. */
   authorMarker?: ReactNode
+  /** A further way of acting on the open item, standing first among the header's controls. */
+  itemAction?: ReactNode
   /** Every conversation the author held about the open item's problem, as far as reading them has got. */
   conversationList: AuthorConversationsResult
   /**
@@ -102,6 +104,7 @@ export function ConversationDialog({
   selection,
   author,
   authorMarker,
+  itemAction,
   conversationList,
   grading = null,
   listSync,
@@ -184,6 +187,9 @@ export function ConversationDialog({
             )}
           </p>
         </div>
+
+        {/* Any further way of acting on it */}
+        {itemAction}
 
         {/* Whether it counts as read */}
         <Button

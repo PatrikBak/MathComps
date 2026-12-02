@@ -1,24 +1,19 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { MINUTE_MS } from '@/components/shared/utils/time-units'
-import { ROUTES } from '@/i18n/i18n'
 
 import messages from '../messages/en.json'
 import { addressOf } from './support/address'
 import { LIST_PATH, showRoundHolding } from './support/competitions'
 import { expectDialogFor, expectOnlyNotCounting } from './support/conversation-review'
-import { GROUP_NAME, installGradingBackend } from './support/grading-backend'
+import { installGradingBackend } from './support/grading-backend'
+import { BOARD_PATH, cellOf, GROUP_SLUG, openGrade } from './support/grading-board'
+import { GROUP_NAME } from './support/grading-fixture'
 import { installHostedBackend } from './support/hosted-backend'
 import { userMenuCopy } from './support/interaction'
 import { conversationOf, installQueueBackend } from './support/review-backend'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 import { countDialogs } from './support/watchers'
-
-/** The group whose board each test opens, except the one following the way in from a round's panel. */
-const GROUP_SLUG = 'mc-test'
-
-/** The test group's board, in English, which is the locale the assertions' copy is taken from. */
-const BOARD_PATH = `/en${ROUTES.ADMIN_GRADING.replace('[slug]', GROUP_SLUG)}`
 
 /** The grading copy, in English. */
 const copy = messages.admin.grading
@@ -31,26 +26,6 @@ const conversationCopy = messages.conversationReview
 
 /** The name of the step forward through the pairs. */
 const NEXT = conversationCopy.next
-
-/**
- * Finds the button of one student's grade on one problem.
- *
- * @param page - The page.
- * @param student - The student's name.
- * @param problemNumber - Which problem, by its place in the competition.
- *
- * @returns The cell's button.
- */
-function cellOf(page: Page, student: string, problemNumber: number): Locator {
-  // The student's row, whose cells run place, country and school year, problems in order, then the sum
-  const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: student }) })
-
-  // The button in that problem's cell, past the place and the country and school year
-  return row
-    .getByRole('cell')
-    .nth(problemNumber + 1)
-    .getByRole('button')
-}
 
 /** The time zone the site writes its times in. */
 const SITE_TIME_ZONE = 'Europe/Bratislava'
@@ -83,34 +58,6 @@ function clockDateTime(instant: number): string {
     timeStyle: 'short',
     timeZone: SITE_TIME_ZONE,
   }).format(instant)
-}
-
-/**
- * Opens one student's grade on one problem from the test group's board.
- *
- * @param page - The page.
- * @param student - The student's name.
- * @param problemNumber - Which problem, by its place in the competition.
- *
- * @returns The dialog the grade opens in.
- */
-async function openGrade(page: Page, student: string, problemNumber: number): Promise<Locator> {
-  // The board
-  await page.goto(BOARD_PATH)
-
-  // The grade, opened from its cell
-  await cellOf(page, student, problemNumber).click({ timeout: SETTLE_TIMEOUT_MS })
-
-  // The dialog the grade opens in
-  const dialog = page.getByRole('dialog')
-
-  // Waited on until the grade's controls are up
-  await expect(dialog.getByRole('group', { name: gradeCopy.panel.mark })).toBeVisible({
-    timeout: SETTLE_TIMEOUT_MS,
-  })
-
-  // The dialog, ready to grade in
-  return dialog
 }
 
 /**

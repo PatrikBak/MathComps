@@ -50,6 +50,18 @@ export type GradeSummary = {
   conversationCount: number
   /** Where it stands; null while nobody has given one. */
   grade: Grade | null
+  /** Who holds it to grade; null while nobody does. */
+  claim: GradeClaim | null
+}
+
+/**
+ * One grader's hold on one entrant's answer to one problem, which keeps every other grader from taking it too.
+ */
+export type GradeClaim = {
+  /** The grader holding it. */
+  holder: UserIdentity
+  /** Whether the reader is the one holding it. */
+  isOwn: boolean
 }
 
 /**
