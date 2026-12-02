@@ -10,6 +10,7 @@ import { Button } from '@/components/shared/components/Button'
 import { ConfirmDialog } from '@/components/shared/components/ConfirmDialog'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
 import { WaitingChangeButton } from '@/components/shared/components/WaitingChangeButton'
+import { cn } from '@/components/shared/utils/css-utils'
 import { useResortableOrder } from '@/hooks/use-resortable-order'
 import { useStepHotkeys } from '@/hooks/use-step-hotkeys'
 import type { Locale } from '@/i18n/i18n'
@@ -94,36 +95,40 @@ export function GradingBoard({ groupSlug }: GradingBoardProps) {
         />
       ) : (
         <>
-          {/* The levels to pick between and how far grading has got */}
-          <div className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-4">
-            {/* The competitions of the group, where they run at levels */}
-            {board.competition.category !== null && (
-              <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-                {/* Each competition at a level, with how many students its board holds */}
-                {board.competitions.map(({ roundId, category, entrants }) =>
-                  // A group's sole competition runs at no level, so there is nothing to pick it by
-                  category === null ? null : (
-                    <Button
-                      key={roundId}
-                      size="sm"
-                      shape="pill"
-                      className="min-h-7 gap-1 px-2.5 text-xs sm:min-h-9 sm:gap-2 sm:px-3 sm:text-sm"
-                      variant={roundId === board.competition?.roundId ? 'primary' : 'secondary'}
-                      aria-pressed={roundId === board.competition?.roundId}
-                      onClick={() => board.selectCategory(category)}
-                    >
-                      {categoryName(category)}
-                      <span className="text-[10px] text-muted sm:text-xs">{entrants.length}</span>
-                    </Button>
-                  )
-                )}
-
-                {/* Students across every competition, each once */}
-                <span className="ml-1 text-xs text-muted sm:ml-2 sm:text-sm">
-                  {tPlurals('students', { count: board.studentCount })}
-                </span>
-              </div>
+          {/* The levels to pick between, the students, and how far grading has got */}
+          <div
+            className={cn(
+              'mt-4 flex flex-col sm:mt-6',
+              // Without level buttons the gap matches the margin above, so the lines of text sit evenly spaced
+              board.competition.category === null ? 'gap-4 sm:gap-6' : 'gap-3 sm:gap-4'
             )}
+          >
+            {/* The levels to pick between, where the group has them, and how many students it has */}
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+              {/* Each competition at a level, with how many students its board holds */}
+              {board.competitions.map(({ roundId, category, entrants }) =>
+                // A group's sole competition runs at no level, so there is nothing to pick it by
+                category === null ? null : (
+                  <Button
+                    key={roundId}
+                    size="sm"
+                    shape="pill"
+                    className="min-h-7 gap-1 px-2.5 text-xs sm:min-h-9 sm:gap-2 sm:px-3 sm:text-sm"
+                    variant={roundId === board.competition?.roundId ? 'primary' : 'secondary'}
+                    aria-pressed={roundId === board.competition?.roundId}
+                    onClick={() => board.selectCategory(category)}
+                  >
+                    {categoryName(category)}
+                    <span className="text-[10px] text-muted sm:text-xs">{entrants.length}</span>
+                  </Button>
+                )
+              )}
+
+              {/* Students across every competition, each once */}
+              <span className="ml-1 text-xs text-muted first:ml-0 sm:ml-2 sm:text-sm">
+                {tPlurals('students', { count: board.studentCount })}
+              </span>
+            </div>
 
             {/* How far it has got */}
             <p
