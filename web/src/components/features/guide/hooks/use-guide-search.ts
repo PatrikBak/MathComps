@@ -4,16 +4,16 @@ import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useStat
 import type { Locale } from '@/i18n/i18n'
 import { useRouter } from '@/i18n/navigation'
 
-import { GUIDE_CONTENT } from '../content/guide-content'
-import { useGuideLabels } from '../content/guide-labels'
-import { useGuideDeck } from './guide-deck-context'
+import { useGuideDeck } from '../components/guide-deck-context'
 import {
   buildGuideSearchIndex,
   type GuideSearchEntry,
   type GuideSearchLinkEntry,
   makeGuideFuse,
   searchGuide,
-} from './guide-search'
+} from '../components/guide-search'
+import { GUIDE_CONTENT } from '../content/guide-content'
+import { useGuideLabels } from '../content/guide-labels'
 
 /**
  * Configuration for {@link useGuideSearch}.

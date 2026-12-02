@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { processPaste } from '../utils/paste-utils'
-import { type EditContext } from '../utils/transforms'
+import { createContext } from './support/edit-context'
 
 /** What the editor holds, with a word selected for a paste to land on. */
-const SELECTED = { fullText: 'a bound', start: 2, end: 7 }
+const SELECTED = createContext('a bound', 2, 7)
 
 /** The image a screenshot paste carries. */
 const SCREENSHOT = new File([], 'screenshot.png', { type: 'image/png' })
@@ -28,27 +28,12 @@ function clipboardOf(text: string, withImage = false): DataTransfer {
   } as unknown as DataTransfer
 }
 
-/**
- * Builds the editor context a paste is applied to.
- *
- * @param selection - Where the selection sits in the text.
- *
- * @returns The context.
- */
-function contextOf(selection: Omit<EditContext, 'selectedText'>): EditContext {
-  // The context, with the selection read off the text
-  return {
-    ...selection,
-    selectedText: selection.fullText.substring(selection.start, selection.end),
-  }
-}
-
 describe('processPaste', () => {
   it('turns a URL pasted over selected text into a link around it', () => {
     // A URL pasted over the selected word
     const action = processPaste({
       clipboardData: clipboardOf('https://example.com'),
-      context: contextOf(SELECTED),
+      context: SELECTED,
       allowImageUpload: true,
     })
 
@@ -61,7 +46,7 @@ describe('processPaste', () => {
 
   it('leaves a URL pasted at a bare cursor to the browser', () => {
     // A cursor with nothing selected
-    const cursor = contextOf({ fullText: 'a bound', start: 7, end: 7 })
+    const cursor = createContext('a bound', 7)
 
     // A URL pasted there
     const action = processPaste({
@@ -78,7 +63,7 @@ describe('processPaste', () => {
     // Plain words pasted over the selected word
     const action = processPaste({
       clipboardData: clipboardOf('another bound'),
-      context: contextOf(SELECTED),
+      context: SELECTED,
       allowImageUpload: true,
     })
 
@@ -90,7 +75,7 @@ describe('processPaste', () => {
     // A clipboard carrying both an image and its URL, pasted over the selected word
     const action = processPaste({
       clipboardData: clipboardOf('https://example.com', true),
-      context: contextOf(SELECTED),
+      context: SELECTED,
       allowImageUpload: true,
     })
 
@@ -102,7 +87,7 @@ describe('processPaste', () => {
     // A clipboard carrying both an image and its URL
     const action = processPaste({
       clipboardData: clipboardOf('https://example.com', true),
-      context: contextOf(SELECTED),
+      context: SELECTED,
       allowImageUpload: false,
     })
 

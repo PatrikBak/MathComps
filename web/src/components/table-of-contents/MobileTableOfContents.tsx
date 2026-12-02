@@ -9,8 +9,8 @@ import { FOCUS_RING_INSET_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { usePageScrollProgress } from '@/hooks/use-page-scroll-progress'
 
+import { useTableOfContentsNavigation } from './hooks/use-table-of-contents-navigation'
 import type { TableOfContentsProps } from './table-of-contents-types'
-import { useTableOfContentsNavigation } from './use-table-of-contents-navigation'
 
 /**
  * Mobile table of contents: a strip fixed to the foot of the screen that names the section being read and grows

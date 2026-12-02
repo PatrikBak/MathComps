@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 
+import { AppLink } from '@/components/shared/components/AppLink'
 import { PageHeader } from '@/components/shared/components/PageHeader'
 import { getRequiredEnv } from '@/components/shared/utils/env-utils'
 
@@ -28,7 +29,11 @@ export default function PrivacyPage() {
           <h2>{t('sections.intro.title')}</h2>
           <p>
             {t.rich('sections.intro.operator', {
-              email: () => <a href={`mailto:${contactEmail}`}>{contactEmail}</a>,
+              email: () => (
+                <AppLink href={`mailto:${contactEmail}`} plain>
+                  {contactEmail}
+                </AppLink>
+              ),
               strong: (chunks) => <strong>{chunks}</strong>,
             })}
           </p>
@@ -53,9 +58,9 @@ export default function PrivacyPage() {
           <p>
             {t.rich('sections.data.processor', {
               link: (chunks) => (
-                <a href="https://clerk.com" target="_blank" rel="noopener noreferrer">
+                <AppLink href="https://clerk.com" newTab plain>
                   {chunks}
-                </a>
+                </AppLink>
               ),
             })}
           </p>
@@ -73,7 +78,11 @@ export default function PrivacyPage() {
           <h2>{t('sections.deletion.title')}</h2>
           <p>
             {t.rich('sections.deletion.text', {
-              email: () => <a href={`mailto:${contactEmail}`}>{contactEmail}</a>,
+              email: () => (
+                <AppLink href={`mailto:${contactEmail}`} plain>
+                  {contactEmail}
+                </AppLink>
+              ),
             })}
           </p>
         </section>

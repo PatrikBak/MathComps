@@ -69,10 +69,7 @@ public sealed class HostedGroupService(
             // step of the path, so a gap carries the node it sits on and the clause saying which of the three.
             var unregistered = metadata.ValidateTaxonomyRegistration(reference.CompetitionPath);
             if (unregistered.Count > 0)
-                throw new HostedGroupManifestException(
-                    $"'{reference.CompetitionPath}' cannot carry a round: "
-                    + string.Join("; ", unregistered.Select(issue => $"'{issue.Path}' has {issue.Gaps}"))
-                    + ".");
+                throw new HostedRoundPathUnplaceableException(reference.CompetitionPath, unregistered);
 
             // The node the round hangs off, raised when the database has not met it yet.
             var (competition, _, _) = await tree.ResolveNodeAsync(dbContext, reference.CompetitionPath);
@@ -114,9 +111,7 @@ public sealed class HostedGroupService(
             // A hosted round can't carry a problem missing a language. An empty round has no problem to be missing
             // one, so it passes here on its own.
             if (incomplete.Count > 0)
-                throw new HostedGroupManifestException(
-                    $"'{reference.CompetitionPath}' problem(s) {string.Join(", ", incomplete)} lack a statement "
-                    + "or a solution in one of the site's languages.");
+                throw new HostedRoundProblemsIncompleteException(reference.CompetitionPath, incomplete);
 
             // How many problems the round holds.
             var held = await roundProblems.CountAsync(cancellationToken);
@@ -135,17 +130,13 @@ public sealed class HostedGroupService(
             // manifest disagreeing with it would promise a closing date the problems don't keep. A group that
             // never closes promises no date at all, and its rounds may carry any embargo, one that never lifts
             // included.
-            else if (manifest.ClosesAt is not null && round.VisibleSince != manifest.ClosesAt)
-                throw new HostedGroupManifestException(
-                    $"'{reference.CompetitionPath}' opens at {Describe(round.VisibleSince)}, but the group closes "
-                    + $"at {Describe(manifest.ClosesAt)}. Fix the draft's visibleSince.");
+            else if (manifest.ClosesAt is { } closesAt && round.VisibleSince != closesAt)
+                throw new HostedRoundEmbargoDisagreesException(reference.CompetitionPath, round.VisibleSince, closesAt);
 
             // A round is either still waiting on its problems or holding exactly the number the group announces.
             // Anything between is a draft that landed short, and the card would go on promising the full paper.
             if (held != 0 && held != manifest.ProblemCount)
-                throw new HostedGroupManifestException(
-                    $"'{reference.CompetitionPath}' holds {held} problem(s), but the group announces "
-                    + $"{manifest.ProblemCount}.");
+                throw new HostedRoundSizeDisagreesException(reference.CompetitionPath, held, manifest.ProblemCount);
 
             // The round stands, so keep it.
             rounds.Add(round);
@@ -165,9 +156,7 @@ public sealed class HostedGroupService(
 
             // A language short of one is a group nobody can declare.
             if (unnamed.Count > 0)
-                throw new HostedGroupManifestException(
-                    $"'{reference.CompetitionPath}' has no urlSlug in {string.Join(", ", unnamed)}. "
-                    + "Add one to each metadata file.");
+                throw new HostedRoundUrlSlugMissingException(reference.CompetitionPath, unnamed);
         }
 
         // The group as it already stands, if this manifest has been applied before.
@@ -185,8 +174,7 @@ public sealed class HostedGroupService(
         if (groupId is not null
             && await dbContext.SelectionBoards.AnyAsync(
                 board => board.HostedGroupId == groupId && board.IsFinalized, cancellationToken))
-            throw new HostedGroupManifestException(
-                $"A selection board was finalized into '{manifest.Slug}', so it can no longer be declared.");
+            throw new HostedGroupBoardFinalizedException(manifest.Slug);
 
         // What the group already owes its students, read before anything moves. An entry was spent on the terms
         // and the rounds that stood when it was spent, so both stop being the manifest's to change freely.
@@ -211,9 +199,7 @@ public sealed class HostedGroupService(
                 || group.AllowsReentry != manifest.AllowsReentry
                 || group.ProblemCount != manifest.ProblemCount))
         {
-            throw new HostedGroupManifestException(
-                $"'{manifest.Slug}' has been entered, so its window, clock, re-entry rule and size can no longer "
-                + "be changed.");
+            throw new HostedGroupTermsLockedException(manifest.Slug);
         }
 
         // The manifest's rounds that some other group already runs, by their competition path.
@@ -226,8 +212,7 @@ public sealed class HostedGroupService(
         // a second manifest naming the same round would move it, and every clock running against the group it left
         // would silently start being read off the group it landed in.
         if (claimed.Count > 0)
-            throw new HostedGroupManifestException(
-                $"{string.Join(", ", claimed)} already belong(s) to another group.");
+            throw new HostedRoundRunByAnotherGroupException(claimed);
 
         // The rounds students have entered that the manifest has dropped, by their competition path.
         var stranded = entered
@@ -238,8 +223,7 @@ public sealed class HostedGroupService(
         // A round the manifest no longer names is released below, and a released round's problems are closed
         // to everybody. Dropping one somebody spent an entry into would take back what they bought.
         if (stranded.Count > 0)
-            throw new HostedGroupManifestException(
-                $"The manifest drops {string.Join(", ", stranded)}, which students have already entered.");
+            throw new HostedEnteredRoundDroppedException(stranded);
 
         // Nothing under the slug yet, so the manifest puts it there.
         if (group is null)
@@ -311,21 +295,21 @@ public sealed class HostedGroupService(
     {
         // The scalars a group cannot run without.
         if (string.IsNullOrWhiteSpace(manifest.Slug))
-            throw new HostedGroupManifestException("The manifest carries no slug.");
+            throw new HostedGroupSlugMissingException();
         if (manifest.OpensAt == default)
-            throw new HostedGroupManifestException("The manifest carries no opensAt.");
+            throw new HostedGroupOpensAtMissingException();
         if (manifest.ClockMinutes <= 0)
-            throw new HostedGroupManifestException("The manifest gives the group no clock.");
+            throw new HostedGroupClockMissingException();
         if (manifest.ProblemCount <= 0)
-            throw new HostedGroupManifestException("The manifest gives the group no problems.");
+            throw new HostedGroupProblemCountMissingException();
 
         // A window that shuts at or before it opens, so the group is never open at all.
         if (manifest.ClosesAt is { } closesAt && closesAt <= manifest.OpensAt)
-            throw new HostedGroupManifestException("The manifest closes the group before it opens.");
+            throw new HostedGroupClosesBeforeOpensException();
 
         // A group with no rounds runs nothing, which is a manifest somebody meant to finish.
         if (manifest.Rounds is null || manifest.Rounds.Count == 0)
-            throw new HostedGroupManifestException("The manifest names no rounds.");
+            throw new HostedGroupRoundsMissingException();
 
         // Each named round in turn: a path is the author's to fix without the database having a say in it.
         foreach (var reference in manifest.Rounds)
@@ -333,24 +317,21 @@ public sealed class HostedGroupService(
             // A reference naming nothing addresses no round, and the walk in the declaration would read the
             // null as a path.
             if (string.IsNullOrWhiteSpace(reference.CompetitionPath))
-                throw new HostedGroupManifestException("A round carries no competitionPath.");
+                throw new HostedRoundPathMissingException();
 
             // Outside the hosted root, so the group would be claiming rounds of somebody else's competition.
             if (!TaxonomySlugs.IsAtOrUnder(reference.CompetitionPath, HostedTaxonomy.RootSlug))
-                throw new HostedGroupManifestException(
-                    $"'{reference.CompetitionPath}' is not under '{HostedTaxonomy.RootSlug}'.");
+                throw new HostedRoundOutsideRootException(reference.CompetitionPath);
 
             // Parked problems, so a group claiming the node would enter students into a round of problems no
             // competition runs.
             if (TaxonomySlugs.IsAtOrUnder(reference.CompetitionPath, HostedTaxonomy.ProposalsPath))
-                throw new HostedGroupManifestException(
-                    $"'{reference.CompetitionPath}' is under '{HostedTaxonomy.ProposalsPath}'.");
+                throw new HostedRoundUnderProposalsException(reference.CompetitionPath);
 
             // A blank year, which the declaration would otherwise raise as a season and lose to the sanity check
             // on the column, in a fault naming a constraint rather than the field the author left out.
             if (reference.SeasonYear <= 0)
-                throw new HostedGroupManifestException(
-                    $"'{reference.CompetitionPath}' carries no seasonYear.");
+                throw new HostedRoundSeasonYearMissingException(reference.CompetitionPath);
         }
 
         // The first round of a group of several without a level of its own: one at no level, or one at a level
@@ -365,15 +346,6 @@ public sealed class HostedGroupService(
 
         // A competition nothing could tell apart from its siblings.
         if (roundWithoutOwnLevel is not null)
-            throw new HostedGroupManifestException(
-                $"'{roundWithoutOwnLevel.CompetitionPath}' needs a level no other round of the group runs at.");
+            throw new HostedRoundWithoutOwnLevelException(roundWithoutOwnLevel.CompetitionPath);
     }
-
-    /// <summary>
-    /// Says an instant the way a message can carry it, including the case of there not being one.
-    /// </summary>
-    /// <param name="instant">The instant, or null when there is none.</param>
-    /// <returns>The instant in round-trip form, or a word for its absence.</returns>
-    private static string Describe(DateTimeOffset? instant) =>
-        instant?.ToString("O") ?? "never";
 }

@@ -1,14 +1,12 @@
+import { handleListContinuation, insertBlockCode } from './line-transforms'
 import {
   applyBold,
   applyInlineCode,
   applyInlineMath,
   applyItalic,
-  type EditContext,
-  type EditResult,
-  handleListContinuation,
-  insertBlockCode,
   insertLink,
-} from './transforms'
+} from './selection-transforms'
+import { type EditContext, type EditResult } from './transform-types'
 
 /**
  * A key answered with an edit: a formatting shortcut (bold, italic, code, etc.), or Enter carrying on
