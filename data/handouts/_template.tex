@@ -24,6 +24,12 @@
 % OpMaC hyperlink colors
 \hyperlinks{\Green}{\Blue}
 
+% PDF bookmarks, one per \sec and \secc with every level expanded, and the PDF opens with them showing. OPmac
+% reads them from the .ref file the previous run wrote, so they appear from the second run on. With no section
+% there yet (a skeleton, a first run), only the .ref file is opened, so this run's sections get written into it:
+% \outlines would also make the PDF open on an empty bookmarks sidebar
+\ifx\toclist\empty \openref \else \outlines{2}\fi
+
 % Toggle to display solutions of examples / proofs of theorems
 \newif\ifDisplayTexts
 \DisplayTextstrue
