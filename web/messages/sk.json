@@ -160,6 +160,8 @@
     "HostedEntryNotRunning": "Túto súťaž už máš za sebou.",
     "HostedEntryProfileIncomplete": "Pred vstupom si doplň meno, rok maturity a e-mail.",
     "HostedEntryRequired": "Úlohy uvidíš, až keď vstúpiš do súťaže.",
+    "HostedGradeClaimed": "Toto riešenie už hodnotí niekto iný.",
+    "HostedGradeClaimFinal": "Toto hodnotenie je už finálne.",
     "HostedGradeFinal": "Finálne hodnotenie sa nedá vrátiť späť.",
     "HostedGradeNotesOpen": "Študent ešte môže komentovať, hodnotenie zatiaľ nemôže byť finálne.",
     "HostedGradeTarget": "Toto riešenie sa nehodnotí.",

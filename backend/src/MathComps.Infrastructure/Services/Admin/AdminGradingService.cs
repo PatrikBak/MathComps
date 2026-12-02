@@ -31,7 +31,7 @@ public class AdminGradingService(
 {
     /// <inheritdoc/>
     public async Task<GradingBoardDto> GetBoardAsync(
-        string groupSlug, CancellationToken cancellationToken = default)
+        Guid readerId, string groupSlug, CancellationToken cancellationToken = default)
     {
         // This read's own context, since reading a board is a unit of work in itself.
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -106,9 +106,14 @@ public class AdminGradingService(
         // The graded entries with a counted conversation about any problem of their round, by username.
         var spoken = entries.Where(entry => gradings.HasSpoken(entry.Id)).ToList();
 
-        // Their grades, everything the graders wrote included.
-        var grades = await HostedGrading.ReadCurrentGradesAsync(
-            dbContext, [.. spoken.Select(entry => entry.Id)], cancellationToken);
+        // The spoken entries' ids.
+        List<Guid> spokenIds = [.. spoken.Select(entry => entry.Id)];
+
+        // The spoken entries' grades, everything the graders wrote included.
+        var grades = await HostedGrading.ReadCurrentGradesAsync(dbContext, spokenIds, cancellationToken);
+
+        // The claims on the spoken entries' grades, the reader's own told apart.
+        var claims = await ReadClaimsAsync(dbContext, readerId, spokenIds, cancellationToken);
 
         // The board: which group it is and the terms its entries run on, then one competition per round.
         return new GradingBoardDto(
@@ -143,13 +148,15 @@ public class AdminGradingService(
                                     HostedEntryRules.EndedAt(entry.StartedAt, entry.FinishedAt, group.ClockMinutes)),
                                 gradings.FinishedAfter(entry.Id).TotalSeconds)),
                         ],
-                        // Every entrant who spoke, on every problem: their conversations about it and the grade.
+                        // Every entrant who spoke, on every problem: their conversations about it, the grade, and who
+                        // holds the claim on it.
                         [
                             .. roundEntries.SelectMany(entry => round.Problems.Select(problem => new GradeSummaryDto(
                                 entry.User.Id,
                                 problem.Id,
                                 gradings.Of(entry.Id, problem.Id).Conversations,
-                                grades.GetValueOrDefault((entry.Id, problem.Id))))),
+                                grades.GetValueOrDefault((entry.Id, problem.Id)),
+                                claims.GetValueOrDefault((entry.Id, problem.Id))))),
                         ]);
                 }),
             ]);
@@ -217,9 +224,15 @@ public class AdminGradingService(
         // Write the version.
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // A grade going final may be the last the graders owed the student, whose mail then goes with it.
+        // A grade going final ends any claim on it, and may be the last the graders owed the student, whose mail then
+        // goes with it.
         if (!before.IsFinal && after.IsFinal)
         {
+            // A final grade is nobody's to claim, so any claim on it goes.
+            await dbContext.HostedGradeClaims
+                .Where(claim => claim.EntryId == entry.Id && claim.ProblemId == problemId)
+                .ExecuteDeleteAsync(cancellationToken);
+
             // The mail, if the entry is now complete.
             await QueueResultsMailsAsync(dbContext, [entry.Id], now, cancellationToken);
 
@@ -318,9 +331,16 @@ public class AdminGradingService(
         // Write the versions.
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        // The entries those final versions went to.
+        List<Guid> finalizedEntryIds = [.. finalizing.Select(grade => grade.Key.EntryId)];
+
+        // A final grade is nobody's to claim, so every claim on those grades goes.
+        await dbContext.HostedGradeClaims
+            .Where(claim => claim.ProblemId == problemId && finalizedEntryIds.Contains(claim.EntryId))
+            .ExecuteDeleteAsync(cancellationToken);
+
         // The results mail of each entry those final versions completed.
-        await QueueResultsMailsAsync(
-            dbContext, [.. finalizing.Select(grade => grade.Key.EntryId)], now, cancellationToken);
+        await QueueResultsMailsAsync(dbContext, finalizedEntryIds, now, cancellationToken);
 
         // Write the mails.
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -338,6 +358,101 @@ public class AdminGradingService(
                 .Where(grade => grade.Key.ProblemId == problemId)
                 .Select(grade => new StudentGradeDto(studentByEntry[grade.Key.EntryId], grade.Value)),
         ];
+    }
+
+    /// <inheritdoc/>
+    public async Task ClaimAsync(
+        Guid graderId, Guid problemId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        // This write's own context.
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        // The entry the grade belongs to, refused where there is nothing to grade.
+        var entry = await HostedGrading.FindGradableEntryAsync(
+                dbContext, members, problemId, userId, cancellationToken)
+            ?? throw new HostedGradeTargetException();
+
+        // One transaction for the check and the write, so the lock below spans both.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Lock the entry against changes to its grades. A change making this grade final then lands wholly before the
+        // check below, or after the claim, which it then ends.
+        await dbContext.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM hosted_entries WHERE id = {entry.Id} FOR SHARE", cancellationToken);
+
+        // A final grade is nobody's to claim.
+        if (await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken)
+            is { IsFinal: true })
+            throw new HostedGradeClaimFinalException();
+
+        // The claim, written where nobody holds one and rewritten as it stands where the grader already does. In one
+        // statement, so when two graders claim at once, the one the database serves second finds the other's claim.
+        var written = await dbContext.HostedGradeClaims
+            .Upsert(new HostedGradeClaim { EntryId = entry.Id, ProblemId = problemId, GraderId = graderId })
+            .On(claim => new { claim.EntryId, claim.ProblemId })
+            .UpdateIf((stored, sent) => stored.GraderId == sent.GraderId)
+            .RunAsync(cancellationToken);
+
+        // Nothing written means another grader holds the claim.
+        if (written == 0)
+            throw new HostedGradeClaimedException();
+
+        // Land the claim and release the entry.
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task ReleaseAsync(
+        Guid graderId, Guid problemId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        // This write's own context.
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        // The claim on the entrant's grade on the problem.
+        var claims = dbContext.HostedGradeClaims
+            .Where(claim => claim.ProblemId == problemId && claim.Entry.UserId == userId);
+
+        // Let go of the grader's own claim, if they hold it.
+        var deleted = await claims
+            .Where(claim => claim.GraderId == graderId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        // Another grader holding the claim refuses the release, while nobody holding it leaves nothing to do.
+        if (deleted == 0 && await claims.AnyAsync(cancellationToken))
+            throw new HostedGradeClaimedException();
+    }
+
+    /// <summary>
+    /// Reads the claims on the grades of entries, the reader's own told apart.
+    /// </summary>
+    /// <param name="dbContext">The operation's database context.</param>
+    /// <param name="readerId">The grader reading the claims.</param>
+    /// <param name="entryIds">The entries whose grades the claims are on.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Each claim, by entry and problem, where a grader holds one.</returns>
+    private static async Task<Dictionary<(Guid EntryId, Guid ProblemId), GradeClaimDto>> ReadClaimsAsync(
+        MathCompsDbContext dbContext,
+        Guid readerId,
+        List<Guid> entryIds,
+        CancellationToken cancellationToken)
+    {
+        // The claims on the entries' grades, each with its holder named.
+        var claims = await dbContext.HostedGradeClaims
+            .AsNoTracking()
+            .Where(claim => entryIds.Contains(claim.EntryId))
+            .Select(claim => new
+            {
+                claim.EntryId,
+                claim.ProblemId,
+                Holder = new UserIdentityDto(
+                    claim.Grader.Id, claim.Grader.IsDeleted ? null : claim.Grader.Username, claim.Grader.Email),
+            })
+            .ToListAsync(cancellationToken);
+
+        // Each by its grade, telling whether the reader holds it.
+        return claims.ToDictionary(
+            claim => (claim.EntryId, claim.ProblemId),
+            claim => new GradeClaimDto(claim.Holder, claim.Holder.Id == readerId));
     }
 
     /// <summary>

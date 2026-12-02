@@ -11,6 +11,7 @@ using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.Localization;
 using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
+using static MathComps.Infrastructure.Tests.TestInfrastructure.GradingBoards;
 using static MathComps.Infrastructure.Tests.TestInfrastructure.HostedSeed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -195,7 +196,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task The_board_sets_out_on_every_problem_every_entrant_who_spoke() => RunTestAsync(async service =>
     {
         // Read the graded group's board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // Both competitions, in the order the taxonomy sets them out
         Assert.Equal(
@@ -278,7 +279,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task The_board_names_its_group_and_the_terms_it_runs_on() => RunTestAsync(async service =>
     {
         // Read the graded group's board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // The names the taxonomy gives its nodes
         var localization = new MetadataLocalizationService();
@@ -313,7 +314,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task Nobody_but_an_entrant_held_to_the_gates_is_on_the_board() => RunTestAsync(async service =>
     {
         // Read the graded group's board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // Everybody it grades, across every competition
         var graded = board.Competitions
@@ -368,7 +369,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         });
 
         // Read the group's board
-        var board = await service.GetBoardAsync("mc-sole");
+        var board = await service.GetBoardAsync(_graderId, "mc-sole");
 
         // One competition, the round, at no level
         var competition = Assert.Single(board.Competitions);
@@ -388,11 +389,11 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     {
         // The practice group is refused
         await Assert.ThrowsAsync<HostedGroupNotFoundException>(
-            () => service.GetBoardAsync(PracticeSlug));
+            () => service.GetBoardAsync(_graderId, PracticeSlug));
 
         // A slug naming no group at all is refused
         await Assert.ThrowsAsync<HostedGroupNotFoundException>(
-            () => service.GetBoardAsync("mc-nowhere"));
+            () => service.GetBoardAsync(_graderId, "mc-nowhere"));
     });
 
     /// <summary>
@@ -554,7 +555,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal("Grader", grade.UpdatedBy.Username);
 
         // The graded group's board, read after the change
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // The board carries the grade for Alice's first problem
         Assert.Equal(grade, GradeOf(board, _aliceId, _advancedFirstId).Grade);
@@ -870,7 +871,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         });
 
         // Read the board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // Dan graded in every competition
         Assert.All(
@@ -940,7 +941,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         });
 
         // Read the board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // The advanced competition, second in the taxonomy's order
         var advanced = board.Competitions[1];
@@ -1081,7 +1082,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal(_otherGraderId, alice.Grade.UpdatedBy.Id);
 
         // The graded group's board, read after
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // Bob's second problem still not final
         Assert.False(GradeOf(board, _bobId, _advancedSecondId).Grade?.IsFinal);
@@ -1389,18 +1390,6 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     }
 
     /// <summary>
-    /// Finds one entrant's grade on one problem on a board.
-    /// </summary>
-    /// <param name="board">The board to read.</param>
-    /// <param name="userId">The entrant.</param>
-    /// <param name="problemId">The problem.</param>
-    /// <returns>The grade as the board lists it.</returns>
-    private static GradeSummaryDto GradeOf(GradingBoardDto board, Guid userId, Guid problemId) =>
-        board.Competitions
-            .SelectMany(competition => competition.Grades)
-            .Single(summary => summary.UserId == userId && summary.ProblemId == problemId);
-
-    /// <summary>
     /// Reads one student's conversations on one problem, with how they are graded on it.
     /// </summary>
     /// <param name="userId">The student.</param>
@@ -1459,33 +1448,4 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     /// </summary>
     /// <returns>The count.</returns>
     private Task<int> CountGradeRowsAsync() => QueryValueAsync(context => context.HostedGrades.CountAsync());
-
-    /// <summary>
-    /// Waits until some connection to this test's database is queued behind a lock.
-    /// </summary>
-    private async Task WaitForLockWaiterAsync()
-    {
-        // Asked often, for a few seconds at most
-        for (var attempt = 0; attempt < 200; attempt += 1)
-        {
-            // How many connections to this database are waiting on a lock right now
-            var waiters = await QueryValueAsync(context => context.Database
-                .SqlQueryRaw<int>(
-                    """
-                    SELECT count(*)::int AS "Value" FROM pg_stat_activity
-                    WHERE datname = current_database() AND wait_event_type = 'Lock'
-                    """)
-                .SingleAsync());
-
-            // One is what the test was waiting for
-            if (waiters > 0)
-                return;
-
-            // Otherwise give it a moment
-            await Task.Delay(25);
-        }
-
-        // Nothing ever queued, which is what a change taking no lock looks like
-        throw new TimeoutException("No change ever waited on the entry.");
-    }
 }
