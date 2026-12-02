@@ -6,281 +6,460 @@ import {
   insertBlockMath,
   insertHeading,
   insertLinePrefix,
+  insertSpoiler,
 } from '../utils/line-transforms'
 import { createContext, mockLabels } from './support/edit-context'
 
 describe('insertLinePrefix', () => {
-  it('adds prefix at line start', () => {
-    const context = createContext('hello', 0, 0)
+  it('prefixes the line when the caret is at its start', () => {
+    // A caret before a word
+    const context = createContext('hello', 0)
+
+    // Quote the caret's line
     const result = insertLinePrefix(context, '> ')
-    expect(result.newText).toBe('> hello')
+
+    // The line is quoted, with the caret at its end
+    expect(result).toEqual({ newText: '> hello', cursorPosition: 7 })
   })
 
-  it('prefixes current line when cursor is mid-line', () => {
-    const context = createContext('hello world', 6, 6)
+  it('prefixes the whole line when the caret is mid-line', () => {
+    // A caret between two words
+    const context = createContext('hello world', 6)
+
+    // Make the caret's line a bullet
     const result = insertLinePrefix(context, '- ')
-    // Changed behavior: prefixes the whole line instead of splitting it
-    expect(result.newText).toBe('- hello world')
+
+    // The whole line takes the marker, unsplit
+    expect(result).toEqual({ newText: '- hello world', cursorPosition: 13 })
   })
 
-  it('prefixes each line of selection', () => {
+  it('prefixes every line of a selection', () => {
+    // Three lines, all selected
     const context = createContext('line1\nline2\nline3', 0, 17)
+
+    // Quote the selection
     const result = insertLinePrefix(context, '> ')
-    expect(result.newText).toBe('> line1\n> line2\n> line3')
+
+    // Each line is quoted
+    expect(result).toEqual({ newText: '> line1\n> line2\n> line3', cursorPosition: 23 })
   })
 
-  it('handles cursor at beginning of second line', () => {
-    const context = createContext('first\nsecond', 6, 6)
+  it('prefixes only the second line when the caret starts it', () => {
+    // A caret right after the first line's newline
+    const context = createContext('first\nsecond', 6)
+
+    // Make the caret's line a bullet
     const result = insertLinePrefix(context, '- ')
-    expect(result.newText).toBe('first\n- second')
+
+    // The first line stays as it was
+    expect(result).toEqual({ newText: 'first\n- second', cursorPosition: 14 })
   })
 
-  it('prefixes each line properly even when selection starts/ends mid-line', () => {
-    const text = 'line 1 text\nline 2 text'
-    // Select from "text" on line 1 to "line" on line 2
-    // "line 1 " length is 7. Start at 7.
-    // "text\nline" length is 4+1+4 = 9. End at 16.
-    const context = createContext(text, 7, 16)
+  it('prefixes whole lines when the selection starts and ends mid-line', () => {
+    // A selection from the middle of one line to the middle of the next
+    const context = createContext('line 1 text\nline 2 text', 7, 16)
+
+    // Quote the selection
     const result = insertLinePrefix(context, '> ')
-    expect(result.newText).toBe('> line 1 text\n> line 2 text')
+
+    // Both lines are quoted whole
+    expect(result).toEqual({ newText: '> line 1 text\n> line 2 text', cursorPosition: 27 })
   })
+
+  it('leaves the next line alone when the selection ends right after a newline', () => {
+    // The first line selected with its newline, as a drag to the next line's start selects it
+    const context = createContext('a\nb', 0, 2)
+
+    // Quote the selection
+    const result = insertLinePrefix(context, '> ')
+
+    // Only the first line is quoted
+    expect(result).toEqual({ newText: '> a\nb', cursorPosition: 3 })
+  })
+
+  it.each([
+    { kind: 'quote', prefix: '> ' },
+    { kind: 'list', prefix: '- ' },
+  ])(
+    'prefixes only the empty first line as a $kind when the caret sits at 0 before a newline',
+    ({ prefix }) => {
+      // A caret at the very start, before an empty first line
+      const context = createContext('\n', 0)
+
+      // Prefix the caret's line
+      const result = insertLinePrefix(context, prefix)
+
+      // The first line takes the prefix, the newline after it stays as it was
+      expect(result).toEqual({ newText: `${prefix}\n`, cursorPosition: prefix.length })
+    }
+  )
 })
 
 describe('insertHeading', () => {
-  it('inserts h3 heading with placeholder', () => {
-    const context = createContext('', 0, 0)
+  it('fills an empty text with a selected placeholder heading', () => {
+    // An empty editor
+    const context = createContext('', 0)
+
+    // Insert a heading
     const result = insertHeading(context, mockLabels)
-    expect(result.newText).toBe('### Heading')
-    expect(result.cursorPosition).toBe(4) // after '### '
-    expect(result.selectionEnd).toBe(11) // end of 'Heading'
+
+    // The placeholder sits after the marker, selected
+    expect(result).toEqual({ newText: '### Heading', cursorPosition: 4, selectionEnd: 11 })
   })
 
-  it('prefixes selected text on the line', () => {
+  it('fills the empty first line when the caret sits at 0 before a newline', () => {
+    // A caret at the very start, before an empty first line
+    const context = createContext('\n', 0)
+
+    // Turn the caret's line into a heading
+    const result = insertHeading(context, mockLabels)
+
+    // The first line holds the heading with its placeholder selected, the newline stays after it
+    expect(result).toEqual({ newText: '### Heading\n', cursorPosition: 4, selectionEnd: 11 })
+  })
+
+  it('marks a line with text and selects nothing', () => {
+    // A line of text, all selected
     const context = createContext('My Title', 0, 8)
+
+    // Turn it into a heading
     const result = insertHeading(context, mockLabels)
-    expect(result.newText).toBe('### My Title')
-    expect(result.cursorPosition).toBe(12) // At the end of the line
-    expect(result.selectionEnd).toBeUndefined()
+
+    // The text becomes the heading, with the caret at its end
+    expect(result).toEqual({ newText: '### My Title', cursorPosition: 12 })
   })
 
-  it('prefixes current line when cursor is mid-line', () => {
-    const context = createContext('text here', 5, 5)
-    const result = insertHeading(context, mockLabels)
-    expect(result.newText).toBe('### text here')
-    // cursor at end of line: '### text here' length is 13
-    expect(result.cursorPosition).toBe(13)
-  })
-
-  it('prefixes multiple lines', () => {
+  it('marks every selected line', () => {
+    // Two lines, both selected
     const context = createContext('Line 1\nLine 2', 0, 13)
+
+    // Turn them into headings
     const result = insertHeading(context, mockLabels)
-    expect(result.newText).toBe('### Line 1\n### Line 2')
+
+    // Each line is a heading
+    expect(result).toEqual({ newText: '### Line 1\n### Line 2', cursorPosition: 21 })
   })
 
-  it('prefixes multiple lines even if some are empty', () => {
-    const context = createContext('Line 1\n\nLine 2', 0, 14)
+  it('marks several selected blank lines without a placeholder', () => {
+    // Two blank lines, both selected
+    const context = createContext('\n\n', 0, 2)
+
+    // Turn them into headings
     const result = insertHeading(context, mockLabels)
-    // insertLinePrefix will add prefix to empty line too -> "### "
-    expect(result.newText).toBe('### Line 1\n### \n### Line 2')
+
+    // Each line takes the marker, and both line breaks stay
+    expect(result).toEqual({ newText: '### \n### \n', cursorPosition: 9 })
   })
 })
 
 describe('insertBlockMath', () => {
-  it('inserts block math with placeholder when nothing selected', () => {
-    const context = createContext('text', 4, 4)
+  it('fills an empty text with a selected placeholder formula', () => {
+    // An empty editor
+    const context = createContext('', 0)
+
+    // Insert display math
     const result = insertBlockMath(context)
-    expect(result.newText).toContain('$$')
-    expect(result.newText).toContain('x^2') // placeholder
-    expect(result.newText.match(/\$\$/g)?.length).toBe(2) // opening and closing
-    expect(result.selectionEnd).toBeDefined() // should have selection for placeholder
+
+    // The placeholder sits between the fences, selected, with nothing after the closing one
+    expect(result).toEqual({ newText: '$$\nx^2\n$$', cursorPosition: 3, selectionEnd: 6 })
   })
 
-  it('wraps selected text in block math without selection bounds', () => {
+  it('starts a new line when the caret is mid-line', () => {
+    // A caret at the end of a line of text
+    const context = createContext('text', 4)
+
+    // Insert display math
+    const result = insertBlockMath(context)
+
+    // The block opens on a line of its own
+    expect(result).toEqual({ newText: 'text\n$$\nx^2\n$$', cursorPosition: 8, selectionEnd: 11 })
+  })
+
+  it('ends its line when text follows the caret', () => {
+    // A caret between a word and the text after it
+    const context = createContext('a b', 1)
+
+    // Insert display math
+    const result = insertBlockMath(context)
+
+    // The closing fence ends its line, and the rest of the text follows on the next one
+    expect(result).toEqual({ newText: 'a\n$$\nx^2\n$$\n b', cursorPosition: 5, selectionEnd: 8 })
+  })
+
+  it('wraps the selection and selects nothing', () => {
+    // A formula, all selected
     const context = createContext('x + y = z', 0, 9)
+
+    // Turn it into display math
     const result = insertBlockMath(context)
-    expect(result.newText).toContain('x + y = z')
-    expect(result.newText).toContain('$$')
-    expect(result.selectionEnd).toBeUndefined() // no selection when text already selected
+
+    // The formula sits between the fences, with the caret at its start
+    expect(result).toEqual({ newText: '$$\nx + y = z\n$$', cursorPosition: 3 })
   })
 
-  it('selects placeholder text for immediate replacement', () => {
-    const context = createContext('', 0, 0)
+  it('leaves no blank line when the selection ends with a newline', () => {
+    // The first line selected with its newline
+    const context = createContext('abc\ndef', 0, 4)
+
+    // Turn it into display math
     const result = insertBlockMath(context)
-    // Should contain placeholder 'x^2'
-    // No trailing newline because isAtEnd is true (empty string)
-    expect(result.newText).toBe('$$\nx^2\n$$')
-    // cursorPosition should be at start of 'x^2', selectionEnd at end of 'x^2'
-    expect(result.cursorPosition).toBe(3) // after '$$\n'
-    expect(result.selectionEnd).toBe(6) // end of 'x^2'
+
+    // The closing fence follows the formula directly, and the next line stays after it
+    expect(result).toEqual({ newText: '$$\nabc\n$$\ndef', cursorPosition: 3 })
   })
 })
 
 describe('insertBlockCode', () => {
-  it('inserts fenced code block with placeholder when nothing selected', () => {
-    const context = createContext('text', 4, 4)
+  it('fills an empty text with a selected placeholder code block', () => {
+    // An empty editor
+    const context = createContext('', 0)
+
+    // Insert a code block
     const result = insertBlockCode(context)
-    expect(result.newText).toContain('```')
-    expect(result.newText).toContain('code') // placeholder
-    expect(result.newText.match(/```/g)?.length).toBe(2)
-    expect(result.selectionEnd).toBeDefined() // should have selection for placeholder
+
+    // The placeholder sits between the backtick fences, selected
+    expect(result).toEqual({ newText: '```\ncode\n```', cursorPosition: 4, selectionEnd: 8 })
+  })
+})
+
+describe('insertSpoiler', () => {
+  it('starts a new line and selects the placeholder when the caret is mid-line', () => {
+    // A caret at the end of a word
+    const context = createContext('text', 4)
+
+    // Insert a spoiler
+    const result = insertSpoiler(context, mockLabels)
+
+    // The block opens on a line of its own, with its placeholder selected
+    expect(result).toEqual({
+      newText: 'text\n:::spoiler[Hidden text]\nhidden content\n:::',
+      cursorPosition: 29,
+      selectionEnd: 43,
+    })
   })
 
-  it('wraps selected text in code block without selection bounds', () => {
-    const context = createContext('const x = 1', 0, 11)
-    const result = insertBlockCode(context)
-    expect(result.newText).toContain('const x = 1')
-    expect(result.newText).toContain('```')
-    expect(result.selectionEnd).toBeUndefined() // no selection when text already selected
+  it('hides the selection and selects nothing', () => {
+    // A whole line selected
+    const context = createContext('hidden secret', 0, 13)
+
+    // Hide it in a spoiler
+    const result = insertSpoiler(context, mockLabels)
+
+    // The line sits inside the block, with the caret at its start
+    expect(result).toEqual({
+      newText: ':::spoiler[Hidden text]\nhidden secret\n:::',
+      cursorPosition: 24,
+    })
   })
 
-  it('selects placeholder text for immediate replacement', () => {
-    const context = createContext('', 0, 0)
-    const result = insertBlockCode(context)
-    // Should contain placeholder 'code'
-    // No trailing newline because isAtEnd is true (empty string)
-    expect(result.newText).toBe('```\ncode\n```')
-    // cursorPos should be at start of 'code', selectionEnd at end of 'code'
-    expect(result.cursorPosition).toBe(4) // after '```\n'
-    expect(result.selectionEnd).toBe(8) // end of 'code'
+  it('closes the block on a line of its own when text follows the caret', () => {
+    // A caret at the start of a line of text
+    const context = createContext('Proof follows', 0)
+
+    // Insert a spoiler
+    const result = insertSpoiler(context, mockLabels)
+
+    // The closing fence ends its line, so the text after it stays outside the spoiler
+    expect(result).toEqual({
+      newText: ':::spoiler[Hidden text]\nhidden content\n:::\nProof follows',
+      cursorPosition: 24,
+      selectionEnd: 38,
+    })
   })
 })
 
 describe('handleListContinuation', () => {
   describe('unordered lists (- or *)', () => {
-    it('continues list when line has content', () => {
-      // "- item1|" -> Enter -> "- item1\n- |"
-      const context = createContext('- item1', 7, 7)
+    it('continues a list from an item with content', () => {
+      // A caret at the end of a bullet item
+      const context = createContext('- item1', 7)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('- item1\n- ')
+
+      // A new bullet starts on the next line
+      expect(result).toEqual({ newText: '- item1\n- ', cursorPosition: 10 })
     })
 
-    it('exits list when line is empty bullet', () => {
-      // "- |" -> Enter -> "|" (removes the "- ")
-      const context = createContext('- ', 2, 2)
+    it('exits the list from an empty bullet', () => {
+      // A caret after a bullet with nothing in it
+      const context = createContext('- ', 2)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('\n')
+
+      // The bullet goes, leaving a blank line
+      expect(result).toEqual({ newText: '\n', cursorPosition: 1 })
     })
 
-    it('preserves indentation when continuing', () => {
-      const context = createContext('  - item', 8, 8)
+    it('keeps the indent when continuing', () => {
+      // A caret at the end of an indented bullet item
+      const context = createContext('  - item', 8)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('  - item\n  - ')
+
+      // The new bullet takes the same indent
+      expect(result).toEqual({ newText: '  - item\n  - ', cursorPosition: 13 })
     })
 
-    it('works with asterisk bullets', () => {
-      const context = createContext('* item', 6, 6)
+    it('continues asterisk bullets', () => {
+      // A caret at the end of an asterisk item
+      const context = createContext('* item', 6)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('* item\n* ')
+
+      // A new asterisk item starts
+      expect(result).toEqual({ newText: '* item\n* ', cursorPosition: 9 })
     })
 
-    it('handles multiline context', () => {
-      const context = createContext('first line\n- item', 17, 17)
+    it('continues an item on a later line', () => {
+      // A caret at the end of a bullet below a line of text
+      const context = createContext('first line\n- item', 17)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('first line\n- item\n- ')
+
+      // A new bullet starts after the item
+      expect(result).toEqual({ newText: 'first line\n- item\n- ', cursorPosition: 20 })
+    })
+
+    it('carries the text after the caret into the new item', () => {
+      // A caret in the middle of an item's text
+      const context = createContext('- foobar', 5)
+
+      // Press Enter
+      const result = handleListContinuation(context)
+
+      // The item splits, and the rest of its text opens the new one
+      expect(result).toEqual({ newText: '- foo\n- bar', cursorPosition: 8 })
+    })
+
+    it("opens an empty item above when the caret starts an item's text", () => {
+      // A caret between the bullet and the item's text
+      const context = createContext('- foo', 2)
+
+      // Press Enter
+      const result = handleListContinuation(context)
+
+      // The bullet stays, and the text moves into a new item below it
+      expect(result).toEqual({ newText: '- \n- foo', cursorPosition: 5 })
     })
   })
 
   describe('ordered lists (1., 2., etc)', () => {
-    it('increments number when continuing', () => {
-      // "1. item|" -> Enter -> "1. item\n2. |"
-      const context = createContext('1. item', 7, 7)
+    it('continues with the next number', () => {
+      // A caret at the end of the first item
+      const context = createContext('1. item', 7)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('1. item\n2. ')
+
+      // The new item is numbered 2
+      expect(result).toEqual({ newText: '1. item\n2. ', cursorPosition: 11 })
     })
 
-    it('exits list when line is empty number', () => {
-      // "1. |" -> Enter -> "|"
-      const context = createContext('1. ', 3, 3)
+    it('continues from any number', () => {
+      // A caret at the end of the fifth item
+      const context = createContext('5. fifth item', 13)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('\n')
+
+      // The new item is numbered 6
+      expect(result).toEqual({ newText: '5. fifth item\n6. ', cursorPosition: 17 })
     })
 
-    it('increments from any number', () => {
-      const context = createContext('5. fifth item', 13, 13)
+    it('keeps the indent when continuing', () => {
+      // A caret at the end of an indented item
+      const context = createContext('  1. indented', 13)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('5. fifth item\n6. ')
+
+      // The new item takes the same indent
+      expect(result).toEqual({ newText: '  1. indented\n  2. ', cursorPosition: 19 })
     })
 
-    it('preserves indentation', () => {
-      const context = createContext('  1. indented', 13, 13)
+    it('exits the list from an empty numbered item', () => {
+      // A caret after a number with nothing in it
+      const context = createContext('1. ', 3)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('  1. indented\n  2. ')
+
+      // The number goes, leaving a blank line
+      expect(result).toEqual({ newText: '\n', cursorPosition: 1 })
     })
 
-    it('exits list when line is empty parenthesis-style number', () => {
-      // "1) |" -> Enter -> "|"
-      const context = createContext('1) ', 3, 3)
+    it('exits the list from an empty parenthesis-style item', () => {
+      // A caret after a "1)" number with nothing in it
+      const context = createContext('1) ', 3)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('\n')
+
+      // The number goes, leaving a blank line
+      expect(result).toEqual({ newText: '\n', cursorPosition: 1 })
     })
   })
 
   describe('blockquotes (>)', () => {
-    it('continues blockquote when line has content', () => {
-      // "> quote|" -> Enter -> "> quote\n> |"
-      const context = createContext('> quote', 7, 7)
+    it('continues a quote from a line with content', () => {
+      // A caret at the end of a quote line
+      const context = createContext('> quote', 7)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('> quote\n> ')
+
+      // A new quote line starts
+      expect(result).toEqual({ newText: '> quote\n> ', cursorPosition: 10 })
     })
 
-    it('exits blockquote when line is empty', () => {
-      // "> |" -> Enter -> "\n|" (adds a newline to break out of blockquote)
-      const context = createContext('> ', 2, 2)
+    it('exits the quote from an empty quote line', () => {
+      // A caret after a quote marker with nothing in it
+      const context = createContext('> ', 2)
+
+      // Press Enter
       const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('\n')
-      expect(result!.cursorPosition).toBe(1)
+
+      // The marker goes, leaving a blank line
+      expect(result).toEqual({ newText: '\n', cursorPosition: 1 })
     })
 
-    it('creates a new paragraph when exiting blockquote to ensure separation', () => {
-      // "> line 1\n> |" -> Enter -> "> line 1\n\n|"
-      // This ensures that the new text is not treated as part of the blockquote
-      const context = createContext('> line 1\n> ', 11, 11)
+    it('leaves a blank line between the quote and the next paragraph', () => {
+      // A caret on an empty quote line below a quoted one
+      const context = createContext('> line 1\n> ', 11)
+
+      // Press Enter
       const result = handleListContinuation(context)
 
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('> line 1\n\n')
-      // lineStart is 9 (after first newline), so cursor should be at 10
-      expect(result!.cursorPosition).toBe(10)
-    })
-
-    it('handles multiline blockquotes', () => {
-      const context = createContext('> first\n> second', 16, 16)
-      const result = handleListContinuation(context)
-      expect(result).not.toBeNull()
-      expect(result!.newText).toBe('> first\n> second\n> ')
+      // The empty quote line turns blank, so the next paragraph starts outside the quote
+      expect(result).toEqual({ newText: '> line 1\n\n', cursorPosition: 10 })
     })
   })
 
-  describe('edge cases', () => {
-    it('returns null for regular text', () => {
-      const context = createContext('regular text', 12, 12)
+  describe('other lines', () => {
+    it('leaves Enter alone on regular text', () => {
+      // A caret at the end of plain text
+      const context = createContext('regular text', 12)
+
+      // Press Enter
       const result = handleListContinuation(context)
+
+      // Nothing to continue
       expect(result).toBeNull()
     })
 
-    it('returns null when cursor is at start of line (no line content before cursor)', () => {
-      // The function looks at text from lineStart to cursor (start).
-      // When cursor is at position 0, lineContent is empty, so no pattern matches.
+    it('leaves Enter alone when nothing precedes the caret on its line', () => {
+      // A whole bullet item selected from its start
       const context = createContext('- item', 0, 6)
-      const result = handleListContinuation(context)
-      expect(result).toBeNull()
-    })
 
-    it('returns null for empty text', () => {
-      const context = createContext('', 0, 0)
+      // Press Enter
       const result = handleListContinuation(context)
+
+      // Nothing before the caret marks a list
       expect(result).toBeNull()
     })
   })

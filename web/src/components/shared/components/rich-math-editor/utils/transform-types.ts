@@ -3,41 +3,39 @@
  */
 
 /**
- * Context passed to text edit transformers.
- * Contains all information about the current textarea state.
+ * The editor's text and selection, which a text transform edits.
  */
 export type EditContext = {
-  /** Cursor/selection start position (0-indexed) */
+  /** Where the selection starts, or the caret when nothing is selected */
   start: number
-  /** Cursor/selection end position (0-indexed) */
+  /** Where the selection ends, equal to the start when nothing is selected */
   end: number
-  /** Currently selected text (empty string if no selection) */
+  /** The selected text, empty when nothing is selected */
   selectedText: string
-  /** Full text content of the textarea */
+  /** The editor's whole text */
   fullText: string
 }
 
 /**
- * Result of a text transformation operation.
+ * What a text transform leaves in the editor.
  */
 export type EditResult = {
-  /** The new complete text content after transformation */
+  /** The editor's whole text after the edit */
   newText: string
-  /** Position where the cursor should be placed after the edit */
+  /** Where the caret goes, or where the selection starts when the edit selects text */
   cursorPosition: number
-  /** Optional end position for text selection (if different from cursorPos) */
+  /** Where the selection ends, when the edit selects text */
   selectionEnd?: number
 }
 
 /**
- * Labels required for localized text transforms.
- * These strings are inserted directly into the editor content and should be translated.
+ * The localized text the transforms write into the editor.
  */
 export type TransformLabels = {
-  /** Label shown in spoiler block header, e.g., "Hidden text" */
+  /** The title of a spoiler block, such as "Hidden text" */
   spoilerLabel: string
-  /** Placeholder text inside spoiler when nothing is selected, e.g., "hidden content" */
+  /** The content of a spoiler block when nothing is selected */
   spoilerPlaceholder: string
-  /** Placeholder text for empty heading, e.g., "Heading" */
+  /** The text of a heading put on a blank line */
   headingPlaceholder: string
 }

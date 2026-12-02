@@ -29,6 +29,7 @@ import {
   applyQuote,
   insertBlockMath,
   insertHeading,
+  insertSpoiler,
 } from '../utils/line-transforms'
 import {
   applyBold,
@@ -36,7 +37,6 @@ import {
   applyItalic,
   insertLatexCommand,
   insertLink,
-  insertSpoiler,
 } from '../utils/selection-transforms'
 import { type EditContext, type EditResult, type TransformLabels } from '../utils/transform-types'
 import { showsToolbarItem, type ToolbarConfig, type ToolbarItem } from './RichMathEditor'

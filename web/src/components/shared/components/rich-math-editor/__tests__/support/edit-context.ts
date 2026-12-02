@@ -1,6 +1,6 @@
 import { type EditContext, type TransformLabels } from '../../utils/transform-types'
 
-/** Labels the localized transforms insert, worded for tests. */
+/** The localized text the transforms write, worded for tests. */
 export const mockLabels: TransformLabels = {
   spoilerLabel: 'Hidden text',
   spoilerPlaceholder: 'hidden content',

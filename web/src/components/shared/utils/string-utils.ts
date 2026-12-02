@@ -115,6 +115,42 @@ export const isUrl = (text: string): boolean => {
 }
 
 /**
+ * Finds where the line holding a position starts.
+ *
+ * @param text - The text the position is in
+ * @param offset - The position, from 0 to the text's length
+ *
+ * @returns The index of the line's first character, 0 on the first line
+ *
+ * @example
+ * lineStartAt('ab\ncd', 4) // returns 3
+ * lineStartAt('\nab', 0) // returns 0
+ */
+export const lineStartAt = (text: string, offset: number): number =>
+  // Offset 0 is always a line start. A search from -1 would be clamped to 0 and match a newline there.
+  offset === 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1
+
+/**
+ * Finds where the line holding a position ends.
+ *
+ * @param text - The text the position is in
+ * @param offset - The position, from 0 to the text's length
+ *
+ * @returns The index of the newline ending the line, or the text's length on the last line
+ *
+ * @example
+ * lineEndAt('ab\ncd', 1) // returns 2
+ * lineEndAt('ab\ncd', 4) // returns 5
+ */
+export const lineEndAt = (text: string, offset: number): number => {
+  // The newline ending the line, or -1 on the last line
+  const newline = text.indexOf('\n', offset)
+
+  // The newline's index, or the text's end on the last line
+  return newline === -1 ? text.length : newline
+}
+
+/**
  * The commands standing for a character that belongs to the term beside it, mapped to that character.
  * These go in bare, so that `\sqrt{2}` reads as `√2` and `\pi/2` as `π/2`.
  */

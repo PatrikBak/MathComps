@@ -4,423 +4,330 @@ import {
   createMarkdownLink,
   insertLatexCommand,
   insertLink,
-  insertSpoiler,
-  isInMathMode,
   wrapSelection,
 } from '../utils/selection-transforms'
-import { createContext, mockLabels } from './support/edit-context'
-
-describe('isInMathMode', () => {
-  describe('inline math ($...$)', () => {
-    it('returns false when no math delimiters', () => {
-      expect(isInMathMode('hello world')).toBe(false)
-      expect(isInMathMode('')).toBe(false)
-    })
-
-    it('returns true when inside inline math', () => {
-      expect(isInMathMode('text $x + ')).toBe(true)
-      expect(isInMathMode('$')).toBe(true)
-      expect(isInMathMode('hello $\\alpha')).toBe(true)
-    })
-
-    it('returns false when inline math is closed', () => {
-      expect(isInMathMode('text $x + y$ more')).toBe(false)
-      expect(isInMathMode('$x$')).toBe(false)
-      expect(isInMathMode('$a$ and $b$')).toBe(false)
-    })
-
-    it('returns true when inside second inline math block', () => {
-      expect(isInMathMode('$a$ and $b')).toBe(true)
-    })
-  })
-
-  describe('display math ($$...$$)', () => {
-    it('returns true when inside display math', () => {
-      expect(isInMathMode('text $$x + ')).toBe(true)
-      expect(isInMathMode('$$')).toBe(true)
-      expect(isInMathMode('$$\n\\alpha')).toBe(true)
-    })
-
-    it('returns false when display math is closed', () => {
-      expect(isInMathMode('text $$x + y$$ more')).toBe(false)
-      expect(isInMathMode('$$x$$')).toBe(false)
-    })
-
-    it('returns true when inside second display math block', () => {
-      expect(isInMathMode('$$a$$ and $$b')).toBe(true)
-    })
-  })
-
-  describe('escaped dollars (\\$)', () => {
-    it('ignores escaped dollar signs - not in math mode', () => {
-      expect(isInMathMode('costs \\$5')).toBe(false)
-      expect(isInMathMode('\\$100 is the price')).toBe(false)
-      expect(isInMathMode('prices: \\$10, \\$20, \\$30')).toBe(false)
-    })
-
-    it('correctly handles escaped dollars mixed with real math', () => {
-      // "\$5 in math $x$" - escaped dollar, then closed math
-      expect(isInMathMode('\\$5 in math $x$')).toBe(false)
-      // "\$5 and $x" - escaped dollar, then open math
-      expect(isInMathMode('\\$5 and $x')).toBe(true)
-    })
-
-    it('handles escaped dollars inside math mode', () => {
-      // "$price is \\$5" - inside math, escaped dollar is just text
-      expect(isInMathMode('$price is \\$5')).toBe(true)
-    })
-
-    it('handles multiple escaped dollars', () => {
-      // three escaped, not in math
-      expect(isInMathMode('\\$\\$\\$')).toBe(false)
-    })
-  })
-
-  describe('mixed inline and display', () => {
-    it('handles display math followed by text', () => {
-      expect(isInMathMode('$$a + b$$\nsome text')).toBe(false)
-    })
-
-    it('handles inline after display', () => {
-      expect(isInMathMode('$$a$$\n$b')).toBe(true)
-    })
-
-    it('handles closed inline after display', () => {
-      expect(isInMathMode('$$a$$\n$b$')).toBe(false)
-    })
-
-    it('handles inline inside display is still display mode', () => {
-      // Inside $$ block, a single $ is just text
-      expect(isInMathMode('$$a $ b')).toBe(true)
-    })
-  })
-
-  describe('edge cases', () => {
-    it('handles multiple $$ signs correctly', () => {
-      // inside display math
-      expect(isInMathMode('$$')).toBe(true)
-    })
-
-    it('handles newlines in display math', () => {
-      expect(isInMathMode('$$\na = b\nc = d\n')).toBe(true)
-    })
-
-    it('handles complex nested scenario', () => {
-      // ended with open inline math
-      const text = 'Some text $$a + b = c$$ more text $x = '
-      expect(isInMathMode(text)).toBe(true)
-    })
-
-    it('handles empty string', () => {
-      expect(isInMathMode('')).toBe(false)
-    })
-
-    it('handles only whitespace', () => {
-      expect(isInMathMode('   \n\t  ')).toBe(false)
-    })
-  })
-})
+import { createContext } from './support/edit-context'
 
 describe('wrapSelection', () => {
-  describe('without placeholder', () => {
-    it('wraps empty selection with markers (no placeholder)', () => {
-      const context = createContext('hello world', 5, 5)
-      const result = wrapSelection(context, '**', '**')
-      expect(result.newText).toBe('hello**** world')
-      expect(result.cursorPosition).toBe(7) // after opening marker
-      expect(result.selectionEnd).toBeUndefined() // no selection without placeholder
-    })
+  it('inserts a selected placeholder when nothing is selected', () => {
+    // A caret between two words
+    const context = createContext('hello world', 5)
 
-    it('wraps selected text with markers', () => {
-      const context = createContext('hello world', 0, 5)
-      const result = wrapSelection(context, '**', '**')
-      expect(result.newText).toBe('**hello** world')
-      // Cursor is after before + selectedText (before closing marker)
-      expect(result.cursorPosition).toBe(7) // 0 + 2(**) + 5(hello)
-      expect(result.selectionEnd).toBeUndefined()
-    })
+    // Make it bold
+    const result = wrapSelection(context, '**', 'text')
 
-    it('works with asymmetric markers', () => {
-      const context = createContext('code here', 0, 4)
-      const result = wrapSelection(context, '`', '`')
-      expect(result.newText).toBe('`code` here')
-    })
-
-    it('handles markers at end of text', () => {
-      const context = createContext('hello', 5, 5)
-      const result = wrapSelection(context, '**', '**')
-      expect(result.newText).toBe('hello****')
-    })
+    // The placeholder sits between the markers, selected
+    expect(result).toEqual({ newText: 'hello**text** world', cursorPosition: 7, selectionEnd: 11 })
   })
 
-  describe('with placeholder', () => {
-    it('inserts placeholder when nothing selected', () => {
-      const context = createContext('hello world', 5, 5)
-      const result = wrapSelection(context, '**', '**', 'text')
-      expect(result.newText).toBe('hello**text** world')
-      expect(result.cursorPosition).toBe(7) // start of placeholder
-      expect(result.selectionEnd).toBe(11) // end of placeholder
-    })
+  it('selects the whole placeholder whatever its length', () => {
+    // An empty editor
+    const context = createContext('', 0)
 
-    it('inserts placeholder for inline math', () => {
-      const context = createContext('', 0, 0)
-      const result = wrapSelection(context, '$', '$', 'math')
-      expect(result.newText).toBe('$math$')
-      expect(result.cursorPosition).toBe(1) // after $
-      expect(result.selectionEnd).toBe(5) // before closing $
-    })
+    // Make an inline formula
+    const result = wrapSelection(context, '$', 'x^2')
 
-    it('ignores placeholder when text is selected', () => {
-      const context = createContext('hello world', 0, 5)
-      const result = wrapSelection(context, '**', '**', 'text')
-      expect(result.newText).toBe('**hello** world')
-      expect(result.cursorPosition).toBe(7)
-      expect(result.selectionEnd).toBeUndefined() // no selection when text was already selected
-    })
+    // The selection covers the three-character placeholder
+    expect(result).toEqual({ newText: '$x^2$', cursorPosition: 1, selectionEnd: 4 })
+  })
 
-    it('inserts placeholder for inline code', () => {
-      const context = createContext('before after', 7, 7)
-      const result = wrapSelection(context, '`', '`', 'code')
-      expect(result.newText).toBe('before `code`after')
-      expect(result.cursorPosition).toBe(8) // after `
-      expect(result.selectionEnd).toBe(12) // before closing `
-    })
+  it('wraps the selection with the caret inside the closing marker', () => {
+    // A word selected
+    const context = createContext('hello world', 0, 5)
+
+    // Make it bold
+    const result = wrapSelection(context, '**', 'text')
+
+    // The word is bold, with the caret after it
+    expect(result).toEqual({ newText: '**hello** world', cursorPosition: 7 })
+  })
+
+  it('keeps whitespace at the edges of the selection outside the markers', () => {
+    // A word selected with the space after it, as a double-click selects it on Windows
+    const context = createContext('hello world', 0, 6)
+
+    // Make it bold
+    const result = wrapSelection(context, '**', 'text')
+
+    // The markers hug the word, so Markdown still reads them as bold
+    expect(result).toEqual({ newText: '**hello** world', cursorPosition: 7 })
   })
 })
 
 describe('insertLink', () => {
-  it('inserts link template with placeholder when no selection', () => {
-    const context = createContext('text', 4, 4)
+  it('inserts a selected placeholder link text when nothing is selected', () => {
+    // A caret at the end of a word
+    const context = createContext('text', 4)
+
+    // Insert a link
     const result = insertLink(context)
-    expect(result.newText).toBe('text[text]()')
-    expect(result.cursorPosition).toBe(5) // start + 1 (after '[')
-    expect(result.selectionEnd).toBe(9) // start + 1 + 4 ('text')
+
+    // The placeholder link text is selected, the address empty
+    expect(result).toEqual({ newText: 'text[text]()', cursorPosition: 5, selectionEnd: 9 })
   })
 
-  it('wraps selected text as link text with cursor in parens for URL', () => {
+  it('makes the selection the link text, with the caret where the address goes', () => {
+    // Two words selected
     const context = createContext('click here', 0, 10)
+
+    // Turn them into a link
     const result = insertLink(context)
-    expect(result.newText).toBe('[click here]()')
-    // Cursor should be inside parentheses: [ + 'click here' + ]( = 1 + 10 + 2 = 13
-    expect(result.cursorPosition).toBe(13)
-    expect(result.selectionEnd).toBeUndefined()
+
+    // The caret waits inside the parentheses
+    expect(result).toEqual({ newText: '[click here]()', cursorPosition: 13 })
   })
 })
 
 describe('createMarkdownLink', () => {
-  it('creates link with provided URL', () => {
+  it('links the selection to the trimmed address, with the caret after the link', () => {
+    // A word selected
     const context = createContext('text', 0, 4)
-    const result = createMarkdownLink(context, 'https://example.com')
-    expect(result.newText).toBe('[text](https://example.com)')
-  })
 
-  it('does not normalize www. URLs (just trims)', () => {
-    const context = createContext('text', 0, 4)
-    const result = createMarkdownLink(context, '  www.example.com  ')
-    expect(result.newText).toBe('[text](www.example.com)')
-    expect(result.newText).not.toContain('https://')
-  })
-})
+    // Paste an address with whitespace around it
+    const result = createMarkdownLink(context, '  https://example.com  ')
 
-describe('insertSpoiler', () => {
-  it('inserts spoiler with placeholder when nothing selected', () => {
-    const context = createContext('text', 4, 4)
-    const result = insertSpoiler(context, mockLabels)
-    expect(result.newText).toBe('text:::spoiler[Hidden text]\nhidden content\n:::')
-    // text(4) + ":::spoiler[Hidden text]\n" (length: 11 + 11 + 2 = 24) = 28
-    expect(result.cursorPosition).toBe(28)
-    // selection covers 'hidden content' (length 14)
-    expect(result.selectionEnd).toBe(42)
-  })
-
-  it('wraps selected text in spoiler', () => {
-    const context = createContext('hidden secret', 0, 13)
-    const result = insertSpoiler(context, mockLabels)
-    expect(result.newText).toBe(':::spoiler[Hidden text]\nhidden secret\n:::')
-    // ":::spoiler[Hidden text]\n" = 24 chars
-    expect(result.cursorPosition).toBe(24) // after ":::spoiler[Hidden text]\n"
-    expect(result.selectionEnd).toBeUndefined() // no selection when text was already selected
+    // The word links to the address, and the caret follows the link
+    expect(result).toEqual({ newText: '[text](https://example.com)', cursorPosition: 27 })
   })
 })
 
 describe('insertLatexCommand', () => {
-  describe('single argument commands (e.g., \\hat, \\vec)', () => {
-    it('inserts \\hat{} with cursor inside braces when not in math mode, nothing selected', () => {
-      // Should wrap with $ and place cursor inside braces: $\hat{|}$
-      const context = createContext('', 0, 0)
+  describe('commands with one argument (e.g. \\hat, \\vec)', () => {
+    it('puts the caret in the empty brace of a new formula', () => {
+      // An empty editor
+      const context = createContext('', 0)
+
+      // Insert a hat
       const result = insertLatexCommand(context, 'hat', 1)
-      expect(result.newText).toBe('$\\hat{}$')
-      // Cursor: $ (1) + \hat{ (5) = 6
-      expect(result.cursorPosition).toBe(6)
+
+      // The command gets a formula of its own, with the caret in its brace
+      expect(result).toEqual({ newText: '$\\hat{}$', cursorPosition: 6 })
     })
 
-    it('inserts \\hat{text} with cursor after when not in math mode, text selected', () => {
-      // Selected "x" -> $\hat{x}|$
+    it('makes the selection the argument, with the caret after it inside the formula', () => {
+      // A letter selected
       const context = createContext('x', 0, 1)
+
+      // Put a hat on it
       const result = insertLatexCommand(context, 'hat', 1)
-      expect(result.newText).toBe('$\\hat{x}$')
-      // Cursor: $ (1) + \hat{ (5) + x (1) + } (1) = 8
-      expect(result.cursorPosition).toBe(8)
+
+      // The letter is the argument, and the caret stays in the formula
+      expect(result).toEqual({ newText: '$\\hat{x}$', cursorPosition: 8 })
     })
 
-    it('inserts \\vec{} without $ wrapper when already in math mode', () => {
-      // Already in math: $a + |  -> $a + \vec{|}
-      const context = createContext('$a + ', 5, 5)
+    it('goes in bare inside a formula', () => {
+      // A caret inside an open formula
+      const context = createContext('$a + ', 5)
+
+      // Insert a vector
       const result = insertLatexCommand(context, 'vec', 1)
-      expect(result.newText).toBe('$a + \\vec{}')
-      // Cursor: start (5) + \vec{ (5) = 10
-      expect(result.cursorPosition).toBe(10)
+
+      // No new dollars, and the caret in the brace
+      expect(result).toEqual({ newText: '$a + \\vec{}', cursorPosition: 10 })
     })
 
-    it('inserts \\vec{x} in math mode when text selected', () => {
-      // Already in math: $a + x|  -> $a + \vec{x}|
+    it('makes the selection the argument inside a formula', () => {
+      // A letter selected inside an open formula
       const context = createContext('$a + x', 5, 6)
+
+      // Put a vector arrow on it
       const result = insertLatexCommand(context, 'vec', 1)
-      expect(result.newText).toBe('$a + \\vec{x}')
-      // Cursor: start (5) + \vec{ (5) + x (1) + } (1) = 12
-      expect(result.cursorPosition).toBe(12)
-    })
-  })
 
-  describe('simple symbols (argCount=0)', () => {
-    it('inserts symbol with $ wrapper and cursor after when not in math mode', () => {
-      // "alpha" -> "$\alpha|$"
-      const context = createContext('', 0, 0)
-      const result = insertLatexCommand(context, 'alpha', 0)
-      expect(result.newText).toBe('$\\alpha$')
-      // Cursor: $ (1) + \alpha (6) + $ (1) = 8
-      expect(result.cursorPosition).toBe(8)
+      // The letter is the argument, with the caret after it
+      expect(result).toEqual({ newText: '$a + \\vec{x}', cursorPosition: 12 })
     })
 
-    it('inserts symbol without $ wrapper when already in math mode', () => {
-      // Already in math: "$x + |" -> "$x + \pi"
-      const context = createContext('$x + ', 5, 5)
-      const result = insertLatexCommand(context, 'pi', 0)
-      expect(result.newText).toBe('$x + \\pi')
-      // Cursor: start (5) + \pi (3) = 8
-      expect(result.cursorPosition).toBe(8)
-    })
+    it('puts the caret in the brace of a longer command', () => {
+      // An empty editor
+      const context = createContext('', 0)
 
-    it('replaces selection with simple symbol', () => {
-      // Selected "xyz" -> "$\alpha$"
-      const context = createContext('xyz', 0, 3)
-      const result = insertLatexCommand(context, 'alpha', 0)
-      expect(result.newText).toBe('$\\alpha$')
-      expect(result.cursorPosition).toBe(8)
-    })
-
-    it('handles symbol insertion in display math mode', () => {
-      // Inside display math: "$$\n|" -> "$$\n\infty"
-      const context = createContext('$$\n', 3, 3)
-      const result = insertLatexCommand(context, 'infty', 0)
-      expect(result.newText).toBe('$$\n\\infty')
-      // Cursor: start (3) + \infty (6) = 9
-      expect(result.cursorPosition).toBe(9)
-    })
-  })
-
-  describe('two argument commands (e.g., \\frac)', () => {
-    it('inserts \\frac{}{} with cursor in first braces when not in math mode, nothing selected', () => {
-      // Should wrap with $ and place cursor in first braces: $\frac{|}{}$
-      const context = createContext('', 0, 0)
-      const result = insertLatexCommand(context, 'frac', 2)
-      expect(result.newText).toBe('$\\frac{}{}$')
-      // Cursor: $ (1) + \frac{ (6) = 7
-      expect(result.cursorPosition).toBe(7)
-    })
-
-    it('inserts \\frac{text}{} with cursor in second braces when not in math mode, text selected', () => {
-      // Selected "5" -> $\frac{5}{|}$
-      const context = createContext('5', 0, 1)
-      const result = insertLatexCommand(context, 'frac', 2)
-      expect(result.newText).toBe('$\\frac{5}{}$')
-      // Cursor: $ (1) + \frac{ (6) + 5 (1) + }{ (2) = 10
-      expect(result.cursorPosition).toBe(10)
-    })
-
-    it('inserts \\frac{}{} without $ wrapper when already in math mode', () => {
-      // Already in math: $a + |  -> $a + \frac{|}{}
-      const context = createContext('$a + ', 5, 5)
-      const result = insertLatexCommand(context, 'frac', 2)
-      expect(result.newText).toBe('$a + \\frac{}{}')
-      // Cursor: start (5) + \frac{ (6) = 11
-      expect(result.cursorPosition).toBe(11)
-    })
-
-    it('inserts \\frac{x}{} in math mode when text selected', () => {
-      // Already in math: $a + x|  -> $a + \frac{x}{|}
-      const context = createContext('$a + x', 5, 6)
-      const result = insertLatexCommand(context, 'frac', 2)
-      expect(result.newText).toBe('$a + \\frac{x}{}')
-      // Cursor: start (5) + \frac{ (6) + x (1) + }{ (2) = 14
-      expect(result.cursorPosition).toBe(14)
-    })
-  })
-
-  describe('edge cases', () => {
-    it('defaults to argCount=0 when not specified (simple symbol)', () => {
-      const context = createContext('', 0, 0)
-      const result = insertLatexCommand(context, 'infty')
-      expect(result.newText).toBe('$\\infty$')
-      // Cursor at end: $ (1) + \infty (6) + $ (1) = 8
-      expect(result.cursorPosition).toBe(8)
-    })
-
-    it('handles longer command names correctly (overline)', () => {
-      const context = createContext('', 0, 0)
+      // Insert an overline
       const result = insertLatexCommand(context, 'overline', 1)
-      expect(result.newText).toBe('$\\overline{}$')
-      // Cursor: $ (1) + \overline{ (10) = 11
-      expect(result.cursorPosition).toBe(11)
+
+      // The caret lands past the whole command name
+      expect(result).toEqual({ newText: '$\\overline{}$', cursorPosition: 11 })
     })
 
-    it('handles multi-character selection correctly', () => {
+    it('makes a longer selection the argument', () => {
+      // An expression selected
       const context = createContext('alpha + beta', 0, 12)
+
+      // Put a hat on it
       const result = insertLatexCommand(context, 'hat', 1)
-      expect(result.newText).toBe('$\\hat{alpha + beta}$')
-      // Cursor after: $ (1) + \hat{ (5) + 12 chars + } (1) = 19
-      expect(result.cursorPosition).toBe(19)
+
+      // The caret lands past the whole argument
+      expect(result).toEqual({ newText: '$\\hat{alpha + beta}$', cursorPosition: 19 })
     })
 
-    it('inserts command in middle of existing text', () => {
-      const context = createContext('before  after', 7, 7)
-      const result = insertLatexCommand(context, 'vec', 1)
-      expect(result.newText).toBe('before $\\vec{}$ after')
-      // Cursor: 7 (start) + $ (1) + \vec{ (5) = 13
-      expect(result.cursorPosition).toBe(13)
-    })
+    it('takes the content of a selected formula as the argument', () => {
+      // A whole formula selected, dollars included
+      const context = createContext('Let $x$ be', 4, 7)
 
-    it('inserts command in middle of existing text with selection', () => {
-      const context = createContext('before x after', 7, 8)
-      const result = insertLatexCommand(context, 'vec', 1)
-      expect(result.newText).toBe('before $\\vec{x}$ after')
-      // Cursor: 7 (start) + $ (1) + \vec{ (5) + x (1) + } (1) = 15
-      expect(result.cursorPosition).toBe(15)
-    })
-
-    it('detects display math mode ($$) and does not wrap', () => {
-      // Inside display math: $$\na + | -> no additional $ wrapper
-      const context = createContext('$$\na + ', 7, 7)
+      // Put a hat on it
       const result = insertLatexCommand(context, 'hat', 1)
-      expect(result.newText).toBe('$$\na + \\hat{}')
-      // Cursor: start (7) + \hat{ (5) = 12
-      expect(result.cursorPosition).toBe(12)
+
+      // The formula's content is the argument, inside one pair of dollars
+      expect(result).toEqual({ newText: 'Let $\\hat{x}$ be', cursorPosition: 12 })
+    })
+  })
+
+  describe('symbols (argCount=0)', () => {
+    it('puts the caret after the formula of a new symbol', () => {
+      // An empty editor
+      const context = createContext('', 0)
+
+      // Insert alpha
+      const result = insertLatexCommand(context, 'alpha', 0)
+
+      // The symbol gets a formula of its own, with the caret past it
+      expect(result).toEqual({ newText: '$\\alpha$', cursorPosition: 8 })
     })
 
-    it('handles 2-arg command with longer selection', () => {
+    it('goes in bare inside a formula', () => {
+      // A caret inside an open formula
+      const context = createContext('$x + ', 5)
+
+      // Insert pi
+      const result = insertLatexCommand(context, 'pi', 0)
+
+      // No new dollars, and the caret after the symbol
+      expect(result).toEqual({ newText: '$x + \\pi', cursorPosition: 8 })
+    })
+
+    it('replaces the selection', () => {
+      // A word selected
+      const context = createContext('xyz', 0, 3)
+
+      // Insert alpha
+      const result = insertLatexCommand(context, 'alpha', 0)
+
+      // The symbol takes the word's place
+      expect(result).toEqual({ newText: '$\\alpha$', cursorPosition: 8 })
+    })
+
+    it('keeps a space between a symbol and a letter after it inside a formula', () => {
+      // A caret before a letter inside a formula
+      const context = createContext('$x$', 1)
+
+      // Insert alpha
+      const result = insertLatexCommand(context, 'alpha', 0)
+
+      // A space keeps the symbol and the letter apart, with the caret after it
+      expect(result).toEqual({ newText: '$\\alpha x$', cursorPosition: 8 })
+    })
+
+    it('keeps a new formula a space apart from a formula right before it', () => {
+      // A caret right after a symbol's formula
+      const context = createContext('$\\alpha$', 8)
+
+      // Insert beta
+      const result = insertLatexCommand(context, 'beta', 0)
+
+      // The two formulas stay apart, with the caret past the new one
+      expect(result).toEqual({ newText: '$\\alpha$ $\\beta$', cursorPosition: 16 })
+    })
+
+    it('keeps a new formula a space apart from a formula right after it', () => {
+      // A caret right before a formula
+      const context = createContext('$x$', 0)
+
+      // Insert alpha
+      const result = insertLatexCommand(context, 'alpha', 0)
+
+      // The two formulas stay apart, with the caret past the new one
+      expect(result).toEqual({ newText: '$\\alpha$ $x$', cursorPosition: 8 })
+    })
+  })
+
+  describe('commands with two arguments (e.g. \\frac)', () => {
+    it('puts the caret in the first empty brace of a new formula', () => {
+      // An empty editor
+      const context = createContext('', 0)
+
+      // Insert a fraction
+      const result = insertLatexCommand(context, 'frac', 2)
+
+      // The caret waits for the numerator
+      expect(result).toEqual({ newText: '$\\frac{}{}$', cursorPosition: 7 })
+    })
+
+    it('makes the selection the first argument, with the caret in the second brace', () => {
+      // A number selected
+      const context = createContext('5', 0, 1)
+
+      // Turn it into a fraction
+      const result = insertLatexCommand(context, 'frac', 2)
+
+      // The number is the numerator, and the caret waits for the denominator
+      expect(result).toEqual({ newText: '$\\frac{5}{}$', cursorPosition: 10 })
+    })
+
+    it('goes in bare inside a formula', () => {
+      // A caret inside an open formula
+      const context = createContext('$a + ', 5)
+
+      // Insert a fraction
+      const result = insertLatexCommand(context, 'frac', 2)
+
+      // No new dollars, and the caret waits for the numerator
+      expect(result).toEqual({ newText: '$a + \\frac{}{}', cursorPosition: 11 })
+    })
+
+    it('makes the selection the first argument inside a formula', () => {
+      // A letter selected inside an open formula
+      const context = createContext('$a + x', 5, 6)
+
+      // Turn it into a fraction
+      const result = insertLatexCommand(context, 'frac', 2)
+
+      // The letter is the numerator, and the caret waits for the denominator
+      expect(result).toEqual({ newText: '$a + \\frac{x}{}', cursorPosition: 14 })
+    })
+
+    it('makes a longer selection the first argument', () => {
+      // A word selected
       const context = createContext('numerator', 0, 9)
+
+      // Turn it into a fraction
       const result = insertLatexCommand(context, 'frac', 2)
-      expect(result.newText).toBe('$\\frac{numerator}{}$')
-      // Cursor: $ (1) + \frac{ (6) + numerator (9) + }{ (2) = 18
-      expect(result.cursorPosition).toBe(18)
+
+      // The caret lands past the whole numerator, in the second brace
+      expect(result).toEqual({ newText: '$\\frac{numerator}{}$', cursorPosition: 18 })
+    })
+  })
+
+  describe('placement in text', () => {
+    it('puts a new formula between the words around the caret', () => {
+      // A caret between two spaces
+      const context = createContext('before  after', 7)
+
+      // Insert a vector
+      const result = insertLatexCommand(context, 'vec', 1)
+
+      // The formula sits between the words, with the caret in its brace
+      expect(result).toEqual({ newText: 'before $\\vec{}$ after', cursorPosition: 13 })
     })
 
-    it('correctly positions cursor in 2-arg command in display math mode', () => {
-      const context = createContext('$$\n', 3, 3)
-      const result = insertLatexCommand(context, 'frac', 2)
-      expect(result.newText).toBe('$$\n\\frac{}{}')
-      // Cursor: start (3) + \frac{ (6) = 9
-      expect(result.cursorPosition).toBe(9)
+    it('replaces a selection between words', () => {
+      // A letter selected between two words
+      const context = createContext('before x after', 7, 8)
+
+      // Put a vector arrow on it
+      const result = insertLatexCommand(context, 'vec', 1)
+
+      // The formula takes the letter's place, and the rest of the text follows
+      expect(result).toEqual({ newText: 'before $\\vec{x}$ after', cursorPosition: 15 })
+    })
+
+    it('goes in bare inside display math', () => {
+      // A caret inside an open display formula
+      const context = createContext('$$\na + ', 7)
+
+      // Insert a hat
+      const result = insertLatexCommand(context, 'hat', 1)
+
+      // No new dollars, and the caret in the brace
+      expect(result).toEqual({ newText: '$$\na + \\hat{}', cursorPosition: 12 })
     })
   })
 })

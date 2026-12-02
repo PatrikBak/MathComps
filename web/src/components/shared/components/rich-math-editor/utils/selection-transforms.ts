@@ -3,272 +3,256 @@
  * or turning it into a link.
  */
 
-import { type EditContext, type EditResult, type TransformLabels } from './transform-types'
+import { assertNever } from '@/components/shared/utils/assert-never'
+
+import { isInMathMode } from './math-delimiters'
+import { type EditContext, type EditResult } from './transform-types'
 
 /**
- * Wraps selected text (or cursor position) with before/after markers.
- * If nothing is selected and a placeholder is provided, inserts the placeholder
- * and returns selection bounds so it can be highlighted for immediate replacement.
+ * Puts a marker on both sides of the selection, such as `**` for bold. Whitespace at the selection's
+ * edges stays outside the markers, since Markdown ignores a marker with a space on its inner side.
+ * With nothing selected, a placeholder goes between the markers, selected so typing replaces it.
  *
- * @param context - The current editor context.
- * @param before - The text to insert before the selection.
- * @param after - The text to insert after the selection (optional).
- * @param placeholder - The placeholder text to insert if nothing is selected (optional).
+ * @param context - The editor's text and selection.
+ * @param marker - The text put on both sides.
+ * @param placeholder - The content when nothing is selected.
  *
- * @returns The new text and cursor position.
+ * @returns The text with the selection wrapped, and the caret or selection to show.
  */
 export function wrapSelection(
   context: EditContext,
-  before: string,
-  after: string = '',
-  placeholder?: string
+  marker: string,
+  placeholder: string
 ): EditResult {
-  // Get context data
+  // The caret, the selection and the text
   const { start, end, selectedText, fullText } = context
 
-  // Build the new text with the wrapped selection
+  // The selection without the whitespace around it
+  const selection = selectedText.trim()
+
+  // The whitespace before the selection's text
+  const leading = selectedText.slice(0, selectedText.length - selectedText.trimStart().length)
+
+  // The whitespace after the selection's text
+  const trailing = selectedText.slice(leading.length + selection.length)
+
+  // What goes between the markers
+  const content = selection || placeholder
+
+  // Where the content starts once the opening marker is in
+  const contentStart = start + leading.length + marker.length
+
+  // The text with the content wrapped in place of the selection
   const newText =
     fullText.substring(0, start) +
-    before +
-    (selectedText || placeholder || '') +
-    after +
+    leading +
+    marker +
+    content +
+    marker +
+    trailing +
     fullText.substring(end)
 
-  // If nothing is selected and placeholder provided...
-  if (!selectedText && placeholder) {
-    // Place cursor at the start of the placeholder
-    const cursorPosition = start + before.length
+  // With a selection the caret goes after it, inside the closing marker, and without one the
+  // placeholder is selected
+  return selection
+    ? { newText, cursorPosition: contentStart + selection.length }
+    : { newText, cursorPosition: contentStart, selectionEnd: contentStart + placeholder.length }
+}
 
-    // Return new context with selected placeholder
-    return {
-      newText,
-      cursorPosition,
-      selectionEnd: cursorPosition + placeholder.length,
-    }
-  }
+/**
+ * A LaTeX command split where the caret goes once it is inserted.
+ */
+type CommandAtCaret = {
+  /** The command up to the caret */
+  head: string
+  /** The command after the caret */
+  tail: string
+  /** Whether the command is a symbol taking no argument, such as `\alpha` */
+  isSymbol: boolean
+}
 
-  // By default place cursor at the end of the selection
-  // (which might be empty so the cursor will be at the start)
-  return {
-    newText,
-    cursorPosition: start + before.length + selectedText.length,
+/**
+ * Writes a LaTeX command and splits it where the caret goes: after a symbol or a filled argument, or
+ * in the first empty brace.
+ *
+ * @param command - The command's name, without its backslash.
+ * @param argCount - How many arguments the command takes.
+ * @param argument - The first argument, empty when there is none yet.
+ *
+ * @returns The command split at the caret.
+ */
+function splitAtCaret(command: string, argCount: 0 | 1 | 2, argument: string): CommandAtCaret {
+  // The command's name with its backslash
+  const name = `\\${command}`
+
+  // Where the caret goes depends on how many arguments the command takes
+  switch (argCount) {
+    // A symbol, with the caret after it
+    case 0:
+      return { head: name, tail: '', isSymbol: true }
+
+    // One argument: the caret after it once filled, in its brace while empty
+    case 1:
+      return argument
+        ? { head: `${name}{${argument}}`, tail: '', isSymbol: false }
+        : { head: `${name}{`, tail: '}', isSymbol: false }
+
+    // Two arguments: the caret in the second brace once the first is filled, in the first while empty
+    case 2:
+      return argument
+        ? { head: `${name}{${argument}}{`, tail: '}', isSymbol: false }
+        : { head: `${name}{`, tail: '}{}', isSymbol: false }
+
+    default:
+      return assertNever(argCount)
   }
 }
 
 /**
- * Inserts a LaTeX command or symbol with zero, one, or two arguments.
- * Auto-wraps with $...$ if not already in math mode.
+ * Inserts a LaTeX command in place of the selection, which becomes its first argument when it takes
+ * one. Outside a formula the command gets a formula of its own. The caret goes after a symbol, past
+ * its formula when it has one of its own, after a filled argument, or in the first empty brace.
  *
- * - For 0-arg symbols (e.g., \alpha, \pi): inserts just the symbol
- * - For 1-arg commands (e.g., \hat, \vec): inserts `\hat{text}` or `\hat{}`
- * - For 2-arg commands (e.g., \frac): inserts `\frac{text}{}` or `\frac{}{}`
+ * @param context - The editor's text and selection.
+ * @param command - The command's name without its backslash, such as `alpha` or `frac`.
+ * @param argCount - How many arguments the command takes.
  *
- * If text is selected, it becomes the first argument (for 1 or 2 arg commands).
- * Cursor is positioned after the insertion (or inside braces for commands with args).
- *
- * @param context - The current editor context.
- * @param command - The LaTeX command name without backslash (e.g., 'alpha', 'hat', 'frac').
- * @param argCount - Number of arguments (0, 1, or 2). Defaults to 0.
- *
- * @returns The new text and cursor position.
+ * @returns The text with the command, and the caret.
  */
 export function insertLatexCommand(
   context: EditContext,
   command: string,
-  argCount: 0 | 1 | 2 = 0
+  argCount: 0 | 1 | 2
 ): EditResult {
-  // Get context data
+  // The caret, the selection and the text
   const { start, end, selectedText, fullText } = context
 
-  // Get the text before the cursor
+  // A selected formula gives up its dollars, so its content becomes the argument
+  const argument = /^\$([^$]+)\$$/.exec(selectedText)?.[1] ?? selectedText
+
+  // The command, split at the caret
+  const { head, tail, isSymbol } = splitAtCaret(command, argCount, argument)
+
+  // The text before the selection
   const textBefore = fullText.substring(0, start)
 
-  // Check if we are in math mode
-  const inMath = isInMathMode(textBefore)
+  // The text after the selection
+  const textAfter = fullText.substring(end)
 
-  // We will build the template based on argument count and selection
-  let template: string
-  let cursorOffset: number
+  // Inside a formula the command goes in bare
+  if (isInMathMode(textBefore)) {
+    // A space keeps a symbol from running into a letter after it, as `\alphax` reads as one command
+    const separator = isSymbol && /^[a-zA-Z]/.test(textAfter) ? ' ' : ''
 
-  // Handle the different argument counts
-  switch (argCount) {
-    case 0:
-      // Simple symbol like \alpha, \pi - no braces
-      template = `\\${command}`
-      cursorOffset = template.length
-      break
-
-    case 1:
-      // Single-argument command like \hat{} or \hat{sel}
-      template = selectedText ? `\\${command}{${selectedText}}` : `\\${command}{}`
-
-      // Position cursor after selection or inside empty braces
-      if (selectedText) {
-        // After: \cmd{sel}| -> 1 + cmd.length + 1 + sel.length + 1
-        cursorOffset = 1 + command.length + 1 + selectedText.length + 1
-      } else {
-        // After: \cmd{|} -> inside braces = 1 + cmd.length + 1
-        cursorOffset = 1 + command.length + 1
-      }
-      break
-
-    case 2:
-      // Two-argument command like \frac{}{} or \frac{sel}{}
-      template = selectedText ? `\\${command}{${selectedText}}{}` : `\\${command}{}{}`
-
-      // Position cursor inside second braces
-      // \frac{sel}{}  -> after {sel} and inside second {}
-      // \frac{}{}     -> inside first {}
-      if (selectedText) {
-        // After: \cmd{sel}{|} -> backslash + cmd + { + sel + }{ = 1 + cmd.length + 1 + sel.length + 2
-        cursorOffset = 1 + command.length + 1 + selectedText.length + 2
-      } else {
-        // After: \cmd{|}{} -> inside first braces = 1 + cmd.length + 1
-        cursorOffset = 1 + command.length + 1
-      }
-      break
+    // The text with the command in, and the caret at its split
+    return {
+      newText: textBefore + head + separator + tail + textAfter,
+      cursorPosition: start + head.length + separator.length,
+    }
   }
 
-  // Wrap with $ if not in math mode
-  const finalTemplate = inMath ? template : `$${template}$`
-  const baseOffset = inMath ? 0 : 1
-  // For case 0, cursor should be at the very end (after trailing $ if not in math mode)
-  const trailingOffset = argCount === 0 && !inMath ? 1 : 0
-  const finalCursorOffset = baseOffset + cursorOffset + trailingOffset
+  // Outside a formula the command gets one of its own, opened a space apart from a formula right
+  // before it, as two touching formulas read as one broken `$$`
+  const opening = textBefore.endsWith('$') ? ' $' : '$'
 
-  // Return the new text and cursor position...
+  // The new formula's end, a space apart from a formula right after it
+  const closing = textAfter.startsWith('$') ? '$ ' : '$'
+
+  // Where the caret splits the command inside the new formula
+  const caretInFormula = start + opening.length + head.length
+
+  // The text with the new formula in, and the caret at the command's split, or past the closing
+  // dollar after a symbol
   return {
-    newText: textBefore + finalTemplate + fullText.substring(end),
-    cursorPosition: start + finalCursorOffset,
+    newText: textBefore + opening + head + tail + closing + textAfter,
+    cursorPosition: isSymbol ? caretInFormula + tail.length + '$'.length : caretInFormula,
   }
 }
 
 /**
- * Inserts a markdown link.
+ * Turns the selection into a link's text, with the caret where the address goes. With nothing
+ * selected, a placeholder link text goes in, selected so typing replaces it.
  *
- * - If text selected: wraps as [selected text](|) with cursor in parens
- * - If no selection: inserts [text](|) with 'text' selected
+ * @param context - The editor's text and selection.
  *
- * @param context - The current editor context.
- *
- * @returns The new text and cursor position.
+ * @returns The text with the link, and the caret or selection to show.
  */
 export function insertLink(context: EditContext): EditResult {
-  // Get context data
+  // The caret, the selection and the text
   const { start, end, selectedText, fullText } = context
 
-  // If something is selected
-  if (selectedText) {
-    // Wrap selection as link text, cursor goes inside parentheses for URL
-    const markdown = `[${selectedText}]()`
-    return {
-      newText: fullText.substring(0, start) + markdown + fullText.substring(end),
-      cursorPosition: start + selectedText.length + 3,
-    }
-  } else {
-    // No selection: we'll insert a placeholder and select it
-    const placeholder = 'text'
-    const markdown = `[${placeholder}]()`
+  // The link's text: the selection, or a placeholder
+  const linkText = selectedText || 'text'
 
-    // Return the new text and cursor position, with selected placeholder
-    return {
-      newText: fullText.substring(0, start) + markdown + fullText.substring(end),
-      cursorPosition: start + 1,
-      selectionEnd: start + 1 + placeholder.length,
-    }
-  }
+  // The link up to where its address goes
+  const head = `[${linkText}](`
+
+  // The text with the link, its address empty, in place of the selection
+  const newText = fullText.substring(0, start) + head + ')' + fullText.substring(end)
+
+  // Where the link's text starts
+  const linkTextStart = start + '['.length
+
+  // With a selection the caret waits for the address, and without one the placeholder is selected
+  return selectedText
+    ? { newText, cursorPosition: start + head.length }
+    : { newText, cursorPosition: linkTextStart, selectionEnd: linkTextStart + linkText.length }
 }
 
 /**
- * Creates a markdown link from selected text and a URL.
- * Used when pasting a URL over selected text.
+ * Turns the selection into a link to an address.
  *
- * @param context - The current editor context.
- * @param url - The URL to create the link from.
+ * @param context - The editor's text and selection.
+ * @param url - The address, possibly with whitespace around it.
  *
- * @returns The new text and cursor position.
+ * @returns The text with the link, and the caret after it.
  */
 export function createMarkdownLink(context: EditContext, url: string): EditResult {
-  // Get context data
+  // The caret, the selection and the text
   const { start, end, selectedText, fullText } = context
 
-  // Get the markdown link
-  const markdown = `[${selectedText}](${url.trim()})`
+  // The link, its address trimmed
+  const link = `[${selectedText}](${url.trim()})`
 
-  // Return the new text and cursor position after the link
+  // The text with the link in place of the selection, and the caret after it
   return {
-    newText: fullText.substring(0, start) + markdown + fullText.substring(end),
-    cursorPosition: start + markdown.length,
+    newText: fullText.substring(0, start) + link + fullText.substring(end),
+    cursorPosition: start + link.length,
   }
 }
 
 /**
- * Inserts a spoiler block with the directive format :::spoiler[Label]\ncontent\n:::
- * If no text is selected, inserts a placeholder that can be immediately replaced.
+ * Makes the selection bold, or inserts a placeholder in bold.
  *
- * @param context - The current editor context.
- * @param labels - The localized labels for inserted text.
+ * @param context - The editor's text and selection.
  *
- * @returns The new text and cursor position.
+ * @returns The text with the bold text, and the caret or selection to show.
  */
-export function insertSpoiler(context: EditContext, labels: TransformLabels): EditResult {
-  // Get context data
-  const { start, end, selectedText, fullText } = context
-
-  // Build the content
-  const content = selectedText || labels.spoilerPlaceholder
-
-  // Build the new text using directive syntax
-  const spoilerBlock = `:::spoiler[${labels.spoilerLabel}]\n${content}\n:::`
-  const newText = fullText.substring(0, start) + spoilerBlock + fullText.substring(end)
-
-  // Position cursor at start of content, with selection to end of content
-  // Length includes: ":::spoiler[" (11) + label + "]\n" (2)
-  const contentStart = start + 11 + labels.spoilerLabel.length + 2
-
-  // Return the new text and cursor position, with content selected only if selected originally
-  return {
-    newText,
-    cursorPosition: contentStart,
-    selectionEnd: selectedText ? undefined : contentStart + content.length,
-  }
-}
+export const applyBold = (context: EditContext) => wrapSelection(context, '**', 'text')
 
 /**
- * Determines if the cursor position is inside a math context.
- * Supports both inline ($...$) and display ($$...$$) math modes.
- * Correctly ignores escaped dollar signs (\$).
+ * Makes the selection italic, or inserts a placeholder in italics.
  *
- * @param textBefore - The text content before the cursor position
+ * @param context - The editor's text and selection.
  *
- * @returns true if cursor is inside math mode, false otherwise
+ * @returns The text with the italic text, and the caret or selection to show.
  */
-export function isInMathMode(textBefore: string): boolean {
-  // First, remove escaped dollar signs (\$) - they don't count as math delimiters
-  const withoutEscaped = textBefore.replace(/\\\$/g, '')
+export const applyItalic = (context: EditContext) => wrapSelection(context, '*', 'text')
 
-  // Count $$ pairs (display math) - odd count means we're inside $$...$$
-  const displayMathMatches = withoutEscaped.match(/\$\$/g) || []
-  const isInDisplayMath = displayMathMatches.length % 2 === 1
+/**
+ * Makes the selection inline code, or inserts a placeholder as inline code.
+ *
+ * @param context - The editor's text and selection.
+ *
+ * @returns The text with the code, and the caret or selection to show.
+ */
+export const applyInlineCode = (context: EditContext) => wrapSelection(context, '`', 'code')
 
-  // For inline math, remove all $$ first, then count remaining $
-  // Odd count means we're inside $...$
-  const withoutDisplayMath = withoutEscaped.replace(/\$\$/g, '')
-  const inlineDollarCount = (withoutDisplayMath.match(/\$/g) || []).length
-  const isInInlineMath = inlineDollarCount % 2 === 1
-
-  // Return true if we're inside either display or inline math
-  return isInDisplayMath || isInInlineMath
-}
-
-/** Applies **bold** formatting to the selection or inserts a placeholder. */
-export const applyBold = (context: EditContext) => wrapSelection(context, '**', '**', 'text')
-
-/** Applies *italic* formatting to the selection or inserts a placeholder. */
-export const applyItalic = (context: EditContext) => wrapSelection(context, '*', '*', 'text')
-
-/** Applies `inline code` formatting to the selection or inserts a placeholder. */
-export const applyInlineCode = (context: EditContext) => wrapSelection(context, '`', '`', 'code')
-
-/** Applies $inline math$ formatting to the selection or inserts a placeholder. */
-export const applyInlineMath = (context: EditContext) => wrapSelection(context, '$', '$', 'x^2')
+/**
+ * Makes the selection an inline formula, or inserts a placeholder formula.
+ *
+ * @param context - The editor's text and selection.
+ *
+ * @returns The text with the formula, and the caret or selection to show.
+ */
+export const applyInlineMath = (context: EditContext) => wrapSelection(context, '$', 'x^2')
