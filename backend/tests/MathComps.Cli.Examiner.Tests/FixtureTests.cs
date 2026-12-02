@@ -51,7 +51,7 @@ public class FixtureTests
     }
 
     /// <summary>
-    /// A folder missing a required file fails with a message naming that file rather than an opaque I/O error.
+    /// A folder missing a required file fails with a file-not-found error carrying that file's path.
     /// </summary>
     [Fact]
     public async Task LoadAsync_names_a_missing_required_file()
@@ -66,8 +66,8 @@ public class FixtureTests
             var exception = await Assert.ThrowsAsync<FileNotFoundException>(
                 () => Fixture.LoadAsync(emptyFolder.FullName));
 
-            // The error names that file.
-            Assert.Contains("problem.md", exception.Message);
+            // The error carries that file's path.
+            Assert.Equal(Path.Combine(emptyFolder.FullName, "problem.md"), exception.FileName);
         }
         finally
         {
