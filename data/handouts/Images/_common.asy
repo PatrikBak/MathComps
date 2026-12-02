@@ -137,9 +137,8 @@ real minorDotRadius = 1.8;
 real pointLabelDistance = 3;
 
 //
-// Default `haloPad` for PointLabel / LabeledDot when `halo = true`: scales
-// the white ellipse relative to the text's bbox (1.0 ≈ inscribed in bbox,
-// ~1.3 clears the letter's corners cleanly, ~sqrt(2) ≈ circumscribed).
+// Default `haloPad` for a label drawn with `halo = true`. PointLabel's doc
+// says how it scales the halo ellipse.
 //
 real pointLabelHaloPad = 1;
 
@@ -478,8 +477,9 @@ pair[] CommonInternalTangent(
 // Pass a `Light*` pen for `color` so the filled sector reads softly. When `lab`
 // is non-empty, "$lab$" is placed on the angular bisector at distance
 // labelFraction * radius + labelOffset from Y, then shifted by the absolute
-// `offset` vector. `halo` / `haloPad` paint a white ellipse behind that label,
-// the same as PointLabel's.
+// `offset` vector. `halo` / `haloPad` / `haloColor` paint an ellipse behind that
+// label, the same as PointLabel's. A label sitting on its own wedge takes the
+// wedge's `color` as `haloColor`, so the halo cuts no white hole in the wedge.
 //
 // Used global variables: Radius3, angleMarkLabelFraction, pointLabelHaloPad
 //
@@ -495,7 +495,8 @@ void AngleMark(
     pen labelPen = black,
     bool halo = false,
     real haloPad = pointLabelHaloPad,
-    pair offset = (0, 0))
+    pair offset = (0, 0),
+    pen haloColor = white)
 {
     // Compute start/end angles (CCW from +x)
     real d1 = degrees(X - Y);
@@ -522,7 +523,7 @@ void AngleMark(
             pair haloAxes = (fmax - fmin) / 2 * haloPad;
 
             frame composite;
-            fill(composite, shift(haloCenter) * scale(haloAxes.x, haloAxes.y) * unitcircle, white);
+            fill(composite, shift(haloCenter) * scale(haloAxes.x, haloAxes.y) * unitcircle, haloColor);
             add(composite, lframe);
             add(currentpicture, composite, labelPos);
         } else {
@@ -759,10 +760,12 @@ void VertexDots(
 // Places "$name$" near point P with an optional compass alignment (e.g. N, SE).
 // `distanceOffset` shifts the label outward along alignDir; `offset` nudges in
 // absolute coords for the rare case the compass directions aren't enough. Pass
-// `halo = true` to paint a white ellipse behind the text so it stays readable
+// `halo = true` to paint an ellipse behind the text so it stays readable
 // when it overlaps a circle, line, or hatched fill; `haloPad` scales the
 // ellipse relative to the text's bounding box (1.0 ≈ inscribed in bbox, ~1.3
-// clears the letter's corners cleanly, ~sqrt(2) ≈ circumscribed).
+// clears the letter's corners cleanly, ~sqrt(2) ≈ circumscribed), and
+// `haloColor` fills it. A label sitting on a fill takes the fill's colour as
+// `haloColor`, so the halo cuts no white hole in the fill.
 //
 // Used global variables: pointLabelDistance, pointLabelHaloPad
 //
@@ -774,7 +777,8 @@ void PointLabel(
     pair offset = (0, 0),
     pen color = Blue,
     bool halo = false,
-    real haloPad = pointLabelHaloPad)
+    real haloPad = pointLabelHaloPad,
+    pen haloColor = white)
 {
     // Start from the anchor with the absolute offset applied
     pair pos = P + offset;
@@ -785,7 +789,7 @@ void PointLabel(
     // Pre-render the label into a throwaway picture/frame at the origin with
     // the SAME align — `lpic.fit()` returns a frame whose min/max are in PT
     // (true size), so the halo sizes itself against the label's actual bbox
-    // regardless of the figure's unitsize. Compose the white ellipse and the
+    // regardless of the figure's unitsize. Compose the halo ellipse and the
     // label into one frame, then place that frame at the user position `pos`
     // so both render in true size together — using min/max(lpic) directly
     // would mix user-coord scales between lpic and currentpicture.
@@ -799,7 +803,7 @@ void PointLabel(
         pair haloAxes = (fmax - fmin) / 2 * haloPad;
 
         frame composite;
-        fill(composite, shift(haloCenter) * scale(haloAxes.x, haloAxes.y) * unitcircle, white);
+        fill(composite, shift(haloCenter) * scale(haloAxes.x, haloAxes.y) * unitcircle, haloColor);
         add(composite, lframe);
         add(currentpicture, composite, pos);
     } else {
@@ -810,7 +814,7 @@ void PointLabel(
 
 //
 // Draws a vertex dot at P plus its "$name$" label, both in `color`. Every
-// placement parameter forwards straight to PointLabel, which documents them.
+// other parameter forwards straight to PointLabel, which documents them.
 //
 // Used global variables: pointLabelDistance, pointLabelHaloPad
 //
@@ -822,11 +826,12 @@ void LabeledDot(
     pair offset = (0, 0),
     pen color = Blue,
     bool halo = false,
-    real haloPad = pointLabelHaloPad)
+    real haloPad = pointLabelHaloPad,
+    pen haloColor = white)
 {
     // Label first, dot second: when halo is on, the ellipse can extend back
     // toward P, and painting the dot last keeps it visible above the halo.
-    PointLabel(P, name, alignDir, distanceOffset, offset, color, halo, haloPad);
+    PointLabel(P, name, alignDir, distanceOffset, offset, color, halo, haloPad, haloColor);
     VertexDot(P, color);
 }
 
