@@ -29,11 +29,6 @@ public class AdminGradingService(
     IHostedNoteWindow noteWindow,
     IResultsMailWriter resultsMailWriter) : IAdminGradingService
 {
-    /// <summary>
-    /// A grade nobody has touched: no mark, no help, nothing written, nothing settled.
-    /// </summary>
-    private static readonly GradeState _blank = new(null, 0, string.Empty, false);
-
     /// <inheritdoc/>
     public async Task<GradingBoardDto> GetBoardAsync(
         string groupSlug, CancellationToken cancellationToken = default)
@@ -189,11 +184,11 @@ public class AdminGradingService(
 
         // The standing grade in the shape a change applies to, blank where nobody has graded yet.
         var before = current is null
-            ? _blank
-            : new GradeState(current.Mark, current.Help, current.InternalComment, current.IsFinal);
+            ? GradeChanges.Blank
+            : new GradeChanges.GradeState(current.Mark, current.Help, current.InternalComment, current.IsFinal);
 
         // What the change leaves.
-        var after = Apply(before, change);
+        var after = GradeChanges.Apply(before, change);
 
         // Nothing moved, so there is nothing to record. The transaction rolls back on its way out, having only read.
         if (after == before)
@@ -216,7 +211,7 @@ public class AdminGradingService(
             InternalComment = after.InternalComment,
             IsFinal = after.IsFinal,
             AuthorId = graderId,
-            CreatedAt = NextVersionAt(current, now),
+            CreatedAt = GradeChanges.NextVersionAt(current, now),
         });
 
         // Write the version.
@@ -317,7 +312,7 @@ public class AdminGradingService(
             InternalComment = grade.Value.InternalComment,
             IsFinal = true,
             AuthorId = graderId,
-            CreatedAt = NextVersionAt(grade.Value, now),
+            CreatedAt = GradeChanges.NextVersionAt(grade.Value, now),
         }));
 
         // Write the versions.
@@ -367,65 +362,4 @@ public class AdminGradingService(
         foreach (var entry in completed)
             OutgoingMails.Queue(dbContext, entry.Email, resultsMailWriter.Write(entry, now), now);
     }
-
-    /// <summary>
-    /// Applies a change to a grade, refusing one that would take back a final grade or leave it breaking its rules.
-    /// </summary>
-    /// <param name="grade">The grade as it stands.</param>
-    /// <param name="change">What changed.</param>
-    /// <returns>The grade the change leaves.</returns>
-    private static GradeState Apply(GradeState grade, UpdateGradeRequest change)
-    {
-        // The mark the change sets or takes back, or the one standing.
-        var mark = change.Mark is { } markChange ? markChange.Value : grade.Mark;
-
-        // The help the change sets, or the standing one kept within the mark.
-        var help = change.Help ?? Math.Min(grade.Help, mark ?? 0);
-
-        // A final grade stays final with a mark: unsettling it or taking its mark back is refused, correcting the mark
-        // is not.
-        if (grade.IsFinal && (mark is null || change.IsFinal == false))
-            throw new HostedGradeFinalException();
-
-        // Whether the grade is settled, as the change says or as it stands.
-        var isFinal = change.IsFinal ?? grade.IsFinal;
-
-        // The comment the change writes, or the standing one.
-        var internalComment = change.InternalComment ?? grade.InternalComment;
-
-        // A mark below nothing or past the ceiling is refused.
-        if (mark is < 0 or > HostedGrade.MaxMark)
-            throw new HostedGradeValueException();
-
-        // Help outside nothing to the whole mark is refused.
-        if (help < 0 || help > (mark ?? 0))
-            throw new HostedGradeValueException();
-
-        // A grade settled with no mark is refused.
-        if (isFinal && mark is null)
-            throw new HostedGradeValueException();
-
-        // What the grade becomes.
-        return new GradeState(mark, help, internalComment, isFinal);
-    }
-
-    /// <summary>
-    /// Works out when a new version of a grade is written: now, unless the clock is not past the version it builds
-    /// on, in which case just past that one, since the newest stamp is what makes a version the grade.
-    /// </summary>
-    /// <param name="current">The grade the version builds on, or null where nobody has graded yet.</param>
-    /// <param name="now">The present, to the microsecond the database keeps.</param>
-    /// <returns>When the version is written.</returns>
-    private static DateTimeOffset NextVersionAt(GradeDto? current, DateTimeOffset now) =>
-        // Now, or just past the version it builds on where the clock is not past that
-        current is not null && current.UpdatedAt >= now ? current.UpdatedAt.AddMicroseconds(1) : now;
-
-    /// <summary>
-    /// What one grade holds, apart from who wrote it and when: what a change is applied to and compared by.
-    /// </summary>
-    /// <param name="Mark"><inheritdoc cref="HostedGrade.Mark" path="/summary"/></param>
-    /// <param name="Help"><inheritdoc cref="HostedGrade.Help" path="/summary"/></param>
-    /// <param name="InternalComment"><inheritdoc cref="HostedGrade.InternalComment" path="/summary"/></param>
-    /// <param name="IsFinal"><inheritdoc cref="HostedGrade.IsFinal" path="/summary"/></param>
-    private sealed record GradeState(int? Mark, int Help, string InternalComment, bool IsFinal);
 }
