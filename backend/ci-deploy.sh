@@ -28,8 +28,10 @@ if [[ "$branch" != "main" ]]; then
     exit 1
 fi
 
-# The objects for the commit CI passed
-git fetch origin
+# The objects for the commit CI passed. A fetch can start git's auto-maintenance, whose gc holds HEAD.lock
+# while expiring reflogs. By default that runs detached, where it can fail the merge below with "cannot lock
+# ref 'HEAD'". In the foreground, the fetch returns only once the lock is free.
+git -c maintenance.autoDetach=false fetch origin
 
 # Land on exactly that commit: main can have picked up a newer merge since those gates ran. --ff-only
 # leaves a server-side divergence alone.
