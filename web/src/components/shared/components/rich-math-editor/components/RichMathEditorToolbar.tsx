@@ -24,21 +24,21 @@ import { useRowOverflow } from '@/hooks/use-row-overflow'
 
 import { type UseEditorPreviewResult } from '../hooks/use-editor-preview'
 import {
-  applyBold,
   applyBulletList,
-  applyInlineMath,
-  applyItalic,
   applyNumberedList,
   applyQuote,
-  type EditContext,
-  type EditResult,
   insertBlockMath,
   insertHeading,
+} from '../utils/line-transforms'
+import {
+  applyBold,
+  applyInlineMath,
+  applyItalic,
   insertLatexCommand,
   insertLink,
   insertSpoiler,
-  type TransformLabels,
-} from '../utils/transforms'
+} from '../utils/selection-transforms'
+import { type EditContext, type EditResult, type TransformLabels } from '../utils/transform-types'
 import { showsToolbarItem, type ToolbarConfig, type ToolbarItem } from './RichMathEditor'
 import { RichMathEditorEmojiPicker } from './RichMathEditorEmojiPicker'
 import { RichMathEditorLaTeXSymbolPicker } from './RichMathEditorLaTeXSymbolPicker'

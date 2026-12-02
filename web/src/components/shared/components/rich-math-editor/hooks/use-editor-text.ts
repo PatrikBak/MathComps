@@ -6,7 +6,7 @@ import { useAttachLastMounted } from '@/hooks/use-attach-last-mounted'
 import { ensureVisibleCaret } from '../../../utils/dom-utils'
 import { type EditorConfig, EditorState } from '../model/EditorState'
 import { HistoryManager } from '../model/HistoryManager'
-import { type EditContext, type EditResult } from '../utils/transforms'
+import { type EditContext, type EditResult } from '../utils/transform-types'
 
 /**
  * Options for the {@link useEditorText} hook.

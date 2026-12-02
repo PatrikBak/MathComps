@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { processPaste } from '../utils/paste-utils'
-import { type EditContext } from '../utils/transforms'
+import { type EditContext } from '../utils/transform-types'
 
 /** What the editor holds, with a word selected for a paste to land on. */
 const SELECTED = { fullText: 'a bound', start: 2, end: 7 }
