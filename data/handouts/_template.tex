@@ -24,6 +24,12 @@
 % OpMaC hyperlink colors
 \hyperlinks{\Green}{\Blue}
 
+% PDF bookmarks, one per \sec and \secc with every level expanded, and the PDF opens with them showing. OPmac
+% reads them from the .ref file the previous run wrote, so they appear from the second run on. With no section
+% there yet (a skeleton, a first run), only the .ref file is opened, so this run's sections get written into it:
+% \outlines would also make the PDF open on an empty bookmarks sidebar
+\ifx\toclist\empty \openref \else \outlines{2}\fi
+
 % Toggle to display solutions of examples / proofs of theorems
 \newif\ifDisplayTexts
 \DisplayTextstrue
@@ -91,8 +97,9 @@
     \def\captionHint{Návod}%
     \def\captionProblemSolutions{Řešení k úlohám}
     \def\captionExerciseSolutions{Řešení ke cvičením}
-    % The level number is dropped when the handout has a single level of hints
-    \def\captionHints##1{Návody k řešením\ifnum\maxHints>1\relax\space##1\fi}%
+    % The level number is dropped when the handout has a single level of hints. Only a space may end the 1: the
+    % title reaches the bookmarks through the .ref file, where a control word swallows the space before the level
+    \def\captionHints##1{Návody k řešením\ifnum\maxHints>1 \space##1\fi}%
     \def\link{cs/materialy}
     \def\linkCaption{interaktivní online verze}
 }
@@ -113,8 +120,9 @@
     \def\captionHint{Návod}%
     \def\captionProblemSolutions{Riešenia k úlohám}
     \def\captionExerciseSolutions{Riešenia k cvičeniam}
-    % The level number is dropped when the handout has a single level of hints
-    \def\captionHints##1{Návody k riešeniam\ifnum\maxHints>1\relax\space##1\fi}%
+    % The level number is dropped when the handout has a single level of hints. A space ends the 1, as in the
+    % Czech captions
+    \def\captionHints##1{Návody k riešeniam\ifnum\maxHints>1 \space##1\fi}%
     \def\link{sk/materialy}
     \def\linkCaption{interaktívna online verzia}
 }
@@ -135,8 +143,9 @@
     \def\captionHint{Hint}%
     \def\captionProblemSolutions{Solutions to problems}
     \def\captionExerciseSolutions{Solutions to exercises}
-    % The level number is dropped when the handout has a single level of hints
-    \def\captionHints##1{Hints\ifnum\maxHints>1\relax\space##1\fi}%
+    % The level number is dropped when the handout has a single level of hints. A space ends the 1, as in the
+    % Czech captions
+    \def\captionHints##1{Hints\ifnum\maxHints>1 \space##1\fi}%
     \def\link{en/handouts}
     \def\linkCaption{interactive online version}
 }
@@ -661,8 +670,12 @@
     % Increment which level we're displaying
     \advance\hintLevel by 1\relax%
     %
+    % The heading, expanded now: OPmac writes a section's title to the .ref file, which the bookmarks come from,
+    % only when its page ships out, and \hintLevel may have moved on by then
+    \edef\hintsHeading{\captionHints{\the\hintLevel}}%
+    %
     % Use Opmac \sec for the header
-    \csname\string\sec:M\endcsname{\captionHints{\the\hintLevel}}%
+    \csname\string\sec:M\expandafter\endcsname\expandafter{\hintsHeading}%
     %
     % Call the inner loop (which processes all problems for this level)
     \DisplayHintsLevel{\the\hintLevel}%
