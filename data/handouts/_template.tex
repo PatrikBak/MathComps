@@ -1,5 +1,9 @@
 \input amstex 
 \input opmac
+% Loads \pdfunidef, which turns text into a UTF-16 PDF string, so SK/CS letters survive in the PDF's metadata
+\input pdfuni
+% Makes viewers that show the file name by default (Acrobat) show the PDF's title
+\pdfcatalog{/ViewerPreferences << /DisplayDocTitle true >>}
 
 % Document setup
 \fontfam[LM fonts]
@@ -41,10 +45,16 @@
 % Render #1 if solutions should be inline (review mode OR display-texts), else #2
 \long\def\IfShowingTexts#1#2{\ifReviewMode#1\else\ifDisplayTexts#1\else#2\fi\fi}
 
-% Prints the title of the handout
-\def\Title#1{\centerline{\typosize[18/]\bf #1}\medskip}
-% Prints the author of the handout
-\def\Author#1{\centerline{\typosize[14/]{\em #1}}\bigskip}
+% Prints the title of the handout, and makes it the PDF's title
+\def\Title#1{%
+    \pdfunidef\HandoutPdfTitle{#1}%
+    \pdfinfo{/Title (\HandoutPdfTitle)}%
+    \centerline{\typosize[18/]\bf #1}\medskip}
+% Prints the author of the handout, and makes them the PDF's author
+\def\Author#1{%
+    \pdfunidef\HandoutPdfAuthor{#1}%
+    \pdfinfo{/Author (\HandoutPdfAuthor)}%
+    \centerline{\typosize[14/]{\em #1}}\bigskip}
 
 % Emoji macros: render as ASCII in the PDF, replaced with UTF-8 emoji on the web
 \def\SlightSmile{:-)}
@@ -68,6 +78,7 @@
 % Defines the Czech translations of the captions
 \def\definecaptionsCS{%
 	\cslang%
+    \def\HandoutPdfLanguage{cs}%
     \def\captionExercise{Cvičení}%
     \def\captionTheorem{Tvrzení}%
     \def\captionProof{Důkaz}%
@@ -89,6 +100,7 @@
 % Defines the Slovak translations of the captions
 \def\definecaptionsSK{%
 	\sklang%
+    \def\HandoutPdfLanguage{sk}%
     \def\captionExercise{Cvičenie}%
     \def\captionTheorem{Tvrdenie}%
     \def\captionProof{Dôkaz}%
@@ -110,6 +122,7 @@
 % Defines the English translations of the captions
 \def\definecaptionsEN{%
 	\uslang%
+    \def\HandoutPdfLanguage{en}%
     \def\captionExercise{Exercise}%
     \def\captionTheorem{Theorem}%
     \def\captionProof{Proof}%
@@ -128,13 +141,15 @@
     \def\linkCaption{interactive online version}
 }
 
-% Sets the language of the handout
+% Sets the language of the handout's captions and of its PDF. A handout calls it once, since every call adds
+% another /Lang to the PDF
 \def\setlanguage#1{%
     \csname definecaptions#1\endcsname
+    \pdfcatalog{/Lang (\HandoutPdfLanguage)}%
 }
 
-% The default language is Slovak
-\setlanguage{SK}
+% Slovak captions by default, set without \setlanguage so the handout's own call adds the PDF's only /Lang
+\definecaptionsSK
 
 % Convenience macro for starting an item inside OPMac's itemize
 \let\i\startitem
