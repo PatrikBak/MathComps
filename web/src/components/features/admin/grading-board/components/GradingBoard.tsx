@@ -31,7 +31,8 @@ type GradingBoardProps = {
 }
 
 /**
- * One group's grading board: pick a competition, see every student on every problem, open one to grade it.
+ * One group's grading board: pick a competition where the group runs several at their levels, see every student on
+ * every problem, open one to grade it.
  */
 export function GradingBoard({ groupSlug }: GradingBoardProps) {
   // Grading copy
@@ -93,48 +94,53 @@ export function GradingBoard({ groupSlug }: GradingBoardProps) {
         />
       ) : (
         <>
-          {/* The competitions of the group */}
-          <div className="mt-4 flex flex-wrap items-center gap-1 sm:mt-6 sm:gap-2">
-            {/* Each competition at a level, with how many students its board holds */}
-            {board.competitions.map(({ roundId, category, entrants }) =>
-              // A group's sole competition runs at no level, so there is nothing to pick it by
-              category === null ? null : (
-                <Button
-                  key={roundId}
-                  size="sm"
-                  shape="pill"
-                  className="min-h-7 gap-1 px-2.5 text-xs sm:min-h-9 sm:gap-2 sm:px-3 sm:text-sm"
-                  variant={roundId === board.competition?.roundId ? 'primary' : 'secondary'}
-                  aria-pressed={roundId === board.competition?.roundId}
-                  onClick={() => board.selectCategory(category)}
-                >
-                  {categoryName(category)}
-                  <span className="text-[10px] text-muted sm:text-xs">{entrants.length}</span>
-                </Button>
-              )
+          {/* The levels to pick between and how far grading has got */}
+          <div className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-4">
+            {/* The competitions of the group, where they run at levels */}
+            {board.competition.category !== null && (
+              <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+                {/* Each competition at a level, with how many students its board holds */}
+                {board.competitions.map(({ roundId, category, entrants }) =>
+                  // A group's sole competition runs at no level, so there is nothing to pick it by
+                  category === null ? null : (
+                    <Button
+                      key={roundId}
+                      size="sm"
+                      shape="pill"
+                      className="min-h-7 gap-1 px-2.5 text-xs sm:min-h-9 sm:gap-2 sm:px-3 sm:text-sm"
+                      variant={roundId === board.competition?.roundId ? 'primary' : 'secondary'}
+                      aria-pressed={roundId === board.competition?.roundId}
+                      onClick={() => board.selectCategory(category)}
+                    >
+                      {categoryName(category)}
+                      <span className="text-[10px] text-muted sm:text-xs">{entrants.length}</span>
+                    </Button>
+                  )
+                )}
+
+                {/* Students across every competition, each once */}
+                <span className="ml-1 text-xs text-muted sm:ml-2 sm:text-sm">
+                  {tPlurals('students', { count: board.studentCount })}
+                </span>
+              </div>
             )}
 
-            {/* Students across every competition, each once */}
-            <span className="ml-1 text-xs text-muted sm:ml-2 sm:text-sm">
-              {tPlurals('students', { count: board.studentCount })}
-            </span>
+            {/* How far it has got */}
+            <p
+              // Takes the focus as the way to show the latest rows leaves
+              ref={progressRef}
+              tabIndex={-1}
+              // On a narrow screen, far enough above the grid for the button between them to cover neither
+              className="mb-5 text-xs text-muted focus:outline-none sm:text-sm md:mb-0"
+            >
+              {t.rich('progress', {
+                graded: board.progress.graded,
+                total: board.progress.total,
+                final: board.progress.final,
+                count: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>,
+              })}
+            </p>
           </div>
-
-          {/* How far it has got */}
-          <p
-            // Takes the focus as the way to show the latest rows leaves
-            ref={progressRef}
-            tabIndex={-1}
-            // On a narrow screen, far enough above the grid for the button between them to cover neither
-            className="mt-3 mb-5 text-xs text-muted focus:outline-none sm:mt-4 sm:text-sm md:mb-0"
-          >
-            {t.rich('progress', {
-              graded: board.progress.graded,
-              total: board.progress.total,
-              final: board.progress.final,
-              count: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>,
-            })}
-          </p>
 
           {/* The offer to show the rows as the latest read has them, once it moves them or brings a student */}
           <WaitingChangeButton
