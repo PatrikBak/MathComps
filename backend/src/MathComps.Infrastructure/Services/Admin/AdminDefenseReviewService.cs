@@ -528,7 +528,7 @@ public class AdminDefenseReviewService(
             .ToList();
 
         // Where the grade stands.
-        var grade = await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken);
+        var standing = await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken);
 
         // What the student said about their own solution, if anything.
         var selfAssessment = await dbContext.ProblemSelfAssessments
@@ -541,7 +541,7 @@ public class AdminDefenseReviewService(
         var notesCloseAt = noteWindow.ClosesAt(entry.Window.EndedAt);
 
         // The grading.
-        return new StudentGradingDto(countingIds, entry.Window.EndedAt, notesCloseAt, grade, selfAssessment);
+        return new StudentGradingDto(countingIds, entry.Window.EndedAt, notesCloseAt, standing, selfAssessment);
     }
 
     /// <summary>

@@ -14,6 +14,7 @@ import type { QueryUiState } from '@/lib/query-ui-state'
 
 import type { StudentProblem } from '../../conversation/hooks/use-student-conversations'
 import { gradingBoardQueryKey } from '../../grades/hooks/grade-cache'
+import { claimOf } from '../../grades/model/grade-cell'
 import { pairKey, splitPairKey } from '../../grades/model/grade-types'
 import { type EntrantRun, isBoardLive } from '../model/entrant-run'
 import {
@@ -27,11 +28,7 @@ import {
   sortRows,
   walkOrder,
 } from '../model/grading-board'
-import {
-  type GradeSummary,
-  type GradingCompetition,
-  type GradingGroup,
-} from '../model/grading-types'
+import type { GradeSummary, GradingCompetition, GradingGroup } from '../model/grading-types'
 import { fromGradingQuery, toGradingQuery } from '../model/grading-url'
 import { fetchGradingBoard } from '../services/grading-service'
 import { useEntrantRuns } from './use-entrant-runs'
@@ -185,8 +182,11 @@ export function useGradingBoard(groupSlug: string): UseGradingBoardResult {
   // A function which tells whether another grader holds a pair
   const isHeldByAnother = useCallback(
     (key: string) => {
-      // Who holds the pair, nobody where the board holds no claim on it
-      const claim = grades.get(key)?.claim ?? null
+      // The pair's cell, where the board lists it
+      const cell = grades.get(key)?.cell
+
+      // Who holds the pair, nobody where the board lists no cell for it
+      const claim = cell === undefined ? null : claimOf(cell)
 
       // Held, and not by the reader
       return claim !== null && !claim.isOwn

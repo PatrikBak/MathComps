@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 
 import { describeUser } from '@/components/features/profile/model/user-identity'
 
-import type { GradeClaim } from '../model/grading-types'
+import type { GradeClaim } from '../../grades/model/grade-cell'
 
 /**
  * Words naming who holds a grade: the reader, or another grader by name.

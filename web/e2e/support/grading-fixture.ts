@@ -1,3 +1,4 @@
+import type { GradeCell } from '@/components/features/admin/grades/model/grade-cell'
 import { type Grade, pairKey } from '@/components/features/admin/grades/model/grade-types'
 import type { GradingBoard } from '@/components/features/admin/grading-board/model/grading-types'
 import type { ConversationDetail } from '@/components/features/conversation-review/model/conversation-detail'
@@ -7,15 +8,17 @@ import { wholeConversationOf } from './conversation-review'
 /** The page's grader, who stamps every grade the fake writes and holds every claim the page takes. */
 export const GRADER = { id: 'grader', username: 'Grader', email: null }
 
-/** A grade already given, pre-graded, before the page opens. */
+/** What the graders wrote on a grade given before the page opens. */
 export const PRE_GRADED: Grade = {
   mark: 4,
   help: 0,
   internalComment: '',
-  isFinal: false,
   updatedAt: '2026-09-27T09:00:00Z',
   updatedBy: GRADER,
 }
+
+/** The board's cell for a grade nobody has given or holds. */
+export const UNGRADED_CELL: GradeCell = { kind: 'open', grade: null, claim: null }
 
 /** What the fake's group is called, in English. */
 export const GROUP_NAME = 'September round'
@@ -70,18 +73,22 @@ export const BOARD: GradingBoard = {
         },
       ],
       grades: [
-        { userId: 'ada', problemId: 'p1', conversationCount: 2, grade: null, claim: null },
-        { userId: 'ada', problemId: 'p2', conversationCount: 1, grade: PRE_GRADED, claim: null },
+        { userId: 'ada', problemId: 'p1', conversationCount: 2, cell: UNGRADED_CELL },
+        {
+          userId: 'ada',
+          problemId: 'p2',
+          conversationCount: 1,
+          cell: { kind: 'open', grade: PRE_GRADED, claim: null },
+        },
         {
           userId: 'bruno',
           problemId: 'p1',
           conversationCount: 1,
-          grade: { ...PRE_GRADED, mark: 6, isFinal: true },
-          claim: null,
+          cell: { kind: 'final', grade: { ...PRE_GRADED, mark: 6 } },
         },
-        { userId: 'bruno', problemId: 'p2', conversationCount: 0, grade: null, claim: null },
-        { userId: 'cyril', problemId: 'p1', conversationCount: 1, grade: null, claim: null },
-        { userId: 'cyril', problemId: 'p2', conversationCount: 1, grade: null, claim: null },
+        { userId: 'bruno', problemId: 'p2', conversationCount: 0, cell: UNGRADED_CELL },
+        { userId: 'cyril', problemId: 'p1', conversationCount: 1, cell: UNGRADED_CELL },
+        { userId: 'cyril', problemId: 'p2', conversationCount: 1, cell: UNGRADED_CELL },
       ],
     },
     {
@@ -109,8 +116,8 @@ export const BOARD: GradingBoard = {
         },
       ],
       grades: [
-        { userId: 'ada', problemId: 'q1', conversationCount: 1, grade: null, claim: null },
-        { userId: 'dora', problemId: 'q1', conversationCount: 2, grade: null, claim: null },
+        { userId: 'ada', problemId: 'q1', conversationCount: 1, cell: UNGRADED_CELL },
+        { userId: 'dora', problemId: 'q1', conversationCount: 2, cell: UNGRADED_CELL },
       ],
     },
   ],

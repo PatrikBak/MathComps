@@ -46,7 +46,7 @@ public interface IAdminGradingService
     /// <param name="userId">The entrant.</param>
     /// <param name="change">What changed.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The grade as it now stands, or null while there still is none.</returns>
+    /// <returns>Where the grade now stands.</returns>
     /// <exception cref="HostedGradeTargetException">
     /// Nobody grades the entrant on the problem, or nothing they said about it counts.
     /// </exception>
@@ -55,7 +55,7 @@ public interface IAdminGradingService
     /// <exception cref="HostedGradeNotesOpenException">
     /// The change makes the grade final while its student can still comment on their solutions.
     /// </exception>
-    Task<GradeDto?> UpdateGradeAsync(
+    Task<GradeStandingDto> UpdateGradeAsync(
         Guid graderId,
         Guid problemId,
         Guid userId,

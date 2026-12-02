@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/shared/components/Button'
 import { focusIfDropped } from '@/components/shared/utils/focus-utils'
 
+import { claimOf } from '../../grades/model/grade-cell'
+import { IS_FINAL } from '../../grades/model/grade-types'
 import { useClaimLabel } from '../hooks/use-claim-label'
 import { useGradeClaim } from '../hooks/use-grade-claim'
 import type { GradeSummary } from '../model/grading-types'
@@ -14,7 +16,7 @@ import type { GradeSummary } from '../model/grading-types'
  * Props for the {@link GradeClaimControl} component.
  */
 type GradeClaimControlProps = {
-  /** The grade open, with who holds it. */
+  /** The open pair's grade, with whoever holds it. */
   summary: GradeSummary
 }
 
@@ -35,13 +37,16 @@ export function GradeClaimControl({ summary }: GradeClaimControlProps) {
   const { claim, release } = useGradeClaim()
 
   // Nobody grades a final grade any more
-  if (summary.grade?.isFinal === true) return null
+  if (IS_FINAL[summary.cell.kind]) return null
 
   // The student and problem the grade belongs to
   const pair = { userId: summary.userId, problemId: summary.problemId }
 
+  // Who holds the grade; null while nobody does
+  const currentClaim = claimOf(summary.cell)
+
   // Nobody holds it, so the reader can take it
-  if (summary.claim === null) {
+  if (currentClaim === null) {
     return (
       <Button
         // Takes the focus left behind when the release button went away
@@ -58,10 +63,10 @@ export function GradeClaimControl({ summary }: GradeClaimControlProps) {
   }
 
   // The reader holds it, so they can release it
-  if (summary.claim.isOwn) {
+  if (currentClaim.isOwn) {
     return (
       <span className="flex shrink-0 items-center gap-1 rounded-lg bg-focus/15 py-1 pr-1 pl-2.5 text-sm font-medium text-foreground">
-        {claimLabel(summary.claim)}
+        {claimLabel(currentClaim)}
         <Button
           // Takes the focus left behind when the claim button went away
           ref={focusIfDropped}
@@ -82,7 +87,7 @@ export function GradeClaimControl({ summary }: GradeClaimControlProps) {
   return (
     <p className="flex min-w-0 items-center gap-1 rounded-lg bg-muted/15 px-2 py-1.5 text-xs text-muted-foreground sm:gap-1.5 sm:px-2.5 sm:text-sm">
       <Hand size={14} aria-hidden className="shrink-0" />
-      <span className="max-w-24 truncate sm:max-w-40">{claimLabel(summary.claim)}</span>
+      <span className="max-w-24 truncate sm:max-w-40">{claimLabel(currentClaim)}</span>
     </p>
   )
 }

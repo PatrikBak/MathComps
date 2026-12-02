@@ -86,7 +86,7 @@ export function AdminConversationDialog({
           gradePanel: (
             <GradePanel
               key={pairKey(pair.userId, pair.problemId)}
-              grade={grading.grade}
+              standing={grading.standing}
               notesCloseAt={grading.notesCloseAt}
               selfAssessment={grading.selfAssessment}
               onChange={(change) => changeGrade(pair.userId, pair.problemId, change)}

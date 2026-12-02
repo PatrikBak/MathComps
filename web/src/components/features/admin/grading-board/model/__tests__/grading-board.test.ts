@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Grade } from '../../../grades/model/grade-types'
+import type { GradeCell } from '../../../grades/model/grade-cell'
 import type { EntrantRun } from '../entrant-run'
 import {
   type BoardRow,
@@ -19,22 +19,24 @@ import type { GradeSummary, GradingBoard, GradingCompetition } from '../grading-
 const GRADER = { id: 'grader', username: 'Grader', email: null }
 
 /**
- * Builds a grade with a mark.
+ * Builds the board's cell for a grade with a mark, held by nobody.
  * @param mark - The mark.
  * @param help - How much of the mark came from Mathilda.
  * @param isFinal - Whether the grade is final.
- * @returns The grade.
+ * @returns The cell.
  */
-function gradeOf(mark: number, help: number, isFinal: boolean): Grade {
+function markedCellOf(mark: number, help: number, isFinal: boolean): GradeCell {
   // A grade last changed by the one grader
-  return {
+  const grade = {
     mark,
     help,
     internalComment: '',
-    isFinal,
     updatedAt: '2026-09-27T10:00:00Z',
     updatedBy: GRADER,
   }
+
+  // Final, or open with nobody holding it
+  return isFinal ? { kind: 'final', grade } : { kind: 'open', grade, claim: null }
 }
 
 /**
@@ -42,17 +44,22 @@ function gradeOf(mark: number, help: number, isFinal: boolean): Grade {
  * @param userId - The entrant.
  * @param problemId - The problem.
  * @param conversationCount - How many conversations the entrant held about the problem.
- * @param grade - The grade; null while none is given.
+ * @param cell - The grade's cell; null while nobody has given one.
  * @returns The summary.
  */
 function summaryOf(
   userId: string,
   problemId: string,
   conversationCount: number,
-  grade: Grade | null
+  cell: GradeCell | null
 ): GradeSummary {
-  // The summary, held by nobody
-  return { userId, problemId, conversationCount, grade, claim: null }
+  // The summary, ungraded and held by nobody where no cell is given
+  return {
+    userId,
+    problemId,
+    conversationCount,
+    cell: cell ?? { kind: 'open', grade: null, claim: null },
+  }
 }
 
 /**
@@ -96,9 +103,9 @@ const COMPETITION: GradingCompetition = {
     },
   ],
   grades: [
-    summaryOf('zora', 'p1', 1, gradeOf(6, 0, true)),
-    summaryOf('zora', 'p2', 2, gradeOf(3, 0, true)),
-    summaryOf('adam', 'p1', 1, gradeOf(6, 1, false)),
+    summaryOf('zora', 'p1', 1, markedCellOf(6, 0, true)),
+    summaryOf('zora', 'p2', 2, markedCellOf(3, 0, true)),
+    summaryOf('adam', 'p1', 1, markedCellOf(6, 1, false)),
     summaryOf('adam', 'p2', 0, null),
     summaryOf('emil', 'p1', 1, null),
     summaryOf('emil', 'p2', 1, null),
@@ -140,7 +147,7 @@ describe('buildRows', () => {
     // Zora graded a final 0 on the first problem, and nothing else graded
     const competition = {
       ...COMPETITION,
-      grades: [summaryOf('zora', 'p1', 1, gradeOf(0, 0, true))],
+      grades: [summaryOf('zora', 'p1', 1, markedCellOf(0, 0, true))],
     }
 
     // Its rows, named by username
@@ -250,7 +257,7 @@ describe('columnFinality', () => {
       ...COMPETITION,
       grades: COMPETITION.grades.map((summary) =>
         summary.userId === 'emil' && summary.problemId === 'p1'
-          ? { ...summary, grade: gradeOf(4, 0, false) }
+          ? { ...summary, cell: markedCellOf(4, 0, false) }
           : summary
       ),
     }
@@ -286,7 +293,7 @@ describe('columnFinality', () => {
       ...COMPETITION,
       grades: COMPETITION.grades.map((summary) =>
         summary.userId === 'emil' && summary.problemId === 'p2'
-          ? { ...summary, grade: gradeOf(2, 0, true) }
+          ? { ...summary, cell: markedCellOf(2, 0, true) }
           : summary
       ),
     }
@@ -318,8 +325,8 @@ describe('isBoardGraded', () => {
     const finished: GradingCompetition = {
       ...COMPETITION,
       grades: [
-        summaryOf('zora', 'p1', 1, gradeOf(6, 0, true)),
-        summaryOf('adam', 'p1', 1, gradeOf(6, 1, true)),
+        summaryOf('zora', 'p1', 1, markedCellOf(6, 0, true)),
+        summaryOf('adam', 'p1', 1, markedCellOf(6, 1, true)),
         summaryOf('adam', 'p2', 0, null),
       ],
     }

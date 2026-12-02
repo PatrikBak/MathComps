@@ -2,12 +2,19 @@ import type { Page } from '@playwright/test'
 
 import type { StudentGrading } from '@/components/features/admin/conversation/model/student-conversations'
 import {
-  type Grade,
+  cellOf,
+  claimOf,
+  type GradeClaim,
+  standingOf,
+} from '@/components/features/admin/grades/model/grade-cell'
+import {
   type GradeChange,
+  type GradeStanding,
+  IS_FINAL,
   pairKey,
 } from '@/components/features/admin/grades/model/grade-types'
 import type {
-  GradeClaim,
+  GradeSummary,
   GradingBoard,
   GradingCompetition,
   GradingEntrant,
@@ -17,7 +24,7 @@ import type { ConversationDetail } from '@/components/features/conversation-revi
 import { createAnswerGate } from './answer-gate'
 import { BACKEND_ORIGIN, refuse } from './backend-routes'
 import { type ConversationBackend, installConversationBackend } from './conversation-backend'
-import { BOARD, conversationsOf, GRADER, PRE_GRADED } from './grading-fixture'
+import { BOARD, conversationsOf, GRADER, PRE_GRADED, UNGRADED_CELL } from './grading-fixture'
 
 /**
  * One change the page sent, and which grade it was sent to.
@@ -89,12 +96,15 @@ type GradingBackendOptions = {
  * Lands a change on a grade the way the backend lands one it takes: a lowered mark pulls the help down with it
  * unless the change sets the help too, and taking the mark back clears the help.
  *
- * @param grade - The grade as it stands; null while none is given.
+ * @param standing - Where the grade stands.
  * @param change - What the page sent.
  *
- * @returns The grade as it now stands; null while there still is none.
+ * @returns Where the grade now stands.
  */
-function applyAsBackend(grade: Grade | null, change: GradeChange): Grade | null {
+function applyAsBackend(standing: GradeStanding, change: GradeChange): GradeStanding {
+  // What the graders last wrote, none while nobody has given a grade
+  const grade = standing.grade
+
   // The mark the change leaves
   const mark = change.mark === undefined ? (grade?.mark ?? null) : change.mark.value
 
@@ -104,21 +114,24 @@ function applyAsBackend(grade: Grade | null, change: GradeChange): Grade | null 
   // The comment the change leaves
   const internalComment = change.internalComment ?? grade?.internalComment ?? ''
 
-  // Whether it is final, which only ever stands beside a mark
-  const isFinal = mark !== null && (change.isFinal ?? grade?.isFinal ?? false)
-
   // A change that leaves an ungraded student ungraded writes nothing
-  if (grade === null && mark === null && internalComment === '') return null
+  if (grade === null && mark === null && internalComment === '') return standing
 
-  // The grade as it now stands
-  return {
+  // What the grade now says
+  const written = {
     mark,
     help,
     internalComment,
-    isFinal,
     updatedAt: '2026-09-27T10:00:00Z',
     updatedBy: GRADER,
   }
+
+  // Final where the change or the grade says so, which only ever stands beside a mark
+  return mark !== null && (change.isFinal === true || IS_FINAL[standing.kind])
+    ? // Settled
+      { kind: 'final', grade: written }
+    : // Still open
+      { kind: 'open', grade: written }
 }
 
 /**
@@ -198,7 +211,7 @@ function gradingOf(
     // Ended after the last turn of every conversation, so none of them stops counting partway
     endedAt: '2026-09-30T00:00:00Z',
     notesCloseAt: entrant.notesCloseAt,
-    grade: summary.grade,
+    standing: standingOf(summary.cell),
     selfAssessment,
   }
 }
@@ -297,7 +310,7 @@ export async function installGradingBackend(
     await answers.passed()
 
     // A final grade's mark taken back, which the backend refuses
-    if (summary.grade?.isFinal === true && change.mark?.value === null) {
+    if (IS_FINAL[summary.cell.kind] && change.mark?.value === null) {
       return refuse(route, 409, 'HostedGradeFinal')
     }
 
@@ -305,25 +318,21 @@ export async function installGradingBackend(
     if (options.refuses?.(change) === true) return refuse(route, 400, 'HostedGradeValue')
 
     // Whether the change makes the grade final
-    const isMadeFinal = change.isFinal === true && summary.grade?.isFinal !== true
+    const isMadeFinal = change.isFinal === true && !IS_FINAL[summary.cell.kind]
 
     // Made final while the student can still comment, which the backend refuses
     if (isMadeFinal && !haveNotesClosed(competitionOf(board, problemId), userId)) {
       return refuse(route, 409, 'HostedGradeNotesOpen')
     }
 
-    // Taken, the grade moved to where the change leaves it
-    summary.grade = applyAsBackend(summary.grade, change)
+    // Where the change leaves the grade
+    const standing = applyAsBackend(standingOf(summary.cell), change)
 
-    // A grade gone final, which is nobody's to hold
-    if (summary.grade?.isFinal === true) summary.claim = null
+    // Taken, the grade keeping whoever holds it
+    summary.cell = cellOf(standing, claimOf(summary.cell))
 
     // Answered with where the grade now stands
-    return summary.grade === null
-      ? // Nothing, while there is still no grade
-        route.fulfill({ status: 204 })
-      : // The grade
-        route.fulfill({ json: summary.grade })
+    return route.fulfill({ json: standing })
   })
 
   // Several grades on one problem, made final together
@@ -353,20 +362,24 @@ export async function installGradingBackend(
 
     // Each one carrying a mark whose student's notes have closed made final, the rest left as they stand
     named.forEach((summary) => {
-      // Final only beside a mark, once the student can no longer comment
-      if (summary.grade?.mark != null && haveNotesClosed(competition, summary.userId)) {
-        // Made final
-        summary.grade = { ...summary.grade, isFinal: true }
+      // What the graders last wrote, none while nobody has given a grade
+      const grade = summary.cell.grade
 
-        // Nobody's to hold any more
-        summary.claim = null
+      // Final only beside a mark, once the student can no longer comment
+      if (grade?.mark != null && haveNotesClosed(competition, summary.userId)) {
+        // Made final, which is nobody's to hold
+        summary.cell = { kind: 'final', grade }
       }
     })
 
     // Answered with where each named student's grade now stands, none for one holding no grade
     return route.fulfill({
       json: named.flatMap((summary) =>
-        summary.grade === null ? [] : [{ userId: summary.userId, grade: summary.grade }]
+        summary.cell.grade === null
+          ? // None, for a student holding no grade
+            []
+          : // Where the student's grade now stands
+            [{ userId: summary.userId, standing: standingOf(summary.cell) }]
       ),
     })
   })
@@ -389,13 +402,13 @@ export async function installGradingBackend(
         if (summary === undefined) return refuse(route, 404, 'HostedGradeTarget')
 
         // A final grade, which nobody can take
-        if (summary.grade?.isFinal === true) return refuse(route, 409, 'HostedGradeClaimFinal')
+        if (IS_FINAL[summary.cell.kind]) return refuse(route, 409, 'HostedGradeClaimFinal')
 
         // Another grader holding it
-        if (summary.claim?.isOwn === false) return refuse(route, 409, 'HostedGradeClaimed')
+        if (claimOf(summary.cell)?.isOwn === false) return refuse(route, 409, 'HostedGradeClaimed')
 
         // Held by the page's grader
-        summary.claim = { holder: GRADER, isOwn: true }
+        summary.cell = cellOf(summary.cell, { holder: GRADER, isOwn: true })
 
         // Answered with nothing
         return route.fulfill({ status: 204 })
@@ -403,10 +416,12 @@ export async function installGradingBackend(
       // Let go
       case 'DELETE':
         // Another grader holding it, so the release is refused
-        if (summary?.claim?.isOwn === false) return refuse(route, 409, 'HostedGradeClaimed')
+        if (summary !== undefined && claimOf(summary.cell)?.isOwn === false) {
+          return refuse(route, 409, 'HostedGradeClaimed')
+        }
 
         // Held by nobody, wherever there is something to grade
-        if (summary !== undefined) summary.claim = null
+        if (summary !== undefined) summary.cell = cellOf(summary.cell, null)
 
         // Answered with nothing
         return route.fulfill({ status: 204 })
@@ -446,13 +461,19 @@ export async function installGradingBackend(
     })
 
     // Their grade on every problem, one conversation and the mark given on the one they wrote about
-    const summaries = competition.problems.map((problem) => ({
-      userId,
-      problemId: problem.id,
-      conversationCount: problem.id === problemId ? 1 : 0,
-      grade: problem.id === problemId && mark !== undefined ? { ...PRE_GRADED, mark } : null,
-      claim: null,
-    }))
+    const summaries = competition.problems.map(
+      (problem): GradeSummary => ({
+        userId,
+        problemId: problem.id,
+        conversationCount: problem.id === problemId ? 1 : 0,
+        cell:
+          problem.id === problemId && mark !== undefined
+            ? // Pre-graded with the mark given, on the problem they wrote about
+              { kind: 'open', grade: { ...PRE_GRADED, mark }, claim: null }
+            : // Ungraded everywhere else
+              UNGRADED_CELL,
+      })
+    )
 
     // On the board
     competition.grades.push(...summaries)
@@ -470,20 +491,26 @@ export async function installGradingBackend(
     if (summary === undefined) throw new Error(`Nothing to grade for ${userId} on ${problemId}`)
 
     // A final grade, or one somebody already holds, can't be taken either
-    if (summary.grade?.isFinal === true || summary.claim !== null) {
+    if (IS_FINAL[summary.cell.kind] || claimOf(summary.cell) !== null) {
       throw new Error(`The grade for ${userId} on ${problemId} cannot be taken`)
     }
 
     // Held by the other grader, whose id the fake spells as the name in lower case
-    summary.claim = {
+    summary.cell = cellOf(summary.cell, {
       holder: { id: graderName.toLowerCase(), username: graderName, email: null },
       isOwn: false,
-    }
+    })
   }
 
   // A function which reads who holds one student's grade on one problem
-  const claimOf = (userId: string, problemId: string) => summaryOf(userId, problemId)?.claim ?? null
+  const claimAt = (userId: string, problemId: string) => {
+    // Where the board holds the grade, undefined where there is nothing to grade
+    const summary = summaryOf(userId, problemId)
+
+    // Who holds the grade, nobody where there is nothing to grade
+    return summary === undefined ? null : claimOf(summary.cell)
+  }
 
   // The backend, to watch, to hold and to add to
-  return { changes, finals, hold: answers.hold, readMarks, enter, claimAs, claimOf }
+  return { changes, finals, hold: answers.hold, readMarks, enter, claimAs, claimOf: claimAt }
 }

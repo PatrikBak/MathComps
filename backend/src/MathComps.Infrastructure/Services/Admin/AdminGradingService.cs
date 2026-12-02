@@ -148,22 +148,23 @@ public class AdminGradingService(
                                     HostedEntryRules.EndedAt(entry.StartedAt, entry.FinishedAt, group.ClockMinutes)),
                                 gradings.FinishedAfter(entry.Id).TotalSeconds)),
                         ],
-                        // Every entrant who spoke, on every problem: their conversations about it, the grade, and who
-                        // holds the claim on it.
+                        // Every entrant who spoke, on every problem: their conversations about it, and the grade with
+                        // whoever holds the claim on it.
                         [
                             .. roundEntries.SelectMany(entry => round.Problems.Select(problem => new GradeSummaryDto(
                                 entry.User.Id,
                                 problem.Id,
                                 gradings.Of(entry.Id, problem.Id).Conversations,
-                                grades.GetValueOrDefault((entry.Id, problem.Id)),
-                                claims.GetValueOrDefault((entry.Id, problem.Id))))),
+                                CellOf(
+                                    grades.GetValueOrDefault((entry.Id, problem.Id)) ?? new OpenGradeDto(null),
+                                    claims.GetValueOrDefault((entry.Id, problem.Id)))))),
                         ]);
                 }),
             ]);
     }
 
     /// <inheritdoc/>
-    public async Task<GradeDto?> UpdateGradeAsync(
+    public async Task<GradeStandingDto> UpdateGradeAsync(
         Guid graderId,
         Guid problemId,
         Guid userId,
@@ -190,9 +191,7 @@ public class AdminGradingService(
         var current = await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken);
 
         // The standing grade in the shape a change applies to, blank where nobody has graded yet.
-        var before = current is null
-            ? GradeChanges.Blank
-            : new GradeChanges.GradeState(current.Mark, current.Help, current.InternalComment, current.IsFinal);
+        var before = current.State;
 
         // What the change leaves.
         var after = GradeChanges.Apply(before, change);
@@ -243,7 +242,7 @@ public class AdminGradingService(
         // Land the version and release the entry to the next change.
         await transaction.CommitAsync(cancellationToken);
 
-        // Hand back the grade as the board reads it, byline included.
+        // Hand back where the grade now stands, byline included.
         return await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken);
     }
 
@@ -307,32 +306,32 @@ public class AdminGradingService(
             .Select(entry => entry.Id)
             .ToHashSet();
 
-        // Every grade on the problem that carries a mark, is not final yet and belongs to an entry whose notes have
-        // closed.
+        // Every grade on the problem that belongs to an entry whose notes have closed, carries a mark and is not final
+        // yet, with what it holds.
         var finalizing = current
-            .Where(grade => grade.Key.ProblemId == problemId
-                && grade.Value is { Mark: not null, IsFinal: false }
-                && closedEntryIds.Contains(grade.Key.EntryId))
+            .Where(grade => grade.Key.ProblemId == problemId && closedEntryIds.Contains(grade.Key.EntryId))
+            .Select(grade => (grade.Key.EntryId, Standing: grade.Value, grade.Value.State))
+            .Where(grade => grade.State is { Mark: not null, IsFinal: false })
             .ToList();
 
         // A final version of each of those grades, otherwise as it stands.
         dbContext.HostedGrades.AddRange(finalizing.Select(grade => new HostedGrade
         {
-            EntryId = grade.Key.EntryId,
+            EntryId = grade.EntryId,
             ProblemId = problemId,
-            Mark = grade.Value.Mark,
-            Help = grade.Value.Help,
-            InternalComment = grade.Value.InternalComment,
+            Mark = grade.State.Mark,
+            Help = grade.State.Help,
+            InternalComment = grade.State.InternalComment,
             IsFinal = true,
             AuthorId = graderId,
-            CreatedAt = GradeChanges.NextVersionAt(grade.Value, now),
+            CreatedAt = GradeChanges.NextVersionAt(grade.Standing, now),
         }));
 
         // Write the versions.
         await dbContext.SaveChangesAsync(cancellationToken);
 
         // The entries those final versions went to.
-        List<Guid> finalizedEntryIds = [.. finalizing.Select(grade => grade.Key.EntryId)];
+        List<Guid> finalizedEntryIds = [.. finalizing.Select(grade => grade.EntryId)];
 
         // A final grade is nobody's to claim, so every claim on those grades goes.
         await dbContext.HostedGradeClaims
@@ -381,8 +380,7 @@ public class AdminGradingService(
             $"SELECT 1 FROM hosted_entries WHERE id = {entry.Id} FOR SHARE", cancellationToken);
 
         // A final grade is nobody's to claim.
-        if (await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken)
-            is { IsFinal: true })
+        if ((await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken)).IsFinal)
             throw new HostedGradeClaimFinalException();
 
         // The claim, written where nobody holds one and rewritten as it stands where the grader already does. In one
@@ -477,4 +475,22 @@ public class AdminGradingService(
         foreach (var entry in completed)
             OutgoingMails.Queue(dbContext, entry.Email, resultsMailWriter.Write(entry, now), now);
     }
+
+    /// <summary>
+    /// Builds the board's cell for one grade, dropping the claim from a final one.
+    /// </summary>
+    /// <param name="standing">Where the grade stands.</param>
+    /// <param name="claim"><inheritdoc cref="OpenGradeCellDto" path="/param[@name='Claim']"/></param>
+    /// <returns>The cell.</returns>
+    private static GradeCellDto CellOf(GradeStandingDto standing, GradeClaimDto? claim) => standing switch
+    {
+        // Open, carrying the claim on it, if any
+        OpenGradeDto open => new OpenGradeCellDto(open.Grade, claim),
+
+        // Final, which nobody holds
+        FinalGradeDto final => new FinalGradeCellDto(final.Grade),
+
+        // An unhandled standing is a wiring bug.
+        _ => throw new ArgumentOutOfRangeException(nameof(standing), standing, "Unknown grade standing."),
+    };
 }

@@ -158,19 +158,10 @@ export function GradingGrid({
                   // The student's pair on this problem
                   const key = pairKey(row.user.id, problem.id)
 
-                  // The student's summary on this problem, where the board holds one
-                  const summary = grades.get(key)
-
                   // The student's cell on this problem
                   return (
                     <td key={problem.id} className="w-px px-0.5 py-0.5 text-center sm:px-1 sm:py-1">
-                      <GradeCell
-                        pairId={key}
-                        conversationCount={summary?.conversationCount ?? 0}
-                        grade={summary?.grade ?? null}
-                        claim={summary?.claim ?? null}
-                        onOpen={onOpen}
-                      />
+                      <GradeCell summary={grades.get(key)} onOpen={onOpen} />
                     </td>
                   )
                 })}
