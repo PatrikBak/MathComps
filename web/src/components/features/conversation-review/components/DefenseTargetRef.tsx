@@ -9,7 +9,7 @@ import type {
 } from '@/components/features/defense/model/defense-types'
 import type { HandoutProblemRefEmphasis } from '@/components/features/handouts/HandoutProblemRefLabel'
 import { HandoutProblemRefLink } from '@/components/features/handouts/HandoutProblemRefLink'
-import { useHandoutProblemLabel } from '@/components/features/handouts/use-handout-problem-label'
+import { useHandoutProblemLabel } from '@/components/features/handouts/hooks/use-handout-problem-label'
 import { assertNever } from '@/components/shared/utils/assert-never'
 
 /**
