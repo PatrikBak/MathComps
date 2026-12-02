@@ -96,6 +96,13 @@
       "studentSeesOnceFinal": "Student to uvidí, až dořeší a hodnocení bude finální."
     },
     "grading": {
+      "claim": {
+        "claim": "Ohodnotím já",
+        "failed": "Nepodařilo se změnit, kdo to hodnotí",
+        "heldBy": "Hodnotí {name}",
+        "heldByYou": "Hodnotíš ty",
+        "release": "Propustit"
+      },
       "empty": "V této skupině není koho hodnotit.",
       "finalize": {
         "confirm": "Finalizovat",

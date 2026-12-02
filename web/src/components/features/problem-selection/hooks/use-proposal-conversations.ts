@@ -57,7 +57,7 @@ export function useProposalConversations(proposal: Proposal): UseProposalConvers
   const addressedId = useInitialUrlState((params) => params.get(OPEN_CONVERSATION_PARAM))
 
   // Which conversation is open, the addressed one at first
-  const selection = useSteppedSelection(orderedIds, addressedId)
+  const selection = useSteppedSelection({ orderedIds, initialOpenId: addressedId })
 
   // The open conversation, if it is among the problem's conversations
   const opened = conversations.find((conversation) => conversation.id === selection.openId) ?? null

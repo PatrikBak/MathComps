@@ -15,9 +15,8 @@ import { useDefenseReviewFacets } from '../hooks/use-defense-review-facets'
 import { useDefenseReviewFilters } from '../hooks/use-defense-review-filters'
 import { useDefenseReviewNoteFeed } from '../hooks/use-defense-review-note-feed'
 import { useDefenseReviewQueue } from '../hooks/use-defense-review-queue'
-import { useDefenseReviewSelection } from '../hooks/use-defense-review-selection'
+import { NEXT_UNREAD_KEY, useDefenseReviewSelection } from '../hooks/use-defense-review-selection'
 import { useDefenseReviewUnread } from '../hooks/use-defense-review-unread'
-import { NEXT_UNREAD_KEY } from '../model/defense-review-stepping'
 import { fromDefenseReviewQuery, toDefenseReviewQuery } from '../model/defense-review-url'
 import { DefenseReviewCard } from './DefenseReviewCard'
 import { DefenseReviewFilterBar } from './DefenseReviewFilterBar'
@@ -80,11 +79,11 @@ export function DefenseReviewQueue() {
   const { unreadConversationIds, markLoadedRead } = useDefenseReviewUnread(queue.conversations)
 
   // Which conversation is being read
-  const selection = useDefenseReviewSelection(
-    queue.orderedConversationIds,
+  const selection = useDefenseReviewSelection({
+    orderedConversationIds: queue.orderedConversationIds,
     unreadConversationIds,
-    initialAddress.openId
-  )
+    initialOpenId: initialAddress.openId,
+  })
 
   // Keep the address saying what is on screen, so a reload comes back to it and it can be handed on
   useAddressSync(toDefenseReviewQuery({ filter, openId: selection.openId }))

@@ -5,7 +5,7 @@ import type { TableSort } from '@/components/shared/utils/table-sort'
 
 import { pairKey, scoreOf } from '../../grades/model/grade-types'
 import { type EntrantRun, IS_RUN_LIVE } from './entrant-run'
-import { type GradeSummary, type GradingCompetition } from './grading-types'
+import { type GradeSummary, type GradingBoard, type GradingCompetition } from './grading-types'
 
 /**
  * Which column the rows are ordered by.
@@ -335,4 +335,21 @@ export function countProgress(
     graded: given.filter((grade) => grade?.mark != null).length,
     final: given.filter((grade) => grade?.isFinal === true).length,
   }
+}
+
+/**
+ * Says whether grading a group is over: every entrant's grade on every problem they discussed is final, across
+ * every competition.
+ *
+ * @param board - The group's board.
+ *
+ * @returns Whether every pair with a conversation is final; true for a board with none.
+ */
+export function isBoardGraded(board: GradingBoard): boolean {
+  // Every pair nobody discussed, and every one discussed and final
+  return board.competitions.every((competition) =>
+    competition.grades.every(
+      (summary) => summary.conversationCount === 0 || summary.grade?.isFinal === true
+    )
+  )
 }
