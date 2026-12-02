@@ -1,8 +1,10 @@
 import { useCallback, useMemo } from 'react'
 
 import { useSteppedSelection, type UseSteppedSelectionResult } from '@/hooks/use-stepped-selection'
+import { stepTarget } from '@/lib/stepping'
 
-import { findNextUnreadId } from '../model/defense-review-stepping'
+/** The key that skips to the next conversation still unread, as printed on the keyboard. */
+export const NEXT_UNREAD_KEY = 'u'
 
 /**
  * What {@link useDefenseReviewSelection} hands back: the walk through the queue, plus a skip over what has
@@ -16,29 +18,40 @@ export type UseDefenseReviewSelectionResult = UseSteppedSelectionResult & {
 }
 
 /**
+ * What {@link useDefenseReviewSelection} walks.
+ */
+type UseDefenseReviewSelectionOptions = {
+  /** Every loaded conversation's id, in the order the queue shows them. */
+  orderedConversationIds: string[]
+  /** Which of those are still unread, as of the last time the queue was read. */
+  unreadConversationIds: ReadonlySet<string>
+  /** The conversation the address named when the queue opened; null when it named none. */
+  initialOpenId: string | null
+}
+
+/**
  * Holds which conversation is being read and walks the queue from it, with a skip past whatever has already been
  * read.
  *
- * @param orderedConversationIds - Every loaded conversation's id, in the order the queue shows them.
- * @param unreadConversationIds - Which of those are still unread, as of the last time the queue was read.
- * @param initialOpenId - The conversation the address named when the queue opened; null when it named none.
+ * @param options - The queue's conversations, which of them are unread, and the one open at first.
  *
  * @returns The selection as described by {@link UseDefenseReviewSelectionResult}.
  */
-export function useDefenseReviewSelection(
-  orderedConversationIds: string[],
-  unreadConversationIds: ReadonlySet<string>,
-  initialOpenId: string | null
-): UseDefenseReviewSelectionResult {
+export function useDefenseReviewSelection({
+  orderedConversationIds,
+  unreadConversationIds,
+  initialOpenId,
+}: UseDefenseReviewSelectionOptions): UseDefenseReviewSelectionResult {
   // The walk through the queue
-  const selection = useSteppedSelection(orderedConversationIds, initialOpenId)
+  const selection = useSteppedSelection({ orderedIds: orderedConversationIds, initialOpenId })
 
   // The pieces of the walk the skip reads
   const { openId, open } = selection
 
-  // Where the next unread conversation is
+  // Where the next unread conversation is, only ever forward, since a backlog is worked from where the reader is
+  // towards the end
   const nextUnreadId = useMemo(
-    () => findNextUnreadId(orderedConversationIds, openId, unreadConversationIds),
+    () => stepTarget(orderedConversationIds, openId, 1, (id) => !unreadConversationIds.has(id)),
     [orderedConversationIds, openId, unreadConversationIds]
   )
 

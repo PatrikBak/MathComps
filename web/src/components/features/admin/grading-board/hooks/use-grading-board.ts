@@ -179,7 +179,7 @@ export function useGradingBoard(groupSlug: string): UseGradingBoardResult {
       : pairKey(initialAddress.open.userId, initialAddress.open.problemId)
 
   // Which pair is open, and the walk from it
-  const selection = useSteppedSelection(order, initialOpenKey)
+  const selection = useSteppedSelection({ orderedIds: order, initialOpenId: initialOpenKey })
 
   // A pair the competition on screen doesn't walk falls away
   if (competition !== null && selection.openId !== null && !order.includes(selection.openId)) {

@@ -9,8 +9,10 @@ import { toSessionTarget } from '@/components/features/defense/model/defense-tar
 import { Button } from '@/components/shared/components/Button'
 
 import { AdminConversationDialog } from '../../conversation/components/AdminConversationDialog'
-import type { UseDefenseReviewSelectionResult } from '../hooks/use-defense-review-selection'
-import { NEXT_UNREAD_KEY } from '../model/defense-review-stepping'
+import {
+  NEXT_UNREAD_KEY,
+  type UseDefenseReviewSelectionResult,
+} from '../hooks/use-defense-review-selection'
 
 /**
  * Props for the {@link DefenseReviewModal} component.
