@@ -1,7 +1,7 @@
 import { animate, type AnimationPlaybackControls, useReducedMotion } from 'framer-motion'
 import { useCallback, useEffect, useRef } from 'react'
 
-import { useHeaderHeight } from './use-header-height'
+import { useCssVariablePx } from './use-css-variable-px'
 
 /** How one sticky-aware scroll should behave. */
 type StickyScrollOptions = {
@@ -27,8 +27,8 @@ export type UseStickyScrollResult = {
  * @returns A scroll function taking the target element and its options.
  */
 export function useStickyScroll(): UseStickyScrollResult {
-  // The sticky-header offset the target lands below
-  const headerHeight = useHeaderHeight()
+  // The sticky header's height
+  const headerHeight = useCssVariablePx('--header-height')
   // Snap instead of glide when the OS asks for reduced motion
   const prefersReducedMotion = useReducedMotion()
   // The in-flight tween, kept so a rapid re-call can cancel the previous one
