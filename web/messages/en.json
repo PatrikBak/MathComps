@@ -160,6 +160,8 @@
     "HostedEntryNotRunning": "You've already finished this competition.",
     "HostedEntryProfileIncomplete": "Fill in your name, graduation year and email before entering.",
     "HostedEntryRequired": "You'll see the problems once you enter the competition.",
+    "HostedGradeClaimed": "Someone else is already grading this solution.",
+    "HostedGradeClaimFinal": "This grade is already final.",
     "HostedGradeFinal": "A final grade can't be taken back.",
     "HostedGradeNotesOpen": "The student can still comment, so the grade can't be final yet.",
     "HostedGradeTarget": "This solution isn't graded.",
