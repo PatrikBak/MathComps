@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Turn } from '../../model/defense-types'
-import { findFirstUncountedTurnId } from '../use-defense-competition-mode'
+import { findFirstUncountedTurnId } from '../defense-clock-boundary'
+import type { Turn } from '../defense-types'
 
 describe('findFirstUncountedTurnId', () => {
   /** When the entry being read stops covering what is said. */

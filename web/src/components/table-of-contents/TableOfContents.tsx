@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 
+import { AppLink } from '@/components/shared/components/AppLink'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import { useTableOfContentsNavigation } from './hooks/use-table-of-contents-navigation'
@@ -26,7 +27,7 @@ type TocLinksProps = {
 }
 
 /**
- * List of  table-of-contents links.
+ * List of table-of-contents links.
  */
 function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
   return (
@@ -37,8 +38,9 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
 
         return (
           <li key={item.id}>
-            <a
+            <AppLink
               href={`#${item.id}`}
+              plain
               onClick={(event) => {
                 event.preventDefault()
                 onItemClick(item.id)
@@ -55,7 +57,7 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
                 {item.icon ?? item.label}
               </span>
               <span className="leading-snug">{item.title}</span>
-            </a>
+            </AppLink>
           </li>
         )
       })}
