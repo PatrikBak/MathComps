@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { hasUnbalancedDollars } from '../math-delimiters'
+import { hasUnbalancedDollars, isInMathMode } from '../math-delimiters'
 
 describe('hasUnbalancedDollars', () => {
   it('treats balanced inline math as balanced', () => {
@@ -59,5 +59,43 @@ describe('hasUnbalancedDollars', () => {
 
   it('treats an empty string as balanced', () => {
     expect(hasUnbalancedDollars('')).toBe(false)
+  })
+})
+
+describe('isInMathMode', () => {
+  it.each([
+    { where: 'plain text', textBefore: 'hello world' },
+    { where: 'an empty text', textBefore: '' },
+    { where: 'a closed inline formula', textBefore: 'text $x + y$ more' },
+    { where: 'two closed inline formulas', textBefore: '$a$ and $b$' },
+    { where: 'a closed display formula', textBefore: 'text $$x + y$$ more' },
+    { where: 'an escaped dollar', textBefore: 'costs \\$5' },
+    { where: 'an escaped dollar and a closed formula', textBefore: '\\$5 in math $x$' },
+    { where: 'closed display and inline formulas', textBefore: '$$a$$\n$b$' },
+    { where: 'a stray dollar in an earlier paragraph', textBefore: 'I paid $5 for it.\n\nLet ' },
+    { where: 'a display formula closed after a TeX line break', textBefore: '$$x = 1 \\\\$$ and ' },
+  ])('reads a caret after $where as outside math', ({ textBefore }) => {
+    // Read where the caret sits
+    const result = isInMathMode(textBefore)
+
+    // Every formula before it is closed
+    expect(result).toBe(false)
+  })
+
+  it.each([
+    { where: 'an open inline formula', textBefore: 'text $x + ' },
+    { where: 'a lone dollar', textBefore: '$' },
+    { where: 'a second, open inline formula', textBefore: '$a$ and $b' },
+    { where: 'an open display formula', textBefore: 'text $$x + ' },
+    { where: 'an open display formula across a blank line', textBefore: '$$\na\n\nb' },
+    { where: 'an escaped dollar and an open formula', textBefore: '\\$5 and $x' },
+    { where: 'an escaped dollar in an open formula', textBefore: '$price is \\$5' },
+    { where: 'an open inline formula after a display one', textBefore: '$$a$$\n$b' },
+  ])('reads a caret after $where as inside math', ({ textBefore }) => {
+    // Read where the caret sits
+    const result = isInMathMode(textBefore)
+
+    // A formula before it is still open
+    expect(result).toBe(true)
   })
 })
