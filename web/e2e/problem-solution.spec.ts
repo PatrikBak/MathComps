@@ -10,6 +10,7 @@ import {
   breakProblemRead,
   searchAnswerWith,
   searchAnswerWithMoreToCome,
+  SERVED_PROBLEM_NAME,
   stubMissingProblem,
   stubSearchAnswer,
   stubSearchRule,
@@ -71,9 +72,9 @@ test.describe('problem solutions', () => {
       .getByRole('button', { name: problemsCopy.solution, exact: true })
       .click({ timeout: SETTLE_TIMEOUT_MS })
 
-    // The solution, headed by the problem's slug in capitals
+    // The solution, headed by the problem's name
     const solution = page.getByRole('dialog', { name: problemsCopy.solution })
-    await expect(solution).toContainText(LISTED_PROBLEM.toUpperCase())
+    await expect(solution).toContainText(SERVED_PROBLEM_NAME)
 
     // Opens on its text
     await expect(solution).toContainText(LISTED_SOLUTION)
@@ -120,9 +121,6 @@ test.describe('problem solutions', () => {
     const solution = page.getByRole('dialog', { name: problemsCopy.solution })
     await expect(solution).toContainText(FAR_SOLUTION, { timeout: SETTLE_TIMEOUT_MS })
 
-    // Headed by the problem's slug in capitals
-    await expect(solution).toContainText(FAR_PROBLEM.toUpperCase())
-
     // Though the list holds no card for its problem
     await expect(page.locator(cardOf(FAR_PROBLEM))).toHaveCount(0)
 
@@ -136,16 +134,14 @@ test.describe('problem solutions', () => {
     expect(notices()).toEqual([])
   })
 
-  test('opens a shared solution whose link names the problem in capitals, as the page writes it', async ({
-    page,
-  }) => {
+  test('opens a shared solution whose link names the problem in capitals', async ({ page }) => {
     // A full first page of other problems, with more behind it
     await stubSearchRule(page, () => searchAnswerWithMoreToCome())
 
     // The shared problem, read on its own
     await stubSingleProblem(page, FAR_PROBLEM, { solutionMarkdown: FAR_SOLUTION })
 
-    // Open a link naming the problem the way the page writes its name
+    // Open a link naming the problem in capitals
     await page.goto(`${PROBLEMS_PATH}?${URL_PARAMS.OPEN_SOLUTION}=${FAR_PROBLEM.toUpperCase()}`)
 
     // The solution opens

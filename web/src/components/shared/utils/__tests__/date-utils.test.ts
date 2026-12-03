@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   coversWholeLocalDays,
   formatMonthAndYear,
+  formatShortSchoolYear,
   isCalendarDate,
   isInstantWithOffset,
 } from '../date-utils'
@@ -23,6 +24,14 @@ describe('formatMonthAndYear', () => {
   it('carries the year, which a program running for years has to tell apart', () => {
     // Two Decembers a year apart must not read as the same heading
     expect(formatMonthAndYear('2027-12-01T00:00:00.000Z', 'sk')).toBe('December 2027')
+  })
+})
+
+describe('formatShortSchoolYear', () => {
+  it('keeps both years two digits wide, across the turn of a century', () => {
+    // A year in the first decade of a century, and the school year crossing into the next one
+    expect(formatShortSchoolYear(2005)).toBe('05/06')
+    expect(formatShortSchoolYear(1999)).toBe('99/00')
   })
 })
 

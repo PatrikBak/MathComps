@@ -1316,6 +1316,7 @@
     "noCompetitions": "Žiadne súťaže",
     "offlineHint": "Načítanie bude pokračovať, keď sa pripojíš.",
     "offlineTitle": "Si offline",
+    "problemNumberLabel": "Úloha",
     "relevance": "Relevancia: {percentage}%",
     "relevanceNote": "Relevancia je orientačná",
     "removedFromList": "Úloha bola odstránená zo zoznamu",

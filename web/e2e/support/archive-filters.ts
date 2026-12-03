@@ -1,4 +1,4 @@
-import type { Page, Response } from '@playwright/test'
+import type { Locator, Page, Response } from '@playwright/test'
 
 import { PROBLEM_CARD_ATTRIBUTE } from '@/components/features/problems/constants/problem-list-attributes'
 import type {
@@ -173,6 +173,22 @@ export async function recordTreeReadings(page: Page): Promise<() => string[]> {
 
   // Hand back a snapshot on each read, so a list cannot grow underneath an assertion mid-check
   return () => [...readings]
+}
+
+/**
+ * Finds the trigger of the overflow menu of the bar over the archive's problems, which a folded card's own overflow
+ * menu shares its name with.
+ *
+ * @param page - The page showing the archive.
+ *
+ * @returns The bar's trigger alone.
+ */
+export function barOverflowTrigger(page: Page): Locator {
+  // The bar's actions, holding the row that ends in the reset, and the menu beside it
+  const barActions = page.getByRole('button', { name: filtersCopy.resetFilters }).locator('../..')
+
+  // The menu's trigger among them
+  return barActions.getByRole('button', { name: problemsCopy.moreActions })
 }
 
 /**

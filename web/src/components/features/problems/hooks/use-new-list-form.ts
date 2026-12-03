@@ -63,20 +63,37 @@ export function useNewListForm(options: UseNewListFormOptions = {}): UseNewListF
   // The name field
   const inputRef = useRef<HTMLInputElement>(null)
 
+  // What held the focus as the field opened, null while the field is shut
+  const openerRef = useRef<HTMLElement | null>(null)
+
   // Creating a list, and whether one is in flight
   const { createList, isPending } = useCreateUserList()
 
-  // Focus lands on the field once it is on screen. It is sometimes mounted-but-hidden, which
-  // focus does not reach, so this waits a tick past the commit that reveals it.
+  // The focus follows the field: onto it once it is on screen, back to what opened it once it closes
   useEffect(() => {
+    // An open field takes the focus. It is sometimes mounted-but-hidden, which focus does not reach, so this waits a
+    // tick past the commit that reveals it.
     if (isCreating) {
       const timer = setTimeout(() => inputRef.current?.focus(), 0)
       return () => clearTimeout(timer)
     }
+
+    // A closed field hides or leaves, so what opened it takes the focus back
+    openerRef.current?.focus()
+
+    // Nothing left to hand the focus back to
+    openerRef.current = null
   }, [isCreating])
 
   // A function which opens the name field
-  const start = () => setIsCreating(true)
+  const start = () => {
+    // What holds the focus now, to take it back once the field closes
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    // The field open
+    setIsCreating(true)
+  }
 
   // A function which abandons the name typed so far
   const cancel = () => {

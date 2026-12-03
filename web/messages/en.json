@@ -1316,6 +1316,7 @@
     "noCompetitions": "No competitions",
     "offlineHint": "Loading will continue once you're back online.",
     "offlineTitle": "You're offline",
+    "problemNumberLabel": "Problem",
     "relevance": "Relevance: {percentage}%",
     "relevanceNote": "Relevance is approximate",
     "removedFromList": "Problem was removed from the list",

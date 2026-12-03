@@ -1,5 +1,10 @@
 import messages from '../messages/en.json'
-import { NARROW_BAR_WINDOW, openArchive, WIDE_BAR_WINDOW } from './support/archive-filters'
+import {
+  barOverflowTrigger,
+  NARROW_BAR_WINDOW,
+  openArchive,
+  WIDE_BAR_WINDOW,
+} from './support/archive-filters'
 import { expect, test } from './support/test'
 
 /** The copy the archive's bar and its menus read under, taken from the app's own English messages. */
@@ -35,7 +40,7 @@ test.describe('choice menu', () => {
     await openArchive(page)
 
     // The overflow menu, opened
-    await page.getByRole('button', { name: problemsCopy.moreActions }).click()
+    await barOverflowTrigger(page).click()
 
     // The choice's options, a group of its own named for it
     const options = page.getByRole('group', { name: problemsCopy.cardView.label })

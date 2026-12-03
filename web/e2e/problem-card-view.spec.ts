@@ -1,7 +1,12 @@
 import { PROBLEM_CARD_ATTRIBUTE } from '@/components/features/problems/constants/problem-list-attributes'
 
 import messages from '../messages/en.json'
-import { NARROW_BAR_WINDOW, openArchive, WIDE_BAR_WINDOW } from './support/archive-filters'
+import {
+  barOverflowTrigger,
+  NARROW_BAR_WINDOW,
+  openArchive,
+  WIDE_BAR_WINDOW,
+} from './support/archive-filters'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** The copy the archive's cards and its bar read under, taken from the app's own English messages. */
@@ -60,25 +65,25 @@ test.describe('problem card views', () => {
     await page.setViewportSize(NARROW_BAR_WINDOW)
     await openArchive(page)
 
-    // The first card's like button, there while the card is drawn in full
-    const likeButton = page
+    // The first card's own overflow menu, which holds its actions at this width while the card is drawn in full
+    const cardMenu = page
       .locator(PROBLEM_CARD_ATTRIBUTE.anySelector)
       .first()
-      .locator(`button[title="${problemsCopy.like}"]`)
-    await expect(likeButton).toBeVisible()
+      .getByRole('button', { name: problemsCopy.moreActions })
+    await expect(cardMenu).toBeVisible()
 
     // No view menu on the bar, which has no room for it
     await expect(
       page.getByRole('button', { name: problemsCopy.cardView.label, exact: true })
     ).toHaveCount(0)
 
-    // The reader opens the overflow menu
-    await page.getByRole('button', { name: problemsCopy.moreActions }).click()
+    // The reader opens the bar's overflow menu
+    await barOverflowTrigger(page).click()
 
     // And asks for compact cards there
     await page.getByRole('menuitemradio', { name: problemsCopy.cardView.compact }).click()
 
     // The card drops what can be done to it
-    await expect(likeButton).toHaveCount(0)
+    await expect(cardMenu).toHaveCount(0)
   })
 })

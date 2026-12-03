@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 
 import messages from '../messages/en.json'
 import {
+  barOverflowTrigger,
   filtersCopy,
   NARROW_BAR_WINDOW,
   openArchive,
@@ -59,7 +60,7 @@ async function actionsOnBar(page: Page): Promise<BarActionNames[]> {
  */
 async function overflowMenuNames(page: Page): Promise<string[]> {
   // The overflow menu, opened from its trigger
-  await page.getByRole('button', { name: messages.problems.moreActions }).click()
+  await barOverflowTrigger(page).click()
 
   // The menu, once it shows
   const menu = page.getByRole('menu')
