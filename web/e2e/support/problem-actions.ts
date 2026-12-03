@@ -10,6 +10,7 @@ import type {
   FilterResult,
   SingleProblemResponse,
 } from '@/components/features/problems/types/problem-library-types'
+import { problemSourceName } from '@/components/features/problems/utils/problem-source-name'
 
 import searchFixture from '../fixtures/problem-filter-response.json'
 import { BACKEND_ORIGIN, refuse, SEARCH_PATH } from './backend-routes'
@@ -57,6 +58,11 @@ function problemFromFixture(slug: string, traits: ProblemTraits): Problem {
     ...traits,
   }
 }
+
+/**
+ * The name every problem served here goes by, since each one comes from where the fixture's problem does.
+ */
+export const SERVED_PROBLEM_NAME = problemSourceName(problemFromFixture('', {}).source)
 
 /**
  * How long the archive is made to think about an action before answering it.

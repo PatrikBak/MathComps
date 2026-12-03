@@ -8,6 +8,7 @@ import { assertNever } from '@/components/shared/utils/assert-never'
 
 import { useProblemBySlug } from '../hooks/use-problem-by-slug'
 import { useSolutionReadNotices } from '../hooks/use-solution-read-notices'
+import { problemSourceName } from '../utils/problem-source-name'
 
 /**
  * Props for the {@link ProblemSolutionDialog} component.
@@ -52,7 +53,7 @@ export function ProblemSolutionDialog({ problemSlug, onClose }: ProblemSolutionD
       return (
         <ProblemSurfaceModal
           label={tProblems('solution')}
-          heading={problem.slug.toUpperCase()}
+          heading={problemSourceName(problem.source)}
           statement={problem.statementMarkdown}
           onClose={onClose}
           size="text"

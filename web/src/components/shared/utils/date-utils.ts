@@ -90,6 +90,21 @@ export function formatMonthAndYear(instant: string, locale: Locale): string {
 }
 
 /**
+ * Writes a school year by the last two digits of each of its calendar years, e.g. "26/27".
+ *
+ * @param startYear - The calendar year the school year starts in.
+ *
+ * @returns The school year as it reads.
+ */
+export function formatShortSchoolYear(startYear: number): string {
+  // Each year's last two digits, kept two wide
+  const [start, end] = [startYear, startYear + 1].map((year) => String(year % 100).padStart(2, '0'))
+
+  // Both years
+  return `${start}/${end}`
+}
+
+/**
  * The clock an instant shows in one zone, to the minute.
  *
  * @param instant - The instant to read.

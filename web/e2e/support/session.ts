@@ -37,7 +37,7 @@ const CLERK_BOOT_TIMEOUT_MS = 15_000
  *
  * @param page - The page whose Clerk client to wait on.
  */
-async function waitForClerk(page: Page): Promise<void> {
+export async function waitForClerk(page: Page): Promise<void> {
   // Wait for the client to say it is up
   try {
     await page.waitForFunction(() => window.Clerk?.loaded === true, null, {

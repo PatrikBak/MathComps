@@ -217,10 +217,11 @@ export function FilterBarActions({
     },
   ]
 
-  // How many of the actions keep their place on their row, the reset pinned at its end
+  // How many of the actions keep their place on their row, the reset pinned at its end, the menu beside the row
   const { attachRow, visibleCount } = useFittedRow<HTMLDivElement>({
     itemCount: actions.length + 1,
     pinnedCount: 1,
+    hasMenu: false,
   })
 
   return (

@@ -212,10 +212,9 @@ export default function ProblemsLibrary() {
         increaseViewportBy={VIRTUOSO_INCREASE_VIEWPORT_BY}
         endReached={listScroll.handleEndReached}
         rangeChanged={listScroll.handleRangeChanged}
-        itemContent={(index, problemSlug) => (
+        itemContent={(_index, problemSlug) => (
           <ProblemListItem
             problemSlug={problemSlug}
-            ordinalNumber={index + 1}
             view={cardView}
             areTechniquesGloballyVisible={showTechniqueTags}
             onTagClick={toggleTag}

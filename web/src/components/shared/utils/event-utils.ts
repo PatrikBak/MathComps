@@ -30,3 +30,13 @@ export function isPlainClick(event: React.MouseEvent): boolean {
   // The primary button, and no modifier key down
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
+
+/**
+ * Keeps an Escape pressed in a text field from closing the panel the field stands in, leaving the Escape to the field.
+ *
+ * @param event - The Escape the panel is about to close on.
+ */
+export function keepEscapeInTextField(event: KeyboardEvent): void {
+  // A text field holds the focus, so the Escape is the field's
+  if (event.target instanceof HTMLInputElement) event.preventDefault()
+}

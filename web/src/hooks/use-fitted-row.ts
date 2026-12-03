@@ -24,27 +24,32 @@ type UseFittedRowResult<TRow extends HTMLElement> = {
 /**
  * Keeps a row of controls of any widths on one line: the pinned ones at the end, and as many of the others as fit
  * beside them, counted from the first. The caller renders that many of the controls that can leave, then the pinned
- * ones, and offers the rest elsewhere, such as in a menu beside the row.
+ * ones, and offers the rest elsewhere. A row with a menu offers them there: the caller renders the menu last on the
+ * row while any control is left off it, and the row keeps room for the menu then.
  *
- * The row holds the controls and nothing else, takes whatever width its line leaves it rather than the width of
- * what it holds, and clips what overflows it, since a frame can be painted before the row catches up with a new
- * width. Each control's width is remembered from the last time it stood on the row.
+ * The row holds the controls and its menu and nothing else, takes whatever width its line leaves it rather than the
+ * width of what it holds, and clips what overflows it, since a frame can be painted before the row catches up with
+ * a new width. Each control's width is remembered from the last time it stood on the row. The controls must not
+ * shrink, since a squeezed control measures as one that fits, nor animate a change of size, since one leaving the
+ * row mid-way keeps the width it had then.
  *
- * @param controls - How many controls there are, and how many at the end are pinned.
+ * @param controls - How many controls there are, how many at the end are pinned, and whether a menu joins them.
  * @returns The row's callback ref, and how many of the controls keep their place.
  */
 export function useFittedRow<TRow extends HTMLElement>({
   itemCount,
   pinnedCount,
+  hasMenu,
 }: RowControls): UseFittedRowResult<TRow> {
   // What the row has measured of itself, nothing until it is on screen
   const [measures, setMeasures] = useState<RowMeasures | null>(null)
 
   // How many of the controls that can leave keep their place, given what the row has measured
-  const visibleCount = fitRow(measures, { itemCount, pinnedCount })
+  const visibleCount = fitRow(measures, { itemCount, pinnedCount, hasMenu })
 
-  // Which controls are on screen: how many of the ones that can leave stand before the pinned ones
-  const drawn = useRef({ visibleCount, itemCount, pinnedCount })
+  // Which controls are on screen: how many of the ones that can leave stand before the pinned ones, and whether a
+  // menu can follow them
+  const drawn = useRef({ visibleCount, itemCount, pinnedCount, hasMenu })
 
   // A function which measures the row on screen, null while none is
   const measureRow = useRef<(() => void) | null>(null)
@@ -68,7 +73,7 @@ export function useFittedRow<TRow extends HTMLElement>({
       const room =
         row.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight)
 
-      // The controls on the row now
+      // The controls on the row now, the menu last among them while it stands
       const rowControls = [...row.children]
 
       // Which controls are on screen
@@ -125,11 +130,11 @@ export function useFittedRow<TRow extends HTMLElement>({
   // row has no room for
   useIsomorphicEffect(() => {
     // The controls now on screen
-    drawn.current = { visibleCount, itemCount, pinnedCount }
+    drawn.current = { visibleCount, itemCount, pinnedCount, hasMenu }
 
     // Measured as they stand
     measureRow.current?.()
-  }, [visibleCount, itemCount, pinnedCount])
+  }, [visibleCount, itemCount, pinnedCount, hasMenu])
 
   // The row's callback ref, and how many controls keep their place
   return { attachRow, visibleCount }
