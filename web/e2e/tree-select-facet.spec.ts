@@ -36,7 +36,7 @@ const FOUND_COMPETITION_SEARCH = 'Day 3'
  */
 function rowOf(panel: Locator, id: string): Locator {
   // Marked with the node it stands for
-  return panel.locator(`[${FACET_ROW_ATTRIBUTE.name}="${id}"]`)
+  return panel.locator(FACET_ROW_ATTRIBUTE.selectorFor(id))
 }
 
 /**

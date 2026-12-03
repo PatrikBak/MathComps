@@ -339,7 +339,7 @@ export async function stubProblemActions(
  */
 export function problemCard(page: Page, slug: string): Locator {
   // The card stamped with the problem's slug
-  return page.locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${slug}"]`)
+  return page.locator(PROBLEM_CARD_ATTRIBUTE.selectorFor(slug))
 }
 
 /**

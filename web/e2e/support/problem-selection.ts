@@ -1246,7 +1246,7 @@ export function headingOf(page: Page, proposal: Proposal) {
   // The second-level heading naming the problem that heads the problem's own page
   return page
     .getByRole('heading', { level: 2, name: proposal.title })
-    .and(page.locator(`[${DETAIL_HEADING_ATTRIBUTE.name}="${proposal.id}"]`))
+    .and(page.locator(DETAIL_HEADING_ATTRIBUTE.selectorFor(proposal.id)))
 }
 
 /**

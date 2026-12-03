@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
 
+import { cssString } from './css-utils'
 import { focusForReader } from './focus-utils'
 
 /**
@@ -162,9 +163,9 @@ export function dataAttribute<TName extends `data-${string}`>(name: TName): Data
   const stamp = (id: string | null) =>
     (id === null ? {} : { [name]: id }) as Partial<Record<TName, string>>
 
-  // A function which builds the selector for the element carrying one id, escaped since an id is data
-  // rather than selector syntax
-  const selectorFor = (id: string) => `[${name}="${CSS.escape(id)}"]`
+  // A function which builds the selector for the element carrying one id, with the id quoted as a CSS string
+  // since it can hold any character
+  const selectorFor = (id: string) => `[${name}=${cssString(id)}]`
 
   // The selector matching every element carrying the attribute
   const anySelector = `[${name}]`
