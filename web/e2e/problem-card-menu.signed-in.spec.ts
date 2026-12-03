@@ -51,7 +51,7 @@ async function openCardMenuOnLists(page: Page): Promise<Locator> {
 
   // The card's menu, opened
   await page
-    .locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${PROBLEM}"]`)
+    .locator(PROBLEM_CARD_ATTRIBUTE.selectorFor(PROBLEM))
     .getByRole('button', { name: problemsCopy.moreActions })
     .click({ timeout: SETTLE_TIMEOUT_MS })
 

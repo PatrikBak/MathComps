@@ -132,7 +132,7 @@ test.describe('a reader whose session died under them', () => {
     await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true`)
 
     // A row to act on
-    const row = page.locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${EDITED}"]`)
+    const row = page.locator(PROBLEM_CARD_ATTRIBUTE.selectorFor(EDITED))
     await expect(row).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
 
     // Every notice the reader is shown from here on

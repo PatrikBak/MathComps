@@ -64,7 +64,7 @@ async function rowsOn(page: Page): Promise<string[]> {
  */
 function rowFor(page: Page, slug: string): Locator {
   // A row states which problem it is, which is the only handle these tests need on it
-  return page.locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${slug}"]`)
+  return page.locator(PROBLEM_CARD_ATTRIBUTE.selectorFor(slug))
 }
 
 /**

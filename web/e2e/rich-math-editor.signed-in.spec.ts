@@ -1118,7 +1118,7 @@ async function openDiscussion(page: Page): Promise<Locator> {
   await page.goto(PROBLEMS_PATH)
 
   // The problem's row
-  const row = page.locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${DISCUSSED_PROBLEM}"]`)
+  const row = page.locator(PROBLEM_CARD_ATTRIBUTE.selectorFor(DISCUSSED_PROBLEM))
 
   // Drawn once the library has settled
   await expect(row).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })

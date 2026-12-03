@@ -481,9 +481,7 @@ test.describe('problems page with only some calls failing', () => {
     await searchBox.fill(AFTER_THE_OUTAGE)
 
     // Its answer arrives
-    await expect(
-      page.locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${RECOVERED_PROBLEM}"]`)
-    ).toBeVisible({
+    await expect(page.locator(PROBLEM_CARD_ATTRIBUTE.selectorFor(RECOVERED_PROBLEM))).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
