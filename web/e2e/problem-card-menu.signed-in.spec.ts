@@ -1,11 +1,14 @@
 import type { Locator, Page } from '@playwright/test'
 
-import { PROBLEM_CARD_ATTRIBUTE } from '@/components/features/problems/constants/problem-list-attributes'
-
 import messages from '../messages/en.json'
 import { filtersCopy, NARROW_BAR_WINDOW } from './support/archive-filters'
 import { PROBLEMS_PATH, stubUserLists } from './support/backend-routes'
-import { searchAnswerWith, stubProblemActions, stubSearchAnswer } from './support/problem-actions'
+import {
+  problemCard,
+  searchAnswerWith,
+  stubProblemActions,
+  stubSearchAnswer,
+} from './support/problem-actions'
 import { waitForClerk } from './support/session'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
@@ -50,8 +53,7 @@ async function openCardMenuOnLists(page: Page): Promise<Locator> {
   await waitForClerk(page)
 
   // The card's menu, opened
-  await page
-    .locator(PROBLEM_CARD_ATTRIBUTE.selectorFor(PROBLEM))
+  await problemCard(page, PROBLEM)
     .getByRole('button', { name: problemsCopy.moreActions })
     .click({ timeout: SETTLE_TIMEOUT_MS })
 

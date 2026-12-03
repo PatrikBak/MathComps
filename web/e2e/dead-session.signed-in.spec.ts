@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
 
-import { PROBLEM_CARD_ATTRIBUTE } from '@/components/features/problems/constants/problem-list-attributes'
 import { MATHILDA_NAME } from '@/constants/mathilda'
 
 import messages from '../messages/en.json'
@@ -8,7 +7,12 @@ import { BACKEND_ORIGIN, PROBLEMS_PATH } from './support/backend-routes'
 import { apiErrorsCopy, chatCopy, LIST_PATH } from './support/competitions'
 import { installHostedBackend } from './support/hosted-backend'
 import { userMenuCopy } from './support/interaction'
-import { searchAnswerWith, stubProblemActions, stubSearchAnswer } from './support/problem-actions'
+import {
+  problemCard,
+  searchAnswerWith,
+  stubProblemActions,
+  stubSearchAnswer,
+} from './support/problem-actions'
 import { dropSessionWithoutNotifying } from './support/session'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 import { recordNotices } from './support/watchers'
@@ -132,7 +136,7 @@ test.describe('a reader whose session died under them', () => {
     await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true`)
 
     // A row to act on
-    const row = page.locator(PROBLEM_CARD_ATTRIBUTE.selectorFor(EDITED))
+    const row = problemCard(page, EDITED)
     await expect(row).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
 
     // Every notice the reader is shown from here on

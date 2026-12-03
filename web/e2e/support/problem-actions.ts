@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test'
+import type { Locator, Page, Route } from '@playwright/test'
 
 import {
   PROBLEM_CARD_ATTRIBUTE,
@@ -327,6 +327,19 @@ export async function stubProblemActions(
 
   // Hand back a snapshot on each read, so a list cannot grow underneath an assertion mid-check
   return () => [...actions]
+}
+
+/**
+ * One problem's card, wherever the list has drawn it.
+ *
+ * @param page - The page the card is drawn on.
+ * @param slug - The problem's slug.
+ *
+ * @returns The card.
+ */
+export function problemCard(page: Page, slug: string): Locator {
+  // The card stamped with the problem's slug
+  return page.locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${slug}"]`)
 }
 
 /**
