@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import messages from '../messages/en.json'
 import {
@@ -8,6 +8,7 @@ import {
   openArchive,
   WIDE_BAR_WINDOW,
 } from './support/archive-filters'
+import { isWhollyInside } from './support/interaction'
 import { expect, test } from './support/test'
 
 /** How much narrower the window gets at each step from the wide one to the narrow one, in pixels. */
@@ -32,14 +33,43 @@ const ACTIONS: BarActionNames[] = [
 ]
 
 /**
+ * Finds the row the bar's actions stand on, which ends in the reset.
+ *
+ * @param page - The page showing the archive.
+ * @returns The row.
+ */
+function barRow(page: Page): Locator {
+  // The reset's own row
+  return page.getByRole('button', { name: filtersCopy.resetFilters }).locator('..')
+}
+
+/**
+ * Waits until the bar has fitted its actions to its width, which is when nothing on its row sticks out past either
+ * end of it.
+ *
+ * @param page - The page showing the archive.
+ */
+async function waitForBarToFit(page: Page): Promise<void> {
+  // The row, and everything on it
+  const row = barRow(page)
+  const onRow = row.locator(':scope > *')
+
+  // The first thing on the row inside it
+  await expect.poll(() => isWhollyInside(onRow.first(), row)).toBe(true)
+
+  // And the last thing on it
+  await expect.poll(() => isWhollyInside(onRow.last(), row)).toBe(true)
+}
+
+/**
  * Reads which of the bar's actions stand on the bar.
  *
  * @param page - The page showing the archive.
  * @returns The actions on the bar, in the order of {@link ACTIONS}.
  */
 async function actionsOnBar(page: Page): Promise<BarActionNames[]> {
-  // The row the actions stand on, which ends in the reset
-  const row = page.getByRole('button', { name: filtersCopy.resetFilters }).locator('..')
+  // The row the actions stand on
+  const row = barRow(page)
 
   // Whether each action has a button on it
   const isOnBar = await Promise.all(
@@ -117,9 +147,11 @@ test.describe('filter bar', () => {
       width >= NARROW_BAR_WINDOW.width;
       width -= NARROWING_STEP_PX
     ) {
-      // The window at this width, given a moment for the actions to settle
+      // The window at this width
       await page.setViewportSize({ ...NARROW_BAR_WINDOW, width })
-      await page.waitForTimeout(100)
+
+      // The bar fitted to it
+      await waitForBarToFit(page)
 
       // The actions on the bar at this width
       const onBarHere = await actionsOnBar(page)
