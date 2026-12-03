@@ -192,6 +192,29 @@ export function barOverflowTrigger(page: Page): Locator {
 }
 
 /**
+ * Opens the sidebar dropdown that picks which body of problems the library is showing, and waits until its panel is
+ * drawn.
+ *
+ * @param page - The page to open it on.
+ * @param currentLabel - What the library is narrowed to now, which is what the trigger reads under.
+ *
+ * @returns The dropdown's panel.
+ */
+export async function openListsMenu(page: Page, currentLabel: string): Promise<Locator> {
+  // The trigger names whatever is showing, and lives in the sidebar rather than in the panel it opens
+  await page.getByRole('complementary').getByRole('button', { name: currentLabel }).click()
+
+  // The dropdown's panel
+  const panel = page.getByRole('dialog')
+
+  // Settled once the panel is on screen
+  await expect(panel).toBeVisible()
+
+  // The open panel
+  return panel
+}
+
+/**
  * Opens the archive, its page of problems served by the fixture, and waits until its first card is drawn.
  *
  * @param page - The page to open the archive on.
