@@ -1,6 +1,7 @@
 'use client'
 
 import { useAuth } from '@clerk/nextjs'
+import { useDisclosure } from '@mantine/hooks'
 import { ChevronDown, Heart, List, Share2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
@@ -15,6 +16,7 @@ import {
   PopoverTrigger,
 } from '@/components/shared/components/Popover'
 import { cn } from '@/components/shared/utils/css-utils'
+import { keepEscapeInTextField } from '@/components/shared/utils/event-utils'
 
 import { useAuthGatedFilter } from '../hooks/use-auth-gated-filter'
 import { useUserLists } from '../hooks/use-user-lists'
@@ -63,11 +65,15 @@ export function ListsDropdown({
   // A function which applies a filter only a signed-in reader may have
   const { applyOrPrompt } = useAuthGatedFilter(onFiltersChange)
 
-  // Whether the dropdown is showing
-  const [open, setOpen] = useState(false)
-
-  // Whether the list menu has its new-list field open
+  // Whether the list menu's new-list field is open, as the menu last reported it
   const [isCreating, setIsCreating] = useState(false)
+
+  // Whether the dropdown is showing, and the functions opening and closing it. Closing it removes the new-list field
+  // without the field reporting that, so each opening starts with no list being named.
+  const [isOpen, { open, close }] = useDisclosure(false, { onOpen: () => setIsCreating(false) })
+
+  // A function which opens or closes the dropdown, whichever the popover asks for
+  const handleOpenChange = (wantsOpen: boolean) => (wantsOpen ? open() : close())
 
   // The user's own lists, which only exist once they are signed in
   const { lists, likedCount, isLoading: isListsLoading } = useUserLists()
@@ -78,7 +84,7 @@ export function ListsDropdown({
   // A function which puts away the dropdown and whatever holds it, the choice having been made
   const dismissAfterChoice = () => {
     // The dropdown shuts
-    setOpen(false)
+    close()
 
     // Whatever holds it hears the choice is made
     onListPicked?.()
@@ -87,7 +93,7 @@ export function ListsDropdown({
   // A function which hands over to the manage-lists modal
   const handleManage = () => {
     // The dropdown goes first, so it isn't left hanging behind the modal
-    setOpen(false)
+    close()
 
     // The manage-lists modal, opened
     manageRef.current?.open()
@@ -144,7 +150,7 @@ export function ListsDropdown({
   return (
     <>
       {/* Lists dropdown */}
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={isOpen} onOpenChange={handleOpenChange}>
         {/* Trigger button */}
         <PopoverTrigger asChild>
           <button
@@ -167,7 +173,7 @@ export function ListsDropdown({
             <ChevronDown
               className={cn(
                 'h-4 w-4 shrink-0 text-muted transition-transform duration-200',
-                open && 'rotate-180'
+                isOpen && 'rotate-180'
               )}
             />
           </button>
@@ -178,10 +184,7 @@ export function ListsDropdown({
           align="start"
           opensOver={opensOver}
           className="w-[var(--radix-popover-trigger-width)]"
-          onEscapeKeyDown={(event) => {
-            // While a list is being named, Escape belongs to that field, which cancels it itself
-            if (isCreating) event.preventDefault()
-          }}
+          onEscapeKeyDown={keepEscapeInTextField}
         >
           {/* All Problems */}
           <PopoverItem
@@ -222,7 +225,7 @@ export function ListsDropdown({
             mode="filter"
             activeContentId={filters.listContentId}
             onSelectList={handleSelectList}
-            onClose={() => setOpen(false)}
+            onClose={close}
             onManage={handleManage}
             onCreatingChange={setIsCreating}
           />
