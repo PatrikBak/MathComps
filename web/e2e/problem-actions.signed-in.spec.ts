@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { PROBLEM_CARD_ATTRIBUTE } from '@/components/features/problems/constants/problem-list-attributes'
 
 import messages from '../messages/en.json'
-import { filtersCopy } from './support/archive-filters'
+import { filtersCopy, openListsMenu } from './support/archive-filters'
 import { PROBLEMS_PATH, stubUserLists } from './support/backend-routes'
 import {
   ACTION_DELAY_MS,
@@ -67,17 +67,6 @@ async function rowsOn(page: Page): Promise<string[]> {
 function actionOn(page: Page, slug: string, title: string): Locator {
   // Reached through the row, since every other row carries a button of the same name
   return problemCard(page, slug).locator(`button[title="${title}"]`)
-}
-
-/**
- * Opens the sidebar dropdown that picks which body of problems the library is showing.
- *
- * @param page - The page to open it on.
- * @param currentLabel - What the library is narrowed to now, which is what the trigger reads under.
- */
-async function openListsMenu(page: Page, currentLabel: string): Promise<void> {
-  // The trigger names whatever is showing, and lives in the sidebar rather than in the panel it opens
-  await page.getByRole('complementary').getByRole('button', { name: currentLabel }).click()
 }
 
 /**
