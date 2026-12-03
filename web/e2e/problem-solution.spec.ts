@@ -1,4 +1,3 @@
-import { PROBLEM_CARD_ATTRIBUTE } from '@/components/features/problems/constants/problem-list-attributes'
 import { URL_PARAMS } from '@/components/features/problems/utils/search-url-serialization'
 
 import messages from '../messages/en.json'
@@ -8,6 +7,7 @@ import { PROBLEMS_PATH } from './support/backend-routes'
 import { QUIET_MS } from './support/facets'
 import {
   breakProblemRead,
+  problemCard,
   searchAnswerWith,
   searchAnswerWithMoreToCome,
   SERVED_PROBLEM_NAME,
@@ -43,18 +43,6 @@ const GONE_PROBLEM = 'gone-problem'
 /** The search term the sender's list was narrowed by. */
 const SEARCH_TERM = 'chameleon'
 
-/**
- * The selector of the card a problem is drawn on.
- *
- * @param slug - The problem's slug.
- *
- * @returns The selector for its card.
- */
-function cardOf(slug: string): string {
-  // The card carrying the slug
-  return `[${PROBLEM_CARD_ATTRIBUTE.name}="${slug}"]`
-}
-
 test.describe('problem solutions', () => {
   test('opens a problem’s solution from its card, the address naming it', async ({ page }) => {
     // One problem with a solution to read
@@ -67,7 +55,7 @@ test.describe('problem solutions', () => {
     await page.goto(PROBLEMS_PATH)
 
     // The reader opens the solution from the problem's card
-    const card = page.locator(cardOf(LISTED_PROBLEM))
+    const card = problemCard(page, LISTED_PROBLEM)
     await card
       .getByRole('button', { name: problemsCopy.solution, exact: true })
       .click({ timeout: SETTLE_TIMEOUT_MS })
@@ -94,7 +82,7 @@ test.describe('problem solutions', () => {
     await page.goto(PROBLEMS_PATH)
 
     // The problem's card offers its solution, with no tags beside it
-    const card = page.locator(cardOf(LISTED_PROBLEM))
+    const card = problemCard(page, LISTED_PROBLEM)
     await expect(
       card.getByRole('button', { name: problemsCopy.solution, exact: true })
     ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
@@ -122,10 +110,10 @@ test.describe('problem solutions', () => {
     await expect(solution).toContainText(FAR_SOLUTION, { timeout: SETTLE_TIMEOUT_MS })
 
     // Though the list holds no card for its problem
-    await expect(page.locator(cardOf(FAR_PROBLEM))).toHaveCount(0)
+    await expect(problemCard(page, FAR_PROBLEM)).toHaveCount(0)
 
     // Over the sender's list
-    await expect(page.locator(cardOf('filler-problem-1'))).toBeAttached()
+    await expect(problemCard(page, 'filler-problem-1')).toBeAttached()
 
     // Which the archive was asked for with the sender's search term
     expect(searches().map((query) => query.parameters.searchText)).toContain(SEARCH_TERM)
@@ -178,7 +166,7 @@ test.describe('problem solutions', () => {
     expect(await locationParam(page, URL_PARAMS.SEARCH_TEXT)).toBe(SEARCH_TERM)
 
     // Whose list is on screen
-    await expect(page.locator(cardOf('filler-problem-1'))).toBeAttached()
+    await expect(problemCard(page, 'filler-problem-1')).toBeAttached()
   })
 
   test('says a shared solution did not load, and opens it once another try gets through', async ({
@@ -225,7 +213,7 @@ test.describe('problem solutions', () => {
     await page.goto(`${PROBLEMS_PATH}?${URL_PARAMS.SEARCH_TEXT}=${SEARCH_TERM}`)
 
     // The reader opens the problem's solution
-    const card = page.locator(cardOf(LISTED_PROBLEM))
+    const card = problemCard(page, LISTED_PROBLEM)
     await card
       .getByRole('button', { name: problemsCopy.solution, exact: true })
       .click({ timeout: SETTLE_TIMEOUT_MS })
@@ -279,7 +267,7 @@ test.describe('problem solutions', () => {
     const warningsOnOpening = warnings()
 
     // The reader opens the problem's solution
-    const card = page.locator(cardOf(LISTED_PROBLEM))
+    const card = problemCard(page, LISTED_PROBLEM)
     await card
       .getByRole('button', { name: problemsCopy.solution, exact: true })
       .click({ timeout: SETTLE_TIMEOUT_MS })

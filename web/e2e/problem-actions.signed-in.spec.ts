@@ -7,6 +7,7 @@ import { filtersCopy } from './support/archive-filters'
 import { PROBLEMS_PATH, stubUserLists } from './support/backend-routes'
 import {
   ACTION_DELAY_MS,
+  problemCard,
   recordListReadings,
   searchAnswerWith,
   stubProblemActions,
@@ -55,19 +56,6 @@ async function rowsOn(page: Page): Promise<string[]> {
 }
 
 /**
- * One problem's row, wherever the list has drawn it.
- *
- * @param page - The page it is drawn on.
- * @param slug - The problem it is about.
- *
- * @returns The row.
- */
-function rowFor(page: Page, slug: string): Locator {
-  // A row states which problem it is, which is the only handle these tests need on it
-  return page.locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${slug}"]`)
-}
-
-/**
  * One of the buttons a reader acts on a problem with, on that problem's own row.
  *
  * @param page - The page the row is drawn on.
@@ -78,7 +66,7 @@ function rowFor(page: Page, slug: string): Locator {
  */
 function actionOn(page: Page, slug: string, title: string): Locator {
   // Reached through the row, since every other row carries a button of the same name
-  return rowFor(page, slug).locator(`button[title="${title}"]`)
+  return problemCard(page, slug).locator(`button[title="${title}"]`)
 }
 
 /**
@@ -124,7 +112,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true`)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -135,7 +123,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await actionOn(page, EDITED, problemsCopy.unlike).click()
 
     // It goes at once, on the app's say-so, while the backend is still thinking about it
-    await expect(rowFor(page, EDITED)).toHaveCount(0, { timeout: 1000 })
+    await expect(problemCard(page, EDITED)).toHaveCount(0, { timeout: 1000 })
 
     // The list drew at least once more, so the frames checked below are frames rather than none
     expect(readings().length).toBeGreaterThan(readingsBeforeClick)
@@ -167,7 +155,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true`)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -183,13 +171,13 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await expect.poll(() => searches().length, { timeout: SETTLE_TIMEOUT_MS }).toBeGreaterThan(1)
 
     // And agreed the problem is gone, so nothing but the undo can account for the row coming back
-    await expect(rowFor(page, EDITED)).toHaveCount(0)
+    await expect(problemCard(page, EDITED)).toHaveCount(0)
 
     // And takes the offer
     await page.getByRole('button', { name: problemsCopy.favorites.undo }).click()
 
     // The row comes back, since the archive was told the like is back on and answered with it
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
   })
@@ -211,7 +199,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await page.goto(`${PROBLEMS_PATH}?markStatus=marked`)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -222,7 +210,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await actionOn(page, EDITED, problemsCopy.marks.unmark).click()
 
     // Which is the reader saying it does not belong on this screen
-    await expect(rowFor(page, EDITED)).toHaveCount(0, { timeout: 1000 })
+    await expect(problemCard(page, EDITED)).toHaveCount(0, { timeout: 1000 })
 
     // The list drew at least once more, so the frames checked below are frames rather than none
     expect(readings().length).toBeGreaterThan(readingsBeforeClick)
@@ -255,7 +243,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true&markStatus=marked`)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -266,7 +254,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await actionOn(page, EDITED, problemsCopy.marks.unmark).click()
 
     // One of the two filters is enough to rule it off, however well it answers the other
-    await expect(rowFor(page, EDITED)).toHaveCount(0, { timeout: 1000 })
+    await expect(problemCard(page, EDITED)).toHaveCount(0, { timeout: 1000 })
 
     // The list drew at least once more, so the frames checked below are frames rather than none
     expect(readings().length).toBeGreaterThan(readingsBeforeClick)
@@ -302,7 +290,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await page.goto(`${PROBLEMS_PATH}?list=${LIST_ID}`)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -311,7 +299,7 @@ test.describe('acting on a problem while a filter holds it on screen', () => {
     await page.getByRole('dialog').getByRole('button', { name: LIST_NAME }).click()
 
     // A list holds what the reader put in it, so this is them saying it does not belong here
-    await expect(rowFor(page, EDITED)).toHaveCount(0, { timeout: 1000 })
+    await expect(problemCard(page, EDITED)).toHaveCount(0, { timeout: 1000 })
 
     // And they are offered it back, since the row went before the backend had answered
     await expect(page.getByText(problemsCopy.removedFromList)).toBeVisible({
@@ -338,7 +326,7 @@ test.describe('acting on a problem the backend turns down', () => {
     await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true`)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -346,7 +334,7 @@ test.describe('acting on a problem the backend turns down', () => {
     await actionOn(page, EDITED, problemsCopy.unlike).click()
 
     // It did not stick, so the row belongs back where it was rather than gone on a promise nobody kept
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -373,7 +361,7 @@ test.describe('acting on a problem the backend turns down', () => {
     await page.goto(`${PROBLEMS_PATH}?markStatus=marked`)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -381,7 +369,7 @@ test.describe('acting on a problem the backend turns down', () => {
     await actionOn(page, EDITED, problemsCopy.marks.unmark).click()
 
     // The mark never came off, so the screen of marked problems still has a place for it
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -417,7 +405,7 @@ test.describe('acting on a problem the backend turns down', () => {
     await page.goto(`${PROBLEMS_PATH}?list=${LIST_ID}`)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -426,7 +414,7 @@ test.describe('acting on a problem the backend turns down', () => {
     await page.getByRole('dialog').getByRole('button', { name: LIST_NAME }).click()
 
     // It never left the list, so the list's screen still holds it
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -516,7 +504,7 @@ test.describe('acting on a problem the screen has no opinion about', () => {
     await pickMarkStatus(page, filtersCopy.markStatusAll)
 
     // A row to act on
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -556,7 +544,7 @@ test.describe('acting on a problem the screen has no opinion about', () => {
 
     // Open the whole library, which is the answer this test is about
     await page.goto(PROBLEMS_PATH)
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -582,14 +570,14 @@ test.describe('acting on a problem the screen has no opinion about', () => {
     await actionOn(page, EDITED, problemsCopy.unlike).click()
 
     // The row goes at once, on the app's say-so, while the archive is still answering
-    await expect(rowFor(page, EDITED)).toHaveCount(0, { timeout: 1000 })
+    await expect(problemCard(page, EDITED)).toHaveCount(0, { timeout: 1000 })
 
     // Then goes back to the whole library
     await openListsMenu(page, filtersCopy.myFavorites)
     await page.getByRole('dialog').getByRole('button', { name: filtersCopy.allProblems }).click()
 
     // An unliked problem is still a problem, and the library was never asked to stop holding it
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -613,7 +601,7 @@ test.describe('what the screen says about a problem the reader has just edited',
 
     // Open the library with nothing filtered on
     await page.goto(PROBLEMS_PATH)
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
@@ -657,7 +645,7 @@ test.describe('what the screen says about a problem the reader has just edited',
 
     // Open the reader's likes
     await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true`)
-    await expect(rowFor(page, EDITED)).toBeVisible({
+    await expect(problemCard(page, EDITED)).toBeVisible({
       timeout: SETTLE_TIMEOUT_MS,
     })
 
