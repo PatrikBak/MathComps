@@ -1,4 +1,11 @@
 /**
+ * How far a run of controls may pass its room and still fit, in pixels. A browser lays a row out in fractions of a
+ * pixel, so under some zooms the widths it reports for a row's controls sum to a few hundredths more than a room laid
+ * out exactly as wide as them. A run passing its room by less than this clips unseen.
+ */
+const SUBPIXEL_TOLERANCE_PX = 0.5
+
+/**
  * What a row of controls has measured of itself.
  */
 export type RowMeasures = {
@@ -6,18 +13,23 @@ export type RowMeasures = {
   room: number
   /** The space the row keeps between neighbouring controls. */
   gap: number
-  /** Each control's width, in the controls' order, unknown until the control stood on the row. */
+  /**
+   * Each control's width, in the controls' order, then the menu's for a row with one, each unknown until it stood on
+   * the row.
+   */
   widths: (number | undefined)[]
 }
 
 /**
- * How many controls a row has, and how many at its end are pinned.
+ * How many controls a row has, how many at its end are pinned, and whether a menu joins them.
  */
 export type RowControls = {
   /** How many controls there are. */
   itemCount: number
   /** How many controls at the end stay on the row however narrow it gets. */
   pinnedCount: number
+  /** Whether a menu stands last on the row while any control is left off it. */
+  hasMenu: boolean
 }
 
 /**
@@ -30,7 +42,9 @@ export type DrawnRowControls = RowControls & {
 
 /**
  * Places the widths measured of the controls on screen among all of a row's controls, each control off screen
- * keeping the width it had the last time it stood on the row.
+ * keeping the width it had the last time it stood on the row. Once a control on screen measures otherwise than it
+ * last did, as all of them can when the page meets a breakpoint, the widths of the ones off screen are unknown
+ * again. The row's menu counts as one more control, after the pinned ones.
  *
  * @param drawnWidths - The widths of the controls on screen, in the order they stand.
  * @param drawn - Which controls are on screen.
@@ -42,7 +56,8 @@ export function placeRowWidths(
   drawn: DrawnRowControls,
   lastWidths: (number | undefined)[] | null
 ): (number | undefined)[] {
-  // Each drawn control's place among all the controls: the ones that can leave first, then the pinned ones at the end
+  // Each drawn control's place among all the controls: the ones that can leave first, then the pinned ones, then the
+  // menu
   const placeOf = (index: number) =>
     index < drawn.visibleCount
       ? index
@@ -51,10 +66,19 @@ export function placeRowWidths(
   // How wide each control on screen is, by its place among all the controls
   const widthsByPlace = new Map(drawnWidths.map((width, index) => [placeOf(index), width]))
 
-  // The ones on screen in their places, and the last known width of each control off it
+  // Whether a control on screen measures otherwise than it last did
+  const hasResized = [...widthsByPlace].some(([place, width]) => {
+    // Its width the last time it stood on the row
+    const lastWidth = lastWidths?.[place]
+
+    // Measured before, and differently
+    return lastWidth !== undefined && lastWidth !== width
+  })
+
+  // The ones on screen in their places, and the last known width of each control off it while nothing resized
   return Array.from(
-    { length: drawn.itemCount },
-    (_unused, place) => widthsByPlace.get(place) ?? lastWidths?.[place]
+    { length: drawn.itemCount + (drawn.hasMenu ? 1 : 0) },
+    (_unused, place) => widthsByPlace.get(place) ?? (hasResized ? undefined : lastWidths?.[place])
   )
 }
 
@@ -94,21 +118,22 @@ function fittingCount(widths: number[], gap: number, room: number): number {
   )
 
   // The runs that fit, which are the first ones, since every run is wider than the one before
-  return runWidths.filter((runWidth) => runWidth <= room).length
+  return runWidths.filter((runWidth) => runWidth <= room + SUBPIXEL_TOLERANCE_PX).length
 }
 
 /**
  * Decides how many controls keep their place on a row: the pinned ones at its end, and as many of the others as fit
- * beside them, counted from the first, the rest left off it. While any control's width is unknown, every control
- * stands on the row so that it can be measured.
+ * beside them, counted from the first, the rest left off it. Once one is left off, a row with a menu keeps room for
+ * the menu too. While any control's width is unknown, every control stands on the row so that it can be measured.
+ * While only the menu's is, the controls are fitted without the menu, which then stands and is measured.
  *
  * @param measures - What the row has measured, or null before it measured anything.
- * @param controls - How many controls there are, and how many of them are pinned.
+ * @param controls - How many controls there are, how many of them are pinned, and whether a menu joins them.
  * @returns How many of the controls that can leave the row keep their place on it, counted from the first.
  */
 export function fitRow(
   measures: RowMeasures | null,
-  { itemCount, pinnedCount }: RowControls
+  { itemCount, pinnedCount, hasMenu }: RowControls
 ): number {
   // How many controls can leave the row
   const unpinnedCount = itemCount - pinnedCount
@@ -127,6 +152,22 @@ export function fitRow(
     .slice(unpinnedCount)
     .reduce((sum, width) => sum + width + measures.gap, 0)
 
-  // As many of the other controls as fit beside the pinned ones, which is every one where they all do
-  return fittingCount(knownWidths.slice(0, unpinnedCount), measures.gap, measures.room - pinnedRun)
+  // The widths of the controls that can leave
+  const unpinnedWidths = knownWidths.slice(0, unpinnedCount)
+
+  // The room they have beside the pinned ones
+  const unpinnedRoom = measures.room - pinnedRun
+
+  // As many of them as fit there, which is every one where they all do
+  const fitCount = fittingCount(unpinnedWidths, measures.gap, unpinnedRoom)
+
+  // The menu's width, unknown until it stood on the row
+  const menuWidth = measures.widths[itemCount]
+
+  // The count as it stands where every control fits, so no menu shows, where the row has no menu, or where the menu
+  // is still to be measured
+  if (fitCount === unpinnedCount || !hasMenu || menuWidth === undefined) return fitCount
+
+  // As many as fit beside the menu, and the gap setting it apart from them
+  return fittingCount(unpinnedWidths, measures.gap, unpinnedRoom - menuWidth - measures.gap)
 }
