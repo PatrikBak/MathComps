@@ -120,6 +120,14 @@ public sealed class PostgresContainerFixture : IAsyncLifetime
         => ExecuteOnMaintenanceDatabaseAsync($"CREATE DATABASE \"{databaseName}\" TEMPLATE \"{TemplateDatabase}\"");
 
     /// <summary>
+    /// Drops a database, which Postgres refuses while anything is still connected to it.
+    /// </summary>
+    /// <param name="databaseName">The database to drop.</param>
+    /// <returns>A task representing the drop.</returns>
+    public Task DropDatabaseAsync(string databaseName)
+        => ExecuteOnMaintenanceDatabaseAsync($"DROP DATABASE \"{databaseName}\"");
+
+    /// <summary>
     /// Stops and disposes the PostgreSQL container. Called once after all tests in the collection complete.
     /// </summary>
     public async Task DisposeAsync()
@@ -134,9 +142,8 @@ public sealed class PostgresContainerFixture : IAsyncLifetime
     /// <param name="databaseName">The database to connect to.</param>
     /// <returns>A connection string for the specified database.</returns>
     public string GetConnectionString(string databaseName) =>
-        // Every test gets its own database, so its own Npgsql pool; pooled connections would be retained per
-        // database and pile up past the server's max_connections across the run. Disable pooling so each
-        // connection closes on dispose and the sequential suite never holds more than a handful at once.
+        // Copying the template and dropping a database both need nothing connected to them, and Npgsql keeps a
+        // pooled connection open after it is disposed. Disable pooling so each connection closes on dispose.
         $"Host=localhost;Port={MappedPort};Database={databaseName};Username={DbUser};Password={DbPassword};"
         + "Pooling=false;";
 
