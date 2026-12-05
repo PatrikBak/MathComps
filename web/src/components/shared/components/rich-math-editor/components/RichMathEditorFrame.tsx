@@ -103,8 +103,7 @@ export function RichMathEditorFrame({
       onResizeStop={(_event, _direction, frame) => setDraggedHeightPx(frame.offsetHeight)}
       className={cn(
         'relative flex flex-col rounded-lg border border-foreground/10 transition-[border-color,box-shadow]',
-        'has-[textarea:focus-visible]:border-focus/70',
-        'has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-focus/30',
+        'has-[textarea:focus-visible]:field-focus',
         FRAME_FILL[variant],
         className
       )}

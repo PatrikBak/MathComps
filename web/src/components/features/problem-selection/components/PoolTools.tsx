@@ -47,7 +47,7 @@ export function PoolTools({ mode, filters, counts }: PoolToolsProps) {
           placeholder={t('searchPlaceholder')}
           // Drawn as light and as tall as the facet pills below, since it sits on the page itself
           className={cn(
-            'form-input py-1.5 pl-9 placeholder:text-muted focus-visible:border-focus/70',
+            'form-input py-1.5 pl-9 placeholder:text-muted focus-visible:field-focus',
             LIGHT_CONTROL_SURFACE_CLASS
           )}
         />

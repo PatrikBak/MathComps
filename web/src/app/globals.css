@@ -325,6 +325,12 @@
   }
 }
 
+/* A text field's own focus mark: its edge in the focus colour and a faint halo round it. It goes under a focus
+   variant, the field's own focus, or for a frame round a field the focus of the field inside */
+@utility field-focus {
+  @apply border-focus/70 shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-focus)_30%,transparent)];
+}
+
 html {
   hyphens: auto;
   word-break: normal;
@@ -343,10 +349,10 @@ html {
   .form-input:hover {
     @apply border-muted/80 bg-surface/70;
   }
-  /* A field marks focus with its edge and a halo, and hides the shared outline. It hides the outline only under
-     focus, since a forced-colors theme shows a hidden outline */
+  /* A field marks focus its own way and hides the shared outline. It hides the outline only under focus, since a
+     forced-colors theme shows a hidden outline */
   .form-input:focus-visible {
-    @apply outline-hidden border-focus/70 bg-surface/80 shadow-[0_0_0_2px_rgba(99,102,241,0.3)];
+    @apply field-focus outline-hidden bg-surface/80;
   }
   .form-input[aria-invalid='true'] {
     @apply border-error/60 shadow-[0_0_0_2px_rgba(239,68,68,0.3)];
