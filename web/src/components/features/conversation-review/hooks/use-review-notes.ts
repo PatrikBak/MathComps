@@ -26,7 +26,7 @@ type NoteCreate = {
   turnId: string | null
   /** What it says. */
   content: string
-  /** Which failure it names, or null to name none. */
+  /** How it marks the reply: a failure, praise, or null for neither. */
   category: DefenseReportCategory | null
 }
 
@@ -40,7 +40,7 @@ type NoteUpdate = {
   noteId: string
   /** What it should now say. */
   content: string
-  /** Which failure it should now name, or null to name none. */
+  /** How it should now mark the reply: a failure, praise, or null for neither. */
   category: DefenseReportCategory | null
 }
 

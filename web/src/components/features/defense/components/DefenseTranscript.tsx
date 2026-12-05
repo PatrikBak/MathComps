@@ -65,7 +65,7 @@ export type DefenseTranscriptProps = {
   roleLabels: Record<TurnRole, string>
   /** Whether the examiner is currently producing a reply. */
   isThinking: boolean
-  /** What the student holds against the conversation's replies, by reply. */
+  /** What the student said about the conversation's replies, by reply. */
   reports: ReadonlyMap<string, DefenseTurnReport>
   /** Rewinds the conversation to the turn at the given index; null where the reader can't rewind. */
   onRewindTurn: ((index: number) => void) | null

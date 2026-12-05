@@ -10,7 +10,7 @@ import { resolveTurnDurationsMs } from '../model/turn-durations'
  * What {@link useConversationTranscript} hands back.
  */
 type UseConversationTranscriptResult = {
-  /** What the conversation's author holds against each reply, by reply. */
+  /** How the conversation's author judged each reply, by reply. */
   reports: ReadonlyMap<string, DefenseTurnReport>
   /** How many drafts each reply kept, by reply. */
   draftCounts: ReadonlyMap<string, number>
@@ -55,7 +55,7 @@ export function useConversationTranscript(
     [conversation.turns, attemptsByTurn]
   )
 
-  // What the conversation's author holds against each reply
+  // How the conversation's author judged each reply
   const reports = useMemo(() => indexReports(conversation.reports), [conversation.reports])
 
   // The drafts behind the reply being read, where that reply is one of this conversation's

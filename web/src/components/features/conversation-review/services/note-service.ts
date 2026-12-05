@@ -21,7 +21,7 @@ import {
  * @param sessionId - The conversation to write about.
  * @param turnId - The reply to write against, or null for the conversation as a whole.
  * @param content - The note as markdown/math source.
- * @param category - Which failure it names, or null to name none.
+ * @param category - How it marks the reply: a failure, praise, or null for neither.
  * @returns The note as written.
  */
 export function createReviewNote(
@@ -38,12 +38,12 @@ export function createReviewNote(
 }
 
 /**
- * Revises a note, replacing both what it says and which failure it names.
+ * Revises a note, replacing both what it says and how it marks the reply.
  *
  * @param apiCall - The authenticated API caller.
  * @param noteId - The note to revise.
  * @param content - What it should now say.
- * @param category - Which failure it should now name, or null to name none.
+ * @param category - How it should now mark the reply: a failure, praise, or null for neither.
  * @returns The note as revised.
  */
 export function updateReviewNote(
