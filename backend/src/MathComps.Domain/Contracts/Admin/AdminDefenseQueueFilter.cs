@@ -6,7 +6,9 @@ namespace MathComps.Domain.Contracts.Admin;
 /// </summary>
 /// <param name="Unread">True to show only conversations with turns newer than when they were last read.</param>
 /// <param name="HasNotes">True for conversations carrying notes, false for those carrying none, null for both.</param>
-/// <param name="StudentReported">True to show only conversations where the student reported a reply.</param>
+/// <param name="StudentReported">
+/// True to show only conversations where the student reported something wrong with a reply.
+/// </param>
 /// <param name="StudentFeedback">True to show only conversations the student left feedback on.</param>
 /// <param name="UserId">Whose conversations to show, or null for everyone's.</param>
 /// <param name="HandoutContentId">Which handout's conversations to show, or null for every handout's.</param>
