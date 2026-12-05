@@ -4,8 +4,6 @@ import { useTranslations } from 'next-intl'
 import type { ComponentProps } from 'react'
 
 import { AppLink } from '@/components/shared/components/AppLink'
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
-import { cn } from '@/components/shared/utils/css-utils'
 
 import { CompetitionClock } from './CompetitionClock'
 
@@ -13,10 +11,7 @@ import { CompetitionClock } from './CompetitionClock'
  * How each press sits: quiet words beside the reading they act on, since none of them is pressed more than
  * once in an entry and the clock is the only part worth a glance while it runs.
  */
-const ACTION_CLASS = cn(
-  'rounded text-sm text-muted transition-colors hover:text-foreground',
-  FOCUS_RING_CLASS
-)
+const ACTION_CLASS = 'rounded text-sm text-muted transition-colors hover:text-foreground'
 
 /**
  * Props for the {@link CompetitionStandingStrip}.

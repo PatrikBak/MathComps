@@ -5,7 +5,6 @@ import { ChevronDown, ChevronUp, TableOfContentsIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback } from 'react'
 
-import { FOCUS_RING_INSET_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { usePageScrollProgress } from '@/hooks/use-page-scroll-progress'
 
@@ -103,7 +102,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
                       className={cn(
                         'flex w-full items-baseline gap-2.5 rounded-md border py-2 pr-3 text-left text-sm',
                         'transition-colors',
-                        FOCUS_RING_INSET_CLASS,
+                        'focus-ring-inset',
                         isActive
                           ? 'border-focus-light/50 bg-focus/45 text-focus-foreground'
                           : 'border-transparent text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
@@ -144,7 +143,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
           aria-expanded={isOpen}
           className={cn(
             'flex w-full items-center gap-3 px-4 py-3 text-left text-sm',
-            FOCUS_RING_INSET_CLASS
+            'focus-ring-inset'
           )}
         >
           {/* Label: the section being read, or the contents' name while open or before any section is known */}

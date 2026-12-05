@@ -3,7 +3,6 @@
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
@@ -27,7 +26,6 @@ export function HeaderDisclosure({ label, children }: HeaderDisclosureProps) {
       <summary
         className={cn(
           'inline-flex items-center gap-1 rounded text-sm text-link hover:text-link-hover hover:underline',
-          FOCUS_RING_CLASS,
           'cursor-pointer list-none [&::-webkit-details-marker]:hidden'
         )}
       >

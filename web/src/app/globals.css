@@ -61,6 +61,14 @@
   initial-value: 0px;
 }
 
+/* How far keyboard focus's outline stands off its element: out past the edge, or in from it where an edge
+   outside would be clipped or covered. Not inherited, so a control drawing it inside keeps that to itself */
+@property --focus-ring-offset {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2px;
+}
+
 :root {
   scroll-behavior: smooth;
 
@@ -72,6 +80,10 @@
 
   /* Scroll offset for anchor links - the header height plus breathing room, derived so it can't drift */
   --scroll-offset: calc(var(--header-height) + 12px);
+
+  /* Keyboard focus's mark, an outline in the focus colour. A forced-colors theme keeps an outline and drops a
+     box-shadow */
+  --focus-outline: 2px solid var(--color-focus);
 
   /*
    * The stacking ladder. Every layer that can cover another one names its rung here, and reaches it
@@ -160,6 +172,19 @@
      ArrowDown can stall on a hyphenated word */
   textarea {
     hyphens: none;
+  }
+
+  /* Keyboard focus's colour, set on every element. An element that transitions its colours then grows the mark
+     in, rather than fading it over from its text colour */
+  * {
+    outline-color: var(--color-focus);
+  }
+
+  /* Keyboard focus, marked the same on every element. In the base layer, so a utility can adjust the mark, or
+     hide it on an element that shows focus its own way */
+  :focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
   }
 
   @supports (scrollbar-width: thin) {
@@ -306,6 +331,38 @@
   @apply rounded-md bg-warning/10 text-warning;
 }
 
+/* Draws the focus outline inside the element's edge, for a control in a box that clips what sits past it, or
+   one whose own content would cover an outline drawn outside */
+@utility focus-ring-inset {
+  --focus-ring-offset: -2px;
+}
+
+/* Marks the focus of the input inside it on the element itself, for a row or chip whose input is too small or
+   hidden to carry the mark. The input gives its own up */
+@utility focus-ring-for-input {
+  &:has(input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+  & input:focus-visible {
+    outline-style: none;
+  }
+}
+
+/* Marks focus only once HeadlessUI says it came from the keyboard. A HeadlessUI control focuses itself from code
+   on a click, which :focus-visible can count as keyboard focus */
+@utility focus-ring-data-focus {
+  &:not([data-focus]) {
+    outline-style: none;
+  }
+}
+
+/* A text field's own focus mark: its edge in the focus colour and a faint halo round it. It goes under a focus
+   variant, the field's own focus, or for a frame round a field the focus of the field inside */
+@utility field-focus {
+  @apply border-focus/70 shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-focus)_30%,transparent)];
+}
+
 html {
   hyphens: auto;
   word-break: normal;
@@ -316,7 +373,7 @@ html {
 @layer components {
   /* Form Inputs & Buttons */
   .form-input {
-    @apply w-full bg-surface/60 border border-muted/50 text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out outline-none;
+    @apply w-full bg-surface/60 border border-muted/50 text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
   }
   .form-input::placeholder {
     @apply text-muted/40;
@@ -324,8 +381,10 @@ html {
   .form-input:hover {
     @apply border-muted/80 bg-surface/70;
   }
+  /* A field marks focus its own way and hides the shared outline. It hides the outline only under focus, since a
+     forced-colors theme shows a hidden outline */
   .form-input:focus-visible {
-    @apply border-focus/70 bg-surface/80 shadow-[0_0_0_2px_rgba(99,102,241,0.3)];
+    @apply field-focus outline-hidden bg-surface/80;
   }
   .form-input[aria-invalid='true'] {
     @apply border-error/60 shadow-[0_0_0_2px_rgba(239,68,68,0.3)];
@@ -392,15 +451,6 @@ html {
     .form-radio {
       appearance: auto;
     }
-  }
-
-  /* Keyboard focus on a checkbox or radio, marked with an outline rather than a ring: a ring is a box-shadow,
-     which WebKit never paints on a box the browser draws itself, while every engine paints an outline.
-     It lives in this layer so a utility can still lift it off a control whose row carries the mark. */
-  input[type='checkbox']:focus-visible,
-  input[type='radio']:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
   }
 }
 
@@ -1114,6 +1164,13 @@ html {
   animation: error-pulse 0.6s ease-out;
   outline: 1px solid transparent;
   outline-offset: 2px;
+}
+
+/* The lightbox's buttons only lighten on focus, so a keyboard reader gets the app's outline. The lightbox clears
+   the outline in unlayered CSS, which outweighs every layer */
+.yarl__button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* Emoji Picker Customization (emoji-picker-react) */

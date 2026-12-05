@@ -58,16 +58,6 @@ const THUMB_WAITING_CLASS = cn(
 )
 
 /**
- * The keyboard's mark on it, drawn as an outline rather than as the house ring: a ring is a box-shadow, and a
- * box-shadow on a form control goes unpainted in WebKit and on the thumb pseudo-element in Firefox.
- */
-const FOCUS_OUTLINE_CLASS = cn(
-  'rounded-full',
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
-  'focus-visible:outline-focus'
-)
-
-/**
  * Which reply a note stands against, run through with a thumb.
  *
  * Sixty turns of chips come to a keypad of numbers standing over the composer; this holds one row however long
@@ -137,10 +127,9 @@ export function NoteTargetScrubber({ targets, turnId, onTurnIdChange }: NoteTarg
           thumbTarget === undefined ? undefined : t('reply', { sequence: thumbTarget.number })
         }
         className={cn(
-          'h-4 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent',
+          'h-4 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-transparent',
           TRACK_CLASS,
           THUMB_CLASS,
-          FOCUS_OUTLINE_CLASS,
           turnId === null ? THUMB_WAITING_CLASS : THUMB_PICKED_CLASS
         )}
       />

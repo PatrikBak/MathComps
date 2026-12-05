@@ -65,7 +65,7 @@ function GroupSortButton({ sortMode, onCycle }: GroupSortButtonProps) {
       onClick={onCycle}
       // Out of the tab order, the same ordering being cycled from the keyboard on the heading itself
       tabIndex={-1}
-      className="shrink-0 p-1 rounded hover:bg-foreground/5 text-muted hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="shrink-0 p-1 rounded hover:bg-foreground/5 text-muted hover:text-foreground transition-colors"
       title={label}
       aria-label={label}
     >
@@ -156,7 +156,7 @@ export function GroupSection({
           // The heading is a row of the list in its own right, so the arrows reach it like any option
           {...FACET_ROW_ATTRIBUTE.stamp(headingRowId(groupKey))}
           tabIndex={isTabStop ? 0 : -1}
-          className="flex flex-1 min-w-0 items-center gap-2 rounded-sm text-left text-[11px] sm:text-xs font-semibold text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="flex flex-1 min-w-0 items-center gap-2 rounded-sm text-left text-[11px] sm:text-xs font-semibold text-foreground"
         >
           {/* The chevron, turned aside while the section is rolled up */}
           <ChevronDown

@@ -4,7 +4,6 @@ import { ArrowUpRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { AppLink } from '@/components/shared/components/AppLink'
-import { FOCUS_RING_INSET_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import type { HandoutProblemLabel } from './handout-problem-label'
@@ -53,11 +52,7 @@ export function HandoutProblemRefLink({ label, emphasis }: HandoutProblemRefLink
       plain
       newTab
       title={t('labels.goToHandout')}
-      className={cn(
-        rowClass,
-        'rounded-sm underline-offset-2 hover:underline',
-        FOCUS_RING_INSET_CLASS
-      )}
+      className={cn(rowClass, 'rounded-sm underline-offset-2 hover:underline', 'focus-ring-inset')}
     >
       {line}
       <ArrowUpRight size={12} className="shrink-0 self-center" aria-hidden="true" />

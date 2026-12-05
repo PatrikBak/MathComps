@@ -2,7 +2,6 @@ import type { useFloating, useInteractions } from '@floating-ui/react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
@@ -17,8 +16,7 @@ export type FacetTriggerVariant = 'stacked' | 'pill'
 export const FACET_CONTROL_CLASS = cn(
   'flex items-center gap-2 border text-xs sm:text-sm text-muted-foreground transition-all',
   'focus-visible:border-focus/60',
-  'light-control',
-  FOCUS_RING_CLASS
+  'light-control'
 )
 
 /**

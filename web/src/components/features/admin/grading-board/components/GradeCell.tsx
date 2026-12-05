@@ -2,7 +2,6 @@ import { Check, Hand } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { formatScore } from '@/components/features/hosted-competitions/model/hosted-competition-score'
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { OPEN_ID_ATTRIBUTE } from '@/hooks/use-focus-return'
 
@@ -71,14 +70,12 @@ export function GradeCell({ summary, onOpen }: GradeCellProps) {
       className={cn(
         'inline-flex min-h-6 min-w-7 items-center justify-center gap-1 rounded px-1 tabular-nums sm:min-h-8 sm:min-w-16 sm:rounded-md sm:px-2',
         'transition-colors hover:bg-foreground/10',
-        FOCUS_RING_CLASS,
-        score === null &&
-          'text-muted outline-1 -outline-offset-1 outline-dashed outline-foreground/20',
+        score === null && 'text-muted border border-dashed border-foreground/20',
         score !== null && !isFinal && 'text-muted-foreground',
         isFinal && 'font-semibold text-foreground',
-        claim !== null && 'outline-1 -outline-offset-1 outline-solid',
-        claim?.isOwn === true && 'bg-focus/15 outline-focus/70 hover:bg-focus/25',
-        claim?.isOwn === false && 'bg-muted/10 text-muted outline-muted/30'
+        claim !== null && 'border border-solid',
+        claim?.isOwn === true && 'bg-focus/15 border-focus/70 hover:bg-focus/25',
+        claim?.isOwn === false && 'bg-muted/10 text-muted border-muted/30'
       )}
     >
       {/* The mark, or a question mark while there is none and nobody holds it */}

@@ -192,7 +192,7 @@ export const UserMenuItem = (props: UserMenuItemProps) => {
         'transition-colors duration-150',
         // Radix focuses an item when the pointer enters it, so a focus ring would double as a hover
         // style. The highlight is the indicator for both routes.
-        'outline-none data-[highlighted]:bg-foreground/5 data-[highlighted]:text-foreground',
+        'focus:outline-hidden data-[highlighted]:bg-foreground/5 data-[highlighted]:text-foreground',
         disabled ? 'opacity-50 cursor-default pointer-events-none' : 'cursor-pointer'
       )
 

@@ -244,7 +244,7 @@ export function PoolView({ language, onLanguageChange }: PoolViewProps) {
           // Takes the focus when whatever held it goes with nothing in its place, so a reader's next Tab goes on from
           // here
           tabIndex={-1}
-          className="min-w-0 flex-1 text-sm text-muted focus:outline-none"
+          className="min-w-0 flex-1 text-sm text-muted focus:outline-hidden"
         >
           {countLine}
           <span

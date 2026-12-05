@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import { FACET_CONTROL_CLASS, FACET_PILL_ACTIVE_CLASS, FACET_PILL_CLASS } from './FacetTrigger'
@@ -53,10 +52,7 @@ export function FacetClearButton({ onClear }: FacetClearButtonProps) {
     <button
       type="button"
       onClick={onClear}
-      className={cn(
-        'shrink-0 rounded-md px-2 py-1 text-xs text-muted transition-colors hover:text-foreground',
-        FOCUS_RING_CLASS
-      )}
+      className="shrink-0 rounded-md px-2 py-1 text-xs text-muted transition-colors hover:text-foreground"
     >
       {t('clearFilters')}
     </button>

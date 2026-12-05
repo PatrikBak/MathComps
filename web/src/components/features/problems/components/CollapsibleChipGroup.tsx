@@ -93,8 +93,7 @@ function ExpandCollapseButton({ isExpanded, hiddenCount, onToggle }: ExpandColla
       onClick={onToggle}
       className={cn(
         'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap',
-        'text-focus/80 transition-colors hover:bg-focus/10 hover:text-focus/70',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+        'text-focus/80 transition-colors hover:bg-focus/10 hover:text-focus/70'
       )}
       aria-label={label}
     >

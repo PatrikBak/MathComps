@@ -19,8 +19,7 @@ type NoteChoiceChipProps = {
 /**
  * The look of one choice chip, whatever kind of input is hiding inside it.
  *
- * The input a chip is built around is invisible, so the focus ring has to be drawn on the label around it,
- * which is what `has-[:focus-visible]` is doing.
+ * The input a chip is built around is invisible, so the label around it carries the input's focus mark.
  *
  * @param isSelected - Whether it is the one picked.
  *
@@ -30,8 +29,7 @@ export function noteChoiceChipClass(isSelected: boolean): string {
   // The shape every chip has, and what being the picked one does to it
   return cn(
     'cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors',
-    'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus',
-    'has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
+    'focus-ring-for-input',
     isSelected
       ? 'border-brand/60 bg-brand/20 font-medium text-foreground'
       : 'border-foreground/15 text-muted hover:border-foreground/30 hover:text-foreground'

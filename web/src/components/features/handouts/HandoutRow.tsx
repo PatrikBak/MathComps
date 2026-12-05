@@ -36,7 +36,7 @@ export function HandoutRow({ handout, locale }: HandoutRowProps) {
     <AppLink
       href={`${ROUTES.HANDOUTS}/${slug}`}
       plain
-      className="group block rounded-lg bg-surface/40 px-4 py-3.5 transition-colors hover:bg-surface/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+      className="group block rounded-lg bg-surface/40 px-4 py-3.5 transition-colors hover:bg-surface/70 focus-ring-inset"
       aria-label={tAria('openHandout', { title })}
     >
       {/* Title beside its difficulty meter */}

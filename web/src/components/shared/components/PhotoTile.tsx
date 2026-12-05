@@ -55,7 +55,7 @@ export function PhotoTile({
         // over the photo
         className={cn(
           'block cursor-pointer rounded-[inherit]',
-          'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+          'focus-ring-inset',
           isWhole ? 'flex h-full items-center' : 'size-full'
         )}
         aria-label={label}

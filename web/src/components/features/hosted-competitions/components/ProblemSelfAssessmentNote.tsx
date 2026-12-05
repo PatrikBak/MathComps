@@ -4,8 +4,7 @@ import { MessageSquareQuote } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 
-import { Button, FOCUS_RING_CLASS } from '@/components/shared/components/Button'
-import { cn } from '@/components/shared/utils/css-utils'
+import { Button } from '@/components/shared/components/Button'
 
 import type { HostedCompetitionsReaderKey } from '../hooks/hosted-competition-cache'
 import { useProblemSelfAssessment } from '../hooks/use-problem-self-assessment'
@@ -145,10 +144,7 @@ export function ProblemSelfAssessmentNote({
     <button
       type="button"
       onClick={note.open}
-      className={cn(
-        'mt-1 rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-foreground/5 hover:text-foreground',
-        FOCUS_RING_CLASS
-      )}
+      className="mt-1 rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-foreground/5 hover:text-foreground"
     >
       <NoteWords>{assessment}</NoteWords>
     </button>

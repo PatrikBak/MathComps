@@ -1,4 +1,3 @@
-import { FOCUS_RING_INSET_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
@@ -23,11 +22,7 @@ export function ScrollRegion({ label, className, children }: ScrollRegionProps) 
       tabIndex={0}
       role="region"
       aria-label={label}
-      className={cn(
-        'min-h-0 overflow-y-auto overscroll-contain',
-        FOCUS_RING_INSET_CLASS,
-        className
-      )}
+      className={cn('min-h-0 overflow-y-auto overscroll-contain', 'focus-ring-inset', className)}
     >
       {children}
     </div>

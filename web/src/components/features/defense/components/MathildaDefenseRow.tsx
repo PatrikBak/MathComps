@@ -10,7 +10,7 @@ import { useIsCurrentHandout } from '@/components/features/handouts/hooks/use-is
 import { competitionAreaHref } from '@/components/features/hosted-competitions/services/hosted-competition-routes'
 import { detailHref } from '@/components/features/problem-selection/model/selection-routes'
 import { AppLink } from '@/components/shared/components/AppLink'
-import { Button, FOCUS_RING_CLASS } from '@/components/shared/components/Button'
+import { Button } from '@/components/shared/components/Button'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 import { toPlainTextPreview } from '@/components/shared/utils/string-utils'
@@ -106,10 +106,7 @@ function RowJump({ href, label, onClick }: RowJumpProps) {
       plain
       aria-label={label}
       onClick={onClick}
-      className={cn(
-        'flex size-11 items-center justify-center rounded-md transition-colors hover:bg-foreground/10 hover:text-foreground',
-        FOCUS_RING_CLASS
-      )}
+      className="flex size-11 items-center justify-center rounded-md transition-colors hover:bg-foreground/10 hover:text-foreground"
     >
       <ArrowUpRight size={16} />
     </AppLink>
@@ -152,10 +149,7 @@ function DefenseRowShell({
         ref={openRef}
         type="button"
         onClick={() => onOpen(defense)}
-        className={cn(
-          'flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md text-left',
-          FOCUS_RING_CLASS
-        )}
+        className="flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md text-left"
       >
         {/* Which problem it was about, on as many lines as a panel this narrow needs */}
         <span className="flex w-full flex-wrap items-baseline gap-x-2 gap-y-0.5">{label}</span>

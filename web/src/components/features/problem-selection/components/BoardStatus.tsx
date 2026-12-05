@@ -47,7 +47,7 @@ export function BoardStatus({ board, ref }: BoardStatusProps) {
       // Focused when a read finalizes the board under a control it takes away
       tabIndex={-1}
       // In italics on a draft, which picks for its rounds but hasn't gone into them
-      className={cn('mt-0.5 text-xs text-muted focus:outline-none', isDraft(board) && 'italic')}
+      className={cn('mt-0.5 text-xs text-muted focus:outline-hidden', isDraft(board) && 'italic')}
     >
       {t(statusKey, { cycle: board.cycle.name, date: opens })}
     </p>

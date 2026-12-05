@@ -13,15 +13,6 @@ import { isPracticeGroup } from '../model/hosted-competition-state'
 import type { HostedCompetition, HostedCompetitionGroup } from '../model/hosted-competition-types'
 
 /**
- * A native control's focus mark, drawn as an outline.
- *
- * WebKit paints no box-shadow on a form control, so the shared ring would leave the controls this dialog
- * has to be driven through with no visible focus at all.
- */
-const NATIVE_FOCUS_CLASS =
-  'focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
-
-/**
  * Props for the {@link HostedCompetitionEntryDialog} component.
  */
 type HostedCompetitionEntryDialogProps = {
@@ -175,7 +166,7 @@ export function HostedCompetitionEntryDialog({
                 type="checkbox"
                 checked={hasAccepted}
                 onChange={(event) => setHasAccepted(event.target.checked)}
-                className={cn('mt-0.5 size-4 shrink-0 accent-brand', NATIVE_FOCUS_CLASS)}
+                className="mt-0.5 size-4 shrink-0 accent-brand"
               />
               {tRules('accept')}
             </label>

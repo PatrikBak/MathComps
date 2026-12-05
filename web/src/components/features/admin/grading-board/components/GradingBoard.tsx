@@ -136,7 +136,7 @@ export function GradingBoard({ groupSlug }: GradingBoardProps) {
               ref={progressRef}
               tabIndex={-1}
               // On a narrow screen, far enough above the grid for the button between them to cover neither
-              className="mb-5 text-xs text-muted focus:outline-none sm:text-sm md:mb-0"
+              className="mb-5 text-xs text-muted focus:outline-hidden sm:text-sm md:mb-0"
             >
               {t.rich('progress', {
                 graded: board.progress.graded,

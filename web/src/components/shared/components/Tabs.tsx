@@ -115,7 +115,7 @@ export function Tabs<TId extends string>({
                 // The ring keys on data-focus, which HeadlessUI sets for keyboard focus alone: a click focuses
                 // the tab from code, and :focus-visible counts that as keyboard focus. It stays inside the
                 // tab, the strip clipping anything drawn past its edges as it scrolls
-                'focus:outline-none data-focus:ring-2 data-focus:ring-inset data-focus:ring-focus'
+                'focus-ring-data-focus focus-ring-inset'
               )}
             >
               {/* The tab's name, over a hidden copy set at the chosen weight, which holds the tab at its

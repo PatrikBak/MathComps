@@ -196,7 +196,7 @@ function PaperDetailBody({ board, paper, poolLanguage, choices, onChoice }: Pape
           ref={ratingsPanelRef}
           // Takes the focus when a focused row leaves with no row in its place
           tabIndex={-1}
-          className="pt-4 focus:outline-none"
+          className="pt-4 focus:outline-hidden"
         >
           {/* The problems' ratings, or a line saying the paper holds none */}
           {proposals.length === 0 ? (
@@ -227,7 +227,7 @@ function PaperDetailBody({ board, paper, poolLanguage, choices, onChoice }: Pape
           ref={commentsPanelRef}
           // Takes the focus when the eye marking the discussion seen leaves holding it
           tabIndex={-1}
-          className="pt-4 focus:outline-none"
+          className="pt-4 focus:outline-hidden"
         >
           <CommentSection
             variant="inline"

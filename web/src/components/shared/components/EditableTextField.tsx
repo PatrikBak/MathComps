@@ -240,7 +240,6 @@ export function EditableTextField({
       ref={containerRef}
       className={cn(
         'cursor-pointer group w-full rounded-md',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
         isPulsing && 'animate-error-pulse',
         outerContainerClassName
       )}
@@ -284,7 +283,7 @@ export function EditableTextField({
               readOnly
               tabIndex={-1}
               className={cn(
-                'absolute inset-0 truncate min-w-0 w-full min-h-0 p-0 h-full bg-transparent border-none outline-none ring-0 pointer-events-none',
+                'absolute inset-0 truncate min-w-0 w-full min-h-0 p-0 h-full bg-transparent border-none pointer-events-none',
                 textClassName,
                 !inputValue && placeholderClassName
               )}
@@ -339,7 +338,7 @@ export function EditableTextField({
               }}
               disabled={isSaving}
               className={cn(
-                'absolute inset-0 truncate min-w-0 min-h-0 p-0 w-full h-full bg-transparent focus:outline-none focus:ring-0 focus:border-none border-none outline-none ring-0',
+                'absolute inset-0 truncate min-w-0 min-h-0 p-0 w-full h-full bg-transparent focus:outline-hidden focus:border-none border-none',
                 textClassName,
                 !inputValue && placeholderClassName
               )}

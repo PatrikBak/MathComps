@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { Tooltip } from '@/components/shared/components/Tooltip'
 import { cn } from '@/components/shared/utils/css-utils'
 
@@ -32,7 +31,7 @@ export function TooltipIcon({ icon, label, content, className }: TooltipIconProp
       <button
         type="button"
         aria-label={label}
-        className={cn('inline-flex cursor-help rounded-full', FOCUS_RING_CLASS, className)}
+        className={cn('inline-flex cursor-help rounded-full', className)}
       >
         {icon}
       </button>

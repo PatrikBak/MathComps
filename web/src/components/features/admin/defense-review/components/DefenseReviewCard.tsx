@@ -6,7 +6,6 @@ import { memo } from 'react'
 
 import { DefenseTargetLabel } from '@/components/features/defense/components/DefenseTargetLabel'
 import { describeUser } from '@/components/features/profile/model/user-identity'
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { toPlainTextPreview } from '@/components/shared/utils/string-utils'
 import { OPEN_ID_ATTRIBUTE } from '@/hooks/use-focus-return'
@@ -76,8 +75,7 @@ export const DefenseReviewCard = memo(function DefenseReviewCard({
       {...OPEN_ID_ATTRIBUTE.stamp(conversation.id)}
       className={cn(
         'w-full rounded-xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3 text-left',
-        'transition-colors hover:border-foreground/25 hover:bg-foreground/[0.07]',
-        FOCUS_RING_CLASS
+        'transition-colors hover:border-foreground/25 hover:bg-foreground/[0.07]'
       )}
     >
       {/* Which problem it was held against, and when it last moved */}
