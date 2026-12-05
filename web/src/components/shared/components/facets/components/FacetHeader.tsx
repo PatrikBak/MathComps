@@ -58,7 +58,7 @@ export function FacetHeader({
         type="button"
         onClick={onClear}
         className={cn(
-          'shrink-0 inline-flex h-6 sm:h-7 items-center gap-0.5 sm:gap-1 rounded-md px-1.5 sm:px-2 text-[11px] sm:text-[12px] text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus whitespace-nowrap',
+          'shrink-0 inline-flex h-6 sm:h-7 items-center gap-0.5 sm:gap-1 rounded-md px-1.5 sm:px-2 text-[11px] sm:text-[12px] text-muted-foreground hover:bg-foreground/5 hover:text-foreground whitespace-nowrap',
           !showClear && 'invisible pointer-events-none'
         )}
         aria-label={tFilters('resetSelection', { name: title })}

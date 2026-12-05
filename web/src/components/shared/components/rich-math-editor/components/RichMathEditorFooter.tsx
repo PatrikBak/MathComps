@@ -2,7 +2,6 @@ import { CornerDownLeft, Image, type LucideIcon, Paperclip, Square, Type, X } fr
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { LoadingSpinner } from '@/components/shared/components/LoadingSpinner'
 import { cn } from '@/components/shared/utils/css-utils'
 import { useDeviceCapabilities } from '@/hooks/use-device-capabilities'
@@ -188,8 +187,7 @@ export function RichMathEditorFooter({
               onClick={onCancel}
               className={cn(
                 'flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-200',
-                'text-muted hover:bg-foreground/10 hover:text-foreground',
-                FOCUS_RING_CLASS
+                'text-muted hover:bg-foreground/10 hover:text-foreground'
               )}
               title={escapeCancels ? tEditor('cancelEsc') : tActions('cancel')}
             >
@@ -209,8 +207,7 @@ export function RichMathEditorFooter({
               isSendable || isLoading
                 ? 'bg-brand/40 text-brand-foreground border border-brand-light/20 hover:bg-brand/60'
                 : 'text-muted border border-transparent cursor-not-allowed',
-              isLoading && !isStoppable && 'cursor-wait opacity-90',
-              FOCUS_RING_CLASS
+              isLoading && !isStoppable && 'cursor-wait opacity-90'
             )}
             // The stop while there is one, else the send, naming its shortcut off a mobile OS
             title={

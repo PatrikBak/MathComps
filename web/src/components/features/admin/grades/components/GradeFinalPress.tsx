@@ -62,7 +62,7 @@ export function GradeFinalPress({
     <div
       ref={placeRef}
       tabIndex={-1}
-      className="flex flex-col items-start gap-1.5 focus:outline-none"
+      className="flex flex-col items-start gap-1.5 focus:outline-hidden"
     >
       {/* Whether the grade is final, or the press making it so */}
       {isFinal ? (

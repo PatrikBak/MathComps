@@ -5,7 +5,7 @@ import { ImageOff, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import { Button, FOCUS_RING_INSET_CLASS } from '@/components/shared/components/Button'
+import { Button } from '@/components/shared/components/Button'
 import { ImageWithLoader } from '@/components/shared/components/ImageWithLoader'
 import { PhotoViewer } from '@/components/shared/components/PhotoViewer'
 import type { ToolbarConfig } from '@/components/shared/components/rich-math-editor/components/RichMathEditor'
@@ -50,7 +50,7 @@ function DefenseSidePhoto({ photo, number, onEnlarge }: DefenseSidePhotoProps) {
       <button
         type="button"
         // The photo clips, so the ring is drawn inside it
-        className={cn('block w-full cursor-zoom-in', FOCUS_RING_INSET_CLASS)}
+        className="block w-full cursor-zoom-in focus-ring-inset"
         aria-label={t('enlarge', { number })}
         title={t('enlarge', { number })}
         onClick={onEnlarge}

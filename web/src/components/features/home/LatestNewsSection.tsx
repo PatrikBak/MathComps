@@ -4,8 +4,6 @@ import { getTranslations } from 'next-intl/server'
 import { getAllNewsArticles } from '@/components/features/news/news-loader'
 import { NewsCard } from '@/components/features/news/NewsCard'
 import { AppLink } from '@/components/shared/components/AppLink'
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
-import { cn } from '@/components/shared/utils/css-utils'
 import type { Locale } from '@/i18n/i18n'
 import { ROUTES } from '@/i18n/i18n'
 
@@ -42,10 +40,7 @@ export default async function LatestNewsSection({ locale }: LatestNewsSectionPro
         <AppLink
           href={ROUTES.NEWS}
           plain
-          className={cn(
-            'group inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover',
-            FOCUS_RING_CLASS
-          )}
+          className="group inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover"
         >
           {t('seeAll')}
           <ArrowRight

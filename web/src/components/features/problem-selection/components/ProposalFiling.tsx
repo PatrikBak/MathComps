@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import Chip from '@/components/features/problems/components/Chip'
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { Tooltip } from '@/components/shared/components/Tooltip'
 import { cn } from '@/components/shared/utils/css-utils'
 import { localeCodeList } from '@/i18n/i18n'
@@ -138,8 +137,7 @@ export function RatingsMark({ ratings }: RatingsMarkProps) {
         aria-label={t('ratedBy', { count: ratings.length })}
         className={cn(
           'inline-flex items-center gap-1 rounded-md bg-foreground/[0.06] px-1.5 py-0.5 text-xs tabular-nums',
-          'text-muted transition-colors hover:text-foreground',
-          FOCUS_RING_CLASS
+          'text-muted transition-colors hover:text-foreground'
         )}
       >
         <Star size={12} aria-hidden />

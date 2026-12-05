@@ -156,7 +156,7 @@ export function ListsDropdown({
           <button
             className={cn(
               'flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all duration-200',
-              'text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+              'text-foreground',
               LIGHT_CONTROL_SURFACE_CLASS
             )}
           >

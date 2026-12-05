@@ -29,7 +29,10 @@ export function DetailHeading({ subjectId, className, children }: DetailHeadingP
     <h2
       tabIndex={-1}
       {...DETAIL_HEADING_ATTRIBUTE.stamp(subjectId)}
-      className={cn('text-lg font-semibold hyphens-none focus:outline-none sm:text-xl', className)}
+      className={cn(
+        'text-lg font-semibold hyphens-none focus:outline-hidden sm:text-xl',
+        className
+      )}
     >
       {children}
     </h2>

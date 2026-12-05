@@ -100,7 +100,7 @@ export function FacetPopover({
           className={cn(
             // The panel takes focus itself as it opens, being a surface rather than a control, so it
             // draws no ring: the mark belongs on whichever row the arrows move to from there
-            'focus:outline-none',
+            'focus:outline-hidden',
             'z-floating flex flex-col overflow-hidden rounded-lg border border-foreground/10 shadow-2xl',
             FLOATING_PANEL_FILLS[opensOver],
             FACET_PANEL_CLASS
@@ -164,7 +164,7 @@ export function FacetPopoverHeader({ title, titleId, onClear, count }: FacetPopo
           type="button"
           onClick={onClear}
           className={cn(
-            'inline-flex h-7 sm:h-8 items-center gap-1 rounded-md px-1.5 sm:px-2 text-[11px] sm:text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus whitespace-nowrap',
+            'inline-flex h-7 sm:h-8 items-center gap-1 rounded-md px-1.5 sm:px-2 text-[11px] sm:text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground whitespace-nowrap',
             count === 0 && 'invisible pointer-events-none'
           )}
           aria-label={tFilters('resetFilter')}

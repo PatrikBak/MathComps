@@ -3,14 +3,11 @@
 import type { LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /** How a row under a problem is drawn, whatever it opens. */
-export const PROBLEM_ROW_CLASS = cn(
-  'flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-foreground/5',
-  FOCUS_RING_CLASS
-)
+export const PROBLEM_ROW_CLASS =
+  'flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-foreground/5'
 
 /**
  * How many things a row under a problem leads to.

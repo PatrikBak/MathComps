@@ -5,7 +5,6 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { useReviewQueueAndNoteFeedSync } from '@/components/features/admin/conversation/hooks/use-review-queue-and-note-feed-sync'
 import { ConversationDialog } from '@/components/features/conversation-review/components/ConversationDialog'
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { OPEN_ID_ATTRIBUTE } from '@/hooks/use-focus-return'
 import { useStepHotkeys } from '@/hooks/use-step-hotkeys'
@@ -59,10 +58,7 @@ export function ProposalConversations({ proposal }: ProposalConversationsProps) 
               type="button"
               {...OPEN_ID_ATTRIBUTE.stamp(conversation.id)}
               onClick={() => selection.open(conversation.id)}
-              className={cn(
-                'flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-foreground/5',
-                FOCUS_RING_CLASS
-              )}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-foreground/5"
             >
               <span className="font-medium text-foreground">{authorName(conversation)}</span>
               <time dateTime={conversation.startedAt} className="text-muted">

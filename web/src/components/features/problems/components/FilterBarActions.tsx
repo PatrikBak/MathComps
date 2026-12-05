@@ -24,7 +24,7 @@ import { FilterBarOverflowMenu, type OverflowAction } from './FilterBarOverflowM
  */
 export const BAR_BUTTON_CLASS = cn(
   'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs',
-  'hover:bg-foreground/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+  'hover:bg-foreground/5',
   'disabled:pointer-events-none disabled:opacity-30'
 )
 

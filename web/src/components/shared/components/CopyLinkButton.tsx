@@ -44,7 +44,6 @@ export function CopyLinkButton({ slug, iconSize = 20, className }: CopyLinkButto
         'p-1.5 ml-2 rounded-lg',
         'text-muted hover:text-foreground hover:bg-foreground/10',
         'cursor-pointer',
-        'outline-none focus-visible:ring-2 focus-visible:ring-focus/50',
         className
       )}
       aria-label={tActions('copyLink')}

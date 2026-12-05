@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import React from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
@@ -51,7 +50,8 @@ export function DisclosurePanel({ label, accent, badgeContent, children }: Discl
         className={cn(
           'ui-text flex cursor-pointer items-center gap-2 px-4 py-3 leading-6 font-medium',
           'hover:bg-foreground/5 sm:px-5 sm:py-3.5 [&::-webkit-details-marker]:hidden',
-          FOCUS_RING_CLASS,
+          // A row in a stack that clips round its corners, so the focus outline is drawn inside it
+          'focus-ring-inset',
           accent.textColorClass
         )}
       >

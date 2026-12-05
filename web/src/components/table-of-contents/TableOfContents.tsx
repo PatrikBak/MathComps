@@ -41,7 +41,6 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
               }}
               className={cn(
                 'block rounded-md text-sm transition-all duration-200',
-                'focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
                 'py-1.5 px-3 flex items-start gap-2',
                 {
                   'bg-surface/80 text-foreground font-medium': activeIndex === index,

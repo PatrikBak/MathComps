@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
-import { Button, FOCUS_RING_CLASS } from '@/components/shared/components/Button'
+import { Button } from '@/components/shared/components/Button'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
 import { cn } from '@/components/shared/utils/css-utils'
 
@@ -76,7 +76,6 @@ export function HintLadder({ hints }: HintLadderProps) {
               onClick={() => setIndex(rung)}
               className={cn(
                 'inline-flex h-9 min-w-9 items-center justify-center rounded-md text-sm tabular-nums',
-                FOCUS_RING_CLASS,
                 rung === index
                   ? 'bg-foreground/10 font-semibold text-foreground'
                   : 'text-muted hover:bg-foreground/5 hover:text-foreground'

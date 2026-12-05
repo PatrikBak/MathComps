@@ -1,6 +1,5 @@
 import { type Ref } from 'react'
 
-import { FOCUS_RING_INSET_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import { GUIDE_PAGES } from '../content/guide-content-types'
@@ -72,7 +71,7 @@ export function GuideTabStrip({
                 className={cn(
                   'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors',
                   // The strip scrolls sideways on a phone, so the ring has to stay inside the pill
-                  FOCUS_RING_INSET_CLASS,
+                  'focus-ring-inset',
                   active
                     ? 'border-brand bg-brand/15 font-semibold text-foreground'
                     : 'border-foreground/15 text-muted hover:text-foreground'

@@ -130,8 +130,8 @@ export function PhotoViewer({ photos, index, isOpen, onIndexChange, onClose }: P
           // the page keeps the lock of the dialog it is opened from
           noScroll={{ disabled: true }}
           on={{ view: ({ index: viewed }) => onIndexChange(viewed) }}
-          // The viewer's buttons only lighten on focus, so a keyboard reader gets the app's ring
-          className="[&_.yarl__button]:rounded-md [&_.yarl__button:focus-visible]:ring-2 [&_.yarl__button:focus-visible]:ring-focus"
+          // The viewer's buttons take the app's corners, which their focus outline follows
+          className="[&_.yarl__button]:rounded-md"
         />
       </div>
     </Portal>

@@ -197,7 +197,7 @@ function DefensePhoneHandoff({ handoff, onRetry }: DefensePhoneHandoffProps) {
         key={handoff.kind}
         ref={focusIfDropped}
         tabIndex={-1}
-        className="size-48 focus:outline-none"
+        className="size-48 focus:outline-hidden"
       >
         {view.place}
       </div>
