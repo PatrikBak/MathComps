@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { ComponentProps } from 'react'
 
-import { PROBLEM_ROW_CLASS, ProblemRowLabel } from '@/components/domain/problem/ProblemRow'
+import { ProblemRow } from '@/components/domain/problem/ProblemRow'
 import { AppLink } from '@/components/shared/components/AppLink'
 import { countOpenDialogs, isInArrowKeyWidget } from '@/components/shared/utils/dom-utils'
 import { type InPlaceLink, inPlaceLink } from '@/components/shared/utils/in-place-link'
@@ -196,6 +196,9 @@ export function ProposalTabRows({ proposalId }: ProposalTabRowsProps) {
   // A function which tells whether somebody else posted in a discussion after what the reader has seen
   const { hasNews } = useSelectionWorkspace().seenMarks
 
+  // A function which gives the props of a link opening a page in full over the pool
+  const detailLinkTo = useDetailLink()
+
   // Whether each tab holds something new to the reader
   const news: Record<ProposalTab, boolean> = {
     conversations: false,
@@ -210,17 +213,12 @@ export function ProposalTabRows({ proposalId }: ProposalTabRowsProps) {
 
   // A row per tab, in the tabs' order
   return PROPOSAL_TABS.map((tab) => (
-    <DetailLink
+    <ProblemRow
       key={tab}
-      page={{ kind: 'proposal', id: proposalId, tab }}
-      className={PROBLEM_ROW_CLASS}
-      plain
-    >
-      <ProblemRowLabel
-        label={labels[tab]}
-        icon={TAB_ICONS[tab]}
-        count={{ value: counts[tab], hasNews: news[tab] }}
-      />
-    </DetailLink>
+      {...detailLinkTo({ kind: 'proposal', id: proposalId, tab })}
+      label={labels[tab]}
+      icon={TAB_ICONS[tab]}
+      count={{ value: counts[tab], hasNews: news[tab] }}
+    />
   ))
 }

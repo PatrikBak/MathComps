@@ -3,7 +3,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 
-import { PROBLEM_ROW_CLASS, ProblemRowLabel } from '@/components/domain/problem/ProblemRow'
+import { ProblemRow } from '@/components/domain/problem/ProblemRow'
 import { CommentModal } from '@/components/features/comments/components/CommentModal'
 import { useCommentModal } from '@/components/features/comments/hooks/use-comment-modal'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
@@ -201,18 +201,14 @@ export function ProblemCard({
             edge */}
         {layout.hasDetails && hasSimilarProblems && (
           <div className="-mx-3 mt-2 flex flex-wrap gap-1">
-            <button
-              type="button"
+            <ProblemRow
               onClick={toggleSimilar}
               aria-expanded={isSimilarOpen}
-              className={cn(PROBLEM_ROW_CLASS, isSimilarOpen && 'bg-foreground/5')}
-            >
-              <ProblemRowLabel
-                label={tProblems('similarProblems')}
-                icon={isSimilarOpen ? EyeOff : Eye}
-                count={{ value: problem.similarProblems.length }}
-              />
-            </button>
+              active={isSimilarOpen}
+              label={tProblems('similarProblems')}
+              icon={isSimilarOpen ? EyeOff : Eye}
+              count={{ value: problem.similarProblems.length }}
+            />
           </div>
         )}
 
