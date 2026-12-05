@@ -2,12 +2,14 @@
 
 import type { LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { ReactElement } from 'react'
 
+import {
+  type ButtonElementProps,
+  type LinkElementProps,
+  LinkOrButton,
+} from '@/components/shared/components/LinkOrButton'
 import { cn } from '@/components/shared/utils/css-utils'
-
-/** How a row under a problem is drawn, whatever it opens. */
-export const PROBLEM_ROW_CLASS =
-  'flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-foreground/5'
 
 /**
  * How many things a row under a problem leads to.
@@ -32,10 +34,67 @@ type ProblemRowLabelProps = {
 }
 
 /**
+ * Props every {@link ProblemRow} takes, a link or a button: what it says, and whether what it opens is showing.
+ */
+type ProblemRowOwnProps = ProblemRowLabelProps & {
+  /** Whether what the row opens is showing, which keeps the row filled the way the pointer fills it. */
+  active?: boolean
+}
+
+/**
+ * Props of a {@link ProblemRow} with somewhere to go: anything a link takes but its content and classes, which the
+ * row draws itself.
+ */
+type ProblemRowLinkProps = ProblemRowOwnProps & Omit<LinkElementProps, 'children' | 'className'>
+
+/**
+ * Props of a {@link ProblemRow} that acts on the page: anything a button takes but its content and classes, which
+ * the row draws itself.
+ */
+type ProblemRowButtonProps = ProblemRowOwnProps & Omit<ButtonElementProps, 'children' | 'className'>
+
+/**
+ * Props for the {@link ProblemRow} component, a link's or a button's.
+ */
+type ProblemRowProps = ProblemRowLinkProps | ProblemRowButtonProps
+
+/**
+ * A row under a problem leading somewhere, saying what it opens.
+ */
+export function ProblemRow(props: ProblemRowLinkProps): ReactElement
+/**
+ * A row under a problem acting on the page, saying what it opens.
+ */
+export function ProblemRow(props: ProblemRowButtonProps): ReactElement
+export function ProblemRow({ label, icon, count, active = false, ...element }: ProblemRowProps) {
+  // The row's look, filled while what it opens is showing
+  const className = cn(
+    'flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-foreground/5',
+    active && 'bg-foreground/5'
+  )
+
+  // Somewhere to go: a link
+  if ('href' in element) {
+    return (
+      <LinkOrButton {...element} className={className}>
+        <ProblemRowLabel label={label} icon={icon} count={count} />
+      </LinkOrButton>
+    )
+  }
+
+  // Acting on the page: a button
+  return (
+    <LinkOrButton {...element} className={className}>
+      <ProblemRowLabel label={label} icon={icon} count={count} />
+    </LinkOrButton>
+  )
+}
+
+/**
  * What a row under a problem says: its mark, its name, and how many things it leads to. While some of them are new to
  * the reader, the count is filled in and says so to a screen reader.
  */
-export function ProblemRowLabel({ label, icon: Icon, count }: ProblemRowLabelProps) {
+function ProblemRowLabel({ label, icon: Icon, count }: ProblemRowLabelProps) {
   // Content copy
   const tContent = useTranslations('ui.content')
 
