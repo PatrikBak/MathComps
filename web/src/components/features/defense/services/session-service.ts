@@ -6,8 +6,8 @@ import type { DefenseTarget } from '../model/defense-target'
 import { toWireTarget } from '../model/defense-target'
 import type {
   DefenseCopy,
+  DefenseFailureCategory,
   DefenseOutcome,
-  DefenseReportCategory,
   DefenseSession,
   DefenseSessionList,
   DefenseSessionListItem,
@@ -148,7 +148,7 @@ export function reportTurn(
   apiCall: ApiCaller,
   sessionId: string,
   turnId: string,
-  categories: readonly DefenseReportCategory[],
+  categories: readonly DefenseFailureCategory[],
   comment: string
 ): Promise<ApiResult<void>> {
   return apiCall<void>(() => getReportDefenseTurnUrl(sessionId, turnId), {

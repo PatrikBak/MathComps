@@ -3,11 +3,12 @@ import { useTranslations } from 'next-intl'
 
 import { replyNumber } from '@/components/features/defense/model/defense-conversation-model'
 import {
+  FAILURE_CATEGORY_KEYS,
   OUTCOME_KEYS,
-  REPORT_CATEGORY_KEYS,
 } from '@/components/features/defense/model/defense-feedback-options'
 import type {
   DefenseFeedback,
+  DefenseReportCategory,
   DefenseTurnReport,
   StoredTurn,
 } from '@/components/features/defense/model/defense-types'
@@ -19,7 +20,7 @@ import { entriesOf } from '@/components/shared/utils/collection-utils'
 type AuthorVerdictProps = {
   /** What its author said about the conversation as a whole; null when they said nothing. */
   feedback: DefenseFeedback | null
-  /** What they hold against individual replies. */
+  /** What they said about individual replies. */
   reports: DefenseTurnReport[]
   /** The conversation in order, which the reported replies are numbered against. */
   turns: StoredTurn[]
@@ -48,8 +49,8 @@ export function AuthorVerdict({ feedback, reports, turns }: AuthorVerdictProps) 
   )
 
   // And each of the ways a reply can go wrong
-  const categoryLabels = new Map(
-    entriesOf(REPORT_CATEGORY_KEYS).map(([category, labelKey]) => [category, tDefense(labelKey)])
+  const categoryLabels = new Map<DefenseReportCategory, string>(
+    entriesOf(FAILURE_CATEGORY_KEYS).map(([category, labelKey]) => [category, tDefense(labelKey)])
   )
 
   return (
@@ -68,7 +69,7 @@ export function AuthorVerdict({ feedback, reports, turns }: AuthorVerdictProps) 
         </p>
       )}
 
-      {/* And what they held against particular replies */}
+      {/* And what they said about particular replies */}
       {reports.map((report) => (
         <p
           key={report.turnId}

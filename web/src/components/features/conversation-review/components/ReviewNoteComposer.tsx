@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { type KeyboardEvent, type Ref, useId } from 'react'
 
-import { REPORT_CATEGORY_KEYS } from '@/components/features/defense/model/defense-feedback-options'
+import { FAILURE_CATEGORY_KEYS } from '@/components/features/defense/model/defense-feedback-options'
 import type { DefenseReportCategory } from '@/components/features/defense/model/defense-types'
 import {
   RichMathEditor,
@@ -15,14 +15,22 @@ import { NoteChoiceChip } from './NoteChoiceChip'
 import { NoteChoiceRow } from './NoteChoiceRow'
 
 /**
- * Every failure a note can name, in the order they read.
+ * Every mark a note can carry: praise, then each failure in the order a conversation's author files them.
  *
- * Taken from the list a conversation's author files their own report on rather than written out again, which is
- * the point: it is what lets what a reviewer concluded and what the author complained about be counted on one
- * axis, and a failure added there can't quietly go missing here. The words shown for them differ, since the
- * author's are written in their voice and read wrong on a note of one's own.
+ * The failures come from the author's own list rather than being written out again, which is what lets what a
+ * reviewer concluded and what the author complained about be counted on one axis. It is keyed by every
+ * category, so one left without a chip here fails the build, and only its keys are read. The words shown differ
+ * from the author's, since theirs are written in their voice and read wrong on a note of one's own.
  */
-const NOTE_CATEGORIES = Object.keys(REPORT_CATEGORY_KEYS) as readonly DefenseReportCategory[]
+const NOTE_MARKS: Record<DefenseReportCategory, unknown> = {
+  praise: true,
+  ...FAILURE_CATEGORY_KEYS,
+}
+
+/**
+ * Every way a note can mark its reply, in the order the chips offer them: neither, then each mark.
+ */
+const NOTE_CATEGORIES = [null, ...(Object.keys(NOTE_MARKS) as DefenseReportCategory[])]
 
 /**
  * The most characters a note may hold, which a remark about one reply stays well inside.
@@ -35,7 +43,7 @@ const MAX_CHARACTERS_PER_NOTE = 1000
 type ReviewNoteComposerProps = {
   /** What the note says to begin with, empty for a new one. */
   initialContent?: string
-  /** Which failure it names to begin with. */
+  /** How it marks the reply to begin with. */
   initialCategory?: DefenseReportCategory | null
   /** Takes the note as written, reporting whether it landed. */
   onSubmit: (content: string, category: DefenseReportCategory | null) => Promise<boolean>
@@ -46,7 +54,7 @@ type ReviewNoteComposerProps = {
 }
 
 /**
- * Where a note gets written: the full editor, and which failure it names.
+ * Where a note gets written: the full editor, and how it marks the reply.
  *
  * The categories are radio inputs dressed as chips rather than a dropdown, for a reason beyond taste: a
  * dropdown's trigger is a button, and the keys that walk the list skip typing only inside real inputs, so
@@ -92,9 +100,9 @@ export function ReviewNoteComposer({
 
   return (
     <div className="flex flex-col gap-2" onKeyDown={swallowEscape}>
-      {/* The category chips: which failure the note names */}
+      {/* The category chips: how the note marks its reply */}
       <NoteChoiceRow label={t('category')}>
-        {[null, ...NOTE_CATEGORIES].map((option) => (
+        {NOTE_CATEGORIES.map((option) => (
           <NoteChoiceChip
             key={option ?? 'none'}
             groupName={categoryGroupName}

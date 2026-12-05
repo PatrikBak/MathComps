@@ -13,7 +13,7 @@ import { getAdminNoteFeedUrl } from './note-api-urls'
  * Reads notes across every conversation, newest first.
  *
  * @param apiCall - The authenticated API caller.
- * @param openOnly - Whether to leave out the notes already settled.
+ * @param openOnly - Whether to keep only the open notes.
  * @param pageNumber - 1-based page index to retrieve.
  * @returns The page of notes.
  */

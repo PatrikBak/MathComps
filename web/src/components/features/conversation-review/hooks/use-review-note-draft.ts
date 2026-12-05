@@ -10,9 +10,9 @@ type UseReviewNoteDraftResult = {
   content: string
   /** Rewrites what it says. */
   setContent: (content: string) => void
-  /** Which failure it currently names; null while it names none. */
+  /** How it currently marks the reply: a failure, praise, or null for neither. */
   category: DefenseReportCategory | null
-  /** Names another failure, or none. */
+  /** Marks the reply another way. */
   setCategory: (category: DefenseReportCategory | null) => void
   /** Whether it says anything other than what it was opened on, which is what makes filing it a write. */
   hasChanged: boolean
@@ -32,7 +32,7 @@ type UseReviewNoteDraftResult = {
  * shared flight covering every note on screen: settling somebody else's would otherwise stand this box down.
  *
  * @param initialContent - What the note says to begin with, empty for a new one.
- * @param initialCategory - Which failure it names to begin with.
+ * @param initialCategory - How it marks the reply to begin with.
  * @param onSubmit - Takes the note as written, reporting whether it landed.
  * @returns The draft as described by {@link UseReviewNoteDraftResult}.
  */
@@ -44,7 +44,7 @@ export function useReviewNoteDraft(
   // What the note currently says
   const [content, setContent] = useState(initialContent)
 
-  // Which failure it currently names
+  // How it currently marks the reply
   const [category, setCategory] = useState<DefenseReportCategory | null>(initialCategory)
 
   // Whether this note is on its way to being filed

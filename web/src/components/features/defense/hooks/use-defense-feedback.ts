@@ -9,9 +9,9 @@ import { toast } from 'sonner'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 
 import type {
+  DefenseFailureCategory,
   DefenseFeedback,
   DefenseOutcome,
-  DefenseReportCategory,
   DefenseTurnReport,
 } from '../model/defense-types'
 import {
@@ -31,7 +31,7 @@ type ReportTurnVariables = {
   /** The reported reply. */
   turnId: string
   /** Every way the reply went wrong. */
-  categories: readonly DefenseReportCategory[]
+  categories: readonly DefenseFailureCategory[]
   /** The student's own account of what went wrong; empty when they gave none. */
   comment: string
 }
@@ -111,13 +111,13 @@ type FeedbackFlow<TOpenOn extends unknown[], TAnswers extends unknown[]> = {
 
 /**
  * Saying what went wrong with one of the examiner's replies, which is asked of one reply at a time and so
- * also carries what already stands against the one being asked about.
+ * also carries what the student already said about the one being asked about.
  */
 export type ReportFlow = FeedbackFlow<
   [turnId: string],
-  [categories: readonly DefenseReportCategory[], comment: string]
+  [categories: readonly DefenseFailureCategory[], comment: string]
 > & {
-  /** What already stands against that reply, or undefined when nothing does. */
+  /** What the student already said about that reply, or undefined when they said nothing. */
   standing: DefenseTurnReport | undefined
 }
 
@@ -285,7 +285,7 @@ export function useDefenseFeedback(conversation: DefenseFeedbackInput): UseDefen
   }
 
   // Records what the student holds against the reply whose question is open
-  const submitReport = (categories: readonly DefenseReportCategory[], comment: string) => {
+  const submitReport = (categories: readonly DefenseFailureCategory[], comment: string) => {
     // Nothing armed, or nothing saved to record the report against
     if (reportTurnId === null || conversation.currentSessionId === null) {
       return

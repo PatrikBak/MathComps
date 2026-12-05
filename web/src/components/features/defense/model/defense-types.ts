@@ -58,17 +58,23 @@ export type StoredTurn = Turn & {
 }
 
 /**
- * How one examiner reply went wrong, in the student's judgement. Each member names a different thing to go and
- * fix, so a report says which way she went wrong rather than merely that she did. The last one says nothing on
- * its own and so comes with the student's own account.
+ * How one examiner reply was judged: praise for it, or one way she went wrong. Each failure names a different
+ * thing to go and fix, so a report says which way she went wrong rather than merely that she did. The last one
+ * says nothing on its own and so comes with its author's own account.
  */
 export type DefenseReportCategory =
+  | 'praise'
   | 'misunderstood'
   | 'saidSomethingWrong'
   | 'gaveAway'
   | 'missedTheMistake'
   | 'tone'
   | 'other'
+
+/**
+ * One way an examiner reply can go wrong: every report category but praise.
+ */
+export type DefenseFailureCategory = Exclude<DefenseReportCategory, 'praise'>
 
 /**
  * What the examiner did for the student over a whole conversation. An outcome rather than a rating: a defense
@@ -94,14 +100,14 @@ export type DefenseFeedback = {
 }
 
 /**
- * What a student holds against one examiner reply.
+ * What a student said about one examiner reply: praise, or the ways it went wrong.
  */
 export type DefenseTurnReport = {
   /** The reported reply's id. */
   turnId: string
-  /** Every way the reply went wrong. */
+  /** Praise on its own, or every way the reply went wrong. */
   categories: DefenseReportCategory[]
-  /** The student's own account of what went wrong; null when they gave none. */
+  /** The student's own account; null when they gave none. */
   comment: string | null
 }
 
