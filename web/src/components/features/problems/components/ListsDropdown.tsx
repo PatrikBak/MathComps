@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 
 import type { FloatingPanelSurface } from '@/components/shared/components/DropdownMenu'
-import { LIGHT_CONTROL_SURFACE_CLASS } from '@/components/shared/components/facets/components/FacetTrigger'
 import { LoadingSpinner } from '@/components/shared/components/LoadingSpinner'
 import {
   Popover,
@@ -157,7 +156,7 @@ export function ListsDropdown({
             className={cn(
               'flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all duration-200',
               'text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-              LIGHT_CONTROL_SURFACE_CLASS
+              'light-control'
             )}
           >
             <div className="flex items-center gap-2 min-w-0">

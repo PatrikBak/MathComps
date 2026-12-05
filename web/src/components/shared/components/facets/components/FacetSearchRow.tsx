@@ -2,10 +2,7 @@ import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type RefObject, useCallback } from 'react'
 
-import { FLOATING_PANEL_FILL_CLASS } from '@/components/shared/components/DropdownMenu'
 import { cn } from '@/components/shared/utils/css-utils'
-
-import { LIGHT_CONTROL_SURFACE_CLASS } from './FacetTrigger'
 
 /** How many options a facet has to offer before searching them is worth the row it costs. */
 export const SEARCH_THRESHOLD = 12
@@ -56,7 +53,7 @@ export function FacetSearchRow({
     <div
       className={cn(
         'relative flex items-center gap-2 border-b border-foreground/10 px-2.5 sm:px-3 py-1.5 sm:py-2',
-        FLOATING_PANEL_FILL_CLASS
+        'bg-floating-panel'
       )}
     >
       <div className="relative flex-1">
@@ -84,7 +81,7 @@ export function FacetSearchRow({
           className={cn(
             'h-8 sm:h-9 w-full rounded-md border px-2.5 sm:px-3 text-xs sm:text-sm text-foreground placeholder-muted',
             'focus:border-focus/50 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus/70',
-            LIGHT_CONTROL_SURFACE_CLASS,
+            'light-control',
             query.length > 0 && 'pr-8 sm:pr-9'
           )}
         />

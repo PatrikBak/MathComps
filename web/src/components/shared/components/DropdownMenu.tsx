@@ -14,30 +14,14 @@ import { focusForReader, latestPointerPressTarget } from '../utils/focus-utils'
 export type FloatingPanelSurface = 'page' | 'card'
 
 /**
- * The fill a panel takes over each surface, set as `--floating-panel-fill` so that chrome inside the panel
- * can share it. Over the page the panel stands a step above it; over a card it takes the card's own colour.
+ * The fill a panel takes over each surface, set as the `floating-panel` colour. Chrome inside the panel wears the same
+ * colour through `bg-floating-panel`. Over the page the panel stands a step above it; over a card it takes the card's
+ * own colour.
  */
 export const FLOATING_PANEL_FILLS: Record<FloatingPanelSurface, string> = {
-  page: '[--floating-panel-fill:var(--color-surface-raised)]',
-  card: '[--floating-panel-fill:var(--color-surface)]',
+  page: '[--color-floating-panel:var(--color-surface-raised)]',
+  card: '[--color-floating-panel:var(--color-surface)]',
 }
-
-/**
- * A background in the surrounding panel's fill, worn by the panel itself and by any chrome inside it.
- * Opaque, so nothing under the panel shows through its rows, and no row shows through the chrome it
- * scrolls under.
- */
-export const FLOATING_PANEL_FILL_CLASS = 'bg-[var(--floating-panel-fill)]'
-
-/**
- * What a panel anchored to a trigger is made of: a slab on the ladder's floating rung, so it clears the
- * dialog it may have been opened from. Its colour comes from whichever of {@link FLOATING_PANEL_FILLS} is
- * set beside it.
- */
-export const FLOATING_PANEL_CLASS = cn(
-  'z-floating rounded-lg border border-foreground/10 text-foreground shadow-lg',
-  FLOATING_PANEL_FILL_CLASS
-)
 
 /**
  * What an anchored content panel takes on top of its Radix props.
@@ -46,19 +30,6 @@ export type FloatingPanelContentProps = {
   /** What the panel opens over, which picks its fill. */
   opensOver?: FloatingPanelSurface
 }
-
-/**
- * How an anchored panel arrives and leaves: fading and growing out of the edge it hangs from, and
- * back the same way.
- *
- * Keyed off the `data-state` and `data-side` attributes Radix writes, so it fits any of its panels.
- */
-export const FLOATING_PANEL_MOTION_CLASS = cn(
-  'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
-  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
-  'data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2',
-  'data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2'
-)
 
 /** The room a panel keeps clear between itself and the window's edges, in pixels. */
 export const WINDOW_EDGE_CLEARANCE_PX = 8
@@ -210,10 +181,8 @@ export const DropdownMenuContent = React.forwardRef<
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          FLOATING_PANEL_CLASS,
+          'floating-panel floating-panel-motion min-w-[8rem] p-1',
           FLOATING_PANEL_FILLS[opensOver],
-          FLOATING_PANEL_MOTION_CLASS,
-          'min-w-[8rem] p-1',
           // No taller than the room the window leaves on its side of the trigger, scrolling the rest, since a panel
           // pinned to the window and running past its edge can never be scrolled to
           'max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto overscroll-contain',
