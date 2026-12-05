@@ -11,6 +11,9 @@
   --color-surface: var(--color-slate-800);
   --color-surface-hover: var(--color-slate-700);
   --color-surface-inset: var(--color-slate-700);
+  /* The opaque fill of a panel anchored to a trigger. Each panel sets it to suit the surface it opens over, and
+     the chrome inside the panel wears it too */
+  --color-floating-panel: var(--color-surface-raised);
   --color-muted: var(--color-slate-400);
   --color-muted-foreground: var(--color-slate-300);
 
@@ -272,6 +275,21 @@
 @utility page-backdrop {
   background: var(--color-background) var(--page-backdrop);
   background-attachment: fixed;
+}
+
+/* What a panel anchored to a trigger is made of: a slab in the floating panel's fill. It stands on the ladder's
+   floating rung, so it clears the dialog it may have been opened from */
+@utility floating-panel {
+  @apply z-floating rounded-lg border border-foreground/10 bg-floating-panel text-foreground shadow-lg;
+}
+
+/* How an anchored panel arrives and leaves: fading and growing out of the edge it hangs from, and back the same
+   way. It keys off the data-state and data-side attributes Radix writes, so it fits any Radix panel */
+@utility floating-panel-motion {
+  @apply data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95;
+  @apply data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95;
+  @apply data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2;
+  @apply data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2;
 }
 
 html {

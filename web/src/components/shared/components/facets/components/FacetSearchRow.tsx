@@ -2,7 +2,6 @@ import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type RefObject, useCallback } from 'react'
 
-import { FLOATING_PANEL_FILL_CLASS } from '@/components/shared/components/DropdownMenu'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import { LIGHT_CONTROL_SURFACE_CLASS } from './FacetTrigger'
@@ -56,7 +55,7 @@ export function FacetSearchRow({
     <div
       className={cn(
         'relative flex items-center gap-2 border-b border-foreground/10 px-2.5 sm:px-3 py-1.5 sm:py-2',
-        FLOATING_PANEL_FILL_CLASS
+        'bg-floating-panel'
       )}
     >
       <div className="relative flex-1">
