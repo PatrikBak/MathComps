@@ -3,9 +3,7 @@ import * as React from 'react'
 
 import { cn } from '../utils/css-utils'
 import {
-  FLOATING_PANEL_CLASS,
   FLOATING_PANEL_FILLS,
-  FLOATING_PANEL_MOTION_CLASS,
   type FloatingPanelContentProps,
   WINDOW_EDGE_CLEARANCE_PX,
 } from './DropdownMenu'
@@ -31,10 +29,8 @@ export const PopoverContent = React.forwardRef<
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        FLOATING_PANEL_CLASS,
+        'floating-panel floating-panel-motion min-w-[8rem] p-1',
         FLOATING_PANEL_FILLS[opensOver],
-        FLOATING_PANEL_MOTION_CLASS,
-        'min-w-[8rem] p-1',
         // No taller than the room the window leaves on its side of the trigger, scrolling the rest
         'max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain',
         className

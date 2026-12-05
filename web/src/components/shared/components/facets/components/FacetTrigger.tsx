@@ -11,20 +11,12 @@ import { cn } from '@/components/shared/utils/css-utils'
 export type FacetTriggerVariant = 'stacked' | 'pill'
 
 /**
- * The edge of a light control, filled only under the pointer, so whatever it stands on shows through it.
- */
-export const LIGHT_CONTROL_SURFACE_CLASS = cn(
-  'border-foreground/10 bg-transparent',
-  'hover:border-foreground/25 hover:bg-foreground/[0.04]'
-)
-
-/**
  * What every facet control shares, whichever shape it takes, its light edge included.
  */
 export const FACET_CONTROL_CLASS = cn(
   'flex items-center gap-2 border text-xs sm:text-sm text-muted-foreground transition-all',
   'focus-visible:border-focus/60',
-  LIGHT_CONTROL_SURFACE_CLASS
+  'light-control'
 )
 
 /**

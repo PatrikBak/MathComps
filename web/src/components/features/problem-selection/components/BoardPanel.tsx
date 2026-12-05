@@ -42,7 +42,7 @@ import {
 import type { Board, Paper } from '../model/selection-types'
 import { BoardFooter } from './BoardFooter'
 import { BoardStatus } from './BoardStatus'
-import { SlotNumber, WARNING_MARK_CLASS } from './CategoryMarks'
+import { SlotNumber } from './CategoryMarks'
 import { FinalizeDialog } from './FinalizeDialog'
 import { PaperLink, ProposalLink } from './SelectionLinks'
 import { useLoadedSelection, useSelectionWorkspace } from './SelectionWorkspaceProvider'
@@ -362,7 +362,7 @@ function SlotRow({ moves, ...slot }: SlotRowProps) {
           <span
             aria-hidden="true"
             title={missingLabel}
-            className={cn(WARNING_MARK_CLASS, 'shrink-0 px-1 text-[10px] font-semibold uppercase')}
+            className="warning-mark shrink-0 px-1 text-[10px] font-semibold uppercase"
           >
             {missingLanguages.join(' ')}
           </span>

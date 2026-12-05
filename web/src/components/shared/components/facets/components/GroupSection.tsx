@@ -8,7 +8,6 @@ import {
 import { useTranslations } from 'next-intl'
 import type { MouseEvent, ReactNode } from 'react'
 
-import { FLOATING_PANEL_FILL_CLASS } from '@/components/shared/components/DropdownMenu'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 import { preventFocusLoss } from '@/components/shared/utils/dom-utils'
@@ -144,7 +143,7 @@ export function GroupSection({
         // it past the right edge and leave the whole list with a horizontal scrollbar for those few pixels
         className={cn(
           '-ml-0.5 sm:-ml-1 px-3 sm:px-4 py-1.5 sm:py-2 border-b border-foreground/10 sticky top-0 z-10 flex items-center gap-2',
-          FLOATING_PANEL_FILL_CLASS
+          'bg-floating-panel'
         )}
         // A press anywhere along the heading leaves focus where it was
         onMouseDown={preventFocusLoss}

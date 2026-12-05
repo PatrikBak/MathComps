@@ -10,21 +10,11 @@ import { useTranslations } from 'next-intl'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 
 import {
-  FLOATING_PANEL_FILL_CLASS,
   FLOATING_PANEL_FILLS,
   type FloatingPanelSurface,
 } from '@/components/shared/components/DropdownMenu'
 import { cn } from '@/components/shared/utils/css-utils'
 import { preventFocusLoss } from '@/components/shared/utils/dom-utils'
-
-/**
- * The panel's fill, and its text set without hyphenation.
- */
-const FACET_PANEL_CLASS = cn(
-  FLOATING_PANEL_FILL_CLASS,
-  // Everything in here is control text, which the hyphenation the document sets for prose would break mid-word
-  'hyphens-none'
-)
 
 /**
  * The props of {@link FacetPopover}.
@@ -101,9 +91,10 @@ export function FacetPopover({
             // The panel takes focus itself as it opens, being a surface rather than a control, so it
             // draws no ring: the mark belongs on whichever row the arrows move to from there
             'focus:outline-hidden',
-            'z-floating flex flex-col overflow-hidden rounded-lg border border-foreground/10 shadow-2xl',
+            'floating-panel flex flex-col overflow-hidden shadow-2xl',
             FLOATING_PANEL_FILLS[opensOver],
-            FACET_PANEL_CLASS
+            // Control text, never hyphenated the way the document hyphenates prose
+            'hyphens-none'
           )}
         >
           {children}
@@ -145,7 +136,7 @@ export function FacetPopoverHeader({ title, titleId, onClear, count }: FacetPopo
     <div
       className={cn(
         'sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-foreground/10 px-2.5 sm:px-3 py-1.5 sm:py-2',
-        FLOATING_PANEL_FILL_CLASS
+        'bg-floating-panel'
       )}
       // A press anywhere along the header leaves focus where it was
       onMouseDown={preventFocusLoss}
