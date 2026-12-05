@@ -4,7 +4,7 @@ import { ChevronDown, History, Trash2 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { memo, useState } from 'react'
 
-import { Button, buttonVariants } from '@/components/shared/components/Button'
+import { Button } from '@/components/shared/components/Button'
 import { ConfirmDialog } from '@/components/shared/components/ConfirmDialog'
 import {
   DropdownMenu,
@@ -80,18 +80,14 @@ export const DefenseHistoryMenu = memo(function DefenseHistoryMenu({
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen} modal={false}>
         {/* Trigger. On mobile it collapses to an icon plus the count. */}
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'gap-1.5')}
-            aria-label={t('history')}
-          >
+          <Button variant="secondary" size="sm" className="gap-1.5" aria-label={t('history')}>
             <History size={15} className="sm:hidden" />
             <span className="hidden sm:inline">{t('history')}</span>
             <span className="grid min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-brand-foreground">
               {sessions.length}
             </span>
             <ChevronDown size={14} className="hidden sm:inline" />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" opensOver="card" className="w-72">

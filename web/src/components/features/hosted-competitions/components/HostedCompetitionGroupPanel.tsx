@@ -16,7 +16,7 @@ import type { ComponentProps } from 'react'
 import type { ReactNode } from 'react'
 
 import { AppLink } from '@/components/shared/components/AppLink'
-import { Button, buttonVariants } from '@/components/shared/components/Button'
+import { Button } from '@/components/shared/components/Button'
 import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
@@ -221,17 +221,15 @@ export function HostedCompetitionGroupPanel({
           {/* The way into grading the round, for admins, once the round opens. Its box pulled back to the
               line of words beside it, so a round offering it stands as tall as one that does not */}
           {isAdmin && PHASE_HOLDS_GRADED_WORK[phase] && (
-            <AppLink
+            <Button
               href={{ pathname: ROUTES.ADMIN_GRADING, params: { slug: group.slug } }}
-              plain
-              className={cn(
-                buttonVariants({ variant: 'ghost', size: 'sm' }),
-                '-mx-2 -my-1.5 min-h-8 gap-1.5 px-2'
-              )}
+              variant="ghost"
+              size="sm"
+              className="-mx-2 -my-1.5 min-h-8 gap-1.5 px-2"
             >
               <ClipboardCheck size={16} aria-hidden />
               {t('grade')}
-            </AppLink>
+            </Button>
           )}
 
           {/* Where the student stands with a single competition and the way into it, under how long is

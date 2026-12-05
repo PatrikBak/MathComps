@@ -1,8 +1,6 @@
 'use client'
 
-import { AppLink } from '@/components/shared/components/AppLink'
-import { buttonVariants } from '@/components/shared/components/Button'
-import { cn } from '@/components/shared/utils/css-utils'
+import { Button } from '@/components/shared/components/Button'
 
 /**
  * Visual fields shared by both variants of {@link ActionPill}.
@@ -43,8 +41,8 @@ type ActionPillProps = ActionPillLinkProps | ActionPillButtonProps
  * Neutral pill chip that renders a single action — either as a link or as a button.
  */
 export function ActionPill(props: ActionPillProps) {
-  // Shared pill styling off the Button primitive's subtle look; px-4 overrides sm's px-3
-  const className = cn(buttonVariants({ variant: 'subtle', shape: 'pill', size: 'sm' }), 'px-4')
+  // The pill's look, the subtle button rounded fully; px-4 overrides sm's px-3
+  const look = { variant: 'subtle', shape: 'pill', size: 'sm', className: 'px-4' } as const
 
   // Icon plus uppercase muted label
   const content = (
@@ -58,15 +56,15 @@ export function ActionPill(props: ActionPillProps) {
   switch (props.kind) {
     case 'link':
       return (
-        <AppLink href={props.href} newTab plain className={className}>
+        <Button href={props.href} newTab {...look}>
           {content}
-        </AppLink>
+        </Button>
       )
     case 'button':
       return (
-        <button type="button" onClick={props.onClick} className={className}>
+        <Button onClick={props.onClick} {...look}>
           {content}
-        </button>
+        </Button>
       )
   }
 }

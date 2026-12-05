@@ -98,6 +98,7 @@ export default function UserMenu({ onOpenDefenses, onPrepareDefenses }: UserMenu
   if (!isLoaded || !mounted || !user) {
     return (
       <LoginNavItem
+        drawnBy="classes"
         isLoading={!isLoaded || !mounted}
         className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-foreground hover:text-foreground hover:bg-focus/10 hover:ring-1 hover:ring-focus/30 transition-all duration-300"
       />

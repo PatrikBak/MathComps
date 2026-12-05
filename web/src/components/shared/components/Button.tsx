@@ -1,8 +1,13 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ButtonHTMLAttributes, Ref } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 
+import {
+  type ButtonElementProps,
+  type LinkElementProps,
+  LinkOrButton,
+} from '@/components/shared/components/LinkOrButton'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
@@ -11,12 +16,12 @@ import { cn } from '@/components/shared/utils/css-utils'
  * `primary` fills with the brand (violet), kept apart from the focus colour (indigo). `outline` is
  * `subtle` with the fill moved to hover, for a surface that already carries a tint.
  */
-export const buttonVariants = cva(
+const buttonVariants = cva(
   [
     'inline-flex items-center justify-center gap-2 rounded-lg font-medium hyphens-none',
     'transition-all duration-200 active:scale-[0.98] motion-reduce:active:scale-100',
     'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
-    // Unavailable by its ARIA state alone, a button keeps the focus and the pointer, so its title can say why
+    // Unavailable by its ARIA state alone, a control keeps the focus and the pointer, so its title can say why
     'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:active:scale-100',
   ],
   {
@@ -66,76 +71,109 @@ export const buttonVariants = cva(
 )
 
 /**
- * Props for the {@link Button} component.
+ * How a {@link Button} looks: its variant, size, shape and width.
  */
-export type ButtonProps = VariantProps<typeof buttonVariants> &
-  ButtonHTMLAttributes<HTMLButtonElement> & {
-    /** Show a spinner and disable the button while an action is in flight. */
-    loading?: boolean
-    /** Handle onto the underlying button. */
-    ref?: Ref<HTMLButtonElement>
-  }
+export type ButtonLook = VariantProps<typeof buttonVariants>
 
+/**
+ * Props of a {@link Button} that acts on the page, which can be busy while its action runs.
+ */
+export type ActionButtonProps = ButtonElementProps & {
+  /** Show a spinner and disable the button while an action is in flight. */
+  loading?: boolean
+}
+
+/**
+ * Props for the {@link Button} component: its look, beside a link's props or a button's.
+ */
+type ButtonProps = ButtonLook & (LinkElementProps | ActionButtonProps)
+
+/**
+ * A link wearing the shared button look, for somewhere to go.
+ */
+export function Button(props: ButtonLook & LinkElementProps): ReactElement
 /**
  * The shared button. Every interactive `<button>` in the app should be one of these so tap targets
  * and the disabled/loading states stay consistent.
  */
-export function Button({
-  variant,
-  size,
-  shape,
-  fullWidth,
-  loading = false,
-  className,
-  disabled,
-  children,
-  type = 'button',
-  onClick,
-  'aria-disabled': ariaDisabled,
-  ...rest
-}: ButtonProps) {
+export function Button(props: ButtonLook & ActionButtonProps): ReactElement
+export function Button({ variant, size, shape, fullWidth, className, ...element }: ButtonProps) {
+  // The look, the caller's classes over it
+  const classes = cn(buttonVariants({ variant, size, shape, fullWidth }), className)
+
+  // Whether the link or button is unavailable by its ARIA state alone
+  const isAriaDisabled = element['aria-disabled'] === true || element['aria-disabled'] === 'true'
+
+  // Somewhere to go: a link with the look
+  if ('href' in element) {
+    // The link's own press handler pulled out
+    const { onClick, ...link } = element
+
+    return (
+      <LinkOrButton
+        {...link}
+        // A link unavailable by its ARIA state is not followed
+        onClick={isAriaDisabled ? (event) => event.preventDefault() : onClick}
+        className={classes}
+      />
+    )
+  }
+
+  // The button's own props, its busy state pulled out
+  const { loading = false, disabled, children, onClick, ...rest } = element
+
+  // Acting on the page: a button with the look, and its busy and unavailable states
+  return (
+    <LinkOrButton
+      disabled={disabled || loading}
+      // A button unavailable by its ARIA state takes no press, a form's submission included
+      onClick={isAriaDisabled ? (event) => event.preventDefault() : onClick}
+      // Paired with the live region in the busy label, which is what actually speaks the state
+      aria-busy={loading || undefined}
+      // The spinner is positioned against the button, so this must beat the caller's class
+      className={cn(classes, loading && 'relative')}
+      {...rest}
+    >
+      {loading ? <BusyLabel>{children}</BusyLabel> : children}
+    </LinkOrButton>
+  )
+}
+
+/**
+ * Props for the {@link BusyLabel} component.
+ */
+type BusyLabelProps = {
+  /** The button's label. */
+  children: ReactNode
+}
+
+/**
+ * A busy button's label: a spinner over the label, which stays in place holding the width it had. The label goes
+ * transparent rather than hidden, which would take the button's name out of the a11y tree.
+ *
+ * The status line says what the spinner says, for readers it says nothing to. A button disabled the moment it is
+ * pressed drops out of the tab order, taking any word of its own state with it.
+ *
+ * Only a busy button reads the app's translations, so an idle one also draws on a page where they are not loaded.
+ */
+function BusyLabel({ children }: BusyLabelProps) {
   // Translations for the shared action labels
   const tActions = useTranslations('ui.actions')
 
-  // Whether the button is unavailable by its ARIA state alone
-  const isAriaDisabled = ariaDisabled === true || ariaDisabled === 'true'
-
   return (
-    <button
-      type={type}
-      disabled={disabled || loading}
-      aria-disabled={ariaDisabled}
-      // A button unavailable by its ARIA state takes no press, a form's submission included
-      onClick={isAriaDisabled ? (event) => event.preventDefault() : onClick}
-      // Paired with the live region below, which is what actually speaks the state
-      aria-busy={loading || undefined}
-      className={cn(
-        buttonVariants({ variant, size, shape, fullWidth }),
-        className,
-        // The spinner below is positioned against the button, so this must beat the caller's class
-        loading && 'relative'
-      )}
-      {...rest}
-    >
-      {/* The spinner overlays the label, which stays in place holding the width it had. It goes
-          transparent rather than hidden, which would take the button's name out of the a11y tree */}
-      {loading ? (
-        <>
-          <span className="absolute inset-0 flex items-center justify-center">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          </span>
+    <>
+      {/* Spinner */}
+      <span className="absolute inset-0 flex items-center justify-center">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+      </span>
 
-          {/* What the spinner says, for readers it says nothing to. A button disabled the moment it
-              is pressed drops out of the tab order, taking any word of its own state with it */}
-          <span role="status" className="sr-only">
-            {tActions('busy')}
-          </span>
+      {/* Status line */}
+      <span role="status" className="sr-only">
+        {tActions('busy')}
+      </span>
 
-          <span className="inline-flex items-center gap-2 opacity-0">{children}</span>
-        </>
-      ) : (
-        children
-      )}
-    </button>
+      {/* Label */}
+      <span className="inline-flex items-center gap-2 opacity-0">{children}</span>
+    </>
   )
 }
