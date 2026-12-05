@@ -14,6 +14,10 @@ import * as jsoncParser from 'jsonc-eslint-parser'
 const Z_LADDER_MESSAGE =
   'Pick a rung of the stacking ladder instead of a z-index: z-sticky, z-sheet, z-header, z-overlay, z-floating, z-notification or z-tooltip, all defined in globals.css.'
 
+/** What marks keyboard focus in place of a ring of one's own. */
+const FOCUS_RING_MESSAGE =
+  'Keyboard focus is the global :focus-visible outline in globals.css. Use focus-ring-inset inside a box that clips it, focus-ring-for-input on a row or chip marking its input, focus-ring-data-focus on a HeadlessUI control, or focus:outline-hidden on an element that shows focus its own way.'
+
 const config = [
   {
     ignores: [
@@ -116,6 +120,27 @@ const config = [
         {
           selector: 'TemplateElement[value.raw=/\\bz-(?!0\\b|10\\b|20\\b)(\\d|\\[)/]',
           message: Z_LADDER_MESSAGE,
+        },
+        // Keep keyboard focus on the one outline globals.css draws. A ring or outline on an element's own
+        // focus variant is a second mark, and outline-none hides the shared one. An outline is also the only
+        // mark a forced-colors theme keeps. A has-[...:focus-visible] variant passes, which is how a field's
+        // frame shows the focus of the field inside it.
+        {
+          selector: 'Literal[value=/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/]',
+          message: FOCUS_RING_MESSAGE,
+        },
+        {
+          selector:
+            'TemplateElement[value.raw=/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/]',
+          message: FOCUS_RING_MESSAGE,
+        },
+        {
+          selector: 'Literal[value=/\\boutline-none\\b/]',
+          message: FOCUS_RING_MESSAGE,
+        },
+        {
+          selector: 'TemplateElement[value.raw=/\\boutline-none\\b/]',
+          message: FOCUS_RING_MESSAGE,
         },
       ],
     },
