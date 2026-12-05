@@ -4,23 +4,23 @@ using Microsoft.Extensions.Logging;
 namespace MathComps.Infrastructure.Services.Defense;
 
 /// <summary>
-/// Records what a student says about a defense conversation: what they hold against one examiner reply that went
-/// wrong, and what the conversation as a whole did for them. Either can be taken back as well as revised, since
-/// what they said about her is theirs. All of it is scoped to a session the caller owns.
+/// Records what a student says about a defense conversation: how they judge one examiner reply, and what the
+/// conversation as a whole did for them. Either can be taken back as well as revised, since what they said about
+/// her is theirs. All of it is scoped to a session the caller owns.
 /// </summary>
 public interface IDefenseFeedbackService
 {
     /// <summary>
-    /// Records what the student holds against one examiner reply, replacing anything they said about it before so
-    /// it always reads as their current complaint. Only a reply can be reported, and the session must belong to
-    /// the user.
+    /// Records how the student judges one examiner reply, replacing anything they said about it before so it
+    /// always reads as their current judgement. Only a reply can be reported, and the session must belong to the
+    /// user.
     /// </summary>
     /// <param name="userId">The user the session must belong to.</param>
     /// <param name="sessionId">The session the reported reply was given in.</param>
     /// <param name="turnId">The reported reply's identifier.</param>
-    /// <param name="categories">Every way the reply went wrong; at least one.</param>
+    /// <param name="categories">Praise alone, or every way the reply went wrong; at least one.</param>
     /// <param name="comment">
-    /// The student's own account of what went wrong, or null when they gave none. Required alongside
+    /// The student's own account, or null when they gave none. Required alongside
     /// <see cref="DefenseReportCategory.Other"/>, which says nothing on its own.
     /// </param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -69,10 +69,11 @@ public interface IDefenseFeedbackService
 }
 
 /// <summary>
-/// Thrown when feedback says nothing the contract can take: a report naming no way the reply went wrong, a
-/// report blaming <see cref="DefenseReportCategory.Other"/> without saying what happened, an answer naming no
-/// outcome at all or picking <see cref="DefenseOutcome.SomethingElse"/> without saying what it was, or an
-/// outcome or category outside the ones the contract defines.
+/// Thrown when feedback carries something the contract can't take: a report naming nothing, a report blaming
+/// <see cref="DefenseReportCategory.Other"/> without saying what happened, a report naming
+/// <see cref="DefenseReportCategory.Praise"/> beside a way the reply went wrong, an answer naming no outcome at all
+/// or picking <see cref="DefenseOutcome.SomethingElse"/> without saying what it was, or an outcome or category
+/// outside the ones the contract defines.
 /// </summary>
 public sealed class DefenseFeedbackValueException()
     : MathCompsException(

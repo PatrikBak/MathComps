@@ -50,7 +50,7 @@ public class ReviewNoteService(IDbContextFactory<MathCompsDbContext> dbContextFa
         // What it says, reduced to the text it carries.
         var normalizedContent = NormalizeContent(content);
 
-        // A failure the contract doesn't name is a bad request, and refusing it here is what keeps it from
+        // A category the contract doesn't name is a bad request, and refusing it here is what keeps it from
         // reaching a column that has no label for it.
         if (category is { } named && !Enum.IsDefined(named))
             throw new ReviewNoteValueException();
@@ -121,7 +121,7 @@ public class ReviewNoteService(IDbContextFactory<MathCompsDbContext> dbContextFa
         // What it should now say. Revising a note into carrying no text leaves an empty row, not a quiet one.
         var normalizedContent = NormalizeContent(content);
 
-        // Same as writing one: a failure the contract doesn't name can't reach the column.
+        // Same as writing one: a category the contract doesn't name can't reach the column.
         if (category is { } named && !Enum.IsDefined(named))
             throw new ReviewNoteValueException();
 
@@ -145,6 +145,10 @@ public class ReviewNoteService(IDbContextFactory<MathCompsDbContext> dbContextFa
         note.Content = normalizedContent;
         note.Category = category;
         note.UpdatedAt = DateTimeOffset.UtcNow;
+
+        // Praise holds nothing to fix, so a settled note revised into praise stands as never settled.
+        if (category is { NamesAFailure: false })
+            note.ResolvedAt = null;
 
         // Write the revision.
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -201,17 +205,30 @@ public class ReviewNoteService(IDbContextFactory<MathCompsDbContext> dbContextFa
         // This operation's own context, since marking a note is a unit of work in itself.
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        // Mark the one note under the id. Only the settling stamp moves: what the note says is untouched, and
-        // bumping the revision stamp here would leave every settled note reading as one somebody rewrote.
+        // The categories that leave something to settle.
+        var failures = DefenseReportCategory.Failures;
+
+        // Mark the one note under the id, provided it names a failure or nothing at all, since praise holds nothing
+        // to fix. Only the settling stamp moves: what the note says is untouched, and bumping the revision stamp here
+        // would leave every settled note reading as one somebody rewrote.
         var updated = await dbContext.AdminNotes
-            .Where(note => note.Id == noteId)
+            .Where(note =>
+                note.Id == noteId && (note.Category == null || failures.Contains(note.Category.Value)))
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(note => note.ResolvedAt, resolvedAt),
                 cancellationToken);
 
-        // Nothing marked means there was no such note.
-        if (updated == 0)
-            throw new ReviewNoteNotFoundException();
+        // Marked, so there is nothing left to explain.
+        if (updated > 0)
+            return;
+
+        // Nothing marked means either praise, which has nothing to settle, or no such note, and the two get
+        // different answers.
+        if (await dbContext.AdminNotes.AnyAsync(note => note.Id == noteId, cancellationToken))
+            throw new ReviewNoteNotSettleableException();
+
+        // Otherwise there is nothing under the id.
+        throw new ReviewNoteNotFoundException();
     }
 
     /// <summary>

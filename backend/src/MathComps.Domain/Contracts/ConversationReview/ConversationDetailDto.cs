@@ -24,7 +24,7 @@ namespace MathComps.Domain.Contracts.ConversationReview;
 /// Every reply the examiner drafted on its way to each of its turns, in order. Turns held before the drafts were
 /// kept carry none.
 /// </param>
-/// <param name="Reports">What its author holds against individual replies.</param>
+/// <param name="Reports">How its author judged individual replies.</param>
 /// <param name="Feedback">What its author said about the whole conversation, or null when they said nothing.</param>
 /// <param name="Notes">What has been written about it while reviewing, newest first.</param>
 /// <param name="ReadAt">

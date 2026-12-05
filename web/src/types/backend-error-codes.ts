@@ -59,6 +59,7 @@ export const BACKEND_ERROR_CODES = [
   'ProposalRatingValue',
   'RateLimited',
   'ReviewNoteNotFound',
+  'ReviewNoteNotSettleable',
   'ReviewNoteTarget',
   'ReviewNoteValue',
   'ReviewTarget',

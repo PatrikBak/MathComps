@@ -18,7 +18,7 @@ public interface IReviewNoteService
     /// <param name="sessionId">The conversation the note is about.</param>
     /// <param name="turnId">The reply it stands against, or null for the conversation as a whole.</param>
     /// <param name="content">What it says.</param>
-    /// <param name="category">Which failure it names, or null to name none.</param>
+    /// <param name="category">Praise, or the failure it names, or null to name neither.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The note as written.</returns>
     Task<ReviewNoteDto> CreateAsync(
@@ -30,13 +30,14 @@ public interface IReviewNoteService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Revises a note, replacing both what it says and which failure it names. Only the reviewer who wrote it
-    /// may: the note is their reading of the conversation, and it goes on carrying their name.
+    /// Revises a note, replacing both what it says and its category. Only the reviewer who wrote it may: the note
+    /// is their reading of the conversation, and it goes on carrying their name. A note revised into praise stands
+    /// as never settled, since praise holds nothing to fix.
     /// </summary>
     /// <param name="reviewerId">The reviewer revising it.</param>
     /// <param name="noteId">The note to revise.</param>
     /// <param name="content">What it should now say.</param>
-    /// <param name="category">Which failure it should now name, or null to name none.</param>
+    /// <param name="category">Praise, or the failure it should now name, or null to name neither.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The note as revised.</returns>
     Task<ReviewNoteDto> UpdateAsync(
@@ -57,7 +58,8 @@ public interface IReviewNoteService
     /// <summary>
     /// Marks a note settled, or puts it back to standing. A settled note keeps its place and its example; only
     /// whether it still counts as an open problem changes. Any reviewer may, since settling one is a judgement
-    /// about the conversation rather than a change to what somebody wrote, and it is reversible.
+    /// about the conversation rather than a change to what somebody wrote, and it is reversible. Praise is refused
+    /// either way, since it holds nothing to fix.
     /// </summary>
     /// <param name="noteId">The note to mark.</param>
     /// <param name="resolved">True to settle it, false to put it back to standing.</param>
@@ -74,6 +76,16 @@ public sealed class ReviewNoteValueException()
         "The note is not valid",
         RefusalKind.Invalid,
         LogLevel.Error);
+
+/// <summary>
+/// Thrown when a note that is praise is marked settled or put back to standing. Praise holds nothing to fix, so
+/// the request was made against the note as it stood before it became praise.
+/// </summary>
+public sealed class ReviewNoteNotSettleableException()
+    : MathCompsException(
+        "The note holds nothing to settle",
+        RefusalKind.Conflict,
+        LogLevel.Information);
 
 /// <summary>
 /// Thrown when a note stands against a reply the conversation it is about doesn't hold.

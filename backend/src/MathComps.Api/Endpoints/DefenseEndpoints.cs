@@ -173,7 +173,7 @@ public static class DefenseEndpoints
         .RequireAuthorization()
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
 
-        // Record what the student holds against one examiner reply, replacing anything they said before
+        // Record how the student judges one examiner reply, replacing anything they said before
         app.MapPut($"{SessionsPath}/{{sessionId:guid}}/turns/{{turnId:guid}}/report", async (
             Guid sessionId,
             Guid turnId,
@@ -185,7 +185,7 @@ public static class DefenseEndpoints
             // Resolve the calling user
             var userId = await userManager.RequireUserIdAsync(context);
 
-            // A body naming no fault holds nothing against the reply, which is the client's fault rather than ours
+            // A body naming no category says nothing about the reply, which is the client's fault rather than ours
             var categories = request.Categories ?? throw new DefenseFeedbackValueException();
 
             // Record the report
@@ -222,7 +222,7 @@ public static class DefenseEndpoints
         .RequireAuthorization()
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
 
-        // Take back what the student held against one examiner reply
+        // Take back what the student said about one examiner reply
         app.MapDelete($"{SessionsPath}/{{sessionId:guid}}/turns/{{turnId:guid}}/report", async (
             Guid sessionId,
             Guid turnId,

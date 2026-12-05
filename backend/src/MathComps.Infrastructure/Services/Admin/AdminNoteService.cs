@@ -2,6 +2,7 @@ using MathComps.Domain.Contracts.Admin;
 using MathComps.Domain.Contracts.ConversationReview;
 using MathComps.Domain.Contracts.Helpers;
 using MathComps.Domain.Contracts.Users;
+using MathComps.Domain.EfCoreEntities;
 using MathComps.Domain.Localization;
 using MathComps.Infrastructure.Options;
 using MathComps.Infrastructure.Pagination;
@@ -57,9 +58,16 @@ public class AdminNoteService(
                 note.Session.EnvironmentTarget != null || note.Session.ProblemTarget != null)
             .Where(note => reachableSessions.Any(session => session.Id == note.SessionId));
 
-        // Leave out what has already been settled.
+        // Leave out what has already been settled, and what holds nothing to fix.
         if (openOnly)
-            notes = notes.Where(note => note.ResolvedAt == null);
+        {
+            // The categories that leave something to fix.
+            var failures = DefenseReportCategory.Failures;
+
+            // Keep the notes still standing: unsettled, and naming a failure or nothing at all.
+            notes = notes.Where(note =>
+                note.ResolvedAt == null && (note.Category == null || failures.Contains(note.Category.Value)));
+        }
 
         // How many there are in all, for the pager.
         var totalCount = await notes.CountAsync(cancellationToken);

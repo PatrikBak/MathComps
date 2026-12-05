@@ -30,12 +30,13 @@ public class AdminNoteServicePostgresTests(PostgresContainerFixture fixture)
     [Fact]
     public Task Settling_a_note_is_reversible_and_the_feed_follows_it() => RunTestAsync(async service =>
     {
-        // Write two notes
-        var settled = await WriteNoteAsync(
-            ReviewerId, SessionId, ReplyId, "she gave it away", Category.GaveAway);
-        await WriteNoteAsync(ReviewerId, SessionId, null, "went in circles", null);
+        // A note naming a failure
+        await WriteNoteAsync(ReviewerId, SessionId, ReplyId, "she gave it away", Category.GaveAway);
 
-        // Settle one
+        // And one naming no category at all, the one to settle
+        var settled = await WriteNoteAsync(ReviewerId, SessionId, null, "went in circles", null);
+
+        // Settle that one
         await QueryAsync<IReviewNoteService>((_, notes) => notes.SetResolvedAsync(settled.Id, resolved: true));
 
         // The whole feed
@@ -49,7 +50,7 @@ public class AdminNoteServicePostgresTests(PostgresContainerFixture fixture)
 
         // Where only one still stands
         Assert.Equal(1, open.TotalCount);
-        Assert.Equal("went in circles", open.Items.Single().Note.Content);
+        Assert.Equal("she gave it away", open.Items.Single().Note.Content);
 
         // Put it back to standing
         await QueryAsync<IReviewNoteService>((_, notes) => notes.SetResolvedAsync(settled.Id, resolved: false));
@@ -59,6 +60,31 @@ public class AdminNoteServicePostgresTests(PostgresContainerFixture fixture)
 
         // Holding both again
         Assert.Equal(2, reopened.TotalCount);
+    });
+
+    /// <summary>
+    /// Praise holds nothing to fix, so the feed carries it but leaves it out of the open set.
+    /// </summary>
+    [Fact]
+    public Task The_open_feed_leaves_praise_out() => RunTestAsync(async service =>
+    {
+        // A note naming a failure
+        await WriteNoteAsync(ReviewerId, SessionId, ReplyId, "she gave it away", Category.GaveAway);
+
+        // And one praising the same reply
+        await WriteNoteAsync(ReviewerId, SessionId, ReplyId, "a lovely hint", Category.Praise);
+
+        // The whole feed
+        var all = await service.GetFeedAsync(ReviewerId, openOnly: false, 1, Language.EN);
+
+        // Carries both
+        Assert.Equal(2, all.TotalCount);
+
+        // The open set
+        var open = await service.GetFeedAsync(ReviewerId, openOnly: true, 1, Language.EN);
+
+        // Holds only the failure, the praise having nothing to fix
+        Assert.Equal("she gave it away", Assert.Single(open.Items).Note.Content);
     });
 
     /// <summary>
