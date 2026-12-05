@@ -1,150 +1,265 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
-import messages from '../messages/en.json'
 import {
-  filtersCopy,
-  NARROW_BAR_WINDOW,
-  openArchive,
-  WIDE_BAR_WINDOW,
-} from './support/archive-filters'
-import { expect, test } from './support/test'
+  HARNESS_COPY,
+  HARNESS_ROUTE,
+  HARNESS_ROWS,
+  type HarnessControl,
+  type HarnessRow,
+  MENU_ROW,
+  PINNED_ROW,
+  ROW_GAP_PX,
+  ROW_MENU,
+  ROW_PADDING_PX,
+} from '@/app/[locale]/dev/fitted-row/fitted-row-harness'
 
-/** How much narrower the window gets at each step from the wide one to the narrow one, in pixels. */
-const NARROWING_STEP_PX = 40
+import { twoFramesLater } from './support/interaction'
+import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
+
+/** The dev page showing rows of fixed-width controls with nothing around them, in English. */
+const HARNESS_PATH = `/en${HARNESS_ROUTE}`
+
+/** A window at least `sm` wide, where every control takes its large width. */
+const WIDE_WINDOW = { width: 1024, height: 700 }
+
+/** A window narrower than `sm`, where every control takes its small width. */
+const NARROW_WINDOW = { width: 480, height: 700 }
+
+/** A row width narrower than any control, in pixels. */
+const NARROWER_THAN_ANY_PX = 16
+
+/** The pinned row's unpinned controls, which can leave it, in their order. */
+const UNPINNED = PINNED_ROW.controls.slice(0, PINNED_ROW.controls.length - PINNED_ROW.pinnedCount)
+
+/** The pinned row's controls that stay on it however narrow it gets. */
+const PINNED = PINNED_ROW.controls.slice(UNPINNED.length)
 
 /**
- * One action of the bar, as the bar and its overflow menu each name it.
+ * Which of a control's widths it takes.
  */
-type BarActionNames = {
-  /** The action's name on the bar. */
-  onBar: string
-  /** The action's name in the overflow menu. */
-  inMenu: string
+type ControlSize = keyof HarnessControl['width']
+
+/**
+ * How wide a row has to be to hold a run of controls side by side: their widths, the gaps between them and the
+ * row's padding.
+ *
+ * @param controls - The run, at least one control long.
+ * @param size - Which of their widths the controls take.
+ *
+ * @returns The row's width, in pixels.
+ */
+function rowWidthFor(controls: readonly HarnessControl[], size: ControlSize): number {
+  // The controls' own widths
+  const controlsWidth = controls.reduce((sum, control) => sum + control.width[size], 0)
+
+  // Those, a gap between each two, and the padding on either side
+  return controlsWidth + ROW_GAP_PX * (controls.length - 1) + ROW_PADDING_PX * 2
 }
 
-/** The bar's actions that can leave it, in the order they stand on it. */
-const ACTIONS: BarActionNames[] = [
-  { onBar: filtersCopy.markStatus, inMenu: filtersCopy.markStatus },
-  { onBar: filtersCopy.competitions, inMenu: filtersCopy.competitionsOverview },
-  { onBar: messages.problems.cardView.label, inMenu: messages.problems.cardView.label },
-  { onBar: messages.ui.actions.share, inMenu: messages.ui.actions.share },
-]
-
 /**
- * Reads which of the bar's actions stand on the bar.
+ * Finds a row on the harness, its controls and nothing else.
  *
- * @param page - The page showing the archive.
- * @returns The actions on the bar, in the order of {@link ACTIONS}.
+ * @param page - The page showing the harness.
+ * @param row - The row.
+ *
+ * @returns The row.
  */
-async function actionsOnBar(page: Page): Promise<BarActionNames[]> {
-  // The row the actions stand on, which ends in the reset
-  const row = page.getByRole('button', { name: filtersCopy.resetFilters }).locator('..')
-
-  // Whether each action has a button on it
-  const isOnBar = await Promise.all(
-    ACTIONS.map((action) =>
-      row.getByRole('button', { name: action.onBar, exact: true }).isVisible()
-    )
-  )
-
-  // The actions that do
-  return ACTIONS.filter((_action, index) => isOnBar[index])
+function rowOf(page: Page, row: HarnessRow): Locator {
+  // The row inside its own section
+  return page
+    .getByRole('region', { name: row.title })
+    .getByRole('group', { name: HARNESS_COPY.row })
 }
 
 /**
- * Reads what the overflow menu lists, opening it and closing it again.
+ * Sets how wide a row is, and waits until the row is that wide and has measured itself at that width.
  *
- * @param page - The page showing the archive.
- * @returns The name of each choice and row the menu lists, in the order it lists them.
+ * @param page - The page showing the harness.
+ * @param row - The row.
+ * @param width - The row's new width, in pixels.
  */
-async function overflowMenuNames(page: Page): Promise<string[]> {
-  // The overflow menu, opened from its trigger
-  await page.getByRole('button', { name: messages.problems.moreActions }).click()
+async function setRowWidth(page: Page, row: HarnessRow, width: number): Promise<void> {
+  // The width typed into the row's own input
+  await page
+    .getByRole('region', { name: row.title })
+    .getByLabel(HARNESS_COPY.width)
+    .fill(String(width))
 
-  // The menu, once it shows
-  const menu = page.getByRole('menu')
-  await expect(menu).toBeVisible()
+  // The row at that width
+  await expect
+    .poll(() => rowOf(page, row).evaluate((element) => element.getBoundingClientRect().width))
+    .toBe(width)
 
-  // Each choice by the heading naming its group, each other row by its text, in the order the menu holds them
-  const names = await menu.evaluate((menuElement) =>
-    [...menuElement.querySelectorAll('[role="group"], [role="menuitem"]')].map((entry) => {
-      // The id of the heading naming a choice's group, none on any other row
-      const headingId = entry.getAttribute('aria-labelledby')
+  // Two frames on, by which time the row has measured itself at that width
+  await twoFramesLater(page)
+}
 
-      // The heading's text, or the row's own
-      return (headingId ? document.getElementById(headingId) : entry)?.textContent?.trim() ?? ''
-    })
-  )
+/**
+ * Reads the names of what stands on a row, the menu among them while it stands.
+ *
+ * @param page - The page showing the harness.
+ * @param row - The row.
+ *
+ * @returns The names, in the order they stand.
+ */
+function namesOnRow(page: Page, row: HarnessRow): Promise<string[]> {
+  // Every button on the row, by what it shows
+  return rowOf(page, row).getByRole('button').allTextContents()
+}
 
-  // Closed again
-  await page.keyboard.press('Escape')
-  await expect(menu).toHaveCount(0)
+/**
+ * Waits until a row holds exactly some controls, and checks it still does two frames later, so that a row passing
+ * through them on its way elsewhere fails.
+ *
+ * @param page - The page showing the harness.
+ * @param row - The row.
+ * @param controls - The controls it should hold, the menu among them where it should stand, in their order.
+ */
+async function expectRowToSettleOn(
+  page: Page,
+  row: HarnessRow,
+  controls: readonly HarnessControl[]
+): Promise<void> {
+  // The names the row should show
+  const names = controls.map((control) => control.name)
 
-  // What the menu listed
-  return names
+  // The row holding them
+  await expect.poll(() => namesOnRow(page, row)).toEqual(names)
+
+  // The row given time to move on
+  await twoFramesLater(page)
+
+  // And holding them still
+  expect(await namesOnRow(page, row)).toEqual(names)
+}
+
+/**
+ * Opens the harness, and waits until its rows are drawn.
+ *
+ * @param page - The page to open it on.
+ */
+async function openHarness(page: Page): Promise<void> {
+  // The harness
+  await page.goto(HARNESS_PATH)
+
+  // Settled once its first row is drawn
+  await expect(rowOf(page, PINNED_ROW)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
 }
 
 test.describe('fitted row', () => {
-  test('moves the actions it has no room for into the menu from the last, and brings them back', async ({
+  test.use({ viewport: WIDE_WINDOW })
+
+  test('leaves controls off from the last, a pixel short of each run, the pinned one staying at the end', async ({
     page,
   }) => {
-    // The archive in a window with room for every action
-    await page.setViewportSize(WIDE_BAR_WINDOW)
-    await openArchive(page)
+    // The harness, its controls at their large widths
+    await openHarness(page)
 
-    // Every action on the bar
-    await expect.poll(() => actionsOnBar(page)).toEqual(ACTIONS)
+    // Each run of the first unpinned controls, from all of them down to one, each followed by the pinned ones.
+    // The widths rise and fall, so a pixel short of some runs a later control would fit where the last one does not.
+    for (let count = UNPINNED.length; count > 0; count -= 1) {
+      // The first `count` unpinned controls, then the pinned ones
+      const run = [...UNPINNED.slice(0, count), ...PINNED]
 
-    // What the menu lists at that width
-    const menuAtWide = await overflowMenuNames(page)
+      // The row exactly as wide as the run
+      await setRowWidth(page, PINNED_ROW, rowWidthFor(run, 'large'))
 
-    // None of the actions among it
-    expect(ACTIONS.filter((action) => menuAtWide.includes(action.inMenu))).toEqual([])
+      // The whole run on the row
+      await expectRowToSettleOn(page, PINNED_ROW, run)
 
-    // How many actions the bar holds at each width
-    const counts: number[] = []
+      // The row a pixel narrower
+      await setRowWidth(page, PINNED_ROW, rowWidthFor(run, 'large') - 1)
 
-    // The window narrowed a step at a time, from the wide window to the narrow one
-    for (
-      let width = WIDE_BAR_WINDOW.width;
-      width >= NARROW_BAR_WINDOW.width;
-      width -= NARROWING_STEP_PX
-    ) {
-      // The window at this width, given a moment for the actions to settle
-      await page.setViewportSize({ ...NARROW_BAR_WINDOW, width })
-      await page.waitForTimeout(100)
-
-      // The actions on the bar at this width
-      const onBarHere = await actionsOnBar(page)
-
-      // Always the first ones, the last having left first
-      expect(onBarHere).toEqual(ACTIONS.slice(0, onBarHere.length))
-
-      // Their count, kept for after the loop
-      counts.push(onBarHere.length)
+      // The last of the run's unpinned controls off the row, and no later one standing in its place
+      await expectRowToSettleOn(page, PINNED_ROW, [...UNPINNED.slice(0, count - 1), ...PINNED])
     }
+  })
 
-    // Somewhere the bar held some of them but not all, which is where the order showed
-    expect(counts.some((count) => count > 0 && count < ACTIONS.length)).toBe(true)
+  test('stands the menu last only while a control is off the row, keeping room for it', async ({
+    page,
+  }) => {
+    // The harness, its controls at their large widths
+    await openHarness(page)
 
-    // The actions still on the bar at the narrowest
-    const onBar = await actionsOnBar(page)
+    // The row exactly as wide as every control
+    await setRowWidth(page, MENU_ROW, rowWidthFor(MENU_ROW.controls, 'large'))
 
-    // The actions the menu lists, its other rows cut off
-    const inMenu = (await overflowMenuNames(page)).slice(0, ACTIONS.length - onBar.length)
+    // Every control on it, and no menu
+    await expectRowToSettleOn(page, MENU_ROW, MENU_ROW.controls)
 
-    // The ones on the bar lead, the menu's following in the same order
-    expect([...onBar.map((action) => action.inMenu), ...inMenu]).toEqual(
-      ACTIONS.map((action) => action.inMenu)
-    )
+    // The row a pixel narrower
+    await setRowWidth(page, MENU_ROW, rowWidthFor(MENU_ROW.controls, 'large') - 1)
 
-    // The reset kept on the bar
-    await expect(page.getByRole('button', { name: filtersCopy.resetFilters })).toBeVisible()
+    // Every control but the last, alone and with the menu after it
+    const allButLast = MENU_ROW.controls.slice(0, -1)
+    const allButLastAndMenu = [...allButLast, ROW_MENU]
 
-    // The window widened again
-    await page.setViewportSize(WIDE_BAR_WINDOW)
+    // The last control off the row, the menu standing last in its place
+    await expectRowToSettleOn(page, MENU_ROW, allButLastAndMenu)
 
-    // Every action back on the bar
-    await expect.poll(() => actionsOnBar(page)).toEqual(ACTIONS)
+    // The row exactly as wide as those controls and the menu
+    await setRowWidth(page, MENU_ROW, rowWidthFor(allButLastAndMenu, 'large'))
+
+    // All of them on the row
+    await expectRowToSettleOn(page, MENU_ROW, allButLastAndMenu)
+
+    // A pixel narrower, which would still hold those controls without the menu
+    await setRowWidth(page, MENU_ROW, rowWidthFor(allButLastAndMenu, 'large') - 1)
+
+    // One control more off the row, so that the menu keeps its room
+    await expectRowToSettleOn(page, MENU_ROW, [...allButLast.slice(0, -1), ROW_MENU])
+  })
+
+  test('brings every control back once a narrowed row widens to hold them all', async ({
+    page,
+  }) => {
+    // The harness, its controls at their large widths
+    await openHarness(page)
+
+    // Each row in turn
+    for (const row of HARNESS_ROWS) {
+      // How wide every control is side by side
+      const fullWidth = rowWidthFor(row.controls, 'large')
+
+      // The row exactly that wide
+      await setRowWidth(page, row, fullWidth)
+
+      // Every control on it
+      await expectRowToSettleOn(page, row, row.controls)
+
+      // The row narrowed below any control
+      await setRowWidth(page, row, NARROWER_THAN_ANY_PX)
+
+      // The row's pinned controls
+      const pinned = row.controls.slice(row.controls.length - row.pinnedCount)
+
+      // The row left holding only what never leaves: its pinned controls, then its menu where it has one
+      await expectRowToSettleOn(page, row, row.menu === null ? pinned : [...pinned, row.menu])
+
+      // The row widened back to exactly every control's width
+      await setRowWidth(page, row, fullWidth)
+
+      // Every control back on the row, and no menu
+      await expectRowToSettleOn(page, row, row.controls)
+    }
+  })
+
+  test('forgets the widths of the controls off the row once one on it changes size', async ({
+    page,
+  }) => {
+    // The harness, its controls at their large widths
+    await openHarness(page)
+
+    // The row as wide as every control's small run, room at the large widths for the first two and the menu
+    await setRowWidth(page, MENU_ROW, rowWidthFor(MENU_ROW.controls, 'small'))
+
+    // The first two and the menu on it, the others off it, last measured at their large widths
+    await expectRowToSettleOn(page, MENU_ROW, [...MENU_ROW.controls.slice(0, 2), ROW_MENU])
+
+    // The window narrowed past the breakpoint, every control taking its small width, the row as wide as it was
+    await page.setViewportSize(NARROW_WINDOW)
+
+    // Every control back on the row, and no menu
+    await expectRowToSettleOn(page, MENU_ROW, MENU_ROW.controls)
   })
 })

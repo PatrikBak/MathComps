@@ -4,7 +4,7 @@ import { type RefObject, useRef } from 'react'
 
 import { focusForReader } from '@/components/shared/utils/focus-utils'
 
-import { useScrollOffset } from './use-scroll-offset'
+import { useCssVariablePx } from './use-css-variable-px'
 
 /**
  * Options for {@link useShowFromTop}.
@@ -40,7 +40,7 @@ export function useShowFromTop({ show, focusTarget }: UseShowFromTopOptions): Us
   const listRef = useRef<HTMLDivElement>(null)
 
   // How far below the top of the window a scrolled-to element comes to rest, clear of the header
-  const scrollOffset = useScrollOffset()
+  const scrollOffset = useCssVariablePx('--scroll-offset')
 
   // A function which shows what was asked for, from the top of the list
   const showFromTop = () => {

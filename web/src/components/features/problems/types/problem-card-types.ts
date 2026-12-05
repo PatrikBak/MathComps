@@ -5,7 +5,7 @@ import type { MouseEvent } from 'react'
 import type { LabeledSlug, TagDto } from './problem-api-types'
 
 /**
- * How a problem's card can be drawn: in full, or compact, as its number, the problem's name and the statement alone.
+ * How a problem's card can be drawn: in full, or compact, as the problem's name and the statement alone.
  */
 export const PROBLEM_CARD_VIEWS = ['full', 'compact'] as const
 

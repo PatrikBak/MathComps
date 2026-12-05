@@ -9,13 +9,13 @@ import {
 } from '@headlessui/react'
 import { useMemo, useState } from 'react'
 
+import { useSelectPanel } from '@/components/shared/components/select/hooks/use-select-panel'
 import {
   getSelectOptionClassName,
   SELECT_OPTION_LABEL_CLASS_NAME,
   SELECT_PANEL_CLASS_NAME,
   SelectChevron,
 } from '@/components/shared/components/select/select-parts'
-import { useSelectPanel } from '@/components/shared/components/select/use-select-panel'
 import { TruncatedText } from '@/components/shared/components/TruncatedText'
 import { cn } from '@/components/shared/utils/css-utils'
 

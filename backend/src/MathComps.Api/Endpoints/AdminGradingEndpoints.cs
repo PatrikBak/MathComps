@@ -25,11 +25,16 @@ public static class AdminGradingEndpoints
         // Read everything grading one group starts from
         app.MapGet($"{GradingPath}/groups/{{slug}}", async (
             string slug,
+            HttpContext context,
+            IUserManager userManager,
             IAdminGradingService gradingService,
             CancellationToken cancellationToken) =>
         {
+            // The grader reading the board, whose own claims the board marks
+            var readerId = await userManager.RequireUserIdAsync(context);
+
             // The board
-            var board = await gradingService.GetBoardAsync(slug, cancellationToken);
+            var board = await gradingService.GetBoardAsync(readerId, slug, cancellationToken);
 
             // Return it
             return Results.Ok(board);
@@ -55,11 +60,11 @@ public static class AdminGradingEndpoints
             var graderId = await userManager.RequireUserIdAsync(context);
 
             // Apply the change
-            var grade = await gradingService.UpdateGradeAsync(
+            var standing = await gradingService.UpdateGradeAsync(
                 graderId, problemId, userId, request, cancellationToken);
 
-            // Return it, or nothing while a change that moved nothing left the student ungraded on the problem
-            return grade is null ? Results.NoContent() : Results.Ok(grade);
+            // Return where the grade now stands
+            return Results.Ok(standing);
         })
         .RequireAuthorization(AuthorizationPolicies.Admin)
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
@@ -85,6 +90,48 @@ public static class AdminGradingEndpoints
 
             // Return where they now stand
             return Results.Ok(grades);
+        })
+        .RequireAuthorization(AuthorizationPolicies.Admin)
+        .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
+
+        // Claim one student's grade on one problem, so the other graders see the answer is taken
+        app.MapPut($"{GradingPath}/problems/{{problemId:guid}}/students/{{userId:guid}}/claim", async (
+            Guid problemId,
+            Guid userId,
+            HttpContext context,
+            IUserManager userManager,
+            IAdminGradingService gradingService,
+            CancellationToken cancellationToken) =>
+        {
+            // The grader claiming it, taken from the caller rather than from what they sent
+            var graderId = await userManager.RequireUserIdAsync(context);
+
+            // Claim the grade
+            await gradingService.ClaimAsync(graderId, problemId, userId, cancellationToken);
+
+            // Nothing to return
+            return Results.NoContent();
+        })
+        .RequireAuthorization(AuthorizationPolicies.Admin)
+        .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
+
+        // Let go of the claim on one student's grade on one problem
+        app.MapDelete($"{GradingPath}/problems/{{problemId:guid}}/students/{{userId:guid}}/claim", async (
+            Guid problemId,
+            Guid userId,
+            HttpContext context,
+            IUserManager userManager,
+            IAdminGradingService gradingService,
+            CancellationToken cancellationToken) =>
+        {
+            // The grader letting go, taken from the caller rather than from what they sent
+            var graderId = await userManager.RequireUserIdAsync(context);
+
+            // Let go of the claim
+            await gradingService.ReleaseAsync(graderId, problemId, userId, cancellationToken);
+
+            // Nothing to return
+            return Results.NoContent();
         })
         .RequireAuthorization(AuthorizationPolicies.Admin)
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);

@@ -276,6 +276,30 @@ export async function isPanelPlaced(panel: Locator, opener: Locator): Promise<bo
 }
 
 /**
+ * Whether one element lies wholly inside another, so that none of it sticks out past the other's edges.
+ *
+ * @param inner - The element that may stick out.
+ * @param outer - The element holding it.
+ *
+ * @returns Whether every edge of the inner element lies within the outer one's.
+ */
+export async function isWhollyInside(inner: Locator, outer: Locator): Promise<boolean> {
+  // Where each of them stands
+  const [innerBox, outerBox] = await Promise.all([inner.boundingBox(), outer.boundingBox()])
+
+  // An element off the page lies inside nothing
+  if (innerBox === null || outerBox === null) return false
+
+  // Every edge of the inner one within the outer one's
+  return (
+    innerBox.x >= outerBox.x &&
+    innerBox.y >= outerBox.y &&
+    innerBox.x + innerBox.width <= outerBox.x + outerBox.width &&
+    innerBox.y + innerBox.height <= outerBox.y + outerBox.height
+  )
+}
+
+/**
  * Where the cursor stands in a textarea.
  *
  * @param textarea - The textarea.

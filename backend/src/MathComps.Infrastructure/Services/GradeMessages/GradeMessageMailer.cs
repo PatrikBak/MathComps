@@ -207,7 +207,6 @@ public sealed class GradeMessageMailer(
                 noticed.link.Problem.Number,
                 noticed.link.Entry.Round.HostedGroup!.Slug,
                 noticed.link.Entry.Round.Competition.Path,
-                noticed.link.Entry.Round.Competition.Parent!.Path,
                 noticed.link.Entry.Round.Season.StartYear))
             .ToListAsync(cancellationToken);
 
@@ -255,11 +254,10 @@ public sealed class GradeMessageMailer(
                 conversation.ProblemId)
             : links.GraderThread(conversation.GroupSlug, category, conversation.StudentId, conversation.ProblemId);
 
-        // The news, naming the level where there is one and the student to a grader
+        // The news, naming the round and the student to a grader
         return new GradeThreadNews(
-            CompetitionName: localization.GetNodeShortName(language, conversation.CompetitionPath),
-            CategoryName: category is null ? null : localization.GetNodeShortName(language, conversation.CategoryPath),
-            SeasonStartYear: conversation.SeasonStartYear,
+            Round: HostedRoundName.Of(
+                localization, language, conversation.CompetitionPath, conversation.SeasonStartYear),
             ProblemNumber: conversation.ProblemNumber,
             Student: recipientId == conversation.StudentId ? null : new GradeThreadStudent(conversation.StudentName),
             MessageCount: messages.Count,
@@ -277,9 +275,6 @@ public sealed class GradeMessageMailer(
     /// <param name="ProblemNumber"><inheritdoc cref="Problem.Number" path="/summary"/></param>
     /// <param name="GroupSlug">What addresses the group the student entered.</param>
     /// <param name="CompetitionPath">The path of the competition the student's round ran under.</param>
-    /// <param name="CategoryPath">
-    /// The path of the node the student's competition hangs off, which is its level where it runs at one.
-    /// </param>
     /// <param name="SeasonStartYear"><inheritdoc cref="Season.StartYear" path="/summary"/></param>
     private sealed record NoticedMessage(
         DateTimeOffset CreatedAt,
@@ -290,6 +285,5 @@ public sealed class GradeMessageMailer(
         int ProblemNumber,
         string GroupSlug,
         string CompetitionPath,
-        string CategoryPath,
         int SeasonStartYear);
 }

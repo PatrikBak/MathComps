@@ -1,7 +1,7 @@
 import type { UserIdentity } from '@/components/features/profile/model/user-identity'
 
 /**
- * Where one entrant's grade on one problem stands.
+ * What the graders last wrote for one entrant's grade on one problem.
  */
 export type Grade = {
   /** The whole mark; null while none is given. */
@@ -10,13 +10,47 @@ export type Grade = {
   help: number
   /** A comment only graders read. */
   internalComment: string
-  /** Whether it is final rather than pre-graded. */
-  isFinal: boolean
   /** When it last changed, as an ISO-8601 string. */
   updatedAt: string
   /** The grader who changed it last. */
   updatedBy: UserIdentity
 }
+
+/**
+ * A grade still a first pass, or one nobody has given yet.
+ */
+export type OpenGrade = {
+  /** Which stage the grade is at. */
+  kind: 'open'
+  /** What the graders last wrote; null while nobody has given a grade. */
+  grade: Grade | null
+}
+
+/**
+ * A settled grade, which stays final.
+ */
+export type FinalGrade = {
+  /** Which stage the grade is at. */
+  kind: 'final'
+  /** What the graders last wrote. */
+  grade: Grade
+}
+
+/**
+ * Where one entrant's grade on one problem stands: a first pass, or final.
+ */
+export type GradeStanding = OpenGrade | FinalGrade
+
+/**
+ * Whether a grade is final, by the stage it is at.
+ */
+export const IS_FINAL: Record<GradeStanding['kind'], boolean> = {
+  open: false,
+  final: true,
+}
+
+/** A grade nobody has given yet. */
+export const UNGRADED: OpenGrade = { kind: 'open', grade: null }
 
 /**
  * One entrant's grade on a problem named elsewhere.
@@ -25,7 +59,7 @@ export type StudentGrade = {
   /** The entrant. */
   userId: string
   /** Where the grade stands. */
-  grade: Grade
+  standing: GradeStanding
 }
 
 /**

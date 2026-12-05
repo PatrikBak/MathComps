@@ -33,7 +33,7 @@ export default function Footer({ hasToc }: FooterProps) {
     <footer
       className={cn(
         'max-w-5xl mx-auto bg-background/80 border-t border-surface/50 px-6 pt-5',
-        hasToc ? 'pb-22' : 'pb-5'
+        hasToc ? 'pb-16' : 'pb-5'
       )}
     >
       {/* Footer links */}

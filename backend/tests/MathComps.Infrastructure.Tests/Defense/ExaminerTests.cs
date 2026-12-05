@@ -763,22 +763,28 @@ public class ExaminerTests
     public async Task A_turn_so_far_note_that_would_drop_part_of_the_history_is_refused()
     {
         // The section the engine reads under a name it doesn't know, which leaves one missing and one stray.
-        await RefusedNoteAsync(turnSoFarNote: MarkedTurnSoFar().Replace("[math-passed]", "[math-pass]"));
+        await RefusedNoteAsync<ExaminerNoteMissingSectionException>(
+            turnSoFarNote: MarkedTurnSoFar().Replace("[math-passed]", "[math-pass]"));
 
         // A section the engine never reads.
-        await RefusedNoteAsync(turnSoFarNote: MarkedTurnSoFar() + "\n\n[spare]\nnothing reads this");
+        await RefusedNoteAsync<ExaminerNoteUnreadSectionException>(
+            turnSoFarNote: MarkedTurnSoFar() + "\n\n[spare]\nnothing reads this");
 
         // A section the engine never reads, under a capitalized name.
-        await RefusedNoteAsync(turnSoFarNote: MarkedTurnSoFar() + "\n\n[Spare]\nnothing reads this");
+        await RefusedNoteAsync<ExaminerNoteUnreadSectionException>(
+            turnSoFarNote: MarkedTurnSoFar() + "\n\n[Spare]\nnothing reads this");
 
         // A section the engine reads, written twice.
-        await RefusedNoteAsync(turnSoFarNote: MarkedTurnSoFar() + "\n\n[leak-passed]\nleak-passed");
+        await RefusedNoteAsync<ExaminerNoteRepeatedSectionException>(
+            turnSoFarNote: MarkedTurnSoFar() + "\n\n[leak-passed]\nleak-passed");
 
         // A draft section without the draft's own text.
-        await RefusedNoteAsync(turnSoFarNote: MarkedTurnSoFar().Replace(" {reply}", ""));
+        await RefusedNoteAsync<ExaminerNoteMissingPlaceholderException>(
+            turnSoFarNote: MarkedTurnSoFar().Replace(" {reply}", ""));
 
         // Text above the first section, which no section carries.
-        await RefusedNoteAsync(turnSoFarNote: "a preamble nothing reads\n\n" + MarkedTurnSoFar());
+        await RefusedNoteAsync<ExaminerNoteTextAboveFirstSectionException>(
+            turnSoFarNote: "a preamble nothing reads\n\n" + MarkedTurnSoFar());
     }
 
     /// <summary>
@@ -953,28 +959,21 @@ public class ExaminerTests
     /// own instructions.
     /// </summary>
     [Fact]
-    public async Task A_note_carrying_a_placeholder_nothing_fills_is_refused()
-    {
-        // Run the turn under a note whose token is a typo of the one the engine fills.
-        var thrown = await RefusedNoteAsync("You gave away too much: {what_leakd} Redo the reply.");
-
-        // The failure names the token it could not fill.
-        Assert.Contains("what_leakd", thrown.Message);
-    }
+    public Task A_note_carrying_a_placeholder_nothing_fills_is_refused() =>
+        // Run the turn under a note whose token is a typo of the one the engine fills. The note lacks the real
+        // token too, so only the refusal's type says which of the two it was refused for.
+        RefusedNoteAsync<ExaminerNoteUnfilledPlaceholderException>(
+            "You gave away too much: {what_leakd} Redo the reply.");
 
     /// <summary>
     /// An empty note is refused. The revision note is the one that costs: it would still read as a note, so every
     /// flagged draft would be sent back and the whole revision cap spent under no instruction.
     /// </summary>
     [Fact]
-    public async Task An_empty_note_is_refused()
-    {
-        // Run the turn under a note holding nothing but whitespace.
-        var thrown = await RefusedNoteAsync("   \n  ");
-
-        // The failure says the note was empty.
-        Assert.Contains("empty", thrown.Message);
-    }
+    public Task An_empty_note_is_refused() =>
+        // Run the turn under a note holding nothing but whitespace. The note lacks its placeholder too, so only the
+        // refusal's type says which of the two it was refused for.
+        RefusedNoteAsync<ExaminerNoteEmptyException>("   \n  ");
 
     /// <summary>
     /// The turn's outcome sums the cost and tokens of every model call it made — the generate step and every guard on
@@ -1337,20 +1336,21 @@ public class ExaminerTests
     }
 
     /// <summary>
-    /// Runs a turn with a stand-in for a shipped note, and hands back what reading that note threw. The caller is
-    /// strict: the notes are read before the first model call, so a refused note never reaches it.
+    /// Runs a turn with a stand-in for a shipped note, and asserts that reading that note drew the given refusal.
+    /// The caller is strict: the notes are read before the first model call, so a refused note never reaches it.
     /// </summary>
+    /// <typeparam name="TRefusal">The refusal the stand-in note has to draw.</typeparam>
     /// <param name="leakNote">The stand-in leak note's text; null leaves it the shipped one.</param>
     /// <param name="turnSoFarNote">The stand-in turn-so-far note's text; null leaves it the shipped one.</param>
-    /// <returns>The exception the turn threw.</returns>
-    private static async Task<InvalidOperationException> RefusedNoteAsync(
-        string? leakNote = null, string? turnSoFarNote = null)
+    /// <returns>A task that completes once the refusal was drawn.</returns>
+    private static async Task RefusedNoteAsync<TRefusal>(string? leakNote = null, string? turnSoFarNote = null)
+        where TRefusal : ExaminerNoteException
     {
         // A caller nothing should call.
         var caller = new Mock<ILlmChatCaller>(MockBehavior.Strict);
 
-        // Run the turn under the stand-in and hand back what it threw.
-        return await Assert.ThrowsAsync<InvalidOperationException>(
+        // Run the turn under the stand-in, which has to draw the given refusal and no other.
+        await Assert.ThrowsAsync<TRefusal>(
             () => WithTempSettingsAsync(
                 settings => new ExaminerEngine(caller.Object, MsOptions.Create(settings))
                     .NextReplyAsync(

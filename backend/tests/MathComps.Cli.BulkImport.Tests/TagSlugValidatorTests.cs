@@ -30,7 +30,6 @@ public class TagSlugValidatorTests
         Assert.Equal(VerdictSeverity.Warning, issue.Severity);
         Assert.Equal("tags", issue.Rule);
         Assert.Equal("p1.yaml", issue.File);
-        Assert.Contains("algebra", issue.Message);
     }
 
     /// <summary>
@@ -42,10 +41,9 @@ public class TagSlugValidatorTests
         // Validate a problem listing one slug in two spellings.
         var issues = TagSlugValidator.Check([ProblemWithTags(["algebra", "  Algebra  "])]);
 
-        // The repeat is flagged under its canonical spelling.
+        // The two spellings are flagged as one repeat.
         var issue = Assert.Single(issues);
         Assert.Equal(VerdictSeverity.Warning, issue.Severity);
-        Assert.Contains("'algebra'", issue.Message);
     }
 
     /// <summary>

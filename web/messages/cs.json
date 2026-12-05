@@ -96,6 +96,13 @@
       "studentSeesOnceFinal": "Student to uvidí, až dořeší a hodnocení bude finální."
     },
     "grading": {
+      "claim": {
+        "claim": "Ohodnotím já",
+        "failed": "Nepodařilo se změnit, kdo to hodnotí",
+        "heldBy": "Hodnotí {name}",
+        "heldByYou": "Hodnotíš ty",
+        "release": "Propustit"
+      },
       "empty": "V této skupině není koho hodnotit.",
       "finalize": {
         "confirm": "Finalizovat",
@@ -160,6 +167,8 @@
     "HostedEntryNotRunning": "Tuto soutěž už máš za sebou.",
     "HostedEntryProfileIncomplete": "Před vstupem si doplň jméno, rok maturity a e-mail.",
     "HostedEntryRequired": "Úlohy uvidíš, až když vstoupíš do soutěže.",
+    "HostedGradeClaimed": "Toto řešení už hodnotí někdo jiný.",
+    "HostedGradeClaimFinal": "Toto hodnocení je už finální.",
     "HostedGradeFinal": "Finální hodnocení nejde vrátit zpět.",
     "HostedGradeNotesOpen": "Student ještě může komentovat, hodnocení zatím nemůže být finální.",
     "HostedGradeTarget": "Toto řešení se nehodnotí.",
@@ -1308,6 +1317,7 @@
     "noCompetitions": "Žádné soutěže",
     "offlineHint": "Načítání bude pokračovat, až se připojíš.",
     "offlineTitle": "Jsi offline",
+    "problemNumberLabel": "Úloha",
     "relevance": "Relevance: {percentage}%",
     "relevanceNote": "Relevance je orientační",
     "removedFromList": "Úloha byla odstraněna ze seznamu",

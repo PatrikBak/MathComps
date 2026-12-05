@@ -5,7 +5,7 @@ import type {
 import type { UserIdentity } from '@/components/features/profile/model/user-identity'
 import type { LocalizedString } from '@/i18n/i18n'
 
-import type { Grade } from '../../grades/model/grade-types'
+import type { GradeCell } from '../../grades/model/grade-cell'
 
 /**
  * One problem of a competition being graded.
@@ -39,7 +39,8 @@ export type GradingEntrant = {
 } & StudentBackground
 
 /**
- * One entrant's grade on one problem, with how many conversations it is read from.
+ * One entrant on one problem as the board lists them: how many conversations they held about it, and their
+ * grade.
  */
 export type GradeSummary = {
   /** The entrant. */
@@ -48,8 +49,8 @@ export type GradeSummary = {
   problemId: string
   /** How many conversations the entrant held about the problem while their entry counted. */
   conversationCount: number
-  /** Where it stands; null while nobody has given one. */
-  grade: Grade | null
+  /** Where the grade stands, with whoever holds it. */
+  cell: GradeCell
 }
 
 /**

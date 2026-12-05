@@ -1,14 +1,14 @@
 'use client'
 
-import { useAuth } from '@clerk/nextjs'
+import { useDisclosure } from '@mantine/hooks'
 import { useTranslations } from 'next-intl'
-import { type ReactNode, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 
-import { Button } from '@/components/shared/components/Button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/shared/components/Popover'
-import { useLoginPromptToast } from '@/hooks/use-login-prompt-toast'
+import { keepEscapeInTextField } from '@/components/shared/utils/event-utils'
 
-import { ManageListsModal, type ManageListsModalRef } from './ManageListsModal'
+import { useListMenuGate } from '../hooks/use-list-menu-gate'
+import { ProblemCardActionButton } from './ProblemCardActionButton'
 import { UserListMenuItems } from './UserListMenuItems'
 
 /**
@@ -19,74 +19,49 @@ type AddToListMenuProps = {
   problemSlug: string
   /** The button's icon. */
   icon: ReactNode
-  /** Callback when a list is selected for viewing (filter navigation) */
-  onSelectList: (contentId: string) => void
+  /** Opens the list manager. */
+  onManageLists: () => void
 }
 
 /**
  * A button on a problem's card opening a menu that puts the problem on the reader's lists and takes it off them. A
  * signed-out reader gets a sign-in prompt instead.
  */
-export function AddToListMenu({ problemSlug, icon, onSelectList }: AddToListMenuProps) {
-  // Whether auth has settled, and whether anyone is signed in
-  const { isLoaded, isSignedIn } = useAuth()
-
-  // A function which asks the reader to sign in
-  const showLoginPrompt = useLoginPromptToast()
+export function AddToListMenu({ problemSlug, icon, onManageLists }: AddToListMenuProps) {
+  // A function which opens the menu for a signed-in reader only
+  const gateListMenu = useListMenuGate()
 
   // Problems library translations
   const t = useTranslations('problems')
 
-  // Whether the menu is open
-  const [open, setOpen] = useState(false)
-
-  // The list manager
-  const manageRef = useRef<ManageListsModalRef>(null)
+  // Whether the menu is open, and the functions opening and closing it
+  const [isOpen, { open, close }] = useDisclosure(false)
 
   // A function which opens the list manager
   const handleManage = () => {
     // The menu goes first, so it isn't left behind the manager
-    setOpen(false)
+    close()
 
     // The list manager, opened
-    manageRef.current?.open()
+    onManageLists()
   }
 
-  // A function which answers a press on the button
-  const handleTriggerClick = () => {
-    // Nothing to decide until auth settles
-    if (!isLoaded) return
-
-    // A signed-out reader is asked to sign in instead
-    if (!isSignedIn) {
-      // The prompt, saying what the account is for
-      showLoginPrompt({ reason: t('addToListAuthReason') })
-
-      // The menu stays shut
-      return
-    }
-
-    // Signed in: the menu opens, or closes
-    setOpen((wasOpen) => !wasOpen)
-  }
+  // A function which opens the menu for a signed-in reader only, or closes it
+  const handleOpenChange = (wantsOpen: boolean) => (wantsOpen ? gateListMenu(open) : close())
 
   return (
-    <div>
-      {/* Lists menu */}
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" onClick={handleTriggerClick} title={t('addToList')}>
-            {icon}
-          </Button>
-        </PopoverTrigger>
+    <Popover open={isOpen} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        <ProblemCardActionButton title={t('addToList')}>{icon}</ProblemCardActionButton>
+      </PopoverTrigger>
 
-        <PopoverContent align="end" className="min-w-48 !animate-none">
-          <UserListMenuItems mode="membership" problemSlug={problemSlug} onManage={handleManage} />
-        </PopoverContent>
-      </Popover>
-
-      {/* List manager */}
-      <ManageListsModal ref={manageRef} onSelectList={onSelectList} />
-    </div>
+      <PopoverContent
+        align="end"
+        className="min-w-48 !animate-none"
+        onEscapeKeyDown={keepEscapeInTextField}
+      >
+        <UserListMenuItems mode="membership" problemSlug={problemSlug} onManage={handleManage} />
+      </PopoverContent>
+    </Popover>
   )
 }

@@ -6,8 +6,8 @@ import { cn } from '@/components/shared/utils/css-utils'
 import { GUIDE_PAGES } from '../content/guide-content-types'
 import { useGuideLabels } from '../content/guide-labels'
 import { PAGE_ICONS } from '../content/guide-page-icons'
+import { useTabStripScroll } from '../hooks/use-tab-strip-scroll'
 import { GuideSearch } from './GuideSearch'
-import { useTabStripScroll } from './use-tab-strip-scroll'
 
 /**
  * Props for the {@link GuideTabStrip} component.

@@ -1,4 +1,5 @@
 using MathComps.Domain.Localization;
+using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.Localization;
 using MathComps.Infrastructure.Services.Mail;
 
@@ -29,36 +30,25 @@ public static class GradeMessageMail
         // The subject line
         var subject = copy.Format("subject");
 
-        // The opening line, by name where the recipient has one
-        var greeting = content.RecipientName is { } name
-            ? copy.Format("greeting", new { name })
-            : copy.Format("greetingWithoutName");
-
         // The greeting and what the mail is about
-        var lead = $"{greeting} {copy.Format("intro")}";
+        var lead = $"{MailLayout.Greeting(language, content.RecipientName)} {copy.Format("intro")}";
 
-        // The conversations grouped by competition, level and school year, in the order each group first appears
+        // The conversations grouped by round, in the order each round first appears
         var competitions = content.Threads
-            .GroupBy(thread => CompetitionHeading(copy, thread))
-            .Select((competition, index) => RenderCompetition(copy, competition.Key, competition, isFirst: index == 0));
-
-        // How to stop these mails
-        var optOut = MailLayout.Encode(copy.Format("optOut"));
+            .GroupBy(thread => thread.Round)
+            .Select((round, index) => RenderCompetition(
+                copy, round.Key.InWords(language), round, isFirst: index == 0));
 
         // The body: the lead, the conversations, and how to stop these mails, every inserted text encoded
         var rows = $"""
-            <tr>
-            <td style="padding: 0 0 24px; font-size: 17px; line-height: 1.55;">{MailLayout.Encode(lead)}</td>
-            </tr>
+            {MailLayout.Paragraph(lead)}
             <tr>
             <td style="padding: 0 0 32px;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
             {string.Concat(competitions)}</table>
             </td>
             </tr>
-            <tr>
-            <td style="padding: 0 0 24px; font-size: 13px; line-height: 1.6;">{optOut}</td>
-            </tr>
+            {MailLayout.OptOut(language)}
             """;
 
         // The body in the site's frame, the lead standing in as the inbox's preview
@@ -131,39 +121,6 @@ public static class GradeMessageMail
 
             """;
     }
-
-    /// <summary>
-    /// Names a conversation's competition in its heading: its name, its level where it has one, and its school
-    /// year.
-    /// </summary>
-    /// <param name="copy">The mail's lines in the recipient's language.</param>
-    /// <param name="thread">The conversation.</param>
-    /// <returns>The heading.</returns>
-    private static string CompetitionHeading(LocalizedCopy copy, GradeThreadNews thread) =>
-        // Whether the competition runs at a level
-        thread.CategoryName is { } category
-            // A competition at a level, named with it
-            ? copy.Format("competition", new
-            {
-                competition = thread.CompetitionName,
-                category,
-                season = SchoolYearName(thread.SeasonStartYear),
-            })
-            // A group's sole competition, with no level to name
-            : copy.Format("competitionAtNoLevel", new
-            {
-                competition = thread.CompetitionName,
-                season = SchoolYearName(thread.SeasonStartYear),
-            });
-
-    /// <summary>
-    /// Names a school year by the two calendar years it spans.
-    /// </summary>
-    /// <param name="startYear">The calendar year the school year starts in.</param>
-    /// <returns>The school year's name, like 2026/27.</returns>
-    private static string SchoolYearName(int startYear) =>
-        // Both years, the second shortened to its last two digits
-        $"{startYear}/{(startYear + 1) % 100:D2}";
 }
 
 /// <summary>
@@ -179,20 +136,14 @@ public sealed record GradeMessageMailContent(
 /// <summary>
 /// What is new in one grade conversation.
 /// </summary>
-/// <param name="CompetitionName">The competition's short name.</param>
-/// <param name="CategoryName">
-/// The name of the level the competition ran at, or null for a group's sole competition, which runs at none.
-/// </param>
-/// <param name="SeasonStartYear"><inheritdoc cref="Domain.EfCoreEntities.Season.StartYear" path="/summary"/></param>
+/// <param name="Round">The round the conversation's problem was set in.</param>
 /// <param name="ProblemNumber"><inheritdoc cref="Domain.EfCoreEntities.Problem.Number" path="/summary"/></param>
 /// <param name="Student">The student who wrote the new messages, named in a grader's mail; null in the student's
 /// own.</param>
 /// <param name="MessageCount">How many new messages there are.</param>
 /// <param name="Link">The address opening the conversation.</param>
 public sealed record GradeThreadNews(
-    string CompetitionName,
-    string? CategoryName,
-    int SeasonStartYear,
+    HostedRoundName Round,
     int ProblemNumber,
     GradeThreadStudent? Student,
     int MessageCount,

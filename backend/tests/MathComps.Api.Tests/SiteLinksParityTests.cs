@@ -1,19 +1,21 @@
 using System.Text.RegularExpressions;
 using MathComps.Domain.Contracts.Competitions;
 using MathComps.Domain.Localization;
+using MathComps.Infrastructure.Options;
 using MathComps.Infrastructure.Services.Localization;
 using MathComps.Shared.Cli;
+using Microsoft.Extensions.Configuration;
 
 namespace MathComps.Api.Tests;
 
 /// <summary>
 /// Guards that the addresses the backend builds into the site are the web's own: the localized path of each page,
-/// the query names a page reads, and the names the grading board gives the levels.
+/// the query names a page reads, the names the grading board gives the levels, and the Discord invite.
 /// </summary>
 /// <remarks>
-/// Both ends spell these out, since the web routes by them and a mail has to link in from outside. Drift is the
-/// failure that matters: a link would open a page that is not there, or one that ignores what it was asked to
-/// open, with nothing red on either side.
+/// Both ends spell these out, since the web routes by them or links them, and a mail carries them from outside.
+/// Drift is the failure that matters: a link would open a page that is not there, or one that ignores what it was
+/// asked to open, with nothing red on either side.
 /// </remarks>
 public class SiteLinksParityTests
 {
@@ -78,7 +80,7 @@ public class SiteLinksParityTests
         // A competition's page
         Assert.Equal(
             WebPath(language, "/mathilding/[slug]").Replace("[slug]", "round-slug"),
-            PathOf(links.StudentThread("round-slug", _problemId)));
+            PathOf(links.Competition("round-slug")));
 
         // A group's grading board
         Assert.Equal(
@@ -149,6 +151,23 @@ public class SiteLinksParityTests
     }
 
     /// <summary>
+    /// A mail invites to the Discord the site links to.
+    /// </summary>
+    [Fact]
+    public void A_mail_invites_to_the_sites_discord()
+    {
+        // The site's settings as the API ships them
+        var settings = new ConfigurationBuilder()
+            .AddJsonFile(ApiSettingsPath)
+            .Build()
+            .GetSection(SiteSettings.SectionName)
+            .Get<SiteSettings>();
+
+        // The invite the web links to
+        Assert.Equal(ReadTsString(LinksPath, "DISCORD_URL"), settings?.DiscordInvite);
+    }
+
+    /// <summary>
     /// The web's routing config.
     /// </summary>
     private static string I18nPath => RepoPaths.Resolve("web", "src", "i18n", "i18n.ts");
@@ -164,6 +183,16 @@ public class SiteLinksParityTests
     /// </summary>
     private static string GradingUrlPath => RepoPaths.Resolve(
         "web", "src", "components", "features", "admin", "grading-board", "model", "grading-url.ts");
+
+    /// <summary>
+    /// The web's module of links out of the site.
+    /// </summary>
+    private static string LinksPath => RepoPaths.Resolve("web", "src", "constants", "links.ts");
+
+    /// <summary>
+    /// The API's base settings, which every host loads.
+    /// </summary>
+    private static string ApiSettingsPath => RepoPaths.Resolve("backend", "src", "MathComps.Api", "appsettings.json");
 
     /// <summary>
     /// The web's module listing the levels a hosted competition runs at.

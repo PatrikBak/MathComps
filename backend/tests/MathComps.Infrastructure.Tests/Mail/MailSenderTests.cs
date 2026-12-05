@@ -4,6 +4,7 @@ using System.Text.Json;
 using MathComps.Infrastructure.Extensions;
 using MathComps.Infrastructure.Options;
 using MathComps.Infrastructure.Services.Mail;
+using MathComps.Infrastructure.Tests.TestInfrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -176,10 +177,9 @@ public class MailSenderTests
     {
         // The test site, with or without a key and a redirect
         var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(TestSite.Configuration)
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Site:Url"] = "https://mathcomps.test",
-                ["Site:ContactAddress"] = "contact@mathcomps.test",
                 ["Mail:ResendApiKey"] = resendApiKey,
                 ["Mail:RedirectTo"] = redirectTo,
             })

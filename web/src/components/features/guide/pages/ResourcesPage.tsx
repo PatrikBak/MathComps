@@ -5,10 +5,14 @@ import { ResourceCard } from '../components/guide-card-adapters'
 import { GUIDE_CONTENT, matchesResource, RESOURCE_FACETS } from '../content/guide-content'
 import { type Resource, RESOURCE_LEVELS } from '../content/guide-content-types'
 import { useGuideLabels } from '../content/guide-labels'
+import {
+  type AnyFilterDimension,
+  toOptions,
+  useFilteredDeckPage,
+} from '../hooks/use-filtered-deck-page'
 import TipBox from '../layout/TipBox'
 import { DeckGrid, type DeckPageProps } from './DeckPrimitives'
 import { FilteredDeckPage } from './FilteredDeckPage'
-import { type AnyFilterDimension, toOptions, useFilteredDeckPage } from './use-filtered-deck-page'
 
 /**
  * Comparator ranking resources by their position in {@link RESOURCE_LEVELS} (beginner before advanced).

@@ -2,16 +2,11 @@
 
 import { useTranslations } from 'next-intl'
 
+import { AppLink } from '@/components/shared/components/AppLink'
 import { cn } from '@/components/shared/utils/css-utils'
 
-import {
-  TOC_CONTAINER_STYLES,
-  TOC_LINK_ACTIVE_STYLES,
-  TOC_LINK_BASE_STYLES,
-  TOC_LINK_INACTIVE_STYLES,
-} from './table-of-contents-styles'
+import { useTableOfContentsNavigation } from './hooks/use-table-of-contents-navigation'
 import type { TableOfContentsItem, TableOfContentsProps } from './table-of-contents-types'
-import { useTableOfContentsNavigation } from './use-table-of-contents-navigation'
 
 /**
  * Props for the TocLinks presentational component.
@@ -26,7 +21,7 @@ type TocLinksProps = {
 }
 
 /**
- * List of  table-of-contents links.
+ * List of table-of-contents links.
  */
 function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
   return (
@@ -37,16 +32,23 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
 
         return (
           <li key={item.id}>
-            <a
+            <AppLink
               href={`#${item.id}`}
+              plain
               onClick={(event) => {
                 event.preventDefault()
                 onItemClick(item.id)
               }}
-              className={cn(TOC_LINK_BASE_STYLES, 'py-1.5 px-3 flex items-start gap-2', {
-                [TOC_LINK_ACTIVE_STYLES]: activeIndex === index,
-                [TOC_LINK_INACTIVE_STYLES]: activeIndex !== index,
-              })}
+              className={cn(
+                'block rounded-md text-sm transition-all duration-200',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                'py-1.5 px-3 flex items-start gap-2',
+                {
+                  'bg-surface/80 text-foreground font-medium': activeIndex === index,
+                  'text-muted-foreground hover:bg-foreground/5 hover:text-foreground':
+                    activeIndex !== index,
+                }
+              )}
               style={{
                 marginLeft: `${indentPx}px`,
               }}
@@ -55,7 +57,7 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
                 {item.icon ?? item.label}
               </span>
               <span className="leading-snug">{item.title}</span>
-            </a>
+            </AppLink>
           </li>
         )
       })}
@@ -87,7 +89,7 @@ export function TableOfContents({ items }: TableOfContentsProps) {
       <div className="hidden lg:block lg:sticky lg:top-24">
         <div
           className={cn(
-            TOC_CONTAINER_STYLES,
+            'rounded-xl bg-surface/30 border border-foreground/10',
             'p-5 font-variant-numeric-tabular-nums hyphens-none leading-relaxed text-[0.95rem] max-h-[80vh] overflow-y-auto'
           )}
         >

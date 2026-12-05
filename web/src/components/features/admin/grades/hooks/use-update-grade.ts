@@ -8,14 +8,20 @@ import { createSettlingWrites } from '@/lib/settling-writes'
 
 import { applyGradeChange } from '../model/grade-change'
 import {
-  type Grade,
   type GradeChange,
+  type GradeStanding,
   type PairIds,
   pairKey,
   type StudentGrade,
+  UNGRADED,
 } from '../model/grade-types'
 import { finalizeGrades as sendFinalizeGrades, updateGrade } from '../services/grade-service'
-import { readCachedGrade, refreshBoards, writeCachedGrade } from './grade-cache'
+import {
+  BOARD_WRITE_KEY,
+  readCachedGrade,
+  refreshBoardsOnceSettled,
+  writeCachedGrade,
+} from './grade-cache'
 
 /**
  * One change to one entrant's grade on one problem.
@@ -40,9 +46,6 @@ const MAKE_FINAL: GradeChange = { isFinal: true }
 
 /** The scope every grade write shares, so they reach the server in the order they were made. */
 const GRADE_WRITES_SCOPE = { id: 'admin-grading-grade' }
-
-/** The key every grade write is filed under, which tells them apart from every other mutation. */
-const GRADE_WRITE_KEY = ['admin-grading-grade'] as const
 
 /**
  * What {@link useUpdateGrade} hands back.
@@ -79,7 +82,7 @@ export function useUpdateGrade(): UseUpdateGradeResult {
   const grader = useSignedInIdentity()
 
   // The changes still settling, per grade
-  const [settling] = useState(() => createSettlingWrites<Grade | null>())
+  const [settling] = useState(() => createSettlingWrites<GradeStanding>())
 
   // A function which shows a change to one grade before the server has it
   const showChange = (address: PairIds, change: GradeChange) => {
@@ -107,12 +110,12 @@ export function useUpdateGrade(): UseUpdateGradeResult {
   }
 
   // A function which takes the server's answer to a change to one grade
-  const landChange = (address: PairIds, grade: Grade | null) => {
+  const landChange = (address: PairIds, standing: GradeStanding) => {
     // The answer, which a change refused behind this one now falls back to
-    const isLastToSettle = settling.land(pairKey(address.userId, address.problemId), grade)
+    const isLastToSettle = settling.land(pairKey(address.userId, address.problemId), standing)
 
     // Nothing behind it is left to decide, so the grade says what the server actually holds
-    if (isLastToSettle) writeCachedGrade(queryClient, address, grade)
+    if (isLastToSettle) writeCachedGrade(queryClient, address, standing)
   }
 
   // A function which puts a grade back after the server refused a change to it
@@ -124,39 +127,28 @@ export function useUpdateGrade(): UseUpdateGradeResult {
     if (confirmed !== null) writeCachedGrade(queryClient, address, confirmed.state)
   }
 
-  // A function which reads every board again once the last change still out settles. Each change drops any board
-  // read still out and pauses the boards' own reads, whose wait starts over once it settles, so a grader marking
-  // steadily would otherwise see none
-  const readBoardsOnceSettled = () => {
-    // Another change still out reads the boards once it settles; the count still takes in the one settling now
-    if (queryClient.isMutating({ mutationKey: GRADE_WRITE_KEY }) > 1) return
-
-    // Every board, as the server now holds it
-    refreshBoards(queryClient)
-  }
-
   // The write itself, which lands in the cache before the server answers
-  const { mutateAsync } = useOptimisticMutation<Grade | null, GradeWrite, void>({
+  const { mutateAsync } = useOptimisticMutation<GradeStanding, GradeWrite, void>({
     apiFn: (apiCall, { userId: studentId, problemId, change }) =>
       updateGrade(apiCall, problemId, studentId, change),
     // Changes reach the server in the order they were made, so the last to land is the one that decides
     scope: GRADE_WRITES_SCOPE,
-    mutationKey: GRADE_WRITE_KEY,
+    mutationKey: BOARD_WRITE_KEY,
     onMutate: ({ userId: studentId, problemId, change }) =>
       // The grade as the change leaves it, straight away
       showChange({ userId: studentId, problemId }, change),
-    onSuccess: (grade, address) =>
+    onSuccess: (standing, address) =>
       // The server's answer
-      landChange(address, grade),
+      landChange(address, standing),
     onError: (_error, address) =>
       // What the server still holds
       refuseChange(address),
-    onSettled: (_grade, _error, { userId: studentId, problemId }) => {
+    onSettled: (_standing, _error, { userId: studentId, problemId }) => {
       // One change fewer settling, whichever way it went
       settling.settle(pairKey(studentId, problemId))
 
       // The boards caught up, once nothing else is out
-      readBoardsOnceSettled()
+      refreshBoardsOnceSettled(queryClient)
     },
     authReason: t('saveFailed'),
     errorMessage: t('saveFailed'),
@@ -167,16 +159,16 @@ export function useUpdateGrade(): UseUpdateGradeResult {
     apiFn: (apiCall, { problemId, userIds }) => sendFinalizeGrades(apiCall, problemId, userIds),
     // Behind every change made before it, and ahead of every change made after
     scope: GRADE_WRITES_SCOPE,
-    mutationKey: GRADE_WRITE_KEY,
+    mutationKey: BOARD_WRITE_KEY,
     onMutate: ({ problemId, userIds }) =>
       // Each grade final, straight away
       userIds.forEach((studentId) => showChange({ userId: studentId, problemId }, MAKE_FINAL)),
     onSuccess: (grades, { problemId, userIds }) =>
-      // The server's answer for each, none where it holds no grade
+      // The server's answer for each, ungraded where it holds no grade
       userIds.forEach((studentId) =>
         landChange(
           { userId: studentId, problemId },
-          grades.find((answer) => answer.userId === studentId)?.grade ?? null
+          grades.find((answer) => answer.userId === studentId)?.standing ?? UNGRADED
         )
       ),
     onError: (_error, { problemId, userIds }) =>
@@ -187,7 +179,7 @@ export function useUpdateGrade(): UseUpdateGradeResult {
       userIds.forEach((studentId) => settling.settle(pairKey(studentId, problemId)))
 
       // The boards caught up, once nothing else is out
-      readBoardsOnceSettled()
+      refreshBoardsOnceSettled(queryClient)
     },
     authReason: t('saveFailed'),
     errorMessage: t('finalizeFailed'),
@@ -198,7 +190,7 @@ export function useUpdateGrade(): UseUpdateGradeResult {
     (studentId: string, problemId: string, change: GradeChange) =>
       mutateAsync({ userId: studentId, problemId, change }).then(
         // Taken, unless the sign-in check held it back before it was ever sent, which answers with nothing
-        (grade) => grade !== undefined,
+        (standing) => standing !== undefined,
         // Refused, or lost on the way
         () => false
       ),

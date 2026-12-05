@@ -1,6 +1,7 @@
 import { isUrl } from '@/components/shared/utils/string-utils'
 
-import { createMarkdownLink, type EditContext, type EditResult } from './transforms'
+import { createMarkdownLink } from './selection-transforms'
+import { type EditContext, type EditResult } from './transform-types'
 
 /** Action to upload the image a paste carries */
 type PasteImageAction = {

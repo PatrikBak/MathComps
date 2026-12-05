@@ -50,7 +50,7 @@ const PHONE_VIEWPORT = { width: 390, height: 844 }
  */
 function optionOf(panel: Locator, id: string): Locator {
   // Marked with the option it stands for
-  return panel.locator(`input[${FACET_ROW_ATTRIBUTE.name}="${id}"]`)
+  return panel.locator(`input${FACET_ROW_ATTRIBUTE.selectorFor(id)}`)
 }
 
 /**
@@ -76,7 +76,7 @@ function rowOf(panel: Locator, id: string): Locator {
  */
 function headingOf(panel: Locator, groupKey: string): Locator {
   // Marked as the row the section's heading is
-  return panel.locator(`[${FACET_ROW_ATTRIBUTE.name}="${headingRowId(groupKey)}"]`)
+  return panel.locator(FACET_ROW_ATTRIBUTE.selectorFor(headingRowId(groupKey)))
 }
 
 /**

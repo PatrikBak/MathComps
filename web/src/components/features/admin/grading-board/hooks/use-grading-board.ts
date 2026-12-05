@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import type { SidePanelId } from '@/components/features/conversation-review/hooks/use-conversation-panels'
 import type { HostedCompetitionCategory } from '@/components/features/hosted-competitions/model/hosted-competition-types'
@@ -14,6 +14,7 @@ import type { QueryUiState } from '@/lib/query-ui-state'
 
 import type { StudentProblem } from '../../conversation/hooks/use-student-conversations'
 import { gradingBoardQueryKey } from '../../grades/hooks/grade-cache'
+import { claimOf } from '../../grades/model/grade-cell'
 import { pairKey, splitPairKey } from '../../grades/model/grade-types'
 import { type EntrantRun, isBoardLive } from '../model/entrant-run'
 import {
@@ -22,15 +23,12 @@ import {
   countProgress,
   type GradingProgress,
   indexGrades,
+  isBoardGraded,
   type SortBy,
   sortRows,
   walkOrder,
 } from '../model/grading-board'
-import {
-  type GradeSummary,
-  type GradingCompetition,
-  type GradingGroup,
-} from '../model/grading-types'
+import type { GradeSummary, GradingCompetition, GradingGroup } from '../model/grading-types'
 import { fromGradingQuery, toGradingQuery } from '../model/grading-url'
 import { fetchGradingBoard } from '../services/grading-service'
 import { useEntrantRuns } from './use-entrant-runs'
@@ -66,7 +64,7 @@ type UseGradingBoardResult = {
   runs: ReadonlyMap<string, EntrantRun>
   /** How far grading the competition on screen has got. */
   progress: GradingProgress
-  /** Which pair is open, and the walk through every pair with a conversation. */
+  /** Which pair is open, and the walk through every pair with a conversation that no other grader holds. */
   selection: UseSteppedSelectionResult
   /** The part the board's own address lands the pair it names on, while that pair is open; null otherwise. */
   landingTabId: SidePanelId | null
@@ -82,8 +80,9 @@ type UseGradingBoardResult = {
  * a link can be sent to another. Whatever an address names that the board doesn't hold falls away once the board
  * arrives: a category the group doesn't run, and a pair the competition on screen doesn't walk.
  *
- * While anything on the board can still change on its own, it is read again every little while, so students who
- * write or hand in show up without a reload.
+ * While anything on the board can still change on its own, it is read again every little while. Students who
+ * write or hand in show up without a reload, and so do what other graders mark and take. The walk steps over a
+ * pair another grader holds, though it can still be opened from its cell.
  *
  * @param groupSlug - What addresses the group.
  *
@@ -101,9 +100,11 @@ export function useGradingBoard(groupSlug: string): UseGradingBoardResult {
     requireAuth: true,
     // Other graders mark the same board, so their marks keep arriving while it is open
     cachePolicy: cachePolicy.live,
-    // On a timer only as long as anything on the board can still change
+    // On a timer only as long as anything on the board can still change: a student still writing, or a grade
+    // still open to another grader's mark or claim
     refetchInterval: (query) =>
-      query.state.data === undefined || !isBoardLive(query.state.data, Date.now())
+      query.state.data === undefined ||
+      (!isBoardLive(query.state.data, Date.now()) && isBoardGraded(query.state.data))
         ? false
         : cachePolicy.live.refetchInterval(query),
   })
@@ -178,8 +179,27 @@ export function useGradingBoard(groupSlug: string): UseGradingBoardResult {
       ? null
       : pairKey(initialAddress.open.userId, initialAddress.open.problemId)
 
+  // A function which tells whether another grader holds a pair
+  const isHeldByAnother = useCallback(
+    (key: string) => {
+      // The pair's cell, where the board lists it
+      const cell = grades.get(key)?.cell
+
+      // Who holds the pair, nobody where the board lists no cell for it
+      const claim = cell === undefined ? null : claimOf(cell)
+
+      // Held, and not by the reader
+      return claim !== null && !claim.isOwn
+    },
+    [grades]
+  )
+
   // Which pair is open, and the walk from it
-  const selection = useSteppedSelection(order, initialOpenKey)
+  const selection = useSteppedSelection({
+    orderedIds: order,
+    initialOpenId: initialOpenKey,
+    isSkipped: isHeldByAnother,
+  })
 
   // A pair the competition on screen doesn't walk falls away
   if (competition !== null && selection.openId !== null && !order.includes(selection.openId)) {

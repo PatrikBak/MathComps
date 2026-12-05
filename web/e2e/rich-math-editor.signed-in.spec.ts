@@ -1,6 +1,5 @@
 import type { FileChooser, Locator, Page, Request } from '@playwright/test'
 
-import { PROBLEM_CARD_ATTRIBUTE } from '@/components/features/problems/constants/problem-list-attributes'
 import type { UserProfile } from '@/components/features/profile/model/profile-types'
 import { assertNever } from '@/components/shared/utils/assert-never'
 
@@ -33,7 +32,7 @@ import {
   putCursorAfter,
   putCursorAt,
 } from './support/interaction'
-import { searchAnswerWith, stubSearchAnswer } from './support/problem-actions'
+import { problemCard, searchAnswerWith, stubSearchAnswer } from './support/problem-actions'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 import { countRemovals, hearLoad } from './support/watchers'
 
@@ -1118,7 +1117,7 @@ async function openDiscussion(page: Page): Promise<Locator> {
   await page.goto(PROBLEMS_PATH)
 
   // The problem's row
-  const row = page.locator(`[${PROBLEM_CARD_ATTRIBUTE.name}="${DISCUSSED_PROBLEM}"]`)
+  const row = problemCard(page, DISCUSSED_PROBLEM)
 
   // Drawn once the library has settled
   await expect(row).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
