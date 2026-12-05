@@ -277,6 +277,11 @@
   background-attachment: fixed;
 }
 
+/* The edge of a light control, filled only under the pointer, so whatever it stands on shows through it */
+@utility light-control {
+  @apply border-foreground/10 bg-transparent hover:border-foreground/25 hover:bg-foreground/[0.04];
+}
+
 /* What a panel anchored to a trigger is made of: a slab in the floating panel's fill. It stands on the ladder's
    floating rung, so it clears the dialog it may have been opened from */
 @utility floating-panel {
