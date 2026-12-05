@@ -49,6 +49,10 @@
   --color-glow-cool: var(--color-green-500);
 }
 
+/* A viewport with room to spare: at least 640px wide and over 600px tall. A narrow phone falls short of the
+   width, and a phone held sideways falls short of the height */
+@custom-variant roomy (@media (min-width: 640px) and (min-height: 601px));
+
 /* The scroll offset, registered as a length so it computes to resolved pixels script can read. An
    unregistered property computes to its raw calc() text */
 @property --scroll-offset {

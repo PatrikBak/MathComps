@@ -1,9 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { cn } from '@/components/shared/utils/css-utils'
-
-import { ROOMY_HIDDEN } from './guide-filter-layout'
 import { type FilterPillGroup, getActiveSelections } from './guide-filter-model'
 
 /**
@@ -34,7 +31,7 @@ export function GuideFilterSummary({ groups, opened, onToggle }: GuideFilterSumm
 
   // A toggle row, with the active-selection chips alongside it while collapsed
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', ROOMY_HIDDEN)}>
+    <div className="flex flex-wrap items-center gap-2 roomy:hidden">
       {/* The expand/collapse toggle */}
       <button
         type="button"

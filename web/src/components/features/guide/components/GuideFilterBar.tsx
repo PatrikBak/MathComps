@@ -3,7 +3,6 @@ import React from 'react'
 
 import { cn } from '@/components/shared/utils/css-utils'
 
-import { ROOMY_VISIBLE } from './guide-filter-layout'
 import { type FilterPillGroup } from './guide-filter-model'
 import { GuideFilterSummary } from './GuideFilterSummary'
 
@@ -72,7 +71,7 @@ export function GuideFilterBar({ groups }: GuideFilterBarProps) {
           // reachable on a cramped screen, so this never shows on a roomy one)
           opened && 'mt-3 border-t border-foreground/10 pt-3',
           opened ? 'block' : 'hidden',
-          ROOMY_VISIBLE
+          'roomy:block'
         )}
       >
         {/* One row per filter dimension */}
