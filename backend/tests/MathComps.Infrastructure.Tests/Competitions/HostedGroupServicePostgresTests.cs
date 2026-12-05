@@ -168,7 +168,7 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     [Fact]
     public Task A_dry_run_refuses_a_manifest_the_declaration_would() => RunTestAsync(async service =>
         // A node the registry gives competitions below it, which no run may put a round on
-        await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundPathUnplaceableException>(
             () => service.DeclareAsync(
                 Manifest("mathcomps-elementary-september", "mathcomps-intermediate"), dryRun: true)));
 
@@ -181,14 +181,8 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_node_carrying_competitions_below_it_is_refused() => RunTestAsync(async service =>
     {
         // A category, registered and labelled in every language, with the group's own sittings below it
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundPathUnplaceableException>(
             () => service.DeclareAsync(Manifest("mathcomps-elementary-september", "mathcomps-intermediate")));
-
-        // Pointed at the competitions below it rather than at a registration to go and write, which is the one
-        // gap of the three that is not the author's to fix in a file
-        Assert.Contains("mathcomps-intermediate", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("nested below it", exception.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("metadata.shared.json", exception.Message, StringComparison.Ordinal);
 
         // And nothing was written
         Assert.Equal(0, await QueryValueAsync(context => context.HostedGroups.CountAsync()));
@@ -200,15 +194,10 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     /// </summary>
     [Fact]
     public Task A_round_outside_the_hosted_root_is_refused() => RunTestAsync(async service =>
-    {
-        // An archive round, which no group runs
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
-            () => service.DeclareAsync(Manifest("csmo-a-i")));
-
-        // Named as the refusal it is. The seeded archive round carries no embargo either, so the check on that
-        // would throw over the same manifest, and the type alone cannot tell the two apart
-        Assert.Contains("is not under", exception.Message, StringComparison.Ordinal);
-    });
+        // An archive round, which no group runs. It carries no embargo either, so the check on that would throw
+        // over the same manifest, and only the type tells the two refusals apart
+        await Assert.ThrowsAsync<HostedRoundOutsideRootException>(
+            () => service.DeclareAsync(Manifest("csmo-a-i"))));
 
     /// <summary>
     /// Verifies that a round of the proposals node is refused. The node sits under the hosted root, so a
@@ -219,7 +208,7 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_round_of_the_proposals_node_is_refused() => RunTestAsync(async service =>
     {
         // A node whose problems belong to nobody's competition, named as if one ran them
-        await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundUnderProposalsException>(
             () => service.DeclareAsync(Manifest("mathcomps-proposals")));
 
         // And nothing was written
@@ -235,7 +224,7 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_round_at_no_level_beside_others_is_refused() => RunTestAsync(async service =>
     {
         // A level's round, and one sitting outside the levels in the same group
-        await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundWithoutOwnLevelException>(
             () => service.DeclareAsync(Manifest("mathcomps-advanced-september", "mathcomps-practice")));
 
         // And nothing was written
@@ -250,7 +239,7 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     public Task Two_rounds_at_one_level_are_refused() => RunTestAsync(async service =>
     {
         // Two months' rounds of one level in the same group
-        await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundWithoutOwnLevelException>(
             () => service.DeclareAsync(Manifest("mathcomps-intermediate-october", "mathcomps-intermediate-november")));
 
         // And nothing was written
@@ -264,15 +253,10 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     /// </summary>
     [Fact]
     public Task A_round_whose_embargo_disagrees_is_refused() => RunTestAsync(async service =>
-    {
         // A manifest closing an hour after its rounds' problems come out
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundEmbargoDisagreesException>(
             () => service.DeclareAsync(
-                Manifest("mathcomps-advanced-september") with { ClosesAt = _closesAt.AddHours(1) }));
-
-        // Said in terms of the field the author has to fix
-        Assert.Contains("visibleSince", exception.Message, StringComparison.Ordinal);
-    });
+                Manifest("mathcomps-advanced-september") with { ClosesAt = _closesAt.AddHours(1) })));
 
     /// <summary>
     /// Verifies that a group which never closes may hold a round that stays embargoed. Its problems are a
@@ -307,12 +291,8 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_round_of_the_wrong_size_is_refused() => RunTestAsync(async service =>
     {
         // One round holds three problems where the manifest announces two
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundSizeDisagreesException>(
             () => service.DeclareAsync(Manifest("mathcomps-advanced-september", "mathcomps-intermediate-september")));
-
-        // Said in terms of both numbers, so the author knows which side to fix
-        Assert.Contains("holds 3 problem(s)", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("announces 2", exception.Message, StringComparison.Ordinal);
 
         // And nothing was written
         Assert.Equal(0, await QueryValueAsync(context => context.HostedGroups.CountAsync()));
@@ -325,13 +305,8 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_round_whose_problems_lack_a_solution_is_refused() => RunTestAsync(async service =>
     {
         // The round whose problems carry statements and no solutions
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundProblemsIncompleteException>(
             () => service.DeclareAsync(Manifest("mathcomps-elementary-october")));
-
-        // Said in terms of the problems the author has to finish. The size refusal names the path too, so the
-        // path alone would not tell which check fired
-        Assert.Contains("mathcomps-elementary-october", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("lack a statement", exception.Message, StringComparison.Ordinal);
 
         // And nothing was written
         Assert.Equal(0, await QueryValueAsync(context => context.HostedGroups.CountAsync()));
@@ -453,17 +428,12 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     /// </summary>
     [Fact]
     public Task A_filled_rounds_embargo_still_holds_the_manifest_to_it() => RunTestAsync(async service =>
-    {
         // A round a draft filled, under a manifest closing an hour off its embargo
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundEmbargoDisagreesException>(
             () => service.DeclareAsync(Manifest("mathcomps-elementary-september", "mathcomps-advanced-september") with
             {
                 ClosesAt = _closesAt.AddHours(1),
-            }));
-
-        // Said in terms of the draft that has to be corrected
-        Assert.Contains("visibleSince", exception.Message, StringComparison.Ordinal);
-    });
+            })));
 
     /// <summary>
     /// Verifies that a dry run over a round nothing has raised yet leaves the database as it found it. Raising a
@@ -531,11 +501,8 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_path_the_registry_does_not_carry_is_refused() => RunTestAsync(async service =>
     {
         // Under the hosted root, so it clears the manifest's own checks, and registered nowhere
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundPathUnplaceableException>(
             () => service.DeclareAsync(Manifest("mathcomps-nonesuch")));
-
-        // Said in terms of the file the author has to add it to
-        Assert.Contains("metadata.shared.json", exception.Message, StringComparison.Ordinal);
 
         // And nothing was written, the node included
         Assert.Equal(0, await QueryValueAsync(context => context.HostedGroups.CountAsync()));
@@ -554,12 +521,8 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_round_that_landed_short_is_refused() => RunTestAsync(async service =>
     {
         // One problem where the manifest announces two
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundSizeDisagreesException>(
             () => service.DeclareAsync(Manifest("mathcomps-advanced-october")));
-
-        // Said in terms of both numbers
-        Assert.Contains("holds 1 problem(s)", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("announces 2", exception.Message, StringComparison.Ordinal);
 
         // And nothing was written
         Assert.Equal(0, await QueryValueAsync(context => context.HostedGroups.CountAsync()));
@@ -722,11 +685,8 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
         await SeedEntryAsync(declared.GroupId);
 
         // The same manifest with a shorter clock
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedGroupTermsLockedException>(
             () => service.DeclareAsync(Manifest("mathcomps-advanced-september") with { ClockMinutes = 30 }));
-
-        // Said in terms of the group it is too late for
-        Assert.Contains("mc-2026-3", exception.Message, StringComparison.Ordinal);
 
         // And the clock the student is sitting still stands
         Assert.Equal(
@@ -774,7 +734,7 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
         await SeedBoardAsync(declared.GroupId, isFinalized: true);
 
         // The same manifest again is refused
-        await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedGroupBoardFinalizedException>(
             () => service.DeclareAsync(Manifest("mathcomps-advanced-september")));
     });
 
@@ -815,11 +775,8 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
         await SeedEntryAsync(declared.GroupId);
 
         // A corrected manifest without it
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedEnteredRoundDroppedException>(
             () => service.DeclareAsync(Manifest("mathcomps-elementary-september")));
-
-        // Said in terms of the round it would strand
-        Assert.Contains("mathcomps-advanced-september", exception.Message, StringComparison.Ordinal);
 
         // And the group still runs both
         Assert.Equal(
@@ -840,11 +797,8 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
         await service.DeclareAsync(Manifest("mathcomps-advanced-september"));
 
         // A second manifest reaching for the same one
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
+        await Assert.ThrowsAsync<HostedRoundRunByAnotherGroupException>(
             () => service.DeclareAsync(Manifest("mathcomps-advanced-september") with { Slug = "mc-2026-3-fixed" }));
-
-        // Said in terms of the round that is not going anywhere
-        Assert.Contains("mathcomps-advanced-september", exception.Message, StringComparison.Ordinal);
 
         // And only the group that declared it stands
         Assert.Equal(1, await QueryValueAsync(context => context.HostedGroups.CountAsync()));
@@ -855,24 +809,24 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     /// is absent or the window it names cannot be met. A field the JSON never named reads back as a blank rather
     /// than as a complaint, so nothing but these checks tells an author which line to fix.
     /// </summary>
-    /// <param name="field">The fault the manifest carries, which is also what the refusal has to name.</param>
+    /// <param name="field">The fault the manifest carries, as the line it leaves out or the window it breaks.</param>
+    /// <param name="expected">The refusal the declaration has to throw for the manifest.</param>
     [Theory]
-    [InlineData("slug")]
-    [InlineData("opensAt")]
-    [InlineData("clock")]
-    [InlineData("problems")]
-    [InlineData("rounds")]
-    [InlineData("competitionPath")]
-    [InlineData("seasonYear")]
-    [InlineData("before it opens")]
-    public Task A_manifest_missing_a_field_is_refused(string field) => RunTestAsync(async service =>
+    [InlineData("slug", typeof(HostedGroupSlugMissingException))]
+    [InlineData("opensAt", typeof(HostedGroupOpensAtMissingException))]
+    [InlineData("clock", typeof(HostedGroupClockMissingException))]
+    [InlineData("problems", typeof(HostedGroupProblemCountMissingException))]
+    [InlineData("rounds", typeof(HostedGroupRoundsMissingException))]
+    [InlineData("competitionPath", typeof(HostedRoundPathMissingException))]
+    [InlineData("seasonYear", typeof(HostedRoundSeasonYearMissingException))]
+    [InlineData("before it opens", typeof(HostedGroupClosesBeforeOpensException))]
+    public Task A_manifest_missing_a_field_is_refused(string field, Type expected) => RunTestAsync(async service =>
     {
-        // The manifest as the reader would hand it over with that line absent
-        var exception = await Assert.ThrowsAsync<HostedGroupManifestException>(
-            () => service.DeclareAsync(Without(field)));
+        // Declare the manifest as the reader would hand it over with that line absent
+        var thrown = await Record.ExceptionAsync(() => service.DeclareAsync(Without(field)));
 
-        // Named in terms of what is missing
-        Assert.Contains(field, exception.Message, StringComparison.OrdinalIgnoreCase);
+        // Refused for the fault the manifest carries
+        Assert.IsType(expected, thrown);
     });
 
     /// <summary>

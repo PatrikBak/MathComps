@@ -5,6 +5,7 @@ import { Download, MoreVertical, Share2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
+import { AppLink } from '@/components/shared/components/AppLink'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -91,9 +92,9 @@ function ActionDropdownItem({ action }: ActionDropdownItemProps) {
     case 'link':
       return (
         <DropdownMenuItem asChild>
-          <a href={action.href} target="_blank" rel="noopener noreferrer">
+          <AppLink href={action.href} newTab plain>
             {inner}
-          </a>
+          </AppLink>
         </DropdownMenuItem>
       )
     case 'button':

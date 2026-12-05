@@ -15,6 +15,7 @@ using MathComps.Infrastructure.Storage;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace MathComps.Infrastructure.Tests.Defense;
 
@@ -1319,10 +1320,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         }));
 
         // Refused by the key the target rows point at the session by, which carries the kind
-        Assert.Contains(
-            "fk_problem_defenses_defense_sessions",
-            refused.InnerException?.Message ?? string.Empty,
-            StringComparison.Ordinal);
+        var violation = Assert.IsType<PostgresException>(refused.InnerException);
+        Assert.Equal("fk_problem_defenses_defense_sessions_defense_session_id_target", violation.ConstraintName);
 
         // The second target never landed
         Assert.Equal(0, await QueryValueAsync(context => context.ProblemDefenses.CountAsync()));

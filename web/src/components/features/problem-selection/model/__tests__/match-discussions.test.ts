@@ -243,6 +243,30 @@ describe('matchDiscussions', () => {
     expect(threadIds(byText.hidden)).toContain('lovely')
   })
 
+  it('reads a search with words beside a #number as text, finding the comment that quotes it', () => {
+    // Searched by a paper comment's #2 and the words after it
+    const numberFirst = matchDiscussions(
+      DISCUSSIONS,
+      { ...OPEN_POOL_FILTER, query: '#2 for something' },
+      DRAFT,
+      MATHCOMPS,
+      []
+    )
+
+    // Searched by a paper comment's #2 and the word before it
+    const wordFirst = matchDiscussions(
+      DISCUSSIONS,
+      { ...OPEN_POOL_FILTER, query: 'swap #2' },
+      DRAFT,
+      MATHCOMPS,
+      []
+    )
+
+    // Each search finds only the finalized paper's thread, by its comment
+    expect(threadIds(numberFirst.shown)).toEqual(['finalized paper'])
+    expect(threadIds(wordFirst.shown)).toEqual(['finalized paper'])
+  })
+
   it("counts a thread about a draft's paper with no category toward that paper", () => {
     // A draft whose one paper, the warm-up, has no category
     const warmUp: Board = {

@@ -1,7 +1,9 @@
 using MathComps.Domain.Contracts.Competitions;
 using MathComps.Domain.Localization;
+using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.GradeMessages;
 using MathComps.Infrastructure.Services.Localization;
+using MathComps.Infrastructure.Tests.TestInfrastructure;
 
 namespace MathComps.Infrastructure.Tests.GradeMessages;
 
@@ -35,9 +37,7 @@ public class GradeMessageMailTests
             new GradeMessageMailContent(Language.EN, "<b>x</b>",
             [
                 new GradeThreadNews(
-                    CompetitionName: "September",
-                    CategoryName: "Advanced",
-                    SeasonStartYear: 2026,
+                    Round: new HostedRoundName("September", "Advanced", 2026),
                     ProblemNumber: 3,
                     Student: new GradeThreadStudent("<b>x</b>"),
                     MessageCount: 1,
@@ -84,22 +84,9 @@ public class GradeMessageMailTests
     /// <summary>
     /// Every scenario in every language.
     /// </summary>
-    public static TheoryData<MailScenario, Language> Scenarios
-    {
-        get
-        {
-            // The rows, filled below
-            var scenarios = new TheoryData<MailScenario, Language>();
-
-            // Each scenario paired with each language
-            foreach (var scenario in Enum.GetValues<MailScenario>())
-                foreach (var language in Enum.GetValues<Language>())
-                    scenarios.Add(scenario, language);
-
-            // Every pair
-            return scenarios;
-        }
-    }
+    public static TheoryData<MailScenario, Language> Scenarios =>
+        // Each scenario paired with each language
+        LanguageTheories.EveryCaseInEveryLanguage<MailScenario>();
 
     /// <summary>
     /// The mail as it renders, one snapshot per scenario and language. The snapshots in Snapshots/ open in a
@@ -161,33 +148,39 @@ public class GradeMessageMailTests
             _ => throw new ArgumentOutOfRangeException(nameof(language), language, "Unknown language")
         };
 
+        // The rounds: September and October of this school year, September of the one before, and one at no level
+        var thisSeptember = new HostedRoundName(september, advanced, 2026);
+        var thisOctober = new HostedRoundName(october, intermediate, 2026);
+        var lastSeptember = new HostedRoundName(september, advanced, 2025);
+        var prepRound = new HostedRoundName(prep, null, 2026);
+
         // The scenario's recipient and conversations
         return scenario switch
         {
             MailScenario.OneMessage => new(language, "Pavel",
             [
-                new GradeThreadNews(september, advanced, 2026, 3, null, 1, SeptemberLink(3)),
+                new GradeThreadNews(thisSeptember, 3, null, 1, SeptemberLink(3)),
             ]),
             MailScenario.NoName => new(language, null,
             [
-                new GradeThreadNews(september, advanced, 2026, 3, null, 2, SeptemberLink(3)),
+                new GradeThreadNews(thisSeptember, 3, null, 2, SeptemberLink(3)),
             ]),
             MailScenario.ManyThreads => new(language, "Pavel",
             [
-                new GradeThreadNews(september, advanced, 2026, 1, null, 1, SeptemberLink(1)),
-                new GradeThreadNews(october, intermediate, 2026, 1, null, 12, OctoberLink(1)),
-                new GradeThreadNews(september, advanced, 2026, 2, null, 3, SeptemberLink(2)),
-                new GradeThreadNews(october, intermediate, 2026, 3, null, 21, OctoberLink(3)),
-                new GradeThreadNews(september, advanced, 2025, 2, null, 1, LastSeptemberLink(2)),
-                new GradeThreadNews(september, advanced, 2026, 4, null, 4, SeptemberLink(4)),
-                new GradeThreadNews(october, intermediate, 2026, 6, null, 2, OctoberLink(6)),
+                new GradeThreadNews(thisSeptember, 1, null, 1, SeptemberLink(1)),
+                new GradeThreadNews(thisOctober, 1, null, 12, OctoberLink(1)),
+                new GradeThreadNews(thisSeptember, 2, null, 3, SeptemberLink(2)),
+                new GradeThreadNews(thisOctober, 3, null, 21, OctoberLink(3)),
+                new GradeThreadNews(lastSeptember, 2, null, 1, LastSeptemberLink(2)),
+                new GradeThreadNews(thisSeptember, 4, null, 4, SeptemberLink(4)),
+                new GradeThreadNews(thisOctober, 6, null, 2, OctoberLink(6)),
             ]),
             MailScenario.ToGrader => new(language, "Patrik",
             [
-                new GradeThreadNews(september, advanced, 2026, 3, new GradeThreadStudent("Jana"), 2, BoardLink(1, 3)),
-                new GradeThreadNews(september, advanced, 2026, 3, new GradeThreadStudent("Marek"), 1, BoardLink(2, 3)),
-                new GradeThreadNews(september, advanced, 2026, 5, new GradeThreadStudent(null), 4, BoardLink(3, 5)),
-                new GradeThreadNews(prep, null, 2026, 1, new GradeThreadStudent("Lucia"), 1, SoleBoardLink(4, 1)),
+                new GradeThreadNews(thisSeptember, 3, new GradeThreadStudent("Jana"), 2, BoardLink(1, 3)),
+                new GradeThreadNews(thisSeptember, 3, new GradeThreadStudent("Marek"), 1, BoardLink(2, 3)),
+                new GradeThreadNews(thisSeptember, 5, new GradeThreadStudent(null), 4, BoardLink(3, 5)),
+                new GradeThreadNews(prepRound, 1, new GradeThreadStudent("Lucia"), 1, SoleBoardLink(4, 1)),
             ]),
             _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, "Unknown scenario")
         };

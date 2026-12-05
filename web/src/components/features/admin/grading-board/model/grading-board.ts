@@ -3,9 +3,9 @@ import type { UserIdentity } from '@/components/features/profile/model/user-iden
 import { assertNever } from '@/components/shared/utils/assert-never'
 import type { TableSort } from '@/components/shared/utils/table-sort'
 
-import { pairKey, scoreOf } from '../../grades/model/grade-types'
+import { IS_FINAL, pairKey, scoreOf } from '../../grades/model/grade-types'
 import { type EntrantRun, IS_RUN_LIVE } from './entrant-run'
-import { type GradeSummary, type GradingCompetition } from './grading-types'
+import { type GradeSummary, type GradingBoard, type GradingCompetition } from './grading-types'
 
 /**
  * Which column the rows are ordered by.
@@ -120,18 +120,20 @@ export function buildRows(
 
     // The scores of the problems graded so far
     const scores = summaries
-      .map((summary) => scoreOf(summary?.grade ?? null))
+      .map((summary) => scoreOf(summary?.cell.grade ?? null))
       .filter((score): score is number => score !== null)
 
     // The problems they discussed
-    const discussed = summaries.filter((summary) => (summary?.conversationCount ?? 0) > 0)
+    const discussed = summaries.filter(
+      (summary): summary is GradeSummary => (summary?.conversationCount ?? 0) > 0
+    )
 
     // Nothing graded yet has no total, which a 0 would claim
     const total = scores.length === 0 ? null : scores.reduce((sum, score) => sum + score, 0)
 
     // Final only once there is something to be final about, and all of it is
     const isFinal =
-      discussed.length > 0 && discussed.every((summary) => summary?.grade?.isFinal === true)
+      discussed.length > 0 && discussed.every((summary) => IS_FINAL[summary.cell.kind])
 
     // The row
     return { user, name: nameOf(user), total, isFinal, finishedAfterSeconds, countryCode, grade }
@@ -281,7 +283,7 @@ export function columnFinality(
 
   // The pairs whose mark isn't final yet
   const notFinal = discussed.filter(
-    (summary) => summary.grade?.mark != null && !summary.grade.isFinal
+    (summary) => summary.cell.grade?.mark != null && !IS_FINAL[summary.cell.kind]
   )
 
   // The entrants among them who can no longer write, the only ones whose mark can be made final
@@ -300,13 +302,13 @@ export function columnFinality(
     return {
       kind: 'ready',
       userIds,
-      unmarked: discussed.filter((summary) => summary.grade?.mark == null).length,
+      unmarked: discussed.filter((summary) => summary.cell.grade?.mark == null).length,
       waiting: notFinal.length - userIds.length,
     }
   }
 
   // Every pair final, once there is a pair to be final
-  if (discussed.length > 0 && discussed.every((summary) => summary.grade?.isFinal === true)) {
+  if (discussed.length > 0 && discussed.every((summary) => IS_FINAL[summary.cell.kind])) {
     return { kind: 'done' }
   }
 
@@ -326,13 +328,30 @@ export function countProgress(
   order: readonly string[],
   grades: ReadonlyMap<string, GradeSummary>
 ): GradingProgress {
-  // The grades of the pairs to grade
-  const given = order.map((key) => grades.get(key)?.grade ?? null)
+  // The cells of the pairs to grade, where the board lists them
+  const cells = order.flatMap((key) => grades.get(key)?.cell ?? [])
 
   // How many there are, those with a mark, and those settled
   return {
     total: order.length,
-    graded: given.filter((grade) => grade?.mark != null).length,
-    final: given.filter((grade) => grade?.isFinal === true).length,
+    graded: cells.filter((cell) => cell.grade?.mark != null).length,
+    final: cells.filter((cell) => IS_FINAL[cell.kind]).length,
   }
+}
+
+/**
+ * Says whether grading a group is over: every entrant's grade on every problem they discussed is final, across
+ * every competition.
+ *
+ * @param board - The group's board.
+ *
+ * @returns Whether every pair with a conversation is final; true for a board with none.
+ */
+export function isBoardGraded(board: GradingBoard): boolean {
+  // Every pair nobody discussed, and every one discussed and final
+  return board.competitions.every((competition) =>
+    competition.grades.every(
+      (summary) => summary.conversationCount === 0 || IS_FINAL[summary.cell.kind]
+    )
+  )
 }

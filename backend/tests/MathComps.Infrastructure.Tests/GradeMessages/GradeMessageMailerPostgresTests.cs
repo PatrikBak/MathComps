@@ -30,11 +30,6 @@ public class GradeMessageMailerPostgresTests(PostgresContainerFixture fixture)
     : PostgresTestBase<IGradeMessageMailer>(fixture)
 {
     /// <summary>
-    /// The site address the mail's links start with.
-    /// </summary>
-    private const string SiteUrl = "https://mathcomps.test";
-
-    /// <summary>
     /// When the students' clocks started, days before the group closed.
     /// </summary>
     private static readonly DateTimeOffset _startedAt = new(2026, 9, 15, 10, 0, 0, TimeSpan.Zero);
@@ -92,10 +87,9 @@ public class GradeMessageMailerPostgresTests(PostgresContainerFixture fixture)
 
         // The test site, the outbox and the grade message mail, and no provider key
         var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(TestSite.Configuration)
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Site:Url"] = SiteUrl,
-                ["Site:ContactAddress"] = "contact@mathcomps.test",
                 ["MailOutbox:PollInterval"] = "00:01:00",
                 ["MailOutbox:RetryDelays:0"] = "00:01:00",
                 ["GradeMessageMail:PollInterval"] = "00:01:00",
@@ -380,7 +374,7 @@ public class GradeMessageMailerPostgresTests(PostgresContainerFixture fixture)
         // The student's mail, opening the conversation on their competition's Czech page
         var studentMail = Assert.Single(_sender.Sent, sent => sent.To == "student@example.com");
         Assert.Contains(
-            AsInHtml(new SiteLinks(SiteUrl, Language.CS).StudentThread(czechSlug, _firstProblemId)),
+            AsInHtml(new SiteLinks(TestSite.Url, Language.CS).StudentThread(czechSlug, _firstProblemId)),
             studentMail.Mail.Html);
 
         // The grader's message counted, its writer unnamed
@@ -389,7 +383,7 @@ public class GradeMessageMailerPostgresTests(PostgresContainerFixture fixture)
         // The grader's mail, opening the student's grade on the Slovak board
         var graderMail = Assert.Single(_sender.Sent, sent => sent.To == "grader@example.com");
         Assert.Contains(
-            AsInHtml(new SiteLinks(SiteUrl, Language.SK).GraderThread(
+            AsInHtml(new SiteLinks(TestSite.Url, Language.SK).GraderThread(
                 "mc-graded", HostedCompetitionCategory.Advanced, _studentId, _secondProblemId)),
             graderMail.Mail.Html);
 
@@ -425,7 +419,7 @@ public class GradeMessageMailerPostgresTests(PostgresContainerFixture fixture)
         var html = Assert.Single(_sender.Sent).Mail.Html;
 
         // The site's addresses in Slovak, the grader's language
-        var links = new SiteLinks(SiteUrl, Language.SK);
+        var links = new SiteLinks(TestSite.Url, Language.SK);
 
         // The student's row, named and opening the student's grade
         Assert.Contains($">{MessagesFrom(Language.SK, "Student", 1)}<", html);
@@ -496,7 +490,7 @@ public class GradeMessageMailerPostgresTests(PostgresContainerFixture fixture)
 
         // Opening the classmate's grade on a board whose address names no level
         Assert.Contains(
-            AsInHtml(new SiteLinks(SiteUrl, Language.SK).GraderThread(
+            AsInHtml(new SiteLinks(TestSite.Url, Language.SK).GraderThread(
                 "mc-sole", category: null, _classmateId, problemId)),
             html);
         Assert.DoesNotContain("category=", html);

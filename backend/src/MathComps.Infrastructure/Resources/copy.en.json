@@ -4,19 +4,31 @@
   },
   "mail": {
     "about": "About",
-    "privacy": "Privacy and terms"
+    "privacy": "Privacy and terms",
+    "greeting": "Hi {name},",
+    "greetingWithoutName": "Hi,",
+    "optOut": "Don't want these emails? Just reply and tell me."
+  },
+  "hostedRoundName": {
+    "atLevel": "{competition} ({category}, {season})",
+    "atNoLevel": "{competition} ({season})"
   },
   "gradeMessageMail": {
     "subject": "New comments on the marking",
-    "greeting": "Hi {name},",
-    "greetingWithoutName": "Hi,",
     "intro": "there are new comments on the marking:",
-    "competition": "{competition} ({category}, {season})",
-    "competitionAtNoLevel": "{competition} ({season})",
     "problem": "Problem {number}",
     "messages": "{count, plural, one {# new message} other {# new messages}}",
     "messagesFrom": "{student}: {messages}",
-    "unnamedStudent": "User",
-    "optOut": "Don't want these emails? Just reply and tell me."
+    "unnamedStudent": "User"
+  },
+  "resultsMail": {
+    "subject": "Your marks are in: {round}",
+    "intro": "all your solutions in {round} have been marked.",
+    "total": "Your total: {total}",
+    "feedback": "Your marks are on the round's page, along with any comments on the marking. If something's unclear, you can ask there.",
+    "roundLink": "Open the round's page",
+    "discordBeforeClose": "If you'd like to tell us how you liked the round, come to our Discord. Let's keep the problems themselves for after {date} (Central European Time), when the round closes.",
+    "discordAfterClose": "If you'd like to tell us how you liked the round or talk about the problems, come to our Discord.",
+    "discordLink": "Join the Discord"
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { processKeyboardShortcut } from '../utils/keyboard-utils'
-import { type EditContext } from '../utils/transforms'
+import { createContext } from './support/edit-context'
 
 /** The modifier keys a shortcut can be held with. */
 type Modifiers = {
@@ -33,25 +33,6 @@ function press(key: string, modifiers: Modifiers = {}) {
     altKey: false,
     ...modifiers,
   } as React.KeyboardEvent<HTMLTextAreaElement>
-}
-
-/**
- * Builds the editor context a shortcut is applied to.
- *
- * @param fullText - Everything in the editor.
- * @param start - Where the selection starts.
- * @param end - Where the selection ends.
- *
- * @returns The context.
- */
-function createContext(fullText: string, start: number, end: number = start): EditContext {
-  // The context, with the selection read off the text
-  return {
-    fullText,
-    start,
-    end,
-    selectedText: fullText.substring(start, end),
-  }
 }
 
 /** The word `bound` selected, for a formatting shortcut to wrap. */

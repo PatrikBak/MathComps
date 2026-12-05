@@ -7,9 +7,11 @@ import { cn } from '@/components/shared/utils/css-utils'
 
 /**
  * The shared keyboard-focus ring: a 2px ring in the focus color, offset from the element.
+ *
+ * The element's outline goes only while the ring shows.
  */
 export const FOCUS_RING_CLASS =
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background'
 
 /**
  * The focus ring for a control sitting inside a scroll container, drawn within the control's own box.
@@ -18,7 +20,7 @@ export const FOCUS_RING_CLASS =
  * bottom edges to the clip and comes out as two disconnected stubs.
  */
 export const FOCUS_RING_INSET_CLASS =
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus'
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus'
 
 /**
  * The focus ring a row draws on behalf of the control inside it.
@@ -68,6 +70,7 @@ export const buttonVariants = cva(
         sm: 'min-h-9 px-3 text-sm',
         md: 'min-h-11 px-4 text-sm',
         icon: 'h-9 w-9 p-0 rounded-md',
+        iconSm: 'size-6 p-0 rounded-md',
       },
       shape: {
         default: '',

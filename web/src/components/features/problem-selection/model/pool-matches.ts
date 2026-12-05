@@ -90,7 +90,7 @@ type FilterFacts = {
   targets: readonly string[]
   /** What the filters read of the problem it is or hangs off; null for a thread about a whole paper. */
   problem: ProblemFacts | null
-  /** Everything a search other than a number like #7 can match in it, folded like the search. */
+  /** Everything a search other than numbers like #7 can match in it, folded like the search. */
   searchText: string
   /** How much it adds to a count beside an option. */
   weight: number
@@ -265,15 +265,17 @@ function matchItems<TItem>(
   // The search text, folded for matching
   const searchTerm = normalizeForSearch(filter.query.trim())
 
-  // The number a search like #7 names; undefined for any other search
-  const searchedNumber = /^#(\d+)$/.exec(searchTerm)?.[1]
+  // The numbers a search like #7 or #7 #12, #15 names; null for any other search
+  const searchedNumbers = /^#\d+([\s,]+#\d+)*$/.test(searchTerm)
+    ? new Set([...searchTerm.matchAll(/\d+/g)].map(([digits]) => Number(digits)))
+    : null
 
   // A function which says whether an item answers the search: by the number of the problem it is or hangs off, where
-  // the search names one, else by the text anywhere in the item
+  // the search names numbers, else by the text anywhere in the item
   const answersSearch = (facts: FilterFacts) =>
-    searchedNumber === undefined
+    searchedNumbers === null
       ? facts.searchText.includes(searchTerm)
-      : facts.problem?.number === Number(searchedNumber)
+      : facts.problem !== null && searchedNumbers.has(facts.problem.number)
 
   // What each facet's own filter lets through
   const facetFilters: Record<Exclude<OwnFacet, null>, (facts: FilterFacts) => boolean> = {

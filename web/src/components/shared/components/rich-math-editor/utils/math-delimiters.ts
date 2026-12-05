@@ -1,10 +1,11 @@
 /**
- * Math-delimiter balance check for markdown+TeX. `remark-math` pairs `$`
- * greedily left-to-right, so a single missing `$` degrades the leftover lone
- * delimiter to a literal dollar and silently re-pairs everything downstream —
- * no KaTeX error fires. Counting unescaped `$` outside code and flagging an odd
- * total catches that missing delimiter, which in CS/SK math text (where a
- * literal `$` is ~never intended) is high-signal.
+ * Math-delimiter checks for markdown+TeX: whether the dollars balance, and whether a caret sits
+ * inside a formula.
+ *
+ * The balance check exists because `remark-math` pairs `$` greedily left to right. A single missing
+ * `$` turns the leftover delimiter into a literal dollar and silently re-pairs everything after it,
+ * and no KaTeX error fires. An odd count of unescaped `$` outside code catches that missing
+ * delimiter, and in CS/SK math text, where a literal `$` is almost never meant, it is a strong signal.
  */
 
 import remarkParse from 'remark-parse'
@@ -15,33 +16,54 @@ import { visit } from 'unist-util-visit'
 const markdownProcessor = unified().use(remarkParse)
 
 /**
- * Counts the unescaped `$` characters in a raw text slice — a `$` preceded by an
- * even number of consecutive backslashes is unescaped, an odd number means it
- * was escaped as `\$` and is a literal dollar that must not count.
+ * Drops every escaped dollar from a raw text, so each `$` left is a math delimiter. A backslash
+ * escapes the character after it, so in `\\$` the backslash is the escaped one and the dollar stays.
  *
- * @param slice - A raw source slice (escape backslashes intact).
+ * @param text - A raw source text, escape backslashes intact.
+ *
+ * @returns The text without its escaped dollars.
+ */
+function withoutEscapedDollars(text: string): string {
+  // Read the escapes left to right, dropping an escaped dollar and keeping an escaped backslash
+  return text.replace(/\\\\|\\\$/g, (escape) => (escape === '\\$' ? '' : escape))
+}
+
+/**
+ * Counts the unescaped `$` characters in a raw text slice.
+ *
+ * @param slice - A raw source slice, escape backslashes intact.
  *
  * @returns The number of unescaped `$` in the slice.
  */
 function countUnescapedDollars(slice: string): number {
-  let count = 0
+  // Every dollar left once the escaped ones are gone
+  return (withoutEscapedDollars(slice).match(/\$/g) ?? []).length
+}
 
-  // Track the run of backslashes immediately before the current character
-  let backslashRun = 0
-  for (const char of slice) {
-    if (char === '\\') {
-      // Grow the pending escape run
-      backslashRun += 1
-    } else {
-      // A `$` counts only when an even number of backslashes precede it
-      if (char === '$' && backslashRun % 2 === 0) count += 1
+/**
+ * Reports whether a caret placed after a text sits inside a formula. Display math can run across
+ * paragraphs, so every `$$` before the caret counts. Inline math ends at a blank line, so only the
+ * dollars in the caret's own paragraph do.
+ *
+ * @param textBefore - The text before the caret.
+ *
+ * @returns Whether the caret sits inside inline or display math.
+ */
+export function isInMathMode(textBefore: string): boolean {
+  // The text with its math delimiters as the only dollars left
+  const delimited = withoutEscapedDollars(textBefore)
 
-      // Any non-backslash ends the run
-      backslashRun = 0
-    }
-  }
+  // An odd number of `$$` leaves a display formula open
+  const isInDisplayMath = (delimited.match(/\$\$/g) ?? []).length % 2 === 1
 
-  return count
+  // The caret's paragraph, everything after the last blank line
+  const paragraph = delimited.replace(/^[\s\S]*\n[ \t]*\n/, '')
+
+  // An odd number of dollars in the paragraph leaves an inline formula open, a `$$` adding two
+  const isInInlineMath = (paragraph.match(/\$/g) ?? []).length % 2 === 1
+
+  // Inside either kind of formula
+  return isInDisplayMath || isInInlineMath
 }
 
 /**

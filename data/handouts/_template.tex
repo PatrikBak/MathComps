@@ -1,5 +1,9 @@
 \input amstex 
 \input opmac
+% Loads \pdfunidef, which turns text into a UTF-16 PDF string, so SK/CS letters survive in the PDF's metadata
+\input pdfuni
+% Makes viewers that show the file name by default (Acrobat) show the PDF's title
+\pdfcatalog{/ViewerPreferences << /DisplayDocTitle true >>}
 
 % Document setup
 \fontfam[LM fonts]
@@ -19,6 +23,12 @@
 
 % OpMaC hyperlink colors
 \hyperlinks{\Green}{\Blue}
+
+% PDF bookmarks, one per \sec and \secc with every level expanded, and the PDF opens with them showing. OPmac
+% reads them from the .ref file the previous run wrote, so they appear from the second run on. With no section
+% there yet (a skeleton, a first run), only the .ref file is opened, so this run's sections get written into it:
+% \outlines would also make the PDF open on an empty bookmarks sidebar
+\ifx\toclist\empty \openref \else \outlines{2}\fi
 
 % Toggle to display solutions of examples / proofs of theorems
 \newif\ifDisplayTexts
@@ -41,10 +51,16 @@
 % Render #1 if solutions should be inline (review mode OR display-texts), else #2
 \long\def\IfShowingTexts#1#2{\ifReviewMode#1\else\ifDisplayTexts#1\else#2\fi\fi}
 
-% Prints the title of the handout
-\def\Title#1{\centerline{\typosize[18/]\bf #1}\medskip}
-% Prints the author of the handout
-\def\Author#1{\centerline{\typosize[14/]{\em #1}}\bigskip}
+% Prints the title of the handout, and makes it the PDF's title
+\def\Title#1{%
+    \pdfunidef\HandoutPdfTitle{#1}%
+    \pdfinfo{/Title (\HandoutPdfTitle)}%
+    \centerline{\typosize[18/]\bf #1}\medskip}
+% Prints the author of the handout, and makes them the PDF's author
+\def\Author#1{%
+    \pdfunidef\HandoutPdfAuthor{#1}%
+    \pdfinfo{/Author (\HandoutPdfAuthor)}%
+    \centerline{\typosize[14/]{\em #1}}\bigskip}
 
 % Emoji macros: render as ASCII in the PDF, replaced with UTF-8 emoji on the web
 \def\SlightSmile{:-)}
@@ -68,6 +84,7 @@
 % Defines the Czech translations of the captions
 \def\definecaptionsCS{%
 	\cslang%
+    \def\HandoutPdfLanguage{cs}%
     \def\captionExercise{Cvičení}%
     \def\captionTheorem{Tvrzení}%
     \def\captionProof{Důkaz}%
@@ -80,8 +97,9 @@
     \def\captionHint{Návod}%
     \def\captionProblemSolutions{Řešení k úlohám}
     \def\captionExerciseSolutions{Řešení ke cvičením}
-    % The level number is dropped when the handout has a single level of hints
-    \def\captionHints##1{Návody k řešením\ifnum\maxHints>1\relax\space##1\fi}%
+    % The level number is dropped when the handout has a single level of hints. Only a space may end the 1: the
+    % title reaches the bookmarks through the .ref file, where a control word swallows the space before the level
+    \def\captionHints##1{Návody k řešením\ifnum\maxHints>1 \space##1\fi}%
     \def\link{cs/materialy}
     \def\linkCaption{interaktivní online verze}
 }
@@ -89,6 +107,7 @@
 % Defines the Slovak translations of the captions
 \def\definecaptionsSK{%
 	\sklang%
+    \def\HandoutPdfLanguage{sk}%
     \def\captionExercise{Cvičenie}%
     \def\captionTheorem{Tvrdenie}%
     \def\captionProof{Dôkaz}%
@@ -101,8 +120,9 @@
     \def\captionHint{Návod}%
     \def\captionProblemSolutions{Riešenia k úlohám}
     \def\captionExerciseSolutions{Riešenia k cvičeniam}
-    % The level number is dropped when the handout has a single level of hints
-    \def\captionHints##1{Návody k riešeniam\ifnum\maxHints>1\relax\space##1\fi}%
+    % The level number is dropped when the handout has a single level of hints. A space ends the 1, as in the
+    % Czech captions
+    \def\captionHints##1{Návody k riešeniam\ifnum\maxHints>1 \space##1\fi}%
     \def\link{sk/materialy}
     \def\linkCaption{interaktívna online verzia}
 }
@@ -110,6 +130,7 @@
 % Defines the English translations of the captions
 \def\definecaptionsEN{%
 	\uslang%
+    \def\HandoutPdfLanguage{en}%
     \def\captionExercise{Exercise}%
     \def\captionTheorem{Theorem}%
     \def\captionProof{Proof}%
@@ -122,19 +143,22 @@
     \def\captionHint{Hint}%
     \def\captionProblemSolutions{Solutions to problems}
     \def\captionExerciseSolutions{Solutions to exercises}
-    % The level number is dropped when the handout has a single level of hints
-    \def\captionHints##1{Hints\ifnum\maxHints>1\relax\space##1\fi}%
+    % The level number is dropped when the handout has a single level of hints. A space ends the 1, as in the
+    % Czech captions
+    \def\captionHints##1{Hints\ifnum\maxHints>1 \space##1\fi}%
     \def\link{en/handouts}
     \def\linkCaption{interactive online version}
 }
 
-% Sets the language of the handout
+% Sets the language of the handout's captions and of its PDF. A handout calls it once, since every call adds
+% another /Lang to the PDF
 \def\setlanguage#1{%
     \csname definecaptions#1\endcsname
+    \pdfcatalog{/Lang (\HandoutPdfLanguage)}%
 }
 
-% The default language is Slovak
-\setlanguage{SK}
+% Slovak captions by default, set without \setlanguage so the handout's own call adds the PDF's only /Lang
+\definecaptionsSK
 
 % Convenience macro for starting an item inside OPMac's itemize
 \let\i\startitem
@@ -646,8 +670,12 @@
     % Increment which level we're displaying
     \advance\hintLevel by 1\relax%
     %
+    % The heading, expanded now: OPmac writes a section's title to the .ref file, which the bookmarks come from,
+    % only when its page ships out, and \hintLevel may have moved on by then
+    \edef\hintsHeading{\captionHints{\the\hintLevel}}%
+    %
     % Use Opmac \sec for the header
-    \csname\string\sec:M\endcsname{\captionHints{\the\hintLevel}}%
+    \csname\string\sec:M\expandafter\endcsname\expandafter{\hintsHeading}%
     %
     % Call the inner loop (which processes all problems for this level)
     \DisplayHintsLevel{\the\hintLevel}%

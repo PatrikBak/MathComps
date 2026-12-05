@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 
+import { useCssVariablePx } from '@/hooks/use-css-variable-px'
 import { useCustomScrollSpy } from '@/hooks/use-custom-scroll-spy'
-import { useScrollOffset } from '@/hooks/use-scroll-offset'
 
-import type { TableOfContentsItem } from './table-of-contents-types'
+import type { TableOfContentsItem } from '../table-of-contents-types'
 
 /**
  * Options for the table of contents navigation hook.
@@ -23,7 +23,7 @@ export function useTableOfContentsNavigation({ items }: UseTableOfContentsNaviga
   // Track the active section via scroll-spy, offset to clear the sticky header
   const { activeIndex, selectItem } = useCustomScrollSpy({
     itemIds,
-    offset: useScrollOffset(),
+    offset: useCssVariablePx('--scroll-offset'),
   })
 
   /**

@@ -56,7 +56,7 @@ test.describe('the competition facet', () => {
     await triggerOf(page, filtersCopy.facets.competition).click()
 
     // The row of the competition the search found
-    const foundRow = page.locator(`[${FACET_ROW_ATTRIBUTE.name}="${FOUND_COMPETITION}"]`)
+    const foundRow = page.locator(FACET_ROW_ATTRIBUTE.selectorFor(FOUND_COMPETITION))
 
     // Its count once the search's own answer is painted, the fixture's one problem: until then the tree
     // can still show the counts the page was first drawn with, and a slow machine opens the facet on those

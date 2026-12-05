@@ -11,7 +11,7 @@ namespace MathComps.Domain.Contracts.Admin;
 /// said after it counts toward nothing, even inside a conversation the grade is read from.
 /// </param>
 /// <param name="NotesCloseAt"><inheritdoc cref="GradingEntrantDto" path="/param[@name='NotesCloseAt']"/></param>
-/// <param name="Grade">Where it stands, or null while nobody has given one.</param>
+/// <param name="Standing"><inheritdoc cref="GradeStandingDto" path="/summary"/></param>
 /// <param name="SelfAssessment">
 /// What the student said about their own solution, or null when they said nothing.
 /// </param>
@@ -19,5 +19,5 @@ public record StudentGradingDto(
     IReadOnlyList<Guid> CountingConversationIds,
     DateTimeOffset EndedAt,
     DateTimeOffset NotesCloseAt,
-    GradeDto? Grade,
+    GradeStandingDto Standing,
     SelfAssessmentDto? SelfAssessment);

@@ -10,12 +10,12 @@ import { isExternalHref } from '@/components/shared/utils/url-utils'
 
 import type { GuideLink } from '../content/guide-content-types'
 import { tileBehavior } from '../content/guide-tile-behavior'
+import { useDeckEntityReveal } from '../hooks/use-deck-entity-reveal'
 import { BulletList } from '../layout/BulletList'
 import { GuideHeading } from '../layout/GuideHeading'
 import { GuideLinkButton } from '../layout/GuideLinkButton'
 import { GuideText } from '../layout/GuideText'
 import { useGuideDeck } from './guide-deck-context'
-import { useDeckEntityReveal } from './use-deck-entity-reveal'
 
 /** The corner disclosure hint icon: ⓘ for a modal trigger, ↗ for an outbound link. */
 type CornerAffordance = 'modal' | 'link'

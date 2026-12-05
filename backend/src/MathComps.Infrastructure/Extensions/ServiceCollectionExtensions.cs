@@ -26,6 +26,7 @@ using MathComps.Infrastructure.Services.Mail;
 using MathComps.Infrastructure.Services.Organizations;
 using MathComps.Infrastructure.Services.Photos;
 using MathComps.Infrastructure.Services.Problems;
+using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Infrastructure.Services.Selection;
 using MathComps.Infrastructure.Services.Users;
 using MathComps.Infrastructure.Storage;
@@ -707,8 +708,9 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Adds the admin services: the queue of every student's defense conversations, the feed of the notes written
-    /// across them, and grading the hosted groups. Expects the hosted competitions' note window from
-    /// <see cref="AddCompetitionServices"/>.
+    /// across them, and grading the hosted groups with the mail it sends a student once their round is graded.
+    /// Expects the hosted competitions' note window from <see cref="AddCompetitionServices"/> and the site from
+    /// <see cref="AddSiteSettings"/>.
     /// </summary>
     /// <param name="services">The service collection to add the admin services to.</param>
     /// <returns>The service collection for chaining.</returns>
@@ -727,6 +729,9 @@ public static class ServiceCollectionExtensions
         // The service that reads the notes written across them as one feed.
         services.TryAddScoped<IAdminNoteService, AdminNoteService>();
 
+        // The writer of the mail telling a student their graders are done with a round.
+        services.TryAddScoped<IResultsMailWriter, ResultsMailWriter>();
+
         // The service that grades the hosted groups.
         services.TryAddScoped<IAdminGradingService, AdminGradingService>();
 
@@ -735,14 +740,14 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers where the site lives and how it is reached, checked at startup.
+    /// Registers where the site lives, how it is reached, and the zone it gives its dates in, checked at startup.
     /// </summary>
     /// <param name="services">The service collection to add the site settings to.</param>
     /// <param name="configuration">The application configuration carrying the <c>Site</c> section.</param>
     /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddSiteSettings(this IServiceCollection services, IConfiguration configuration)
     {
-        // The site's address and its own mail address, checked at startup
+        // The site's addresses and the zone it gives its dates in, checked at startup
         services.AddOptions<SiteSettings>()
             .Bind(configuration.GetSection(SiteSettings.SectionName))
             .ValidateDataAnnotations()

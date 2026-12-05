@@ -153,6 +153,9 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
     /// <summary>Every version of the grades those entries earn, one grade per entry per problem.</summary>
     public DbSet<HostedGrade> HostedGrades => Set<HostedGrade>();
 
+    /// <summary>Graders' claims on hosted grades, one at most per entry per problem.</summary>
+    public DbSet<HostedGradeClaim> HostedGradeClaims => Set<HostedGradeClaim>();
+
     /// <summary>Join table: comments in the conversations between graders and a student about one problem.</summary>
     public DbSet<HostedGradeComment> HostedGradeComments => Set<HostedGradeComment>();
 
@@ -1102,6 +1105,34 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
         });
 
         #endregion HostedGrade
+
+        #region HostedGradeClaim
+
+        modelBuilder.Entity<HostedGradeClaim>(e =>
+        {
+            // One claim per grade, so the database refuses a second holder.
+            e.HasKey(claim => new { claim.EntryId, claim.ProblemId });
+
+            // The entry, cascading, since a claim is only a note between graders and means nothing without it.
+            e.HasOne(claim => claim.Entry)
+             .WithMany()
+             .HasForeignKey(claim => claim.EntryId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The problem, cascading, since a claim means nothing without its problem.
+            e.HasOne(claim => claim.Problem)
+             .WithMany()
+             .HasForeignKey(claim => claim.ProblemId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The grader holding it, restricted like a grade's author.
+            e.HasOne(claim => claim.Grader)
+             .WithMany()
+             .HasForeignKey(claim => claim.GraderId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        #endregion HostedGradeClaim
 
         #region HostedGradeComment
 

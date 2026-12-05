@@ -13,7 +13,13 @@ import { cn } from '@/components/shared/utils/css-utils'
 
 import { useGradeComment } from '../hooks/use-grade-comment'
 import { helpClickChange, markClickChange } from '../model/grade-change'
-import { type Grade, type GradeChange, scoreOf, type SelfAssessment } from '../model/grade-types'
+import {
+  type GradeChange,
+  type GradeStanding,
+  IS_FINAL,
+  scoreOf,
+  type SelfAssessment,
+} from '../model/grade-types'
 import { GradeFinalPress } from './GradeFinalPress'
 
 /** Every mark a problem can earn, from nothing to full. */
@@ -23,8 +29,8 @@ const MARKS = Array.from({ length: MAX_MARK + 1 }, (_unused, mark) => mark)
  * Props for the {@link GradePanel} component.
  */
 type GradePanelProps = {
-  /** The grade; null while none is given. */
-  grade: Grade | null
+  /** Where the grade stands. */
+  standing: GradeStanding
   /** When the student can no longer comment on their own solutions, as an ISO-8601 string. */
   notesCloseAt: string
   /** What the student said about their own solution; null when they said nothing. */
@@ -38,7 +44,7 @@ type GradePanelProps = {
  * whether it is final. The mark and the help save the moment they are clicked, and the comment once the grader
  * moves off it. Making it final saves once the grader confirms.
  */
-export function GradePanel({ grade, notesCloseAt, selfAssessment, onChange }: GradePanelProps) {
+export function GradePanel({ standing, notesCloseAt, selfAssessment, onChange }: GradePanelProps) {
   // Grade panel copy
   const t = useTranslations('admin.grades.panel')
 
@@ -51,12 +57,15 @@ export function GradePanel({ grade, notesCloseAt, selfAssessment, onChange }: Gr
   // The comment field's id
   const commentId = useId()
 
+  // What the graders last wrote; null while nobody has given a grade
+  const grade = standing.grade
+
   // The comment, written in place and saved once the grader moves off it
   const comment = useGradeComment(grade?.internalComment ?? '', (internalComment) =>
     onChange({ internalComment })
   )
 
-  // The mark standing; null while none is
+  // The mark given; null while none is
   const mark = grade?.mark ?? null
 
   // The score the grade comes to; null while there is no mark
@@ -83,7 +92,7 @@ export function GradePanel({ grade, notesCloseAt, selfAssessment, onChange }: Gr
           selected={mark}
           onSelect={(value) => {
             // What the click moves, if anything
-            const change = markClickChange(grade, value)
+            const change = markClickChange(standing, value)
 
             // Sent only where it moves something
             if (change !== null) onChange(change)
@@ -150,7 +159,7 @@ export function GradePanel({ grade, notesCloseAt, selfAssessment, onChange }: Gr
 
       {/* Whether it is final */}
       <GradeFinalPress
-        isFinal={grade?.isFinal ?? false}
+        isFinal={IS_FINAL[standing.kind]}
         hasMark={mark !== null}
         notesCloseAt={notesCloseAt}
         onMakeFinal={() => onChange({ isFinal: true })}

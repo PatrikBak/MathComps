@@ -402,12 +402,17 @@ def crop_svg(page, box):
 
     # Pull just the glyph outlines the kept <use>s reference, in a stable order for reproducible output
     kept_glyphs = "".join(glyphs[glyph_id] for glyph_id in sorted(needed) if glyph_id in glyphs)
-    # The box becomes the SVG's viewBox and its intrinsic size
+    # The box's origin and size, in PDF points
     origin_x, origin_y, width, height = box[0], box[1], box[2] - box[0], box[3] - box[1]
+    # CSS pixels in a PDF point
+    pixels_per_point = 4 / 3
+    # The figure's printed size in CSS pixels, which the SVG carries as its intrinsic size
+    pixel_width, pixel_height = width * pixels_per_point, height * pixels_per_point
     # Assemble a minimal standalone SVG: kept glyphs in defs, then drawing paths, then placements
     out = (
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        f'viewBox="{origin_x:.2f} {origin_y:.2f} {width:.2f} {height:.2f}" width="{width:.2f}" height="{height:.2f}">'
+        f'viewBox="{origin_x:.2f} {origin_y:.2f} {width:.2f} {height:.2f}" '
+        f'width="{pixel_width:.2f}" height="{pixel_height:.2f}">'
         f"<defs>{kept_glyphs}</defs>{''.join(kept_paths)}{''.join(kept_uses)}</svg>"
     )
     # Reading order: top-to-bottom (quantized into ~6pt bands so a row stays together), then left-to-right
@@ -498,7 +503,7 @@ def main():
                         # Re-open exactly what we wrote, so the preview shows the real output
                         preview = pymupdf.open(stream=svg.encode(), filetype="svg")
 
-                        # 3x so ~6pt label glyphs stay legible on a crop only ~100pt wide
+                        # 3x so ~8px label glyphs stay legible on a crop only ~130px wide
                         pixmap = preview.get_page_pixmap(0, matrix=pymupdf.Matrix(3, 3), alpha=False)
 
                         # Save the preview beside its SVG

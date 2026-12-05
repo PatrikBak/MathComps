@@ -22,4 +22,14 @@ public static class DateTimeOffsetExtensions
     public static DateTimeOffset TruncateToMilliseconds(this DateTimeOffset instant) =>
         // The remainder is everything below a whole millisecond
         instant.AddTicks(-(instant.Ticks % TimeSpan.TicksPerMillisecond));
+
+    /// <summary>
+    /// Reads the day an instant falls on where a time zone's clocks are.
+    /// </summary>
+    /// <param name="instant">The instant.</param>
+    /// <param name="zone">The time zone.</param>
+    /// <returns>The day.</returns>
+    public static DateOnly DateIn(this DateTimeOffset instant, TimeZoneInfo zone) =>
+        // The zone's own clock at the instant, its day
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
 }

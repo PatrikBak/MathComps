@@ -9,9 +9,12 @@ using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Admin;
 using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.Localization;
+using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
+using static MathComps.Infrastructure.Tests.TestInfrastructure.GradingBoards;
 using static MathComps.Infrastructure.Tests.TestInfrastructure.HostedSeed;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MathComps.Infrastructure.Tests.Admin;
@@ -163,6 +166,12 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         // How long a note about a solution stays open.
         services.Configure<HostedNoteWindowOptions>(options => options.GraceMinutes = NoteGraceMinutes);
 
+        // The test site, which a results mail links into.
+        services.AddSiteSettings(new ConfigurationBuilder().AddInMemoryCollection(TestSite.Configuration).Build());
+
+        // The writer of the mail a finalize sends once a round is graded.
+        services.AddScoped<IResultsMailWriter, ResultsMailWriter>();
+
         // The bounds the review service is built with.
         services.AddPaginationOptions();
 
@@ -187,7 +196,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task The_board_sets_out_on_every_problem_every_entrant_who_spoke() => RunTestAsync(async service =>
     {
         // Read the graded group's board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // Both competitions, in the order the taxonomy sets them out
         Assert.Equal(
@@ -256,10 +265,10 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         // None of Dan's on its second
         Assert.Equal(0, GradeOf(board, _danId, _elementarySecondId).ConversationCount);
 
-        // And nobody has graded anything yet
+        // And nobody has graded or claimed anything yet
         Assert.All(
             board.Competitions.SelectMany(competition => competition.Grades),
-            summary => Assert.Null(summary.Grade));
+            summary => Assert.Equal(new OpenGradeCellDto(null, null), summary.Cell));
     });
 
     /// <summary>
@@ -270,7 +279,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task The_board_names_its_group_and_the_terms_it_runs_on() => RunTestAsync(async service =>
     {
         // Read the graded group's board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // The names the taxonomy gives its nodes
         var localization = new MetadataLocalizationService();
@@ -305,7 +314,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task Nobody_but_an_entrant_held_to_the_gates_is_on_the_board() => RunTestAsync(async service =>
     {
         // Read the graded group's board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // Everybody it grades, across every competition
         var graded = board.Competitions
@@ -360,7 +369,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         });
 
         // Read the group's board
-        var board = await service.GetBoardAsync("mc-sole");
+        var board = await service.GetBoardAsync(_graderId, "mc-sole");
 
         // One competition, the round, at no level
         var competition = Assert.Single(board.Competitions);
@@ -380,18 +389,18 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     {
         // The practice group is refused
         await Assert.ThrowsAsync<HostedGroupNotFoundException>(
-            () => service.GetBoardAsync(PracticeSlug));
+            () => service.GetBoardAsync(_graderId, PracticeSlug));
 
         // A slug naming no group at all is refused
         await Assert.ThrowsAsync<HostedGroupNotFoundException>(
-            () => service.GetBoardAsync("mc-nowhere"));
+            () => service.GetBoardAsync(_graderId, "mc-nowhere"));
     });
 
     /// <summary>
     /// A student's conversations on a problem are listed oldest first, the one started after the hand-in too, while
     /// only those started inside the entry count toward the grade. The entry ends at the hand-in, and its notes close
     /// the grace after it. What the student said about their solution comes along, nothing where they said nothing,
-    /// and no grade while nobody has given one.
+    /// and an open grade holding nothing while nobody has given one.
     /// </summary>
     [Fact]
     public Task A_grade_counts_only_the_listed_conversations_started_inside_the_entry() => RunTestAsync(async _ =>
@@ -427,7 +436,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal(_startedAt.AddMinutes(55), read.Grading.SelfAssessment?.UpdatedAt);
 
         // Nothing graded yet
-        Assert.Null(read.Grading.Grade);
+        Assert.Equal(new OpenGradeDto(null), read.Grading.Standing);
 
         // Her conversations on the problem she said nothing about
         var other = await ReadConversationsAsync(_aliceId, _advancedSecondId);
@@ -522,7 +531,10 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task The_first_change_writes_the_grade_with_its_grader() => RunTestAsync(async service =>
     {
         // A mark for Alice's first problem
-        var grade = await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(5));
+        var standing = await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(5));
+
+        // Not settled
+        var grade = Assert.IsType<OpenGradeDto>(standing).Grade;
 
         // Handed back
         Assert.NotNull(grade);
@@ -536,9 +548,6 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         // No comment
         Assert.Equal(string.Empty, grade.InternalComment);
 
-        // Not settled
-        Assert.False(grade.IsFinal);
-
         // Written by the grader who made it
         Assert.Equal(_graderId, grade.UpdatedBy.Id);
 
@@ -546,16 +555,16 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal("Grader", grade.UpdatedBy.Username);
 
         // The graded group's board, read after the change
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
-        // The board carries the grade for Alice's first problem
-        Assert.Equal(grade, GradeOf(board, _aliceId, _advancedFirstId).Grade);
+        // The board carries the grade for Alice's first problem, held by nobody
+        Assert.Equal(new OpenGradeCellDto(grade, null), GradeOf(board, _aliceId, _advancedFirstId).Cell);
 
         // Alice's conversations on the problem, read after the change
         var read = await ReadConversationsAsync(_aliceId, _advancedFirstId);
 
         // Which carry the grade too
-        Assert.Equal(grade, read.Grading?.Grade);
+        Assert.Equal(standing, read.Grading?.Standing);
     });
 
     /// <summary>
@@ -570,20 +579,17 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
             _graderId, _advancedFirstId, _aliceId, new UpdateGradeRequest(new GradeMarkChange(4), 2, null, true));
 
         // Then a comment on its own
-        var grade = await service.UpdateGradeAsync(
+        var standing = await service.UpdateGradeAsync(
             _graderId, _advancedFirstId, _aliceId, new UpdateGradeRequest(InternalComment: "Clean second half."));
 
-        // Handed back
-        Assert.NotNull(grade);
+        // Still settled
+        var grade = Assert.IsType<FinalGradeDto>(standing).Grade;
 
         // The mark still standing
         Assert.Equal(4, grade.Mark);
 
         // The help still standing
         Assert.Equal(2, grade.Help);
-
-        // Still settled
-        Assert.True(grade.IsFinal);
 
         // The comment on top of them
         Assert.Equal("Clean second half.", grade.InternalComment);
@@ -600,9 +606,12 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(3));
 
         // And another moves the mark
-        var grade = await service.UpdateGradeAsync(_otherGraderId, _advancedFirstId, _aliceId, WithMark(4));
+        var standing = await service.UpdateGradeAsync(_otherGraderId, _advancedFirstId, _aliceId, WithMark(4));
 
-        // Handed back
+        // Handed back still a first pass
+        var grade = Assert.IsType<OpenGradeDto>(standing).Grade;
+
+        // Holding a grade
         Assert.NotNull(grade);
 
         // Reading as the second grader's
@@ -623,7 +632,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     /// <summary>
     /// A change that leaves the grade as it was writes no version, so resending a grade as it stands does not pad
     /// the history, and the grade stays the first grader's even when another resends it. Where nobody has graded
-    /// the student on the problem, there is then still no grade to hand back.
+    /// the student on the problem, the change hands back an open grade holding nothing.
     /// </summary>
     [Fact]
     public Task A_change_that_moves_nothing_writes_nothing() => RunTestAsync(async service =>
@@ -632,20 +641,20 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(3));
 
         // The same mark again, from another grader
-        var grade = await service.UpdateGradeAsync(_otherGraderId, _advancedFirstId, _aliceId, WithMark(3));
+        var standing = await service.UpdateGradeAsync(_otherGraderId, _advancedFirstId, _aliceId, WithMark(3));
 
         // One version written
         Assert.Equal(1, await CountGradeRowsAsync());
 
         // The grade still the first grader's
-        Assert.Equal(_graderId, grade?.UpdatedBy.Id);
+        Assert.Equal(_graderId, Assert.IsType<OpenGradeDto>(standing).Grade?.UpdatedBy.Id);
 
         // An empty comment where nobody has graded Bob on the second problem
         var nothing = await service.UpdateGradeAsync(
             _graderId, _advancedSecondId, _bobId, new UpdateGradeRequest(InternalComment: string.Empty));
 
-        // Still no grade to hand back
-        Assert.Null(nothing);
+        // Handed back open, holding no grade
+        Assert.Equal(new OpenGradeDto(null), nothing);
 
         // No second version written
         Assert.Equal(1, await CountGradeRowsAsync());
@@ -662,9 +671,12 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
             _graderId, _advancedFirstId, _aliceId, new UpdateGradeRequest(new GradeMarkChange(5), 3));
 
         // The mark lowered to two
-        var grade = await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(2));
+        var standing = await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(2));
 
-        // Handed back
+        // Handed back still a first pass
+        var grade = Assert.IsType<OpenGradeDto>(standing).Grade;
+
+        // Holding a grade
         Assert.NotNull(grade);
 
         // Carrying the lowered mark
@@ -685,9 +697,12 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
             _graderId, _advancedFirstId, _aliceId, new UpdateGradeRequest(new GradeMarkChange(5), 1, "Solid."));
 
         // The mark taken back
-        var grade = await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(null));
+        var standing = await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(null));
 
-        // Handed back
+        // Handed back still a first pass
+        var grade = Assert.IsType<OpenGradeDto>(standing).Grade;
+
+        // Holding a grade
         Assert.NotNull(grade);
 
         // No mark
@@ -708,7 +723,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_final_grade_cannot_be_taken_back() => RunTestAsync(async service =>
     {
         // A function which sends a change to Alice's grade on the first advanced problem
-        Task<GradeDto?> Change(UpdateGradeRequest change) =>
+        Task<GradeStandingDto> Change(UpdateGradeRequest change) =>
             service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, change);
 
         // A settled five
@@ -727,7 +742,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         var corrected = await Change(WithMark(3));
 
         // Carrying the new mark, still final
-        Assert.Equal((3, true), (corrected?.Mark, corrected?.IsFinal));
+        Assert.Equal(3, Assert.IsType<FinalGradeDto>(corrected).Grade.Mark);
     });
 
     /// <summary>
@@ -739,7 +754,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_grade_goes_final_only_once_the_notes_close() => RunTestAsync(async service =>
     {
         // A function which sends a change to Alice's grade on the first advanced problem
-        Task<GradeDto?> Change(UpdateGradeRequest change) =>
+        Task<GradeStandingDto> Change(UpdateGradeRequest change) =>
             service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, change);
 
         // Alice handed in a minute short of the grace ago
@@ -762,10 +777,10 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         await MoveAlicesHandInAsync(NoteGraceMinutes + 1);
 
         // Settling the four
-        var grade = await Change(new UpdateGradeRequest(IsFinal: true));
+        var settled = await Change(new UpdateGradeRequest(IsFinal: true));
 
         // Now taken
-        Assert.Equal((4, true), (grade?.Mark, grade?.IsFinal));
+        Assert.Equal(4, Assert.IsType<FinalGradeDto>(settled).Grade.Mark);
     });
 
     /// <summary>
@@ -778,7 +793,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     public Task A_change_breaking_the_rules_is_refused() => RunTestAsync(async service =>
     {
         // A function which sends a change to Alice's grade on the first advanced problem
-        Task<GradeDto?> Change(UpdateGradeRequest change) =>
+        Task<GradeStandingDto> Change(UpdateGradeRequest change) =>
             service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, change);
 
         // A mark past the ceiling
@@ -803,7 +818,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
             () => Change(new UpdateGradeRequest(null, null, null, true)));
 
         // Help of nothing without a mark passes, as a change that moves nothing
-        Assert.Null(await Change(new UpdateGradeRequest(Help: 0)));
+        Assert.Equal(new OpenGradeDto(null), await Change(new UpdateGradeRequest(Help: 0)));
 
         // None of those changes wrote a version
         Assert.Equal(0, await CountGradeRowsAsync());
@@ -821,7 +836,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         var zero = await Change(new UpdateGradeRequest(new GradeMarkChange(0), null, null, true));
 
         // The zero stands settled, as given
-        Assert.Equal((0, true), (zero?.Mark, zero?.IsFinal));
+        Assert.Equal(0, Assert.IsType<FinalGradeDto>(zero).Grade.Mark);
     });
 
     /// <summary>
@@ -862,7 +877,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         });
 
         // Read the board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // Dan graded in every competition
         Assert.All(
@@ -932,7 +947,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         });
 
         // Read the board
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
         // The advanced competition, second in the taxonomy's order
         var advanced = board.Competitions[1];
@@ -975,9 +990,12 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         });
 
         // A change of the mark
-        var grade = await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(5));
+        var standing = await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(5));
 
-        // Handed back as the grade, by the grader who made it
+        // Handed back as the grade, still a first pass
+        var grade = Assert.IsType<OpenGradeDto>(standing).Grade;
+
+        // Carrying the new mark, by the grader who made it
         Assert.Equal((5, _graderId), (grade?.Mark, grade?.UpdatedBy.Id));
     });
 
@@ -1026,9 +1044,12 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
             await transaction.CommitAsync();
 
             // The comment, once let through
-            var grade = await waiting;
+            var standing = await waiting;
 
-            // Handed back
+            // Handed back still a first pass
+            var grade = Assert.IsType<OpenGradeDto>(standing).Grade;
+
+            // Holding a grade
             Assert.NotNull(grade);
 
             // Carrying the mark the comment waited behind
@@ -1064,19 +1085,22 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal(_aliceId, alice.UserId);
 
         // Final
-        Assert.True(alice.Grade.IsFinal);
+        var grade = Assert.IsType<FinalGradeDto>(alice.Standing).Grade;
 
         // Otherwise as it stood
-        Assert.Equal((4, 1, "Neat."), (alice.Grade.Mark, alice.Grade.Help, alice.Grade.InternalComment));
+        Assert.Equal((4, 1, "Neat."), (grade.Mark, grade.Help, grade.InternalComment));
 
         // By the grader who made it final
-        Assert.Equal(_otherGraderId, alice.Grade.UpdatedBy.Id);
+        Assert.Equal(_otherGraderId, grade.UpdatedBy.Id);
 
         // The graded group's board, read after
-        var board = await service.GetBoardAsync(GradedSlug);
+        var board = await service.GetBoardAsync(_graderId, GradedSlug);
+
+        // Alice's first problem final there too
+        Assert.IsType<FinalGradeCellDto>(GradeOf(board, _aliceId, _advancedFirstId).Cell);
 
         // Bob's second problem still not final
-        Assert.False(GradeOf(board, _bobId, _advancedSecondId).Grade?.IsFinal);
+        Assert.IsType<OpenGradeCellDto>(GradeOf(board, _bobId, _advancedSecondId).Cell);
     });
 
     /// <summary>
@@ -1094,7 +1118,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         var unmarked = await service.FinalizeGradesAsync(_graderId, _advancedFirstId, [_aliceId]);
 
         // Her grade handed back still not final
-        Assert.False(Assert.Single(unmarked).Grade.IsFinal);
+        Assert.IsType<OpenGradeDto>(Assert.Single(unmarked).Standing);
 
         // Then a mark for it
         await service.UpdateGradeAsync(_graderId, _advancedFirstId, _aliceId, WithMark(4));
@@ -1118,7 +1142,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal(3, await CountGradeRowsAsync());
 
         // Still the first grader's
-        Assert.Equal(_graderId, Assert.Single(again).Grade.UpdatedBy.Id);
+        Assert.Equal(_graderId, Assert.IsType<FinalGradeDto>(Assert.Single(again).Standing).Grade.UpdatedBy.Id);
     });
 
     /// <summary>
@@ -1152,7 +1176,9 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         // Bob's settled, Alice's still not
         Assert.Equal(
             [(_aliceId, false), (_bobId, true)],
-            grades.OrderBy(grade => grade.UserId == _bobId).Select(grade => (grade.UserId, grade.Grade.IsFinal)));
+            grades
+                .OrderBy(grade => grade.UserId == _bobId)
+                .Select(grade => (grade.UserId, grade.Standing is FinalGradeDto)));
 
         // Alice handed in a minute past the grace ago
         await MoveAlicesHandInAsync(NoteGraceMinutes + 1);
@@ -1161,7 +1187,7 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         var again = await service.FinalizeGradesAsync(_graderId, _advancedSecondId, [_aliceId]);
 
         // Her grade now settled
-        Assert.True(Assert.Single(again).Grade.IsFinal);
+        Assert.IsType<FinalGradeDto>(Assert.Single(again).Standing);
     });
 
     /// <summary>
@@ -1194,11 +1220,11 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         // The problem made final
         var grades = await service.FinalizeGradesAsync(_graderId, _advancedFirstId, [_aliceId]);
 
-        // Alice's grade, handed back
-        var grade = Assert.Single(grades).Grade;
+        // Alice's grade, handed back final
+        var grade = Assert.IsType<FinalGradeDto>(Assert.Single(grades).Standing).Grade;
 
-        // Final, by the grader who made it so
-        Assert.Equal((true, _graderId), (grade.IsFinal, grade.UpdatedBy.Id));
+        // By the grader who made it so
+        Assert.Equal(_graderId, grade.UpdatedBy.Id);
     });
 
     /// <summary>
@@ -1243,11 +1269,11 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
             // The other change finished, letting the problem be made final
             await transaction.CommitAsync();
 
-            // Alice's grade, once let through
-            var grade = Assert.Single(await waiting).Grade;
+            // Alice's grade, once let through, made final
+            var grade = Assert.IsType<FinalGradeDto>(Assert.Single(await waiting).Standing).Grade;
 
-            // The mark the other grader gave, made final
-            Assert.Equal((4, true), (grade.Mark, grade.IsFinal));
+            // The mark the other grader gave
+            Assert.Equal(4, grade.Mark);
 
             // Their comment kept
             Assert.Equal("Late.", grade.InternalComment);
@@ -1381,18 +1407,6 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     }
 
     /// <summary>
-    /// Finds one entrant's grade on one problem on a board.
-    /// </summary>
-    /// <param name="board">The board to read.</param>
-    /// <param name="userId">The entrant.</param>
-    /// <param name="problemId">The problem.</param>
-    /// <returns>The grade as the board lists it.</returns>
-    private static GradeSummaryDto GradeOf(GradingBoardDto board, Guid userId, Guid problemId) =>
-        board.Competitions
-            .SelectMany(competition => competition.Grades)
-            .Single(summary => summary.UserId == userId && summary.ProblemId == problemId);
-
-    /// <summary>
     /// Reads one student's conversations on one problem, with how they are graded on it.
     /// </summary>
     /// <param name="userId">The student.</param>
@@ -1451,33 +1465,4 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
     /// </summary>
     /// <returns>The count.</returns>
     private Task<int> CountGradeRowsAsync() => QueryValueAsync(context => context.HostedGrades.CountAsync());
-
-    /// <summary>
-    /// Waits until some connection to this test's database is queued behind a lock.
-    /// </summary>
-    private async Task WaitForLockWaiterAsync()
-    {
-        // Asked often, for a few seconds at most
-        for (var attempt = 0; attempt < 200; attempt += 1)
-        {
-            // How many connections to this database are waiting on a lock right now
-            var waiters = await QueryValueAsync(context => context.Database
-                .SqlQueryRaw<int>(
-                    """
-                    SELECT count(*)::int AS "Value" FROM pg_stat_activity
-                    WHERE datname = current_database() AND wait_event_type = 'Lock'
-                    """)
-                .SingleAsync());
-
-            // One is what the test was waiting for
-            if (waiters > 0)
-                return;
-
-            // Otherwise give it a moment
-            await Task.Delay(25);
-        }
-
-        // Nothing ever queued, which is what a change taking no lock looks like
-        throw new TimeoutException("No change ever waited on the entry.");
-    }
 }

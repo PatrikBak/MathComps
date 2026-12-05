@@ -6,7 +6,7 @@ import type { ProblemCardView } from '../types/problem-card-types'
 type ProblemCardLayout = {
   /**
    * Whether the card carries what can be done to the problem, its authors, what it is filed under and the rows under
-   * its statement, beside its number, the problem's name and the statement.
+   * its statement, beside the problem's name and the statement.
    */
   hasDetails: boolean
   /** The card's padding. */

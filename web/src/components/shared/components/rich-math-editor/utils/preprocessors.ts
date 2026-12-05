@@ -1,3 +1,5 @@
+import { lineStartAt } from '@/components/shared/utils/string-utils'
+
 /** Matches the leading list-item marker on a line (bullet `-`/`*`/`+` or numbered `1.`/`1)`) plus its trailing whitespace. */
 const LIST_MARKER_PREFIX_REGEX = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/
 
@@ -61,7 +63,7 @@ export function preprocessDisplayMath(content: string): SourceMappedText {
     /\$\$([\s\S]*?)\$\$/g,
     (match, mathContent: string, offset: number, source: string) => {
       // Look up what precedes the opening `$$` on its current line (in the original, pre-replacement source)
-      const lineStart = offset === 0 ? 0 : source.lastIndexOf('\n', offset - 1) + 1
+      const lineStart = lineStartAt(source, offset)
       const beforeMatch = source.slice(lineStart, offset)
 
       // Three regimes — see the JSDoc above for the rationale of each

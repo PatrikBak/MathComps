@@ -7,6 +7,7 @@ import { RichMathEditorRenderer } from '@/components/shared/components/rich-math
 
 import { useProblemPermalink } from '../hooks/use-problem-permalink'
 import type { SimilarProblem } from '../types/problem-api-types'
+import { problemSourceName } from '../utils/problem-source-name'
 import { IconButton } from './IconButton'
 
 /**
@@ -80,8 +81,8 @@ function SimilarProblemItem({ problem, ordinalNumber }: SimilarProblemItemProps)
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-sm text-foreground">
-            <span className="mr-1 text-xs tabular-nums text-muted">{`#${ordinalNumber}`}</span>{' '}
-            <span className="font-medium">{problem.slug.toUpperCase()}</span>
+            <span className="mr-1 tabular-nums text-muted">{`#${ordinalNumber}`}</span>{' '}
+            <span className="font-medium">{problemSourceName(problem.source)}</span>
           </span>
           <SimilarityScoreIndicator score={problem.similarityScore} />
         </div>

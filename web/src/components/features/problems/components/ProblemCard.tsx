@@ -1,6 +1,7 @@
+import { useDisclosure } from '@mantine/hooks'
 import { Eye, EyeOff } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 import { PROBLEM_ROW_CLASS, ProblemRowLabel } from '@/components/domain/problem/ProblemRow'
 import { CommentModal } from '@/components/features/comments/components/CommentModal'
@@ -18,8 +19,10 @@ import type {
   ProblemCardView,
   TagClickHandler,
 } from '../types/problem-card-types'
+import { problemSourceName } from '../utils/problem-source-name'
 import { ProblemAuthorCredit } from './ProblemAuthorCredit'
 import { ProblemCardActions } from './ProblemCardActions'
+import { ProblemSourceTrail } from './ProblemSourceTrail'
 import { ProblemTagLine } from './ProblemTagLine'
 import { SimilarProblemView } from './SimilarProblemView'
 
@@ -29,8 +32,6 @@ import { SimilarProblemView } from './SimilarProblemView'
 export type ProblemCardProps = {
   /** The slug of the problem the card shows. */
   problemSlug: string
-  /** The card's place in the list, counting from one. */
-  ordinalNumber: number
   /** How the card is drawn. */
   view: ProblemCardView
   /** Whether technique tags show on every card. */
@@ -52,15 +53,14 @@ export type ProblemCardProps = {
 }
 
 /**
- * A problem's card in the library: its number and name, what can be done to it, the statement closed by its authors,
- * its tags with the way to its solution at their right end, and the row opening the problems similar to it. A click
- * on a tag or an author hands it to the filters.
+ * A problem's card in the library: its name, what can be done to it, the statement closed by its authors, its tags
+ * with the way to its solution at their right end, and the row opening the problems similar to it. A click on a tag
+ * or an author hands it to the filters.
  *
- * Drawn compact, the card keeps only its number, the problem's name and the statement.
+ * Drawn compact, the card keeps only the problem's name and the statement.
  */
 export function ProblemCard({
   problemSlug,
-  ordinalNumber,
   view,
   areTechniquesGloballyVisible,
   onTagClick,
@@ -77,8 +77,8 @@ export function ProblemCard({
   // Problems library translations
   const tProblems = useTranslations('problems')
 
-  // Whether the reader opened the similar problems under the statement
-  const [isSimilarOpen, setIsSimilarOpen] = useState(false)
+  // Whether the reader opened the similar problems under the statement, and the function opening or closing them
+  const [isSimilarOpen, { toggle: toggleSimilar }] = useDisclosure(false)
 
   // The problem's comments modal
   const commentModal = useCommentModal({ targetType: 'Problem', targetId: problemSlug })
@@ -148,13 +148,20 @@ export function ProblemCard({
           problem.marked && 'opacity-50'
         )}
       >
-        {/* Header: the number and the problem's name, then what can be done to it */}
-        <header className="flex items-start gap-3">
-          <h2 className="min-w-0 flex-1 text-sm text-foreground hyphens-none sm:text-base">
-            <span className="mr-1 text-xs tabular-nums text-muted sm:text-sm">{`#${ordinalNumber}`}</span>{' '}
-            <span className="font-medium">{problem.slug.toUpperCase()}</span>
+        {/* Header: the problem's name, then what can be done to it */}
+        <header className={cn(layout.hasDetails && 'flex items-center gap-x-2 sm:gap-x-3')}>
+          {/* The name, never under 13rem (or the room the menu leaves it on a narrower card), and up to its one line
+              once every action stands */}
+          <h2
+            className={cn(
+              'text-foreground hyphens-none',
+              layout.hasDetails && 'max-w-max flex-[1_0_min(13rem,100%_-_2.5rem)]'
+            )}
+          >
+            <ProblemSourceTrail source={problem.source} />
           </h2>
 
+          {/* What can be done to the problem, the actions without room folded into a menu */}
           {layout.hasDetails && (
             <ProblemCardActions
               problem={problem}
@@ -198,7 +205,7 @@ export function ProblemCard({
           <div className="-mx-3 mt-2 flex flex-wrap gap-1">
             <button
               type="button"
-              onClick={() => setIsSimilarOpen(!isSimilarOpen)}
+              onClick={toggleSimilar}
               aria-expanded={isSimilarOpen}
               className={cn(PROBLEM_ROW_CLASS, isSimilarOpen && 'bg-foreground/5')}
             >
@@ -219,7 +226,7 @@ export function ProblemCard({
       <CommentModal
         isOpen={commentModal.isOpen}
         onClose={commentModal.close}
-        title={problem.slug.toUpperCase()}
+        title={problemSourceName(problem.source)}
         target={{ targetType: 'Problem', targetId: problem.slug }}
       />
     </div>
