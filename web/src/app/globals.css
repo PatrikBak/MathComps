@@ -297,6 +297,11 @@
   @apply data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2;
 }
 
+/* A mark warning about something, in the theme's warning colour */
+@utility warning-mark {
+  @apply rounded-md bg-warning/10 text-warning;
+}
+
 html {
   hyphens: auto;
   word-break: normal;

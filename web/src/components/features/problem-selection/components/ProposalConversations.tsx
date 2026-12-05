@@ -12,7 +12,6 @@ import { useStepHotkeys } from '@/hooks/use-step-hotkeys'
 
 import { useProposalConversations } from '../hooks/use-proposal-conversations'
 import type { Proposal } from '../model/selection-types'
-import { WARNING_MARK_CLASS } from './CategoryMarks'
 
 /**
  * Props for the {@link ProposalConversations} component.
@@ -100,9 +99,7 @@ function OlderStatementMark() {
   const t = useTranslations('problemSelection.conversations')
 
   return (
-    <span
-      className={cn(WARNING_MARK_CLASS, 'inline-flex items-center gap-1 px-1.5 py-0.5 text-xs')}
-    >
+    <span className="warning-mark inline-flex items-center gap-1 px-1.5 py-0.5 text-xs">
       <History size={12} />
       {t('olderStatement')}
     </span>

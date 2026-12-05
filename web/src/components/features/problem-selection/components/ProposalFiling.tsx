@@ -18,7 +18,7 @@ import {
   type ProposalRating,
   RATING_ASPECTS,
 } from '../model/selection-types'
-import { PlacementMark, RecommendedMarks, WARNING_MARK_CLASS } from './CategoryMarks'
+import { PlacementMark, RecommendedMarks } from './CategoryMarks'
 import { RatingBreakdown } from './RatingBreakdown'
 import { useLoadedSelection } from './SelectionWorkspaceProvider'
 
@@ -162,5 +162,5 @@ type FilingWarningProps = {
  */
 function FilingWarning({ children }: FilingWarningProps) {
   // The warning, as a mark in the warning colour
-  return <span className={cn(WARNING_MARK_CLASS, 'px-1.5 py-0.5 text-xs')}>{children}</span>
+  return <span className="warning-mark px-1.5 py-0.5 text-xs">{children}</span>
 }
