@@ -23,9 +23,9 @@ type UseAdminNoteFeedResult = {
   hasMore: boolean
   /** Whether another page is on its way. */
   isLoadingMore: boolean
-  /** Whether what is settled is being left out. */
+  /** Whether only the open notes are shown, leaving out the settled ones and praise. */
   openOnly: boolean
-  /** Leaves out what is settled, or puts it back. */
+  /** Shows only the open notes, or every note again. */
   setOpenOnly: (openOnly: boolean) => void
   /** Loads the next page, keeping the ones already read. */
   loadMore: () => void
@@ -47,7 +47,7 @@ export function useAdminNoteFeed(enabled: boolean): UseAdminNoteFeedResult {
   // The language the feed is read in
   const locale = useLocale()
 
-  // Whether what is settled is being left out
+  // Whether only the open notes are shown
   const [openOnly, setOpenOnly] = useState(false)
 
   // Fetches one page of notes

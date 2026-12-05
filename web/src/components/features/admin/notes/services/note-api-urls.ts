@@ -10,7 +10,7 @@ const FEED_PATH = `${ADMIN_DEFENSE_PATH}/notes`
 /**
  * Builds the URL for reading notes across every conversation.
  *
- * @param openOnly - Whether to leave out the notes already settled.
+ * @param openOnly - Whether to keep only the open notes.
  * @param pageNumber - 1-based page index to retrieve.
  * @returns The feed URL.
  */
