@@ -186,6 +186,7 @@
     "ProposalRatingValue": "That score isn't on the scale.",
     "RateLimited": "You're doing that too fast. Please wait a moment and try again.",
     "ReviewNoteNotFound": "This note no longer exists.",
+    "ReviewNoteNotSettleable": "This note is praise, so there's nothing to resolve.",
     "ReviewNoteTarget": "That reply is no longer there.",
     "ReviewNoteValue": "That note isn't valid.",
     "ReviewTarget": "That reply is no longer there.",

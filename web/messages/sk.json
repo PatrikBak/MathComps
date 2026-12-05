@@ -186,6 +186,7 @@
     "ProposalRatingValue": "Toto číslo nie je na stupnici.",
     "RateLimited": "Príliš veľa požiadaviek. Chvíľu počkaj a skús to znova.",
     "ReviewNoteNotFound": "Táto poznámka už neexistuje.",
+    "ReviewNoteNotSettleable": "Táto poznámka je pochvala, takže nie je čo vyriešiť.",
     "ReviewNoteTarget": "Táto odpoveď už neexistuje.",
     "ReviewNoteValue": "Táto poznámka nie je platná.",
     "ReviewTarget": "Táto odpoveď už neexistuje.",
