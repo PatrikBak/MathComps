@@ -17,7 +17,7 @@ type LoginButtonProps = {
 }
 
 /**
- * A subtle login button with a text link style and rounded outline.
+ * A subtle login button with a text link style and a rounded edge.
  * Used in places where a less prominent login CTA is appropriate.
  */
 export function LoginButton({ className, onBeforeRedirect }: LoginButtonProps) {
@@ -36,7 +36,7 @@ export function LoginButton({ className, onBeforeRedirect }: LoginButtonProps) {
       className={cn(
         'flex items-center gap-2 text-brand-light hover:text-brand-light/80',
         'py-2 px-4 rounded-full',
-        'outline outline-foreground/10 hover:outline-foreground/50',
+        'ring-1 ring-foreground/10 hover:ring-foreground/50',
         'transition-all text-sm',
         className
       )}

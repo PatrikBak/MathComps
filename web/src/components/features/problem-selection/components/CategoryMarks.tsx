@@ -45,10 +45,10 @@ export type SlotSquareLook = {
 export function slotSquareLook(state: SlotSquareState, hue: number | null): SlotSquareLook {
   // Each state its own look
   switch (state) {
-    // A dashed outline around nothing
+    // A dashed edge around nothing
     case 'empty':
       return {
-        className: 'text-muted outline-1 -outline-offset-1 outline-dashed outline-foreground/25',
+        className: 'text-muted border border-dashed border-foreground/25',
         style: {},
       }
 
