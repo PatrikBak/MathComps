@@ -526,15 +526,18 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         // The examiner's reply
         var replyId = started.Turns[^1].Id;
 
+        // Every way a reply can go wrong, the categories a report can name together
+        List<DefenseReportCategory> faults = [.. DefenseReportCategory.Failures];
+
         // Everything the student has said about the conversation
         await QueryAsync(async context =>
         {
-            // One report naming every fault there is, so every category is read back
+            // One report naming every fault there is, so every one of them is read back
             context.DefenseTurnReports.Add(new DefenseTurnReport
             {
                 SessionId = started.Id,
                 TurnId = replyId,
-                Categories = [.. Enum.GetValues<DefenseReportCategory>()],
+                Categories = faults,
                 Comment = "she just told me",
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow,
@@ -567,7 +570,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // And every way the reply went wrong, in the order the report holds them
         var report = Assert.Single(listed.Reports);
-        Assert.Equal(Enum.GetValues<DefenseReportCategory>(), report.Categories);
+        Assert.Equal(faults, report.Categories);
 
         // Along with what the student said in their own words
         Assert.Equal("she just told me", report.Comment);

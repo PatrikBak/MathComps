@@ -6,9 +6,8 @@ namespace MathComps.Domain.EfCoreEntities;
 /// it always reads as their current verdict on the conversation.
 /// </summary>
 /// <remarks>
-/// Distinct in kind from a <see cref="DefenseTurnReport"/>, which reports a fault: this records where the
-/// conversation got the student, whether or not anything went wrong, and so is the only feedback a defense that
-/// worked leaves.
+/// Distinct in kind from a <see cref="DefenseTurnReport"/>, which judges one reply: this records where the whole
+/// conversation got the student, whether or not anything went wrong.
 /// </remarks>
 public class DefenseSessionFeedback
 {

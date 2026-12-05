@@ -31,7 +31,7 @@ namespace MathComps.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "comment_status", new[] { "active", "deleted", "superseded" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "comment_target_type", new[] { "handout", "hosted_grade", "news", "problem", "proposal", "selection_paper" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "defense_outcome", new[] { "confirmed_the_solution", "found_the_mistake", "not_enough_help", "something_else", "was_off" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "defense_report_category", new[] { "gave_away", "missed_the_mistake", "misunderstood", "other", "said_something_wrong", "tone" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "defense_report_category", new[] { "gave_away", "missed_the_mistake", "misunderstood", "other", "praise", "said_something_wrong", "tone" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "document_type", new[] { "grading_note", "hints", "solution", "statement" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "examiner_step", new[] { "generate", "language_check", "leak_check", "math_check", "route_check" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "hosted_competition_category", new[] { "advanced", "elementary", "intermediate" });
@@ -100,6 +100,8 @@ namespace MathComps.Infrastructure.Migrations
                     b.ToTable("admin_notes", null, t =>
                         {
                             t.HasCheckConstraint("ck_admin_note_content_not_blank", "coalesce(btrim(content, E' \\t\\n\\r\\f'), '') <> ''");
+
+                            t.HasCheckConstraint("ck_admin_note_praise_never_resolved", "\"category\" IS DISTINCT FROM 'praise' OR \"resolved_at\" IS NULL");
                         });
                 });
 
@@ -877,6 +879,8 @@ namespace MathComps.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_defense_turn_report_categories_not_empty", "cardinality(categories) > 0");
 
                             t.HasCheckConstraint("ck_defense_turn_report_other_needs_comment", "NOT ('other' = ANY(categories)) OR coalesce(btrim(comment, E' \\t\\n\\r\\f'), '') <> ''");
+
+                            t.HasCheckConstraint("ck_defense_turn_report_praise_alone", "NOT ('praise' = ANY(categories)) OR cardinality(categories) = 1");
                         });
                 });
 

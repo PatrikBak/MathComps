@@ -178,7 +178,7 @@ public class DefenseSessionService(
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
         // The session with its turns, the photos they were sent with and the drawings cut out of them (tracked, for
-        // the append below), the student's answer for it and what they hold against its replies, and the columns of
+        // the append below), the student's answer for it and how they judged its replies, and the columns of
         // every target arm, of which the session's kind says which are filled. Split, because turns and reports are
         // each a collection off one row: joined in a single query the database would return every pairing of them,
         // each repeating the session's statement, reference, and settings snapshot. Another user's session never
@@ -270,7 +270,7 @@ public class DefenseSessionService(
 
         // The user's sessions against this target, most recently active first: when each started, its conversation
         // in order with the photos its messages went out with and the drawings cut out of them, the statement it is
-        // argued against, the student's answer for it, and what they hold against its replies. Split, so the turns
+        // argued against, the student's answer for it, and how they judged its replies. Split, so the turns
         // and the reports don't multiply out.
         var rows = await dbContext.DefenseSessions
             .Include(session => session.Turns)

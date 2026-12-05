@@ -1,13 +1,13 @@
 namespace MathComps.Domain.EfCoreEntities;
 
 /// <summary>
-/// A student's report that one examiner reply in a <see cref="DefenseSession"/> went wrong, naming every way it
-/// did. At most one per reply, revised rather than accumulated when the student reports it again, so it always
-/// reads as what they currently hold against it.
+/// A student's report on one examiner reply in a <see cref="DefenseSession"/>: praise for it, or every way it went
+/// wrong. At most one per reply, revised rather than accumulated when the student reports it again, so it always
+/// reads as their current judgement of it.
 /// </summary>
 /// <remarks>
 /// A report never outlives the reply it is against: rewinding past that reply takes the report with it,
-/// as does deleting the whole conversation. What is held against a reply is only worth anything beside the reply
+/// as does deleting the whole conversation. What is said about a reply is only worth anything beside the reply
 /// itself, and a student who drops a reply has dropped what was said about it too.
 /// </remarks>
 public class DefenseTurnReport
@@ -38,12 +38,12 @@ public class DefenseTurnReport
     public DefenseTurn Turn { get; set; } = null!;
 
     /// <summary>
-    /// Every way the reply went wrong.
+    /// Praise alone, or every way the reply went wrong.
     /// </summary>
     public required List<DefenseReportCategory> Categories { get; set; }
 
     /// <summary>
-    /// The student's own account of what went wrong, or null when they gave none. Required alongside
+    /// The student's own account, or null when they gave none. Required alongside
     /// <see cref="DefenseReportCategory.Other"/>, which says nothing on its own.
     /// </summary>
     public required string? Comment { get; set; }
