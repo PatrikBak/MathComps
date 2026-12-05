@@ -41,6 +41,8 @@ const buttonVariants = cva(
           'bg-error/15 border border-error/30 text-error hover:bg-error/25 hover:border-error/50',
       },
       size: {
+        // A fixed height holds one line only, so the label never wraps
+        xs: 'h-7 gap-1.5 rounded-md px-2.5 text-xs whitespace-nowrap',
         sm: 'min-h-9 px-3 text-sm',
         md: 'min-h-11 px-4 text-sm',
         icon: 'h-9 w-9 p-0 rounded-md',
