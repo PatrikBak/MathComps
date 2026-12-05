@@ -4,6 +4,7 @@ using MathComps.Infrastructure.Services.ConversationReview;
 using MathComps.Infrastructure.Services.Defense;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using static MathComps.Infrastructure.Tests.ConversationReview.ReviewNoteSeed;
 
 namespace MathComps.Infrastructure.Tests.ConversationReview;
@@ -279,5 +280,88 @@ public class ReviewNoteServicePostgresTests(PostgresContainerFixture fixture)
             await context.AdminNotes.Where(stored => stored.Id == note.Id)
                 .Select(stored => stored.ResolvedAt)
                 .SingleAsync()));
+    });
+
+    /// <summary>
+    /// A note that is praise holds nothing to fix, so it can be neither settled nor put back to standing.
+    /// </summary>
+    [Fact]
+    public Task Praise_cannot_be_settled() => RunTestAsync(async service =>
+    {
+        // A note praising the reply
+        var praise = await service.CreateAsync(ReviewerId, SessionId, ReplyId, "a lovely hint", Category.Praise);
+
+        // Settling it is refused
+        await Assert.ThrowsAsync<ReviewNoteNotSettleableException>(() =>
+            service.SetResolvedAsync(praise.Id, resolved: true));
+
+        // And so is putting it back to standing
+        await Assert.ThrowsAsync<ReviewNoteNotSettleableException>(() =>
+            service.SetResolvedAsync(praise.Id, resolved: false));
+    });
+
+    /// <summary>
+    /// Revising a settled note keeps it settled while it still names a failure, and clears the settling once it
+    /// turns into praise, which holds nothing to fix.
+    /// </summary>
+    [Fact]
+    public Task Revising_a_settled_note_keeps_it_settled_until_it_turns_into_praise() => RunTestAsync(async service =>
+    {
+        // A note naming a failure
+        var note = await service.CreateAsync(
+            ReviewerId, SessionId, ReplyId, "she gave it away", Category.GaveAway);
+
+        // Which somebody settled
+        await service.SetResolvedAsync(note.Id, resolved: true);
+
+        // Its author rewords it under another failure
+        var reworded = await service.UpdateAsync(
+            ReviewerId, note.Id, "her tone gave it away", Category.Tone);
+
+        // It is still settled
+        Assert.NotNull(reworded.ResolvedAt);
+
+        // Then revises it into praise
+        var revised = await service.UpdateAsync(
+            ReviewerId, note.Id, "on second look, a lovely hint", Category.Praise);
+
+        // It stands as settled by nobody
+        Assert.Null(revised.ResolvedAt);
+    });
+
+    /// <summary>
+    /// The table holds praise to never being settled itself, so a writer that walks past the service can't leave
+    /// praise settled.
+    /// </summary>
+    [Fact]
+    public Task The_database_refuses_settled_praise() => RunTestAsync(async _ =>
+    {
+        // Settled praise, written straight to the table
+        var refused = await Assert.ThrowsAsync<DbUpdateException>(() => QueryAsync(async context =>
+        {
+            // One moment for every stamp
+            var writtenAt = DateTimeOffset.UtcNow;
+
+            // The note
+            context.AdminNotes.Add(new AdminNote
+            {
+                AuthorId = ReviewerId,
+                SessionId = SessionId,
+                TurnId = ReplyId,
+                Content = "a lovely hint",
+                Category = Category.Praise,
+                ResolvedAt = writtenAt,
+                CreatedAt = writtenAt,
+                UpdatedAt = writtenAt,
+            });
+
+            // Push it at the table
+            await context.SaveChangesAsync();
+        }));
+
+        // Refused by the rule keeping praise unsettled
+        Assert.Equal(
+            "ck_admin_note_praise_never_resolved",
+            Assert.IsType<PostgresException>(refused.InnerException).ConstraintName);
     });
 }

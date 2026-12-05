@@ -11,6 +11,6 @@ namespace MathComps.Domain.Contracts.ConversationReview;
 /// conversation's own replies.
 /// </param>
 /// <param name="Content">The note itself (markdown), null when the request sent null.</param>
-/// <param name="Category">Which failure it names, or null to name none.</param>
+/// <param name="Category">Praise, or the failure it names, or null to name neither.</param>
 public record CreateReviewNoteRequest(
     Guid? SessionId, Guid? TurnId, string? Content, DefenseReportCategory? Category);

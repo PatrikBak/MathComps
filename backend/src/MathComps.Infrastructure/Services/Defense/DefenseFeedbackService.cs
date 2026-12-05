@@ -35,19 +35,23 @@ public class DefenseFeedbackService(
         Guid userId, Guid sessionId, Guid turnId, IReadOnlyList<DefenseReportCategory> categories, string? comment,
         CancellationToken cancellationToken = default)
     {
-        // A report that holds nothing against the reply isn't a report, which is a bad request, not a server fault.
+        // A report naming nothing isn't a report, which is a bad request, not a server fault.
         if (categories is [])
             throw new DefenseFeedbackValueException();
 
         // Naming the same way twice says nothing twice.
         var reportedCategories = categories.Distinct().ToList();
 
-        // A way the reply went wrong that the contract doesn't name is a bad request, and refusing it here is what
-        // keeps it from reaching a column that has no label for it.
+        // A category the contract doesn't name is a bad request, and refusing it here is what keeps it from
+        // reaching a column that has no label for it.
         if (reportedCategories.Any(category => !Enum.IsDefined(category)))
             throw new DefenseFeedbackValueException();
 
-        // The student's own account of the fault, reduced to the text it carries.
+        // Praise says the reply did well, so it can't come beside a way the reply went wrong.
+        if (reportedCategories.Count > 1 && reportedCategories.Any(category => !category.NamesAFailure))
+            throw new DefenseFeedbackValueException();
+
+        // The student's own account, reduced to the text it carries.
         var reportedComment = comment.TrimToNull();
 
         // Blaming something off the list without saying what it was leaves nothing to act on.
@@ -72,7 +76,7 @@ public class DefenseFeedbackService(
             var reportedAt = DateTimeOffset.UtcNow;
 
             // Record it as the reply's one and only report. Keeping the key and the first stamp out of the
-            // update leaves a revision the same row, still saying when the student first complained.
+            // update leaves a revision the same row, still saying when the student first reported it.
             await dbContext.DefenseTurnReports
                 .Upsert(new DefenseTurnReport
                 {
@@ -141,7 +145,7 @@ public class DefenseFeedbackService(
         await DefenseSessionWrites.ToOwnedSessionAsync(
             dbContextFactory, turnGate, userId, sessionId, async dbContext =>
         {
-            // Drop what was held against the reply. Naming a reply that carries nothing, or one a rewind has
+            // Drop what was said about the reply. Naming a reply that carries nothing, or one a rewind has
             // since taken, leaves the student exactly where they asked to be, so it passes for done.
             await dbContext.DefenseTurnReports
                 .Where(report => report.SessionId == sessionId && report.TurnId == turnId)

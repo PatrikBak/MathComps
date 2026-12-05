@@ -1,9 +1,10 @@
 namespace MathComps.Domain.EfCoreEntities;
 
 /// <summary>
-/// What went wrong with one examiner reply. Each member names a different thing to go and fix rather than a
-/// different way to be annoyed. Shared by the student's own <see cref="DefenseTurnReport"/> and the
-/// <see cref="AdminNote"/> written while reviewing, so both authors' findings count on one axis.
+/// How one examiner reply was judged: praise for it, or a way it went wrong. Each failure names a different thing
+/// to go and fix rather than a different way to be annoyed. Shared by the student's own
+/// <see cref="DefenseTurnReport"/> and the <see cref="AdminNote"/> written while reviewing, so both authors'
+/// judgements count on one axis.
 /// </summary>
 public enum DefenseReportCategory
 {
@@ -33,8 +34,14 @@ public enum DefenseReportCategory
     Tone,
 
     /// <summary>
-    /// Something the rest of the list doesn't cover, which is why a report naming it carries the student's own
-    /// account of what happened.
+    /// Some other way the reply went wrong, which is why a report naming it carries the student's own account of
+    /// what happened.
     /// </summary>
     Other,
+
+    /// <summary>
+    /// The reply did well and is worth keeping as it is. It holds nothing to fix, so it is never settled, and it
+    /// is never named beside a way the reply went wrong.
+    /// </summary>
+    Praise,
 }

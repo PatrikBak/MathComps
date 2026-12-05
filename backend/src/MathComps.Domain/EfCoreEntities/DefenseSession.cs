@@ -85,7 +85,7 @@ public class DefenseSession
     public ICollection<DefenseTurn> Turns { get; } = [];
 
     /// <summary>
-    /// What the student holds against the conversation's replies, one entry per reported reply.
+    /// How the student judged the conversation's replies, one entry per reported reply.
     /// </summary>
     public ICollection<DefenseTurnReport> Reports { get; } = [];
 }

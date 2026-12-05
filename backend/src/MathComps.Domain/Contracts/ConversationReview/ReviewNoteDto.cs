@@ -15,7 +15,7 @@ namespace MathComps.Domain.Contracts.ConversationReview;
 /// revised or dropped.
 /// </param>
 /// <param name="Content">The note itself (markdown).</param>
-/// <param name="Category">Which failure it names, or null when it names none.</param>
+/// <param name="Category"><inheritdoc cref="AdminNote.Category" path="/summary"/></param>
 /// <param name="ResolvedAt">When it was settled, or null while it still stands.</param>
 /// <param name="CreatedAt">When it was written.</param>
 /// <param name="UpdatedAt">When it last changed.</param>

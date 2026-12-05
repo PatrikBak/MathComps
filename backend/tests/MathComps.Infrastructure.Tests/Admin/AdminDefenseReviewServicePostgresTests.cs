@@ -467,6 +467,51 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
     });
 
     /// <summary>
+    /// A report praising a reply is no complaint, so neither the queue row's report mark nor the reported filter
+    /// counts it.
+    /// </summary>
+    [Fact]
+    public Task A_report_praising_a_reply_is_no_complaint() => RunTestAsync(async service =>
+    {
+        // The student behind the newer conversation praises its opening reply
+        await QueryAsync(async context =>
+        {
+            // The reply they praise
+            var replyId = await context.DefenseTurns
+                .Where(turn => turn.SessionId == NewerSessionId && turn.Role == TranscriptRole.Examiner)
+                .Select(turn => turn.Id)
+                .SingleAsync();
+
+            // Their report on it
+            context.DefenseTurnReports.Add(new DefenseTurnReport
+            {
+                SessionId = NewerSessionId,
+                TurnId = replyId,
+                Categories = [DefenseReportCategory.Praise],
+                Comment = null,
+                CreatedAt = Now,
+                UpdatedAt = Now,
+            });
+
+            // Commit it
+            await context.SaveChangesAsync();
+        });
+
+        // The praised conversation's row
+        var praised = await GetConversationAsync(service, NewerSessionId);
+
+        // Carries no report mark
+        Assert.False(praised.HasStudentReport);
+
+        // The conversations the reported filter leaves
+        var reported = await service.GetQueueAsync(
+            ReviewerId, new AdminDefenseQueueFilter(StudentReported: true), 1, Language.EN);
+
+        // Still only the one holding a complaint
+        Assert.Equal([NewestSessionId], reported.Items.Select(conversation => conversation.Id));
+    });
+
+    /// <summary>
     /// A deleted student is not named in the queue. Deletion leaves the username in the database, since the name
     /// stays reserved for good, so withholding it is each projection's own job.
     /// </summary>

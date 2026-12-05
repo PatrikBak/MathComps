@@ -1946,9 +1946,14 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
              .IsUnique()
              .HasDatabaseName("ux_defense_turn_report_turn_id");
 
-            // A report holding nothing against the reply is an empty row, not a quiet one.
+            // A report naming nothing is an empty row, not a quiet one.
             e.ToTable(t => t.HasCheckConstraint(
                 "ck_defense_turn_report_categories_not_empty", "cardinality(categories) > 0"));
+
+            // Praise says the reply did well, so a report naming it names no way the reply went wrong.
+            e.ToTable(t => t.HasCheckConstraint(
+                "ck_defense_turn_report_praise_alone",
+                "NOT ('praise' = ANY(categories)) OR cardinality(categories) = 1"));
 
             // Blaming something off the list says nothing on its own, so it comes with the student's account
             // of what happened.
@@ -2012,9 +2017,16 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
             // Everything one reviewer has written.
             entity.HasIndex(note => note.AuthorId).HasDatabaseName("ix_admin_note_author_id");
 
-            // A note carrying no text is an empty row, not a quiet one.
-            entity.ToTable(table => table.HasCheckConstraint(
-                "ck_admin_note_content_not_blank", CarriesText("content")));
+            entity.ToTable(table =>
+            {
+                // A note carrying no text is an empty row, not a quiet one.
+                table.HasCheckConstraint("ck_admin_note_content_not_blank", CarriesText("content"));
+
+                // Praise holds nothing to fix, so it is never settled.
+                table.HasCheckConstraint(
+                    "ck_admin_note_praise_never_resolved",
+                    "\"category\" IS DISTINCT FROM 'praise' OR \"resolved_at\" IS NULL");
+            });
         });
 
         #endregion AdminNote

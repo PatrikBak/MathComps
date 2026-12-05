@@ -5,6 +5,7 @@ using MathComps.Infrastructure.Services.Defense;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Category = MathComps.Domain.EfCoreEntities.DefenseReportCategory;
 
 namespace MathComps.Infrastructure.Tests.Defense;
@@ -286,6 +287,29 @@ public class DefenseFeedbackServicePostgresTests(PostgresContainerFixture fixtur
 
         // Which is what the student wrote
         Assert.Equal("she answered in English", comment);
+    });
+
+    /// <summary>
+    /// Praise says the reply did well, so a report naming it names nothing else: praise beside a way the reply went
+    /// wrong is refused, and praise alone lands.
+    /// </summary>
+    [Fact]
+    public Task Praise_stands_alone_in_a_report() => RunTestAsync(async service =>
+    {
+        // Praise beside a way the reply went wrong is refused
+        await Assert.ThrowsAsync<DefenseFeedbackValueException>(() =>
+            service.ReportTurnAsync(
+                _ownerId, _sessionId, _replyId, [Category.Praise, Category.Tone], comment: null));
+
+        // Praise alone lands
+        await service.ReportTurnAsync(_ownerId, _sessionId, _replyId, [Category.Praise], comment: null);
+
+        // The categories it was stored with
+        var categories = await QueryValueAsync(context =>
+            context.DefenseTurnReports.Select(report => report.Categories).SingleAsync());
+
+        // Which is the praise alone
+        Assert.Equal([Category.Praise], categories);
     });
 
     /// <summary>
@@ -731,6 +755,29 @@ public class DefenseFeedbackServicePostgresTests(PostgresContainerFixture fixtur
             // Push it at the table
             await context.SaveChangesAsync();
         });
+    });
+
+    /// <summary>
+    /// The table holds praise to standing alone as well, so a writer that walks past the service can't file praise
+    /// beside a way the reply went wrong.
+    /// </summary>
+    [Fact]
+    public Task The_database_refuses_praise_beside_a_failure() => RunTestAsync(async _ =>
+    {
+        // Praise beside a way the reply went wrong, written straight to the table
+        var refused = await Assert.ThrowsAsync<DbUpdateException>(() => QueryAsync(async context =>
+        {
+            // The report
+            context.DefenseTurnReports.Add(NewReport([Category.Praise, Category.Tone], comment: null));
+
+            // Push it at the table
+            await context.SaveChangesAsync();
+        }));
+
+        // Refused by the rule keeping praise alone
+        Assert.Equal(
+            "ck_defense_turn_report_praise_alone",
+            Assert.IsType<PostgresException>(refused.InnerException).ConstraintName);
     });
 
     /// <summary>

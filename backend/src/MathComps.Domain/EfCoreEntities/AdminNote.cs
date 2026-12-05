@@ -6,9 +6,9 @@ namespace MathComps.Domain.EfCoreEntities;
 /// at most one per reply, notes accumulate: a reply can be wrong in several ways and each gets said separately.
 /// </summary>
 /// <remarks>
-/// Notes are the record a later pass reads to find what keeps going wrong, which is why <see cref="Category"/>
-/// files them on the same axis the conversation author's report uses and <see cref="ResolvedAt"/> separates what
-/// still stands from what a since-shipped fix already covers.
+/// Notes are the record a later pass reads to find what keeps going wrong and what already goes right. That is why
+/// <see cref="Category"/> files them on the same axis the conversation author's report uses, and
+/// <see cref="ResolvedAt"/> separates a failure that still stands from one a since-shipped fix already covers.
 /// </remarks>
 public class AdminNote
 {
@@ -53,13 +53,14 @@ public class AdminNote
     public required string Content { get; set; }
 
     /// <summary>
-    /// Which failure the note names, or null when it names none.
+    /// Praise, or the failure the note names, or null when it names neither.
     /// </summary>
     public required DefenseReportCategory? Category { get; set; }
 
     /// <summary>
     /// When the note was settled, or null while it still stands. A settled note stays where it is and keeps its
-    /// example intact; only what counts as an open problem changes.
+    /// example intact; only what counts as an open problem changes. Never set on
+    /// <see cref="DefenseReportCategory.Praise"/>.
     /// </summary>
     public required DateTimeOffset? ResolvedAt { get; set; }
 
