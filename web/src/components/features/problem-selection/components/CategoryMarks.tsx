@@ -18,11 +18,6 @@ import { type BoardSlot, categoryHue, slotLabel, type SlotPosition } from '../mo
 import type { Proposal } from '../model/selection-types'
 import { useLoadedSelection } from './SelectionWorkspaceProvider'
 
-/**
- * The look of a mark warning about a problem, in the theme's warning colour.
- */
-export const WARNING_MARK_CLASS = 'rounded-md bg-warning/10 text-warning'
-
 /** How a slot's square stands: empty, holding a problem, or picked out from the rest. */
 export type SlotSquareState = 'empty' | 'filled' | 'highlighted'
 

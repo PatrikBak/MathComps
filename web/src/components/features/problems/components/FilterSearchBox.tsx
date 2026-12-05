@@ -2,7 +2,6 @@ import { Lightbulb, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useId, useRef } from 'react'
 
-import { LIGHT_CONTROL_SURFACE_CLASS } from '@/components/shared/components/facets/components/FacetTrigger'
 import { Kbd } from '@/components/shared/components/Kbd'
 import { ManualHyphens } from '@/components/shared/components/ManualHyphens'
 import { Tooltip } from '@/components/shared/components/Tooltip'
@@ -142,8 +141,7 @@ export function FilterSearchBox({ filters, onFiltersChange }: FilterSearchBoxPro
           value={filters.searchText}
           onChange={(event) => updateFilter('searchText', event.target.value)}
           className={cn(
-            'form-input focus-visible:border-focus/70',
-            LIGHT_CONTROL_SURFACE_CLASS,
+            'form-input light-control focus-visible:border-focus/70',
             filters.searchText && 'pr-9'
           )}
           placeholder={t('search.placeholder')}

@@ -3,7 +3,6 @@
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { LIGHT_CONTROL_SURFACE_CLASS } from '@/components/shared/components/facets/components/FacetTrigger'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import type { UsePoolFiltersResult } from '../hooks/use-pool-filters'
@@ -48,7 +47,7 @@ export function PoolTools({ mode, filters, counts }: PoolToolsProps) {
           // Drawn as light and as tall as the facet pills below, since it sits on the page itself
           className={cn(
             'form-input py-1.5 pl-9 placeholder:text-muted focus-visible:border-focus/70',
-            LIGHT_CONTROL_SURFACE_CLASS
+            'light-control'
           )}
         />
       </label>

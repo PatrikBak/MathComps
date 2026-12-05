@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl'
 import type { RefObject } from 'react'
 
-import { FLOATING_PANEL_FILL_CLASS } from '@/components/shared/components/DropdownMenu'
 import { SegmentedSwitch } from '@/components/shared/components/SegmentedSwitch'
 import { cn } from '@/components/shared/utils/css-utils'
 import { preventFocusLoss } from '@/components/shared/utils/dom-utils'
@@ -57,7 +56,7 @@ export function LogicToggle({ value, onChange, labels, searchRef }: LogicToggleP
     <div
       className={cn(
         'flex items-center justify-between gap-2 border-b border-foreground/10 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-muted',
-        FLOATING_PANEL_FILL_CLASS
+        'bg-floating-panel'
       )}
       // A press anywhere along the switch leaves focus where it was
       onMouseDown={preventFocusLoss}

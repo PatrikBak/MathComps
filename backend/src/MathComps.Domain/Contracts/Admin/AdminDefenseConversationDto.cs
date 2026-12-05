@@ -25,7 +25,7 @@ namespace MathComps.Domain.Contracts.Admin;
 /// How many of the student's messages arrived after it was last read; every one of them when it never has been.
 /// </param>
 /// <param name="NoteCount">How many notes have been written about it.</param>
-/// <param name="HasStudentReport">Whether the student reported any of its replies.</param>
+/// <param name="HasStudentReport">Whether the student reported something wrong with any of its replies.</param>
 /// <param name="HasStudentFeedback">Whether the student said where it left them.</param>
 public record AdminDefenseConversationDto(
     Guid Id,

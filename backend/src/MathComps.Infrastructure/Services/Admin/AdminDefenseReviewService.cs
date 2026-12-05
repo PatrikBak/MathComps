@@ -115,6 +115,9 @@ public class AdminDefenseReviewService(
         var allSessions = dbContext.DefenseSessions;
         var allNotes = dbContext.AdminNotes;
 
+        // The categories a complaint names, which a report praising the reply names none of.
+        var failures = DefenseReportCategory.Failures;
+
         // The page itself, the conversations spoken to most recently first. The ids break ties so that two last
         // spoken to in the same instant can't swap places between one page and the next. Cutting the page before
         // the join is what keeps the per-row extras paid for on the page rather than on everything matched.
@@ -155,7 +158,8 @@ public class AdminDefenseReviewService(
                         turn.Role == TranscriptRole.Candidate
                         && (row.ReadAt == null || turn.CreatedAt > row.ReadAt)),
                     allNotes.Count(note => note.SessionId == session.Id),
-                    session.Reports.Any(),
+                    // ReSharper disable once ConvertClosureToMethodGroup (EF translates a lambda, never a method group)
+                    session.Reports.Any(report => report.Categories.Any(category => failures.Contains(category))),
                     session.Feedback != null))
             .ToListAsync(cancellationToken);
 
@@ -441,9 +445,17 @@ public class AdminDefenseReviewService(
                 ? sessions.Where(session => dbContext.AdminNotes.Any(note => note.SessionId == session.Id))
                 : sessions.Where(session => !dbContext.AdminNotes.Any(note => note.SessionId == session.Id));
 
-        // Conversations where the student called out a reply.
+        // Conversations where the student said something went wrong with a reply.
         if (filter.StudentReported)
-            sessions = sessions.Where(session => session.Reports.Any());
+        {
+            // The categories a complaint names.
+            var failures = DefenseReportCategory.Failures;
+
+            // Keep the conversations holding a report naming one of them.
+            // ReSharper disable once ConvertClosureToMethodGroup (EF translates a lambda, never a method group)
+            sessions = sessions.Where(session =>
+                session.Reports.Any(report => report.Categories.Any(category => failures.Contains(category))));
+        }
 
         // Conversations the student said something about.
         if (filter.StudentFeedback)
