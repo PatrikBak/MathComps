@@ -11,12 +11,11 @@ import { useMemo, useState } from 'react'
 
 import { useSelectPanel } from '@/components/shared/components/select/hooks/use-select-panel'
 import {
-  getSelectOptionClassName,
-  SELECT_OPTION_LABEL_CLASS_NAME,
-  SELECT_PANEL_CLASS_NAME,
   SelectChevron,
+  SelectOptionLabel,
+  SelectOptionRow,
+  SelectPanelSurface,
 } from '@/components/shared/components/select/select-parts'
-import { TruncatedText } from '@/components/shared/components/TruncatedText'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
@@ -175,10 +174,11 @@ function SearchableSelectPanel({
 
   return (
     <ComboboxOptions
+      as={SelectPanelSurface}
       portal
       ref={refs.setFloating}
       style={floatingStyles}
-      className={cn('empty:hidden', SELECT_PANEL_CLASS_NAME)}
+      className="empty:hidden"
     >
       {options.length === 0 ? (
         <p className="px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-muted">
@@ -186,12 +186,8 @@ function SearchableSelectPanel({
         </p>
       ) : (
         options.map((option) => (
-          <ComboboxOption
-            key={option.value}
-            value={option.value}
-            className={getSelectOptionClassName}
-          >
-            <TruncatedText className={SELECT_OPTION_LABEL_CLASS_NAME}>{option.label}</TruncatedText>
+          <ComboboxOption key={option.value} value={option.value} as={SelectOptionRow}>
+            <SelectOptionLabel>{option.label}</SelectOptionLabel>
           </ComboboxOption>
         ))
       )}
