@@ -208,7 +208,15 @@ public class OrganizationMemberServicePostgresTests(PostgresContainerFixture fix
         SelectionSeed.NewMember(context, "member@example.com", _addedAt);
 
         // Another organization, whose name runs ahead of MathComps' where its slug runs after.
-        var other = new Organization { Slug = "other", Name = "Alpha", NeedsEveryLanguage = false };
+        var other = new Organization
+        {
+            Slug = "other",
+            Name = "Alpha",
+            NeedsEveryLanguage = false,
+            BeautyTop = 5,
+            RatesDifficultyPerCategory = false,
+            DifficultyTop = 5,
+        };
         context.Organizations.Add(other);
 
         // The outsider's address on the other organization's list.

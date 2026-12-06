@@ -56,6 +56,8 @@ export const BACKEND_ERROR_CODES = [
   'ProblemSlugTaken',
   'ProfileValueInvalid',
   'ProposalNotLead',
+  'ProposalRatingRepeatedScale',
+  'ProposalRatingScale',
   'ProposalRatingValue',
   'RateLimited',
   'ReviewNoteNotFound',
