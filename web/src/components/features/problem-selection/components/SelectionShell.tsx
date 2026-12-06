@@ -5,9 +5,9 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Activity, type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/shared/components/Button'
-import { COMPACT_PANEL_CLASS } from '@/components/shared/components/EmptyState'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
 import { ProseLink } from '@/components/shared/components/ProseLink'
+import { CompactPanel } from '@/components/shared/components/StandInPanels'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 import { useLoginRedirect } from '@/hooks/use-login-redirect'
@@ -140,12 +140,7 @@ function SelectionAccess({ children }: SelectionAccessProps) {
     case 'retrying':
     case 'offline':
       return (
-        <FetchStatePlaceholder
-          uiState={uiState}
-          className={COMPACT_PANEL_CLASS}
-          empty={null}
-          failed={null}
-        />
+        <FetchStatePlaceholder uiState={uiState} as={CompactPanel} empty={null} failed={null} />
       )
 
     // The read gave up: an account off the organization's list is turned away,
@@ -183,7 +178,7 @@ type SelectionNoticeProps = {
  */
 function SelectionNotice({ children }: SelectionNoticeProps) {
   // The notice in the dashed panel
-  return <div className={cn(COMPACT_PANEL_CLASS, 'text-sm text-muted')}>{children}</div>
+  return <CompactPanel className="text-sm text-muted">{children}</CompactPanel>
 }
 
 /**

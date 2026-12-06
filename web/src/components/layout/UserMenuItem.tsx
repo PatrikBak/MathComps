@@ -22,7 +22,7 @@ export type UserMenuItemVariant = 'dropdown' | 'mobile'
 /**
  * The layout and text of a row of the user menu, in each place it is drawn, whether or not it can be picked.
  */
-export const USER_MENU_ROW_CLASS: Record<UserMenuItemVariant, string> = {
+const USER_MENU_ROW_CLASS: Record<UserMenuItemVariant, string> = {
   dropdown: 'flex items-center gap-3 px-4 py-2.5 text-sm text-foreground/70',
   // A drawer row's padding hangs into the drawer's gutter, so its tile starts where the page links' text does
   mobile: 'flex items-center gap-3 -mx-4 px-4 py-3 text-base font-medium text-muted-foreground',
@@ -83,6 +83,33 @@ export function UserMenuTile({ className, children }: UserMenuTileProps) {
       className={cn('w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0', className)}
     >
       {children}
+    </div>
+  )
+}
+
+/**
+ * Props for the {@link UserMenuHeading} component.
+ */
+type UserMenuHeadingProps = {
+  /** The heading's id. */
+  id: string
+  /** Where the heading is drawn */
+  variant: UserMenuItemVariant
+  /** The coloured square the heading opens with. */
+  tile: ReactNode
+  /** The heading's words. */
+  children: ReactNode
+}
+
+/**
+ * A heading over a group of user menu items, laid out like an item but with nothing to pick.
+ */
+export function UserMenuHeading({ id, variant, tile, children }: UserMenuHeadingProps) {
+  // The heading's tile and words, on an item's row
+  return (
+    <div id={id} className={USER_MENU_ROW_CLASS[variant]}>
+      {tile}
+      <span>{children}</span>
     </div>
   )
 }

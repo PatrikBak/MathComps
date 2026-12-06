@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { PAGE_PANEL_CLASS } from './EmptyState'
+import { PagePanel } from './StandInPanels'
 
 /**
  * The props of {@link ResultsPlaceholder}.
@@ -22,12 +22,13 @@ type ResultsPlaceholderProps = {
  * panel for an empty list.
  */
 export function ResultsPlaceholder({ icon: Icon, title, hint, children }: ResultsPlaceholderProps) {
+  // The page-sized panel with its mark, headline and hint
   return (
-    <div className={PAGE_PANEL_CLASS}>
+    <PagePanel>
       <Icon size={40} className="mb-3 text-muted" />
       <h3 className="font-medium text-foreground">{title}</h3>
       <p className="mt-1 text-sm text-muted">{hint}</p>
       {children}
-    </div>
+    </PagePanel>
   )
 }

@@ -40,6 +40,12 @@ export type FacetSortMode = 'alpha' | 'count-desc' | 'count-asc'
 export type FacetSelectionMode = 'single' | 'multiple'
 
 /**
+ * How a facet control sits on the page: filling the column it stands in, under a heading naming it, or as a
+ * pill in a row of them, carrying that name itself.
+ */
+export type FacetControlShape = 'stacked' | 'pill'
+
+/**
  * The labelled sections a facet's options are split into.
  */
 export type FacetGrouping = {

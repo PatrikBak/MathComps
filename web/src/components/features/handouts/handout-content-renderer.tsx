@@ -18,8 +18,6 @@ import { assertNever } from '@/components/shared/utils/assert-never'
 import { getDocumentUrl, getProblemImageUrl } from '@/components/shared/utils/asset-urls'
 import { cn } from '@/components/shared/utils/css-utils'
 
-import { HIGHLIGHTED_PARAGRAPH_CLASSES } from './handout-colors'
-
 /** One handout block, with whatever punctuation an inline formula claimed from it. */
 type GluedContentBlock = MathGlueResult<RawContentBlock, MathBlock, GlueWrapperBlock>
 
@@ -274,7 +272,7 @@ export function renderRawContentBlock(
         <div
           className={cn(
             'relative my-6 rounded-lg border p-4 shadow-lg',
-            HIGHLIGHTED_PARAGRAPH_CLASSES
+            'border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/10 to-pink-500/10'
           )}
         >
           <div className="relative">{paragraphParts}</div>

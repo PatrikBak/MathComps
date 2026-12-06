@@ -2,8 +2,9 @@ import { Inbox, SearchX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/shared/components/Button'
-import { COMPACT_PANEL_CLASS, EmptyState } from '@/components/shared/components/EmptyState'
+import { EmptyState } from '@/components/shared/components/EmptyState'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
+import { CompactPanel } from '@/components/shared/components/StandInPanels'
 import type { QueryUiState } from '@/lib/query-ui-state'
 
 /**
@@ -39,7 +40,7 @@ export function DefenseReviewPlaceholder({
   return (
     <FetchStatePlaceholder
       uiState={uiState}
-      className={COMPACT_PANEL_CLASS}
+      as={CompactPanel}
       // Nothing matched, which the reader can do something about only when they narrowed it themselves
       empty={
         isFiltered ? (
@@ -51,22 +52,22 @@ export function DefenseReviewPlaceholder({
             compact
           />
         ) : (
-          <div className={COMPACT_PANEL_CLASS}>
+          <CompactPanel>
             <Inbox size={22} className="text-muted" aria-hidden="true" />
             <p className="font-medium text-foreground">{t('empty')}</p>
             <p className="text-sm text-muted">{t('emptyHint')}</p>
-          </div>
+          </CompactPanel>
         )
       }
       // It gave up, and the whole page is riding on this one fetch, so the way to ask again stands here
       failed={
-        <div className={COMPACT_PANEL_CLASS}>
+        <CompactPanel>
           <p className="font-medium text-foreground">{t('failed')}</p>
           <p className="text-sm text-muted">{t('failedHint')}</p>
           <Button variant="secondary" size="sm" onClick={onRetry}>
             {tActions('retry')}
           </Button>
-        </div>
+        </CompactPanel>
       }
     />
   )

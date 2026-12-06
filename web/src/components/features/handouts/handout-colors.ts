@@ -105,13 +105,6 @@ export const ENVIRONMENT_ACCENT: Record<HandoutEnvironmentType, DisclosureAccent
 }
 
 /**
- * Tailwind color classes for the surround applied to a highlighted paragraph
- * — gradient tint plus border accent.
- */
-export const HIGHLIGHTED_PARAGRAPH_CLASSES =
-  'border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/10 to-pink-500/10'
-
-/**
  * How a hint's collapsible row reads, whichever environment it hangs off.
  */
 export const HINT_ACCENT: DisclosureAccent = {

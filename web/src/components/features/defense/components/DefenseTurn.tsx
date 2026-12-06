@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { Button } from '@/components/shared/components/Button'
+import { Eyebrow } from '@/components/shared/components/Eyebrow'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
 import { cn } from '@/components/shared/utils/css-utils'
 import { formatDurationMs } from '@/components/shared/utils/duration-utils'
@@ -13,7 +14,7 @@ import { formatDurationMs } from '@/components/shared/utils/duration-utils'
 import { TURN_ID_ATTRIBUTE } from '../hooks/use-reveal-pointed-turn'
 import type { Turn, TurnReportKind } from '../model/defense-types'
 import { DefenseTurnPhotos } from './DefenseTurnPhotos'
-import { TURN_LABEL_CLASS, TURN_REPORT_ICONS, TURN_STYLES } from './turn-styles'
+import { TURN_REPORT_ICONS, TURN_STYLES } from './turn-styles'
 
 /**
  * A control a turn offers its reader, and what it is called. What pressing it does to the turn is the caller's to
@@ -259,7 +260,11 @@ export function DefenseTurn({
             <span className="text-[11px] font-bold tabular-nums text-muted">{replyNumber}</span>
           )}
 
-          {!style.hasOwnBox && <div className={cn(TURN_LABEL_CLASS, style.label)}>{label}</div>}
+          {!style.hasOwnBox && (
+            <Eyebrow size="sm" className={style.label}>
+              {label}
+            </Eyebrow>
+          )}
 
           {durationMs !== null && (
             <span className="text-[11px] tabular-nums text-muted">

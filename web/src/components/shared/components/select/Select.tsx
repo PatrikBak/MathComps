@@ -6,11 +6,10 @@ import { useState } from 'react'
 
 import { useSelectPanel } from '@/components/shared/components/select/hooks/use-select-panel'
 import {
-  getSelectOptionClassName,
-  SELECT_OPTION_LABEL_CLASS_NAME,
-  SELECT_PANEL_CLASS_NAME,
-  SELECT_PLACEHOLDER_CLASS_NAME,
   SelectChevron,
+  SelectOptionLabel,
+  SelectOptionRow,
+  SelectPanelSurface,
 } from '@/components/shared/components/select/select-parts'
 import { TruncatedText } from '@/components/shared/components/TruncatedText'
 import { cn } from '@/components/shared/utils/css-utils'
@@ -67,12 +66,11 @@ export function Select({ options, value, onChange, placeholder, className }: Sel
               className
             )}
           >
-            {/* Selected label, or the placeholder */}
+            {/* Selected label, or the placeholder, dimmed here since `.form-input::placeholder`
+                only reaches a real input */}
             <span className="min-w-0 flex items-center gap-2 truncate">
               <TruncatedText
-                className={
-                  selectedOption === undefined ? SELECT_PLACEHOLDER_CLASS_NAME : 'text-foreground'
-                }
+                className={selectedOption === undefined ? 'text-muted/40' : 'text-foreground'}
               >
                 {selectedOption?.label ?? placeholder}
               </TruncatedText>
@@ -114,28 +112,17 @@ function SelectPanel({ open, triggerElement, options }: SelectPanelProps) {
   const { refs, floatingStyles } = useSelectPanel(open, triggerElement)
 
   return (
-    <ListboxOptions
-      portal
-      ref={refs.setFloating}
-      style={floatingStyles}
-      className={SELECT_PANEL_CLASS_NAME}
-    >
+    <ListboxOptions as={SelectPanelSurface} portal ref={refs.setFloating} style={floatingStyles}>
       {options.map((option) => {
         // The choice's own icon, if it carries one
         const Icon = option.icon
 
         // The row for this choice
         return (
-          <ListboxOption
-            key={option.value}
-            value={option.value}
-            className={getSelectOptionClassName}
-          >
+          <ListboxOption key={option.value} value={option.value} as={SelectOptionRow}>
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {Icon && <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" />}
-              <TruncatedText className={SELECT_OPTION_LABEL_CLASS_NAME}>
-                {option.label}
-              </TruncatedText>
+              <SelectOptionLabel>{option.label}</SelectOptionLabel>
             </div>
           </ListboxOption>
         )

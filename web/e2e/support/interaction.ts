@@ -25,6 +25,9 @@ const QR_READ_SIDE = 512
 /** How long sign-in has to settle before the header's user menu is called missing. */
 const SIGN_IN_TIMEOUT_MS = 15_000
 
+/** How far, in pixels, two edges may disagree and still count as one: a scaled box lands between pixels. */
+const SUBPIXEL_SLACK_PX = 1
+
 /**
  * Opens the header's user menu once the page is up.
  *
@@ -232,9 +235,6 @@ export function topInView(element: Locator): Promise<number> {
  * @returns Whether the panel shows, sized to what it holds and clear of its opener.
  */
 export async function isPanelPlaced(panel: Locator, opener: Locator): Promise<boolean> {
-  // How far, in pixels, two edges may disagree and still count as one, since a scaled box lands between pixels
-  const SUBPIXEL_SLACK_PX = 1
-
   // Where the opener stands
   const openerBox = await opener.boundingBox()
 
@@ -272,6 +272,30 @@ export async function isPanelPlaced(panel: Locator, opener: Locator): Promise<bo
       return holdsAllInside && isClearOfOpener
     },
     { opener: openerBox, slack: SUBPIXEL_SLACK_PX }
+  )
+}
+
+/**
+ * Whether a floating panel hangs under the element it opened from, the way a dropdown's list does: it starts
+ * below the opener and spans the opener's width.
+ *
+ * @param panel - The floating panel.
+ * @param opener - The element the panel opened from.
+ *
+ * @returns Whether the panel starts below the opener, edge to edge with it.
+ */
+export async function isHangingUnder(panel: Locator, opener: Locator): Promise<boolean> {
+  // Where each of them stands
+  const [panelBox, openerBox] = await Promise.all([panel.boundingBox(), opener.boundingBox()])
+
+  // A panel or an opener off the page hangs under nothing
+  if (panelBox === null || openerBox === null) return false
+
+  // Below the opener, with both its side edges on the opener's
+  return (
+    panelBox.y >= openerBox.y + openerBox.height - SUBPIXEL_SLACK_PX &&
+    Math.abs(panelBox.x - openerBox.x) <= SUBPIXEL_SLACK_PX &&
+    Math.abs(panelBox.width - openerBox.width) <= SUBPIXEL_SLACK_PX
   )
 }
 

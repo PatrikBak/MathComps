@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useRef } from 'react'
 
 import { CommentSection } from '@/components/features/comments/components/CommentSection'
-import { COMPACT_PANEL_CLASS } from '@/components/shared/components/EmptyState'
+import { CompactPanel } from '@/components/shared/components/StandInPanels'
 import { Tabs } from '@/components/shared/components/Tabs'
 import { cn } from '@/components/shared/utils/css-utils'
 import { hueTextStyle } from '@/components/shared/utils/hue-colors'
@@ -202,9 +202,9 @@ function PaperDetailBody({ board, paper, poolLanguage, choices, onChoice }: Pape
           {/* The problems' ratings, or a line saying the paper holds none */}
           {proposals.length === 0 ? (
             // A note saying the paper holds no problem
-            <div className={COMPACT_PANEL_CLASS}>
+            <CompactPanel>
               <p className="text-sm text-muted">{t('noProblems')}</p>
-            </div>
+            </CompactPanel>
           ) : (
             // A row for every problem in the paper
             <RatingsTable

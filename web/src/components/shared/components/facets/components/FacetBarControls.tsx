@@ -1,9 +1,7 @@
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import { cn } from '@/components/shared/utils/css-utils'
-
-import { FACET_CONTROL_CLASS, FACET_PILL_ACTIVE_CLASS, FACET_PILL_CLASS } from './FacetTrigger'
+import { FacetControl } from './FacetControl'
 
 /**
  * Props for the {@link FacetTogglePill} component.
@@ -21,15 +19,11 @@ type FacetTogglePillProps = {
  * One yes-or-no filter in a row of facet pills, pressed while it is in force.
  */
 export function FacetTogglePill({ isOn, onToggle, children }: FacetTogglePillProps) {
+  // The pill, tinted while its filter is in force
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={isOn}
-      className={cn(FACET_CONTROL_CLASS, FACET_PILL_CLASS, isOn && FACET_PILL_ACTIVE_CLASS)}
-    >
+    <FacetControl shape="pill" isActive={isOn} onClick={onToggle} aria-pressed={isOn}>
       {children}
-    </button>
+    </FacetControl>
   )
 }
 

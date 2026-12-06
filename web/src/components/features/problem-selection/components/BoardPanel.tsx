@@ -19,7 +19,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/shared/components/DropdownMenu'
-import { COMPACT_PANEL_CLASS } from '@/components/shared/components/EmptyState'
+import { CompactPanel } from '@/components/shared/components/StandInPanels'
 import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
 import { cn } from '@/components/shared/utils/css-utils'
 import { focusForReader } from '@/components/shared/utils/focus-utils'
@@ -81,9 +81,9 @@ export function BoardPanel() {
   // The selection holds no board to fill
   if (activeBoard === null) {
     return (
-      <div className={COMPACT_PANEL_CLASS}>
+      <CompactPanel>
         <p className="text-sm text-muted">{t('none')}</p>
-      </div>
+      </CompactPanel>
     )
   }
 

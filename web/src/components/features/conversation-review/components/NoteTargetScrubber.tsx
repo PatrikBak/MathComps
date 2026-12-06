@@ -5,7 +5,7 @@ import { type ChangeEvent, useState } from 'react'
 
 import { cn } from '@/components/shared/utils/css-utils'
 
-import { noteChoiceChipClass } from './NoteChoiceChip'
+import { NoteChip } from './NoteChoiceChip'
 
 /**
  * One reply a note can stand against.
@@ -103,7 +103,7 @@ export function NoteTargetScrubber({ targets, turnId, onTurnIdChange }: NoteTarg
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       {/* The conversation as a whole, giving the note back to the waiting reply when it is dropped */}
-      <label className={cn('shrink-0', noteChoiceChipClass(turnId === null))}>
+      <NoteChip isSelected={turnId === null}>
         <input
           type="checkbox"
           className="sr-only"
@@ -112,7 +112,7 @@ export function NoteTargetScrubber({ targets, turnId, onTurnIdChange }: NoteTarg
           aria-label={t('onConversation')}
         />
         {t('wholeConversation')}
-      </label>
+      </NoteChip>
 
       {/* The replies, a stop each */}
       <input

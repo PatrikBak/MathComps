@@ -43,9 +43,6 @@ export const TURN_STYLES: Record<TurnRole, TurnStyle> = {
   },
 }
 
-/** The type scale and weight every turn's role label is set in. */
-export const TURN_LABEL_CLASS = 'text-[11px] font-bold uppercase tracking-wide'
-
 /**
  * The icon for each way a student's report on a reply goes, wherever the report is filed or read back.
  */

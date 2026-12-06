@@ -20,7 +20,6 @@ import { useAvatarPicker } from './hooks/use-avatar-picker'
 import { useSetUsername } from './hooks/use-set-username'
 import { useUpdateProfile } from './hooks/use-update-profile'
 import { useUserProfile } from './hooks/use-user-profile'
-import { PROFILE_AVATAR_GLOW, PROFILE_BANNER_GRADIENT } from './profile-colors'
 
 /**
  * Props for the ProfileInfoField component
@@ -171,7 +170,12 @@ export default function ProfilePageContent() {
     <div className="flex items-center justify-center px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-2xl bg-surface/50 rounded-2xl border border-surface-inset/60 overflow-hidden shadow-xl backdrop-blur-sm">
         {/* Header with Avatar */}
-        <div className={cn('relative h-24 sm:h-28 md:h-32', PROFILE_BANNER_GRADIENT)}>
+        <div
+          className={cn(
+            'relative h-24 sm:h-28 md:h-32',
+            'bg-gradient-to-r from-indigo-900/40 via-purple-900/40 to-pink-900/40'
+          )}
+        >
           {/* Texture Overlay */}
           <div
             className="absolute inset-0 opacity-[0.15]"
@@ -189,7 +193,7 @@ export default function ProfilePageContent() {
               <div
                 className={cn(
                   'absolute -inset-0.5 rounded-full opacity-75 group-hover:opacity-100 transition duration-200 blur',
-                  PROFILE_AVATAR_GLOW
+                  'bg-gradient-to-r from-indigo-500 to-purple-600'
                 )}
               ></div>
 
