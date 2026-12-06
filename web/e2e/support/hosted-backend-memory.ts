@@ -193,6 +193,19 @@ export function transcriptsOf(state: FakeState, problemId: string): HeldSession[
 }
 
 /**
+ * Finds one conversation among those held against the problems.
+ *
+ * @param state - The fake's memory.
+ * @param sessionId - The conversation.
+ *
+ * @returns The conversation, or undefined when no problem holds it.
+ */
+export function heldSessionOf(state: FakeState, sessionId: string): HeldSession | undefined {
+  // Wherever it is being held
+  return [...state.transcripts.values()].flat().find((candidate) => candidate.id === sessionId)
+}
+
+/**
  * Reads a problem's statement in each language it is written in, as it stands now: a competition's problem as
  * its set states it, any other through the lookup the test owning it handed the fake.
  *
