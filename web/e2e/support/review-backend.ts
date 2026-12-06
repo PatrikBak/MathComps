@@ -6,12 +6,16 @@ import type {
   DefenseReviewFilterOptions,
 } from '@/components/features/admin/defense-review/model/defense-review-types'
 import type { ConversationDetail } from '@/components/features/conversation-review/model/conversation-detail'
+import { ROUTES } from '@/i18n/i18n'
 import type { PagedList } from '@/lib/api/paged-list'
 
 import { createAnswerGate } from './answer-gate'
 import { BACKEND_ORIGIN } from './backend-routes'
 import { installConversationBackend } from './conversation-backend'
 import { partlyReadConversationOf, wholeConversationOf } from './conversation-review'
+
+/** The review queue in English, which is the locale the assertions' copy is taken from. */
+export const QUEUE_PATH = `/en${ROUTES.ADMIN_DEFENSES}`
 
 /** How many conversations a page of the queue holds, few enough that a short queue runs onto a second page. */
 const PAGE_SIZE = 2
