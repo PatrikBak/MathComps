@@ -40,6 +40,3 @@ export const TURN_STYLES: Record<TurnRole, TurnStyle> = {
     actionsInset: '-mr-3.5',
   },
 }
-
-/** The type scale and weight every turn's role label is set in. */
-export const TURN_LABEL_CLASS = 'text-[11px] font-bold uppercase tracking-wide'

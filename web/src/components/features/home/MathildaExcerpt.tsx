@@ -1,8 +1,9 @@
 import { useTranslations } from 'next-intl'
 
-import { TURN_LABEL_CLASS, TURN_STYLES } from '@/components/features/defense/components/turn-styles'
+import { TURN_STYLES } from '@/components/features/defense/components/turn-styles'
 import type { TurnRole } from '@/components/features/defense/model/defense-types'
 import { MathRendererClient } from '@/components/math/MathRendererClient'
+import { Eyebrow } from '@/components/shared/components/Eyebrow'
 import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
 import { cn } from '@/components/shared/utils/css-utils'
 import { MATHILDA_NAME } from '@/constants/mathilda'
@@ -61,7 +62,9 @@ export function MathildaExcerpt() {
             >
               {/* Who is speaking */}
               {roleLabels[turn.role] !== undefined && (
-                <div className={cn(TURN_LABEL_CLASS, style.label)}>{roleLabels[turn.role]}</div>
+                <Eyebrow size="sm" className={cn('block', style.label)}>
+                  {roleLabels[turn.role]}
+                </Eyebrow>
               )}
 
               {/* What they said */}
