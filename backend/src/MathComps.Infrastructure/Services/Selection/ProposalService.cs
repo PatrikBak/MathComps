@@ -98,20 +98,11 @@ public sealed class ProposalService(
         Guid proposalId,
         Guid raterId,
         decimal? beauty,
-        IReadOnlyList<DifficultyScoreDto>? difficulties,
-        decimal? difficulty,
+        IReadOnlyList<DifficultyScoreDto> difficulties,
         CancellationToken cancellationToken = default)
     {
-        // The difficulties the rating lists, none when it lists no scales
-        var listed = difficulties ?? [];
-
-        // Every difficulty given, the one given on its own being a score on the scale naming no category
-        var scores = difficulty is { } lone
-            ? [.. listed, new DifficultyScoreDto(null, lone)]
-            : listed;
-
         // Two difficulties on one scale leave the rating's score on it unclear
-        if (scores.Select(score => score.Category).Distinct().Count() < scores.Count)
+        if (difficulties.Select(score => score.Category).Distinct().Count() < difficulties.Count)
             throw new ProposalRatingRepeatedScaleException();
 
         // The rating, as one selection write
@@ -132,11 +123,6 @@ public sealed class ProposalService(
                 })
                 .SingleAsync(cancellationToken);
 
-            // A rating listing no scales knows only the scale naming no category, which an organization rating per
-            // category lacks
-            if (difficulties is null && settings.RatesDifficultyPerCategory)
-                throw new ProposalRatingScaleException();
-
             // A beauty off its scale or between its steps is no score the rating can hold
             if (beauty is { } givenBeauty && !IsOnScale(givenBeauty, settings.BeautyTop))
                 throw new ProposalRatingValueException();
@@ -149,7 +135,7 @@ public sealed class ProposalService(
 
             // Each difficulty given, by the category whose scale it is on, null for the scale naming none, refused
             // unless the organization rates that scale and the scale holds the score
-            var given = scores
+            var given = difficulties
                 .Select(score =>
                 {
                     // The category named, which has to be one of the organization's
@@ -178,7 +164,7 @@ public sealed class ProposalService(
                     stored => stored.ProposalId == proposalId && stored.UserId == raterId, cancellationToken);
 
             // No score at all takes the rating back
-            if (beauty is null && scores.Count == 0)
+            if (beauty is null && difficulties.Count == 0)
             {
                 // Gone with its difficulties, where there was one
                 if (rating is not null)
