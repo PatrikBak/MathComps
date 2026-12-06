@@ -60,16 +60,16 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // The other reviewer's rating
         await service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _otherRaterId,
-            beauty: 2, difficulties: [new(null, 3)], difficulty: null);
+            beauty: 2, difficulties: [new(null, 3)]);
 
         // The rater's first rating
         await service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 4, difficulties: [new(null, 1)], difficulty: null);
+            beauty: 4, difficulties: [new(null, 1)]);
 
         // Replaced, the difficulty now left out
         await service.RateAsync(
-            Organization.MathCompsSlug, _mathCompsProposalId, _raterId, beauty: 5, difficulties: [], difficulty: null);
+            Organization.MathCompsSlug, _mathCompsProposalId, _raterId, beauty: 5, difficulties: []);
 
         // The beauties: the rater's as replaced, the other reviewer's as given
         Assert.Equal([(_otherRaterId, 2), (_raterId, 5)], await RatingsAsync(_mathCompsProposalId));
@@ -88,11 +88,11 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // Rated on both of the olympiad's scales
         await service.RateAsync(
             Olympiad, _olympiadProposalId, _raterId,
-            beauty: 3, difficulties: [new("Junior", 4), new("Senior", 5)], difficulty: null);
+            beauty: 3, difficulties: [new("Junior", 4), new("Senior", 5)]);
 
         // Taken back
         await service.RateAsync(
-            Olympiad, _olympiadProposalId, _raterId, beauty: null, difficulties: [], difficulty: null);
+            Olympiad, _olympiadProposalId, _raterId, beauty: null, difficulties: []);
 
         // No rating left
         Assert.Empty(await RatingsAsync(_olympiadProposalId));
@@ -111,31 +111,31 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // A beauty below the scale
         await Assert.ThrowsAsync<ProposalRatingValueException>(() => service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 0, difficulties: [new(null, 3)], difficulty: null));
+            beauty: 0, difficulties: [new(null, 3)]));
 
         // A beauty between two tenths
         await Assert.ThrowsAsync<ProposalRatingValueException>(() => service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 2.35m, difficulties: [], difficulty: null));
+            beauty: 2.35m, difficulties: []));
 
         // A beauty a tenth past MathComps' top
         await Assert.ThrowsAsync<ProposalRatingValueException>(() => service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 5.1m, difficulties: [], difficulty: null));
+            beauty: 5.1m, difficulties: []));
 
         // A beauty a tenth past the olympiad's top
         await Assert.ThrowsAsync<ProposalRatingValueException>(
             () => service.RateAsync(
-                Olympiad, _olympiadProposalId, _raterId, beauty: 7.1m, difficulties: [], difficulty: null));
+                Olympiad, _olympiadProposalId, _raterId, beauty: 7.1m, difficulties: []));
 
         // A difficulty a tenth past MathComps' top
         await Assert.ThrowsAsync<ProposalRatingValueException>(() => service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 3, difficulties: [new(null, 5.1m)], difficulty: null));
+            beauty: 3, difficulties: [new(null, 5.1m)]));
 
         // A Senior difficulty a tenth past the olympiad's top
         await Assert.ThrowsAsync<ProposalRatingValueException>(() => service.RateAsync(
-            Olympiad, _olympiadProposalId, _raterId, beauty: 3, difficulties: [new("Senior", 6.1m)], difficulty: null));
+            Olympiad, _olympiadProposalId, _raterId, beauty: 3, difficulties: [new("Senior", 6.1m)]));
 
         // Nothing written on MathComps' proposal
         Assert.Empty(await RatingsAsync(_mathCompsProposalId));
@@ -146,11 +146,11 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // The ends of MathComps' scales
         await service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 1, difficulties: [new(null, 5)], difficulty: null);
+            beauty: 1, difficulties: [new(null, 5)]);
 
         // The olympiad's tops
         await service.RateAsync(
-            Olympiad, _olympiadProposalId, _raterId, beauty: 7, difficulties: [new("Senior", 6)], difficulty: null);
+            Olympiad, _olympiadProposalId, _raterId, beauty: 7, difficulties: [new("Senior", 6)]);
 
         // MathComps' difficulty at its top
         Assert.Equal([(_raterId, null, 5)], await DifficultiesAsync(_mathCompsProposalId));
@@ -164,7 +164,7 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // Tenths
         await service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 3.7m, difficulties: [new(null, 4.2m)], difficulty: null);
+            beauty: 3.7m, difficulties: [new(null, 4.2m)]);
 
         // The beauty on a tenth
         Assert.Equal([(_raterId, 3.7m)], await RatingsAsync(_mathCompsProposalId));
@@ -183,11 +183,11 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // Junior and Senior scored
         await service.RateAsync(
             Olympiad, _olympiadProposalId, _raterId,
-            beauty: 4, difficulties: [new("Junior", 2), new("Senior", 3)], difficulty: null);
+            beauty: 4, difficulties: [new("Junior", 2), new("Senior", 3)]);
 
         // Senior scored again, Junior left out
         await service.RateAsync(
-            Olympiad, _olympiadProposalId, _raterId, beauty: 4, difficulties: [new("Senior", 3.5m)], difficulty: null);
+            Olympiad, _olympiadProposalId, _raterId, beauty: 4, difficulties: [new("Senior", 3.5m)]);
 
         // Senior alone, with its new score
         Assert.Equal([(_raterId, "Senior", 3.5m)], await DifficultiesAsync(_olympiadProposalId));
@@ -195,7 +195,7 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // Junior scored again beside Senior, the beauty left out
         await service.RateAsync(
             Olympiad, _olympiadProposalId, _raterId,
-            beauty: null, difficulties: [new("Junior", 1), new("Senior", 3.5m)], difficulty: null);
+            beauty: null, difficulties: [new("Junior", 1), new("Senior", 3.5m)]);
 
         // No beauty
         Assert.Equal([(_raterId, null)], await RatingsAsync(_olympiadProposalId));
@@ -217,18 +217,18 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // The olympiad's proposal given a difficulty naming no category
         await Assert.ThrowsAsync<ProposalRatingScaleException>(
             () => service.RateAsync(
-                Olympiad, _olympiadProposalId, _raterId, beauty: 3, difficulties: [new(null, 2)], difficulty: null));
+                Olympiad, _olympiadProposalId, _raterId, beauty: 3, difficulties: [new(null, 2)]));
 
         // MathComps' proposal given one of MathComps' own categories
         await Assert.ThrowsAsync<ProposalRatingScaleException>(() => service.RateAsync(
             Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 3, difficulties: [new("advanced", 2)], difficulty: null));
+            beauty: 3, difficulties: [new("advanced", 2)]));
 
         // The olympiad's proposal given MathComps' category
         await Assert.ThrowsAsync<ProposalRatingScaleException>(
             () => service.RateAsync(
                 Olympiad, _olympiadProposalId, _raterId,
-                beauty: 3, difficulties: [new("advanced", 2)], difficulty: null));
+                beauty: 3, difficulties: [new("advanced", 2)]));
 
         // Nothing written on MathComps' proposal
         Assert.Empty(await RatingsAsync(_mathCompsProposalId));
@@ -246,65 +246,10 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // Senior scored twice
         await Assert.ThrowsAsync<ProposalRatingRepeatedScaleException>(() => service.RateAsync(
             Olympiad, _olympiadProposalId, _raterId,
-            beauty: 3, difficulties: [new("Senior", 2), new("Senior", 3)], difficulty: null));
+            beauty: 3, difficulties: [new("Senior", 2), new("Senior", 3)]));
 
         // Nothing written
         Assert.Empty(await RatingsAsync(_olympiadProposalId));
-    });
-
-    /// <summary>
-    /// A difficulty given on its own is one more score on the scale naming no category. It lands there where the
-    /// organization rates one difficulty. Beside another score on that scale, or where the organization rates per
-    /// category, it is refused.
-    /// </summary>
-    [Fact]
-    public Task A_difficulty_given_on_its_own_scores_the_scale_naming_no_category() => RunTestAsync(async service =>
-    {
-        // Beside a score already on the scale naming no category
-        await Assert.ThrowsAsync<ProposalRatingRepeatedScaleException>(() => service.RateAsync(
-            Organization.MathCompsSlug, _mathCompsProposalId, _raterId,
-            beauty: 4, difficulties: [new(null, 2)], difficulty: 3));
-
-        // Where the organization rates per category
-        await Assert.ThrowsAsync<ProposalRatingScaleException>(
-            () => service.RateAsync(
-                Olympiad, _olympiadProposalId, _raterId, beauty: 4, difficulties: [new("Senior", 2)], difficulty: 3));
-
-        // On its own, listing no scales, where the organization rates one difficulty
-        await service.RateAsync(
-            Organization.MathCompsSlug, _mathCompsProposalId, _raterId, beauty: 4, difficulties: null, difficulty: 3);
-
-        // Landed on the scale naming no category
-        Assert.Equal([(_raterId, null, 3)], await DifficultiesAsync(_mathCompsProposalId));
-
-        // And nothing on the olympiad's proposal
-        Assert.Empty(await RatingsAsync(_olympiadProposalId));
-    });
-
-    /// <summary>
-    /// A rating listing no difficulty scales is refused where the organization rates one per category, and the scores
-    /// given there stay. A page read before the organization switched sends one.
-    /// </summary>
-    [Fact]
-    public Task A_rating_listing_no_scales_is_refused_per_category() => RunTestAsync(async service =>
-    {
-        // Junior and Senior scored
-        await service.RateAsync(
-            Olympiad, _olympiadProposalId, _raterId,
-            beauty: 4, difficulties: [new("Junior", 2), new("Senior", 3)], difficulty: null);
-
-        // A new beauty, listing no scales
-        await Assert.ThrowsAsync<ProposalRatingScaleException>(
-            () => service.RateAsync(
-                Olympiad, _olympiadProposalId, _raterId, beauty: 5, difficulties: null, difficulty: null));
-
-        // The beauty as it was
-        Assert.Equal([(_raterId, 4)], await RatingsAsync(_olympiadProposalId));
-
-        // And the difficulties
-        Assert.Equal(
-            [(_raterId, "Junior", 2), (_raterId, "Senior", 3)],
-            await DifficultiesAsync(_olympiadProposalId));
     });
 
     /// <summary>
@@ -315,7 +260,7 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
     public Task The_database_refuses_a_difficulty_on_another_organizations_category() => RunTestAsync(async service =>
     {
         // The rater's rating of the olympiad's proposal, its beauty alone
-        await service.RateAsync(Olympiad, _olympiadProposalId, _raterId, beauty: 3, difficulties: [], difficulty: null);
+        await service.RateAsync(Olympiad, _olympiadProposalId, _raterId, beauty: 3, difficulties: []);
 
         // A difficulty on MathComps' advanced category written into it by hand
         var refusedCategory = await Assert.ThrowsAsync<DbUpdateException>(() => QueryAsync(async context =>
@@ -393,7 +338,7 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // A beauty of 6.5 and a Senior difficulty of 5.5
         await service.RateAsync(
             Olympiad, _olympiadProposalId, _raterId,
-            beauty: 6.5m, difficulties: [new("Senior", 5.5m)], difficulty: null);
+            beauty: 6.5m, difficulties: [new("Senior", 5.5m)]);
 
         // The olympiad's tops raised to 8 and 7
         await QueryAsync(context => context.Database.ExecuteSqlAsync(
@@ -434,7 +379,7 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
     {
         // A Senior difficulty
         await service.RateAsync(
-            Olympiad, _olympiadProposalId, _raterId, beauty: 4, difficulties: [new("Senior", 3)], difficulty: null);
+            Olympiad, _olympiadProposalId, _raterId, beauty: 4, difficulties: [new("Senior", 3)]);
 
         // The olympiad switched to one difficulty
         var refused = await Assert.ThrowsAsync<PostgresException>(() => QueryAsync(context =>
@@ -467,7 +412,6 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
 
     /// <summary>
     /// A rating reads with its difficulties in the order its organization's categories run, however they were given.
-    /// Where its organization rates per category, it reads no difficulty on the scale naming no category.
     /// </summary>
     [Fact]
     public Task A_rating_reads_with_its_difficulties_in_the_categories_order() => RunTestAsync(async service =>
@@ -475,16 +419,13 @@ public class ProposalRatingPostgresTests(PostgresContainerFixture fixture)
         // Senior given before Junior
         await service.RateAsync(
             Olympiad, _olympiadProposalId, _raterId,
-            beauty: 4, difficulties: [new("Senior", 3), new("Junior", 2)], difficulty: null);
+            beauty: 4, difficulties: [new("Senior", 3), new("Junior", 2)]);
 
         // The rating, as the selection reads it
         var rating = (await SelectionAsync(Olympiad)).Proposals.Single().Ratings.Single();
 
         // Junior, then Senior
         Assert.Equal([new DifficultyScoreDto("Junior", 2), new DifficultyScoreDto("Senior", 3)], rating.Difficulties);
-
-        // And nothing on the scale naming no category
-        Assert.Null(rating.Difficulty);
     });
 
     /// <inheritdoc/>

@@ -205,7 +205,7 @@ public class ProposalServicePostgresTests(PostgresContainerFixture fixture)
         // And rating it, refused too
         await Assert.ThrowsAsync<SelectionTargetNotFoundException>(
             () => service.RateAsync(
-                Organization.MathCompsSlug, _pooledId, _raterId, beauty: 3, difficulties: [], difficulty: null));
+                Organization.MathCompsSlug, _pooledId, _raterId, beauty: 3, difficulties: []));
     });
 
     /// <summary>
@@ -303,7 +303,7 @@ public class ProposalServicePostgresTests(PostgresContainerFixture fixture)
 
         // Rated all the same
         await service.RateAsync(
-            Organization.MathCompsSlug, _pooledId, _memberId, beauty: 4, difficulties: [], difficulty: null);
+            Organization.MathCompsSlug, _pooledId, _memberId, beauty: 4, difficulties: []);
 
         // The rating standing
         Assert.Equal(4, await QueryValueAsync(context => context.ProposalRatings

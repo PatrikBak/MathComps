@@ -717,10 +717,9 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
 
     /// <summary>
     /// A proposal reads with every rating it was given, by the reviewers' names, each with who gave it, whether the
-    /// reviewer reading gave it, and the scores as given, a score left out read as none. The difficulty on MathComps'
-    /// one scale reads both on its own and among the rating's difficulties. A rater has no name once their account is
-    /// deleted. A deleted account keeps its username, so a read ordering by it would still file the nameless rating
-    /// under the name it no longer shows.
+    /// reviewer reading gave it, and the scores as given, a score left out read as none. A rater has no name once
+    /// their account is deleted. A deleted account keeps its username, so a read ordering by it would still file the
+    /// nameless rating under the name it no longer shows.
     /// </summary>
     [Fact]
     public Task Ratings_read_with_their_raters() => RunTestAsync(async service =>
@@ -734,12 +733,12 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
         // The reader's own, then the deleted reviewer's, which has no name to go by
         Assert.Equal(
             [
-                (new UserIdentityDto(_reviewerId, "Reviewer", "reviewer@example.com"), true, 4.7m, 2),
-                (new UserIdentityDto(_goneReviewerId, null, null), false, 5, null),
+                (new UserIdentityDto(_reviewerId, "Reviewer", "reviewer@example.com"), true, 4.7m),
+                (new UserIdentityDto(_goneReviewerId, null, null), false, 5),
             ],
-            ratings.Select(rating => (rating.Rater, rating.IsOwn, rating.Beauty, rating.Difficulty)));
+            ratings.Select(rating => (rating.Rater, rating.IsOwn, rating.Beauty)));
 
-        // The reader's difficulty among their rating's difficulties too
+        // The reader's difficulty, on MathComps' one scale
         Assert.Equal([new DifficultyScoreDto(null, 2)], ratings[0].Difficulties);
 
         // None in the deleted reviewer's

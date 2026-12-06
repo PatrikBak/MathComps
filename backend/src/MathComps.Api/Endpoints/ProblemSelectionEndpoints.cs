@@ -334,7 +334,6 @@ public static class ProblemSelectionEndpoints
                 raterId,
                 request.Beauty,
                 request.Difficulties,
-                request.Difficulty,
                 cancellationToken);
 
             // Nothing to return

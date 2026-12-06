@@ -125,10 +125,6 @@ public sealed class ProblemSelectionService(
                         rating.UserId == reviewerId,
                         rating.Beauty,
                         rating.Difficulties
-                            .Where(difficulty => difficulty.CategoryId == null)
-                            .Select(difficulty => (decimal?)difficulty.Score)
-                            .FirstOrDefault(),
-                        rating.Difficulties
                             .OrderBy(difficulty => difficulty.Category!.Position)
                             .Select(difficulty => new DifficultyScoreDto(
                                 difficulty.Category == null ? null : difficulty.Category.Name,

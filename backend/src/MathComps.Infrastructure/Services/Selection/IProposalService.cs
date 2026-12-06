@@ -102,11 +102,6 @@ public interface IProposalService
     /// <param name="difficulties">
     /// How difficult the reviewer finds it on each of the organization's difficulty scales they score, each from
     /// <see cref="ProposalRating.MinScore"/> to the organization's <see cref="Organization.DifficultyTop"/> in tenths.
-    /// Null lists no scales, which only an organization rating one difficulty accepts.
-    /// </param>
-    /// <param name="difficulty">
-    /// How difficult the reviewer finds it on the scale naming no category, given apart from
-    /// <paramref name="difficulties"/>; null for no score there.
     /// </param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task that completes once the change is saved.</returns>
@@ -114,8 +109,7 @@ public interface IProposalService
     /// Thrown when a score is off its scale or between its steps.
     /// </exception>
     /// <exception cref="ProposalRatingScaleException">
-    /// Thrown when a difficulty is on a scale the organization does not rate, or the rating lists no scales where the
-    /// organization rates one per category.
+    /// Thrown when a difficulty is on a scale the organization does not rate.
     /// </exception>
     /// <exception cref="ProposalRatingRepeatedScaleException">
     /// Thrown when two difficulties are on one scale.
@@ -128,8 +122,7 @@ public interface IProposalService
         Guid proposalId,
         Guid raterId,
         decimal? beauty,
-        IReadOnlyList<DifficultyScoreDto>? difficulties,
-        decimal? difficulty,
+        IReadOnlyList<DifficultyScoreDto> difficulties,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -195,10 +188,10 @@ public sealed class ProposalRatingValueException()
         LogLevel.Error);
 
 /// <summary>
-/// Thrown when a rating would score a difficulty on a scale its proposal's organization does not rate, or would list
-/// no scales where the organization rates one per category. The scales it does not rate are a category it does not
-/// list, any category where it rates one difficulty, and the scale naming no category where it rates one per
-/// category. A client that read the selection before the organization changed how it rates sends one.
+/// Thrown when a rating would score a difficulty on a scale its proposal's organization does not rate. The scales it
+/// does not rate are a category it does not list, any category where it rates one difficulty, and the scale naming no
+/// category where it rates one per category. A client that read the selection before the organization changed how it
+/// rates sends one.
 /// </summary>
 public sealed class ProposalRatingScaleException()
     : MathCompsException(
