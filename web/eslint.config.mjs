@@ -18,6 +18,25 @@ const Z_LADDER_MESSAGE =
 const FOCUS_RING_MESSAGE =
   'Keyboard focus is the global :focus-visible outline in globals.css. Use focus-ring-inset inside a box that clips it, focus-ring-for-input on a row or chip marking its input, focus-ring-data-focus on a HeadlessUI control, or focus:outline-hidden on an element that shows focus its own way.'
 
+/** What to reach for instead of a class string shared through an export. */
+const EXPORTED_CLASS_STRING_MESSAGE =
+  'Share a look through a component with a prop, never an exported class string, whose every caller builds its own element and appends its own overrides. One trait worn by unlike elements is a Tailwind @utility in globals.css.'
+
+/** An exported const. */
+const EXPORTED_CONST = 'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator'
+
+/** A const named for the classes it holds. */
+const NAMED_FOR_CLASSES = '[id.name=/_CLASS(ES|_NAME)?$/]'
+
+/** A const holding one plain class name, the shape of a marker some code reads back. */
+const ONE_CLASS_NAME = "[init.type='Literal'][init.value=/^[a-z][a-z0-9-]*$/]"
+
+/**
+ * A string of several all-lowercase words, one of them hyphenated or behind a variant, the shape of a
+ * class list. A phrase of plain lowercase words passes.
+ */
+const LOWERCASE_WORDS = '/^(?=.*[-:])[^A-Z\\s]+(\\s+[^A-Z\\s]+)+$/'
+
 const config = [
   {
     ignores: [
@@ -141,6 +160,25 @@ const config = [
         {
           selector: 'TemplateElement[value.raw=/\\boutline-none\\b/]',
           message: FOCUS_RING_MESSAGE,
+        },
+        // Keep a shared look in a component or a Tailwind @utility, never in an exported class string: a
+        // const named for classes, a string shaped like a class list or a cn or cva call under any other
+        // name, or a function named for the classes it returns.
+        {
+          selector: `${EXPORTED_CONST}${NAMED_FOR_CLASSES}:not(${ONE_CLASS_NAME})`,
+          message: EXPORTED_CLASS_STRING_MESSAGE,
+        },
+        {
+          selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > Literal.init[value=${LOWERCASE_WORDS}]`,
+          message: EXPORTED_CLASS_STRING_MESSAGE,
+        },
+        {
+          selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > CallExpression.init[callee.name=/^(cn|cva)$/]`,
+          message: EXPORTED_CLASS_STRING_MESSAGE,
+        },
+        {
+          selector: 'ExportNamedDeclaration > FunctionDeclaration[id.name=/Class(es|Name)?$/]',
+          message: EXPORTED_CLASS_STRING_MESSAGE,
         },
       ],
     },
