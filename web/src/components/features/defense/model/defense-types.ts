@@ -100,15 +100,48 @@ export type DefenseFeedback = {
 }
 
 /**
+ * The categories a report on a reply carries: praise standing alone, or every way the reply went wrong.
+ */
+export type TurnReportCategories = readonly ['praise'] | readonly DefenseFailureCategory[]
+
+/**
  * What a student said about one examiner reply: praise, or the ways it went wrong.
  */
 export type DefenseTurnReport = {
   /** The reported reply's id. */
   turnId: string
   /** Praise on its own, or every way the reply went wrong. */
-  categories: DefenseReportCategory[]
+  categories: TurnReportCategories
   /** The student's own account; null when they gave none. */
   comment: string | null
+}
+
+/**
+ * A student's report on a reply that says it went wrong.
+ */
+export type DefenseTurnComplaint = Omit<DefenseTurnReport, 'categories'> & {
+  /** Every way the reply went wrong. */
+  categories: readonly DefenseFailureCategory[]
+}
+
+/**
+ * Which way a student's report on a reply goes: praise for it, or a complaint naming how it went wrong.
+ */
+export type TurnReportKind = 'praise' | 'failures'
+
+/**
+ * The open conversation as the student judges its replies: which one it is, what they already said about each
+ * reply, and the writers that change what its transcript shows.
+ */
+export type ReportedConversation = {
+  /** The open conversation, or null when none is saved yet. */
+  currentSessionId: string | null
+  /** What the student already said about the conversation's replies, by reply. */
+  reports: ReadonlyMap<string, DefenseTurnReport>
+  /** Shows what the student now says about a reply, replacing what it showed before. */
+  setReport: (sessionId: string, report: DefenseTurnReport) => void
+  /** Shows a reply as carrying nothing again. */
+  clearReport: (sessionId: string, turnId: string) => void
 }
 
 /**

@@ -1,7 +1,7 @@
 'use client'
 
 import { useReducedMotion } from '@mantine/hooks'
-import { Flag, Layers, Mail, StickyNote, Undo2 } from 'lucide-react'
+import { Layers, Mail, StickyNote, Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
@@ -12,9 +12,9 @@ import { cn } from '@/components/shared/utils/css-utils'
 import { formatDurationMs } from '@/components/shared/utils/duration-utils'
 
 import { TURN_ID_ATTRIBUTE } from '../hooks/use-reveal-pointed-turn'
-import type { Turn } from '../model/defense-types'
+import type { Turn, TurnReportKind } from '../model/defense-types'
 import { DefenseTurnPhotos } from './DefenseTurnPhotos'
-import { TURN_STYLES } from './turn-styles'
+import { TURN_REPORT_ICONS, TURN_STYLES } from './turn-styles'
 
 /**
  * A control a turn offers its reader, and what it is called. What pressing it does to the turn is the caller's to
@@ -52,6 +52,8 @@ type TurnControlProps = {
   label: string
   /** What pressing it does. */
   onClick: () => void
+  /** Whether it is switched on, for a control a press switches on and off again. */
+  isPressed?: boolean
   /** Classes of its own, laid over the look every turn control shares. */
   className?: string
   /** The icon, with anything drawn over it. */
@@ -61,17 +63,55 @@ type TurnControlProps = {
 /**
  * One of a turn's controls: a small icon button, faint until hovered.
  */
-function TurnControl({ label, onClick, className, children }: TurnControlProps) {
+function TurnControl({ label, onClick, isPressed, className, children }: TurnControlProps) {
   return (
     <Button
       variant="ghost"
       size="icon"
       aria-label={label}
+      aria-pressed={isPressed}
       onClick={onClick}
       className={cn('size-6 text-muted/60 hover:text-foreground', className)}
     >
       {children}
     </Button>
+  )
+}
+
+/**
+ * The message key naming each way a report on a reply goes, on its control and on the mark it leaves.
+ */
+const REPORT_LABEL_KEYS = {
+  praise: 'reportCategories.praise',
+  failures: 'report',
+} as const satisfies Record<TurnReportKind, string>
+
+/**
+ * Props for a {@link ReportMark}.
+ */
+type ReportMarkProps = {
+  /** Which way the report goes. */
+  kind: TurnReportKind
+}
+
+/**
+ * A report standing on a turn, drawn the way its control draws it but with nothing to click.
+ */
+function ReportMark({ kind }: ReportMarkProps) {
+  // Defense-surface copy
+  const t = useTranslations('defense')
+
+  // The icon the report is drawn with
+  const Icon = TURN_REPORT_ICONS[kind]
+
+  return (
+    <span
+      role="img"
+      aria-label={t(REPORT_LABEL_KEYS[kind])}
+      className="flex size-6 items-center justify-center text-muted-foreground"
+    >
+      <Icon size={14} className="fill-current" aria-hidden="true" />
+    </span>
   )
 }
 
@@ -102,8 +142,8 @@ type DefenseTurnProps = {
   label: string
   /** Whether this turn just arrived and should fade in. */
   animate: boolean
-  /** Whether this reply has already been reported. */
-  isReported: boolean
+  /** Which way the student's report on this reply goes; null when they filed none. */
+  reportKind: TurnReportKind | null
   /** Rewinds the conversation to this turn; null where the reader can't rewind. */
   onRewind: (() => void) | null
   /**
@@ -111,6 +151,11 @@ type DefenseTurnProps = {
    * on a turn with nothing to report, or where the reader can't report.
    */
   onReport: (() => void) | null
+  /**
+   * Praises this reply, or takes the praise back when it already stands; null on a turn with nothing to praise,
+   * or where the reader can't praise.
+   */
+  onPraise: (() => void) | null
 }
 
 /**
@@ -122,7 +167,8 @@ type DefenseTurnProps = {
  * ghosts, and a persistent control sidesteps it entirely.
  *
  * A standing report shows whichever way round, since acting on the conversation and seeing what was said
- * about it are two different things: a reader who can't change a report still has to see it.
+ * about it are two different things: a reader who can't change a report still has to see it, and sees praise
+ * as praise rather than as a complaint.
  */
 export function DefenseTurn({
   turn,
@@ -130,9 +176,10 @@ export function DefenseTurn({
   isPointedAt,
   label,
   animate,
-  isReported,
+  reportKind,
   onRewind,
   onReport,
+  onPraise,
   unreadMark,
   noteMark,
   draftsMark,
@@ -158,6 +205,21 @@ export function DefenseTurn({
   // How many drafts this reply went through, or null on one held before they were kept
   const draftCount =
     draftsMark === null || turnId === null ? null : (draftsMark.draftCounts.get(turnId) ?? null)
+
+  // The control filing each way a report goes, null where the reader can't file it
+  const reportControls: Record<TurnReportKind, (() => void) | null> = {
+    praise: onPraise,
+    failures: onReport,
+  }
+
+  // The report standing on the reply where no control of its own is there to show it, null otherwise
+  const markedKind = reportKind !== null && reportControls[reportKind] === null ? reportKind : null
+
+  // Whether the student praised the reply
+  const isPraised = reportKind === 'praise'
+
+  // Whether they said something went wrong with it
+  const isComplainedAbout = reportKind === 'failures'
 
   // Whether anything is written across the top of the turn: its author on a turn with no box to say who
   // wrote it, its number where the replies are counted, or how long it took
@@ -214,8 +276,9 @@ export function DefenseTurn({
         {/* The turn's controls, and whatever has already been said about it. They are pulled in past
             their own box so the label beside them, not their height, is what the row stands at */}
         {(onReport !== null ||
+          onPraise !== null ||
           onRewind !== null ||
-          isReported ||
+          reportKind !== null ||
           draftCount !== null ||
           (noteMark !== null && turnId !== null) ||
           (unreadMark !== null && turnId !== null)) && (
@@ -227,28 +290,36 @@ export function DefenseTurn({
               !hasHeaderRow && 'pointer-events-auto'
             )}
           >
-            {/* Say what went wrong with a reply. A reported one keeps the control and carries a filled flag,
-                so the student can see what they said and change it */}
-            {onReport !== null && (
+            {/* Say a reply helped. One tap files praise and a second takes it back, the icon filled while it
+                stands */}
+            {onPraise !== null && (
               <TurnControl
-                label={isReported ? t('reported') : t('report')}
-                onClick={onReport}
-                className={cn(isReported && 'text-muted-foreground')}
+                label={t(REPORT_LABEL_KEYS.praise)}
+                isPressed={isPraised}
+                onClick={onPraise}
+                className={cn(isPraised && 'text-muted-foreground')}
               >
-                <Flag size={14} className={cn(isReported && 'fill-current')} />
+                <TURN_REPORT_ICONS.praise size={14} className={cn(isPraised && 'fill-current')} />
               </TurnControl>
             )}
 
-            {/* The same mark with nothing to click, for a reader who is only reading */}
-            {onReport === null && isReported && (
-              <span
-                role="img"
-                aria-label={t('reported')}
-                className="flex size-6 items-center justify-center text-muted-foreground"
+            {/* Say what went wrong with a reply. One complained about keeps the control and carries a filled
+                flag, so the student can see what they said and change it */}
+            {onReport !== null && (
+              <TurnControl
+                label={isComplainedAbout ? t('reported') : t(REPORT_LABEL_KEYS.failures)}
+                onClick={onReport}
+                className={cn(isComplainedAbout && 'text-muted-foreground')}
               >
-                <Flag size={14} className="fill-current" aria-hidden="true" />
-              </span>
+                <TURN_REPORT_ICONS.failures
+                  size={14}
+                  className={cn(isComplainedAbout && 'fill-current')}
+                />
+              </TurnControl>
             )}
+
+            {/* The report with nothing to click, for a reader who is only reading */}
+            {markedKind !== null && <ReportMark kind={markedKind} />}
 
             {/* Rewind the conversation to this turn */}
             {onRewind !== null && (

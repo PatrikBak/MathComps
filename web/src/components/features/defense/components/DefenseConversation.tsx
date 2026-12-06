@@ -17,6 +17,7 @@ import { useDefenseCompetitionMode } from '../hooks/use-defense-competition-mode
 import { useDefenseConversation } from '../hooks/use-defense-conversation'
 import { useDefenseCopy } from '../hooks/use-defense-copy'
 import { useDefenseFeedback } from '../hooks/use-defense-feedback'
+import { useDefensePraise } from '../hooks/use-defense-praise'
 import { useDefenseTurnControls } from '../hooks/use-defense-turn-controls'
 import { useMathildaConsent } from '../hooks/use-mathilda-consent'
 import { resolveComposerState } from '../model/defense-composer-state'
@@ -161,6 +162,9 @@ function DefenseConversationForTarget({
     setFeedback,
   })
 
+  // Praising one of the examiner's replies, one tap on and another off
+  const praise = useDefensePraise({ currentSessionId, reports, setReport, clearReport })
+
   // The composer, and the controls that act on the conversation around it
   const turn = useDefenseTurnControls({
     turns: shownTurns,
@@ -293,6 +297,7 @@ function DefenseConversationForTarget({
         reports={reports}
         onRewindTurn={canRewind ? turn.requestRewind : null}
         onReportTurn={canGiveFeedback ? report.open : null}
+        onPraiseTurn={canGiveFeedback ? praise.toggle : null}
         dividers={
           competitionMode.firstUncountedTurnId === null
             ? []

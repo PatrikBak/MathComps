@@ -1,5 +1,3 @@
-import { ROUTES } from '@/i18n/i18n'
-
 import messages from '../messages/en.json'
 import {
   expectDialogFor,
@@ -8,11 +6,8 @@ import {
   expectWholeConversation,
   FIRST_UNREAD_TURN_TEXT,
 } from './support/conversation-review'
-import { conversationOf, installQueueBackend } from './support/review-backend'
+import { conversationOf, installQueueBackend, QUEUE_PATH } from './support/review-backend'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
-
-/** The review queue in English, which is the locale the assertions' copy is taken from. */
-const QUEUE_PATH = `/en${ROUTES.ADMIN_DEFENSES}`
 
 test.describe('the review queue', () => {
   test('reads every loaded page again on refresh, putting a new conversation on top', async ({

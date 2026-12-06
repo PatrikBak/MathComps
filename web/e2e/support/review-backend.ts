@@ -6,12 +6,20 @@ import type {
   DefenseReviewFilterOptions,
 } from '@/components/features/admin/defense-review/model/defense-review-types'
 import type { ConversationDetail } from '@/components/features/conversation-review/model/conversation-detail'
+import { ROUTES } from '@/i18n/i18n'
 import type { PagedList } from '@/lib/api/paged-list'
 
 import { createAnswerGate } from './answer-gate'
 import { BACKEND_ORIGIN } from './backend-routes'
 import { installConversationBackend } from './conversation-backend'
-import { partlyReadConversationOf, wholeConversationOf } from './conversation-review'
+import {
+  partlyReadConversationOf,
+  praisedConversationOf,
+  wholeConversationOf,
+} from './conversation-review'
+
+/** The review queue in English, which is the locale the assertions' copy is taken from. */
+export const QUEUE_PATH = `/en${ROUTES.ADMIN_DEFENSES}`
 
 /** How many conversations a page of the queue holds, few enough that a short queue runs onto a second page. */
 const PAGE_SIZE = 2
@@ -61,6 +69,8 @@ type QueueBackendOptions = {
   grading?: Record<string, StudentGrading>
   /** The conversations read halfway, by their ids. */
   partlyRead?: string[]
+  /** The conversations whose author praised the reply rather than complaining about it, by their ids. */
+  praised?: string[]
 }
 
 /**
@@ -180,15 +190,23 @@ export async function installQueueBackend(
     await route.fulfill({ json: body })
   })
 
-  // A function which builds each conversation the queue holds in full, read halfway where the options say so
+  // A function which builds each conversation the queue holds in full, read halfway or praised where the options
+  // say so
   const details = () =>
-    conversations.map((conversation) =>
-      options.partlyRead?.includes(conversation.id) === true
-        ? // Read halfway
-          partlyReadConversationOf(detailOf(conversation))
-        : // As built, nothing yet read
-          detailOf(conversation)
-    )
+    conversations.map((conversation) => {
+      // The conversation, read halfway where the options say so
+      const detail =
+        options.partlyRead?.includes(conversation.id) === true
+          ? // Read halfway
+            partlyReadConversationOf(detailOf(conversation))
+          : // As built, nothing yet read
+            detailOf(conversation)
+
+      // Its reply praised where the options say so, as built otherwise
+      return options.praised?.includes(conversation.id) === true
+        ? praisedConversationOf(detail)
+        : detail
+    })
 
   // What the conversation dialog reads, graded where the options say so
   await installConversationBackend(page, details, (userId) => options.grading?.[userId] ?? null)

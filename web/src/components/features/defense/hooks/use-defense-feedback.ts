@@ -8,38 +8,18 @@ import { toast } from 'sonner'
 
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 
+import { complaintOf } from '../model/defense-feedback-options'
 import type {
   DefenseFailureCategory,
   DefenseFeedback,
   DefenseOutcome,
+  DefenseTurnComplaint,
   DefenseTurnReport,
+  ReportedConversation,
 } from '../model/defense-types'
-import {
-  reportTurn,
-  submitFeedback,
-  withdrawFeedback,
-  withdrawTurnReport,
-} from '../services/session-service'
+import { submitFeedback, withdrawFeedback } from '../services/session-service'
 import { patchCachedDefenseSession } from './defense-cache'
-
-/**
- * A report being recorded against one examiner reply.
- */
-type ReportTurnVariables = {
-  /** The session the reported reply was given in. */
-  sessionId: string
-  /** The reported reply. */
-  turnId: string
-  /** Every way the reply went wrong. */
-  categories: readonly DefenseFailureCategory[]
-  /** The student's own account of what went wrong; empty when they gave none. */
-  comment: string
-}
-
-/**
- * A report being taken back off one examiner reply.
- */
-type WithdrawTurnReportVariables = Pick<ReportTurnVariables, 'sessionId' | 'turnId'>
+import { useTurnReportWrites } from './use-turn-report-writes'
 
 /**
  * An answer being recorded for a whole conversation.
@@ -56,17 +36,9 @@ type SubmitFeedbackVariables = {
 /**
  * The conversation being spoken about, and the writers that change what it shows.
  */
-type DefenseFeedbackInput = {
-  /** The open conversation, or null when none is saved yet. */
-  currentSessionId: string | null
+type DefenseFeedbackInput = ReportedConversation & {
   /** What the student already said about the conversation. */
   currentFeedback: DefenseFeedback | null
-  /** What they already hold against the conversation's replies, by reply. */
-  reports: ReadonlyMap<string, DefenseTurnReport>
-  /** Shows a reply as reported. */
-  setReport: (sessionId: string, report: DefenseTurnReport) => void
-  /** Shows a reply as carrying nothing again. */
-  clearReport: (sessionId: string, turnId: string) => void
   /** Shows the conversation as answered, or asking again when handed null. */
   setFeedback: (sessionId: string, feedback: DefenseFeedback | null) => void
 }
@@ -117,8 +89,10 @@ export type ReportFlow = FeedbackFlow<
   [turnId: string],
   [categories: readonly DefenseFailureCategory[], comment: string]
 > & {
-  /** What the student already said about that reply, or undefined when they said nothing. */
-  standing: DefenseTurnReport | undefined
+  /**
+   * What the student already said went wrong with that reply, or undefined when they hold nothing against it.
+   */
+  standing: DefenseTurnComplaint | undefined
 }
 
 /**
@@ -127,7 +101,7 @@ export type ReportFlow = FeedbackFlow<
 export type AnswerFlow = FeedbackFlow<[], [outcome: DefenseOutcome, comment: string]>
 
 /**
- * The two things a student can say about a defense, each drivable on its own.
+ * The questions a student answers about a defense, each drivable on its own.
  */
 type UseDefenseFeedbackResult = {
   /** Saying what went wrong with one of the examiner's replies. */
@@ -137,9 +111,9 @@ type UseDefenseFeedbackResult = {
 }
 
 /**
- * Everything a student saying something about a defense involves: which question is open, whether a removal
- * is awaiting their word, the write itself, and what both the transcript and the cached conversations show
- * once it lands. The conversation itself is the caller's.
+ * Asking a student what went wrong with one of the examiner's replies and where the conversation as a whole left
+ * them: which question is open, whether a removal is awaiting their word, and what the transcript shows once what
+ * they said lands. The conversation itself is the caller's.
  *
  * @returns The two flows, each ready to hand straight to a dialog.
  */
@@ -150,50 +124,14 @@ export function useDefenseFeedback(conversation: DefenseFeedbackInput): UseDefen
   // Cache handle for the defense lists
   const queryClient = useQueryClient()
 
-  // What the student is told when a write can't be made or doesn't land, which is the same whichever write it was
+  // What the student is told when an answer can't be made or doesn't land, whichever of its writes it was
   const failureCopy = {
     authReason: t('feedbackAuthReason'),
     errorMessage: t('feedbackError'),
   }
 
-  // Records the report
-  const reportSubmission = useOptimisticMutation<void, ReportTurnVariables>({
-    apiFn: (apiCall, variables) =>
-      reportTurn(
-        apiCall,
-        variables.sessionId,
-        variables.turnId,
-        variables.categories,
-        variables.comment
-      ),
-    // The stored session carries its reports, so a reopened conversation has to show the new one
-    onSuccess: (_data, variables) =>
-      patchCachedDefenseSession(queryClient, variables.sessionId, (session) => ({
-        ...session,
-        reports: [
-          ...session.reports.filter((report) => report.turnId !== variables.turnId),
-          {
-            turnId: variables.turnId,
-            categories: [...variables.categories],
-            comment: variables.comment || null,
-          },
-        ],
-      })),
-    ...failureCopy,
-  })
-
-  // Takes the report back off the reply
-  const reportWithdrawal = useOptimisticMutation<void, WithdrawTurnReportVariables>({
-    apiFn: (apiCall, variables) =>
-      withdrawTurnReport(apiCall, variables.sessionId, variables.turnId),
-    // The stored session carries its reports, so a reopened conversation has to stop showing this one
-    onSuccess: (_data, variables) =>
-      patchCachedDefenseSession(queryClient, variables.sessionId, (session) => ({
-        ...session,
-        reports: session.reports.filter((report) => report.turnId !== variables.turnId),
-      })),
-    ...failureCopy,
-  })
+  // Putting a report on a reply and taking it back off
+  const reportWrites = useTurnReportWrites()
 
   // Records the answer
   const answerSubmission = useOptimisticMutation<void, SubmitFeedbackVariables>({
@@ -232,8 +170,12 @@ export function useDefenseFeedback(conversation: DefenseFeedbackInput): UseDefen
   // Whether they are being asked to confirm taking the answer back
   const [isRemovingAnswer, removingAnswer] = useDisclosure(false)
 
-  // What the student already holds against the reply being reported, so revising opens on what they said
-  const standingReport = reportTurnId === null ? undefined : conversation.reports.get(reportTurnId)
+  // What the reply being reported already carries
+  const reportOnTurn = reportTurnId === null ? undefined : conversation.reports.get(reportTurnId)
+
+  // What the student already holds against it, so revising opens on what they said. Praise is no complaint,
+  // so a praised reply opens the question fresh, and answering it replaces the praise
+  const standingReport = reportOnTurn === undefined ? undefined : complaintOf(reportOnTurn)
 
   // Dismisses the question about one reply
   const closeReport = () => setReportTurnId(null)
@@ -307,7 +249,7 @@ export function useDefenseFeedback(conversation: DefenseFeedbackInput): UseDefen
     record(
       closeReport,
       () => conversation.setReport(sessionId, report),
-      (handlers) => reportSubmission.mutate({ sessionId, turnId, categories, comment }, handlers)
+      (handlers) => reportWrites.put({ sessionId, turnId, categories, comment }, handlers)
     )
   }
 
@@ -355,7 +297,7 @@ export function useDefenseFeedback(conversation: DefenseFeedbackInput): UseDefen
         conversation.clearReport(sessionId, turnId)
       },
       (report) => conversation.setReport(sessionId, report),
-      (handlers) => reportWithdrawal.mutate({ sessionId, turnId }, handlers)
+      (handlers) => reportWrites.withdraw({ sessionId, turnId }, handlers)
     )
   }
 
@@ -392,7 +334,7 @@ export function useDefenseFeedback(conversation: DefenseFeedbackInput): UseDefen
       open: setReportTurnId,
       close: closeReport,
       submit: submitReport,
-      isSubmitting: reportSubmission.isPending,
+      isSubmitting: reportWrites.isWriting,
       isRemoving: isRemovingReport,
       requestRemoval: removingReport.open,
       cancelRemoval: removingReport.close,

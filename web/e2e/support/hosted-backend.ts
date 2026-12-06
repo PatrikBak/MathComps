@@ -28,6 +28,7 @@ import {
   forgetSession,
   groupOf,
   type HeldSession,
+  heldSessionOf,
   isGroupTakingEntries,
   isSolutionOpen,
   namedProblemOf,
@@ -40,6 +41,7 @@ import {
   transcriptsOf,
   withFinalMarks,
 } from './hosted-backend-memory'
+import { installTurnReports } from './hosted-backend-reports'
 import {
   asServedView,
   buildReadiness,
@@ -801,9 +803,7 @@ export async function installHostedBackend(
     const { keepThroughSequence } = route.request().postDataJSON() as RewindRequestBody
 
     // Wherever it is being held
-    const session = [...state.transcripts.values()]
-      .flat()
-      .find((candidate) => candidate.id === sessionId)
+    const session = heldSessionOf(state, sessionId)
 
     // One nobody can find is a failure the caller surfaces like any other
     if (session === undefined) {
@@ -916,9 +916,7 @@ export async function installHostedBackend(
     const { content, photoIds } = route.request().postDataJSON() as SentTurnBody
 
     // Wherever it is being held
-    const session = [...state.transcripts.values()]
-      .flat()
-      .find((candidate) => candidate.id === sessionId)
+    const session = heldSessionOf(state, sessionId)
 
     // One nobody can find is a failure the caller surfaces like any other
     if (session === undefined) {
@@ -960,6 +958,9 @@ export async function installHostedBackend(
       body: JSON.stringify(servedSession(state, session)),
     })
   })
+
+  // What the student says about one of the examiner's replies
+  await installTurnReports(page, state)
 
   // A function which reads every conversation held against one problem out of what this page's backend holds
   const sessionsAbout = (problemId: string) => transcriptsOf(state, problemId)

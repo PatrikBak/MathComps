@@ -6,12 +6,12 @@ import type { DefenseTarget } from '../model/defense-target'
 import { toWireTarget } from '../model/defense-target'
 import type {
   DefenseCopy,
-  DefenseFailureCategory,
   DefenseOutcome,
   DefenseSession,
   DefenseSessionList,
   DefenseSessionListItem,
   DefenseTurnRequest,
+  TurnReportCategories,
 } from '../model/defense-types'
 import {
   getContinueDefenseUrl,
@@ -135,20 +135,20 @@ export function rewindTurns(
 }
 
 /**
- * Records what the student holds against one examiner reply, replacing anything they said before.
+ * Records what the student says about one examiner reply, replacing anything they said before.
  *
  * @param apiCall - The authenticated API caller.
  * @param sessionId - The id of the session the reported reply was given in.
  * @param turnId - The id of the reported reply.
- * @param categories - Every way the reply went wrong.
- * @param comment - The student's own account of what went wrong; empty when they gave none.
+ * @param categories - Praise alone, or every way the reply went wrong.
+ * @param comment - The student's own account; empty when they gave none.
  * @returns The outcome of the report.
  */
 export function reportTurn(
   apiCall: ApiCaller,
   sessionId: string,
   turnId: string,
-  categories: readonly DefenseFailureCategory[],
+  categories: TurnReportCategories,
   comment: string
 ): Promise<ApiResult<void>> {
   return apiCall<void>(() => getReportDefenseTurnUrl(sessionId, turnId), {
