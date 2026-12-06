@@ -7,8 +7,8 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/shared/components/Button'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
 import { PhotoViewer } from '@/components/shared/components/PhotoViewer'
+import { NoticePanel } from '@/components/shared/components/StandInPanels'
 import { assertNever } from '@/components/shared/utils/assert-never'
-import { cn } from '@/components/shared/utils/css-utils'
 import type { AppErrorCode } from '@/lib/api/api-error-codes'
 import { resolveErrorMessage } from '@/lib/api/api-error-utils'
 
@@ -28,14 +28,6 @@ import { DefenseTargetLabel } from './DefenseTargetLabel'
  * The column the page stands in, kept narrow on a screen wider than a phone's.
  */
 const COLUMN_CLASS = 'mx-auto flex w-full max-w-xl flex-col gap-8'
-
-/**
- * The panel a notice on the page stands in.
- */
-const NOTICE_CLASS = cn(
-  'flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted',
-  'rounded-lg border border-dashed border-foreground/10'
-)
 
 /**
  * Props for the {@link HandoffFailures}.
@@ -196,9 +188,9 @@ function DeadHandoff() {
   // The one line, in the page's column
   return (
     <div className={COLUMN_CLASS}>
-      <p className={cn(NOTICE_CLASS, 'text-foreground')}>
-        {tApiErrors('DefensePhotoHandoffNotFound')}
-      </p>
+      <NoticePanel className="text-foreground">
+        <p>{tApiErrors('DefensePhotoHandoffNotFound')}</p>
+      </NoticePanel>
     </div>
   )
 }
@@ -229,12 +221,12 @@ function CheckFailed({ errorCode, onRetry }: CheckFailedProps) {
   // Why, and another go, in the page's column
   return (
     <div className={COLUMN_CLASS}>
-      <div className={NOTICE_CLASS}>
+      <NoticePanel>
         <p>{resolveErrorMessage(errorCode, tApiErrors, { fallback: t('checkError') })}</p>
         <Button size="sm" variant="secondary" onClick={onRetry}>
           {tActions('retry')}
         </Button>
-      </div>
+      </NoticePanel>
     </div>
   )
 }
@@ -270,7 +262,7 @@ function CodeHandoff({ code }: CodeHandoffProps) {
         <div className={COLUMN_CLASS}>
           <FetchStatePlaceholder
             uiState={state.uiState}
-            className={NOTICE_CLASS}
+            as={NoticePanel}
             empty={null}
             failed={null}
           />
