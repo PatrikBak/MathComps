@@ -1,11 +1,9 @@
 import { useTranslations } from 'next-intl'
 
-import { TURN_STYLES } from '@/components/features/defense/components/turn-styles'
-import type { TurnRole } from '@/components/features/defense/model/defense-types'
+import type { TurnRole } from '@/components/domain/defense/turn-role'
+import { TurnCard } from '@/components/domain/defense/TurnCard'
 import { MathRendererClient } from '@/components/math/MathRendererClient'
-import { Eyebrow } from '@/components/shared/components/Eyebrow'
 import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
-import { cn } from '@/components/shared/utils/css-utils'
 import { MATHILDA_NAME } from '@/constants/mathilda'
 
 /**
@@ -38,8 +36,9 @@ export function MathildaExcerpt() {
   const t = useTranslations('home.mathilda.exchange')
 
   // Only Mathilda is named; the student's card is tinted, which already says whose turn it is
-  const roleLabels: Partial<Record<TurnRole, string>> = {
+  const roleLabels: Record<TurnRole, string | null> = {
     examiner: MATHILDA_NAME,
+    candidate: null,
   }
 
   return (
@@ -51,29 +50,11 @@ export function MathildaExcerpt() {
 
       {/* The exchange */}
       <div className="space-y-3 p-3.5 sm:p-4">
-        {EXCERPT_TURNS.map((turn) => {
-          // The look for this turn's author
-          const style = TURN_STYLES[turn.role]
-
-          return (
-            <div
-              key={turn.bodyKey}
-              className={cn('space-y-1', style.container, style.hasOwnBox && 'px-3.5 py-2.5')}
-            >
-              {/* Who is speaking */}
-              {roleLabels[turn.role] !== undefined && (
-                <Eyebrow size="sm" className={cn('block', style.label)}>
-                  {roleLabels[turn.role]}
-                </Eyebrow>
-              )}
-
-              {/* What they said */}
-              <div className={cn(style.body, 'math-compact')}>
-                <MathRendererClient content={t.raw(turn.bodyKey) as string} />
-              </div>
-            </div>
-          )
-        })}
+        {EXCERPT_TURNS.map((turn) => (
+          <TurnCard key={turn.bodyKey} role={turn.role} label={roleLabels[turn.role]} compact>
+            <MathRendererClient content={t.raw(turn.bodyKey) as string} />
+          </TurnCard>
+        ))}
       </div>
     </SurfacePanel>
   )

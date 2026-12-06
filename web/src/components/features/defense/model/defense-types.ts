@@ -1,13 +1,8 @@
+import type { TurnRole } from '@/components/domain/defense/turn-role'
 import type { HandoutEnvironmentTarget } from '@/components/features/handouts/handout-metadata-types'
 import type { ProblemSource } from '@/components/features/problems/types/problem-api-types'
 
 import type { DefenseTarget } from './defense-target'
-
-/**
- * Who authored a turn in a defense conversation: the AI examiner probing the solution, or the student
- * defending it.
- */
-export type TurnRole = 'examiner' | 'candidate'
 
 /**
  * A drawing cut out of a photo a message was sent with.

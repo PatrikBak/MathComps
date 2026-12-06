@@ -55,3 +55,32 @@ export function PagePanel({ className, children }: PagePanelProps) {
     </div>
   )
 }
+
+/**
+ * Props for the {@link NoticePanel} component.
+ */
+type NoticePanelProps = {
+  /** Extra classes, such as the text's color or how the panel fills its column. */
+  className?: string
+  /** What the notice says, with any way on. */
+  children: ReactNode
+}
+
+/**
+ * The dashed panel a notice sits in, saying why there is nothing to show or do here, centered in whatever room
+ * it is given.
+ */
+export function NoticePanel({ className, children }: NoticePanelProps) {
+  // The dashed frame around the notice
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted',
+        'rounded-lg border border-dashed border-foreground/10',
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
+}

@@ -5,16 +5,15 @@ import { Layers, Mail, StickyNote, Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
+import { TurnCard } from '@/components/domain/defense/TurnCard'
 import { Button } from '@/components/shared/components/Button'
-import { Eyebrow } from '@/components/shared/components/Eyebrow'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
 import { cn } from '@/components/shared/utils/css-utils'
-import { formatDurationMs } from '@/components/shared/utils/duration-utils'
 
 import { TURN_ID_ATTRIBUTE } from '../hooks/use-reveal-pointed-turn'
 import type { Turn, TurnReportKind } from '../model/defense-types'
 import { DefenseTurnPhotos } from './DefenseTurnPhotos'
-import { TURN_REPORT_ICONS, TURN_STYLES } from './turn-styles'
+import { TURN_REPORT_ICONS } from './turn-report-icons'
 
 /**
  * A control a turn offers its reader, and what it is called. What pressing it does to the turn is the caller's to
@@ -138,7 +137,7 @@ type DefenseTurnProps = {
   durationMs: number | null
   /** Whether the drawings cut out of its photos for Mathilda show under them. */
   showsDrawings: boolean
-  /** The localized role label shown above the message. */
+  /** The localized name of the turn's author. */
   label: string
   /** Whether this turn just arrived and should fade in. */
   animate: boolean
@@ -189,9 +188,6 @@ export function DefenseTurn({
   // Defense copy
   const t = useTranslations('defense')
 
-  // The look for this turn's author
-  const style = TURN_STYLES[turn.role]
-
   // Whether the viewer asked to minimize motion
   const reducedMotion = useReducedMotion()
 
@@ -221,157 +217,113 @@ export function DefenseTurn({
   // Whether they said something went wrong with it
   const isComplainedAbout = reportKind === 'failures'
 
-  // Whether anything is written across the top of the turn: its author on a turn with no box to say who
-  // wrote it, its number where the replies are counted, or how long it took
-  const hasHeaderRow = !style.hasOwnBox || replyNumber !== null || durationMs !== null
+  // Whether the reader can act on the turn, or has something already said about it to see
+  const hasControls =
+    onReport !== null ||
+    onPraise !== null ||
+    onRewind !== null ||
+    reportKind !== null ||
+    draftCount !== null ||
+    (noteMark !== null && turnId !== null) ||
+    (unreadMark !== null && turnId !== null)
 
+  // The turn's controls, and whatever has already been said about it; null where there are none
+  const controls = hasControls ? (
+    <>
+      {/* Say a reply helped. One tap files praise and a second takes it back, the icon filled while it
+          stands */}
+      {onPraise !== null && (
+        <TurnControl
+          label={t(REPORT_LABEL_KEYS.praise)}
+          isPressed={isPraised}
+          onClick={onPraise}
+          className={cn(isPraised && 'text-muted-foreground')}
+        >
+          <TURN_REPORT_ICONS.praise size={14} className={cn(isPraised && 'fill-current')} />
+        </TurnControl>
+      )}
+
+      {/* Say what went wrong with a reply. One complained about keeps the control and carries a filled
+          flag, so the student can see what they said and change it */}
+      {onReport !== null && (
+        <TurnControl
+          label={isComplainedAbout ? t('reported') : t(REPORT_LABEL_KEYS.failures)}
+          onClick={onReport}
+          className={cn(isComplainedAbout && 'text-muted-foreground')}
+        >
+          <TURN_REPORT_ICONS.failures
+            size={14}
+            className={cn(isComplainedAbout && 'fill-current')}
+          />
+        </TurnControl>
+      )}
+
+      {/* The report with nothing to click, for a reader who is only reading */}
+      {markedKind !== null && <ReportMark kind={markedKind} />}
+
+      {/* Rewind the conversation to this turn */}
+      {onRewind !== null && (
+        <TurnControl label={t('rewind')} onClick={onRewind}>
+          <Undo2 size={14} />
+        </TurnControl>
+      )}
+
+      {/* Read the drafts this reply went through before it was sent. A reply that took more than one
+          carries how many, since a run that had to be sent back is the one worth opening */}
+      {draftCount !== null && turnId !== null && draftsMark !== null && (
+        <TurnControl
+          label={draftsMark.label(draftCount)}
+          onClick={() => draftsMark.onOpen(turnId)}
+          className="relative"
+        >
+          <Layers size={14} />
+          {draftCount > 1 && (
+            <span className="absolute right-0 top-0 text-[9px] font-semibold leading-none">
+              {draftCount}
+            </span>
+          )}
+        </TurnControl>
+      )}
+
+      {/* Write a note about this reply */}
+      {noteMark !== null && turnId !== null && (
+        <TurnControl label={noteMark.label} onClick={() => noteMark.onMark(turnId)}>
+          <StickyNote size={14} />
+        </TurnControl>
+      )}
+
+      {/* Pick the conversation up again from here. Every turn's reads the same: the line drawn across
+          the transcript is what says where the reading currently stops */}
+      {unreadMark !== null && turnId !== null && (
+        <TurnControl label={unreadMark.label} onClick={() => unreadMark.onMark(turnId)}>
+          <Mail size={14} />
+        </TurnControl>
+      )}
+    </>
+  ) : null
+
+  // The turn, its body as read-only rich math and the photos it was sent with under it
   return (
-    <div
-      {...TURN_ID_ATTRIBUTE.stamp(turnId)}
+    <TurnCard
+      role={turn.role}
+      label={label}
+      replyNumber={replyNumber}
+      durationMs={durationMs}
+      controls={controls}
+      isPointedAt={isPointedAt}
+      dataAttributes={TURN_ID_ATTRIBUTE.stamp(turnId)}
       className={cn(
-        'space-y-0.5',
-        style.container,
-        // A turn with no header row still has to keep its own text out from under the controls
-        !hasHeaderRow && 'relative pr-10',
-        // A ring, not a tint: the tint is what says who authored the turn
-        isPointedAt && 'rounded-lg ring-2 ring-inset ring-focus/60',
-        // A role with no box of its own needs the padding for the ring to clear the text
-        isPointedAt && !style.hasOwnBox && 'px-4 py-3',
         entranceAnimation &&
           !reducedMotion &&
           'animate-in fade-in slide-in-from-bottom-2 duration-300 transition-none'
       )}
+      attachments={
+        turn.photos.length > 0 && (
+          <DefenseTurnPhotos photos={turn.photos} showsDrawings={showsDrawings} />
+        )
+      }
     >
-      {/* Who wrote it, for a reader who cannot see the box that would otherwise say so */}
-      {!hasHeaderRow && <span className="sr-only">{label}</span>}
-
-      {/* The author label, with the turn's controls at the row's trailing edge so they never cover the
-          message body. A turn that names nobody keeps no row: its controls sit over the body's own top
-          corner instead, which is why the body clears a gutter for them */}
-      <div
-        className={cn(
-          'flex items-center justify-between gap-2',
-          !hasHeaderRow && 'pointer-events-none absolute inset-x-0 top-0 justify-end px-3.5 py-2'
-        )}
-      >
-        {/* Which reply the turn is, who authored it, and how long it took them */}
-        <div className={cn('flex min-w-0 items-baseline gap-2', !hasHeaderRow && 'hidden')}>
-          {replyNumber !== null && (
-            <span className="text-[11px] font-bold tabular-nums text-muted">{replyNumber}</span>
-          )}
-
-          {!style.hasOwnBox && (
-            <Eyebrow size="sm" className={style.label}>
-              {label}
-            </Eyebrow>
-          )}
-
-          {durationMs !== null && (
-            <span className="text-[11px] tabular-nums text-muted">
-              {formatDurationMs(durationMs)}
-            </span>
-          )}
-        </div>
-
-        {/* The turn's controls, and whatever has already been said about it. They are pulled in past
-            their own box so the label beside them, not their height, is what the row stands at */}
-        {(onReport !== null ||
-          onPraise !== null ||
-          onRewind !== null ||
-          reportKind !== null ||
-          draftCount !== null ||
-          (noteMark !== null && turnId !== null) ||
-          (unreadMark !== null && turnId !== null)) && (
-          <div
-            className={cn(
-              '-my-1 flex shrink-0 items-center gap-0.5',
-              style.actionsInset,
-              // The row itself takes no clicks where it lies over the body; its controls still do
-              !hasHeaderRow && 'pointer-events-auto'
-            )}
-          >
-            {/* Say a reply helped. One tap files praise and a second takes it back, the icon filled while it
-                stands */}
-            {onPraise !== null && (
-              <TurnControl
-                label={t(REPORT_LABEL_KEYS.praise)}
-                isPressed={isPraised}
-                onClick={onPraise}
-                className={cn(isPraised && 'text-muted-foreground')}
-              >
-                <TURN_REPORT_ICONS.praise size={14} className={cn(isPraised && 'fill-current')} />
-              </TurnControl>
-            )}
-
-            {/* Say what went wrong with a reply. One complained about keeps the control and carries a filled
-                flag, so the student can see what they said and change it */}
-            {onReport !== null && (
-              <TurnControl
-                label={isComplainedAbout ? t('reported') : t(REPORT_LABEL_KEYS.failures)}
-                onClick={onReport}
-                className={cn(isComplainedAbout && 'text-muted-foreground')}
-              >
-                <TURN_REPORT_ICONS.failures
-                  size={14}
-                  className={cn(isComplainedAbout && 'fill-current')}
-                />
-              </TurnControl>
-            )}
-
-            {/* The report with nothing to click, for a reader who is only reading */}
-            {markedKind !== null && <ReportMark kind={markedKind} />}
-
-            {/* Rewind the conversation to this turn */}
-            {onRewind !== null && (
-              <TurnControl label={t('rewind')} onClick={onRewind}>
-                <Undo2 size={14} />
-              </TurnControl>
-            )}
-
-            {/* Read the drafts this reply went through before it was sent. A reply that took more than one
-                carries how many, since a run that had to be sent back is the one worth opening */}
-            {draftCount !== null && turnId !== null && draftsMark !== null && (
-              <TurnControl
-                label={draftsMark.label(draftCount)}
-                onClick={() => draftsMark.onOpen(turnId)}
-                className="relative"
-              >
-                <Layers size={14} />
-                {draftCount > 1 && (
-                  <span className="absolute right-0 top-0 text-[9px] font-semibold leading-none">
-                    {draftCount}
-                  </span>
-                )}
-              </TurnControl>
-            )}
-
-            {/* Write a note about this reply */}
-            {noteMark !== null && turnId !== null && (
-              <TurnControl label={noteMark.label} onClick={() => noteMark.onMark(turnId)}>
-                <StickyNote size={14} />
-              </TurnControl>
-            )}
-
-            {/* Pick the conversation up again from here. Every turn's reads the same: the line drawn across
-                the transcript is what says where the reading currently stops */}
-            {unreadMark !== null && turnId !== null && (
-              <TurnControl label={unreadMark.label} onClick={() => unreadMark.onMark(turnId)}>
-                <Mail size={14} />
-              </TurnControl>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* The message body as read-only rich math */}
-      <div className={style.body}>
-        <RichMathEditorRenderer content={turn.content} />
-      </div>
-
-      {/* The photos it was sent with */}
-      {turn.photos.length > 0 && (
-        <DefenseTurnPhotos photos={turn.photos} showsDrawings={showsDrawings} />
-      )}
-    </div>
+      <RichMathEditorRenderer content={turn.content} />
+    </TurnCard>
   )
 }

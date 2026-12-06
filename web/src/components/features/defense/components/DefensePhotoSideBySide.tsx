@@ -3,13 +3,13 @@
 import { useElementSize } from '@mantine/hooks'
 import { ImageOff, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
 
 import { Button } from '@/components/shared/components/Button'
 import { ImageWithLoader } from '@/components/shared/components/ImageWithLoader'
 import { PhotoViewer } from '@/components/shared/components/PhotoViewer'
 import type { ToolbarConfig } from '@/components/shared/components/rich-math-editor/components/RichMathEditor'
 import { RichMathEditor } from '@/components/shared/components/rich-math-editor/components/RichMathEditor'
+import { NoticePanel } from '@/components/shared/components/StandInPanels'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 import { useDeviceCapabilities } from '@/hooks/use-device-capabilities'
@@ -153,24 +153,6 @@ function DefensePageText({
       </div>
     )
 
-  /**
-   * A function which says why the page has no text to edit here.
-   *
-   * @param why - What to say, with any way on.
-   *
-   * @returns The note.
-   */
-  const note = (why: ReactNode) => (
-    <div
-      className={cn(
-        'flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted',
-        'rounded-lg border border-dashed border-foreground/10'
-      )}
-    >
-      {why}
-    </div>
-  )
-
   // The text, or why there is none to edit here
   switch (photo.kind) {
     // Still being read, so the editor stays shut until the text arrives
@@ -183,17 +165,23 @@ function DefensePageText({
 
     // In the message, where its text is edited now
     case 'inserted':
-      return note(<p>{t('inserted')}</p>)
+      return (
+        <NoticePanel className="flex-1">
+          <p>{t('inserted')}</p>
+        </NoticePanel>
+      )
 
     // The reading failed, its note saying why and the way on
     case 'failed':
-      return note(
-        <DefensePhotoFailure
-          photoNumber={null}
-          errorCode={photo.errorCode}
-          onRetry={() => photos.retryPhoto(photo.id)}
-          onRemove={() => photos.removePhotos([photo.id])}
-        />
+      return (
+        <NoticePanel className="flex-1">
+          <DefensePhotoFailure
+            photoNumber={null}
+            errorCode={photo.errorCode}
+            onRetry={() => photos.retryPhoto(photo.id)}
+            onRemove={() => photos.removePhotos([photo.id])}
+          />
+        </NoticePanel>
       )
 
     // Every state is handled above

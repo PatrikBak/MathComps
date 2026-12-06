@@ -1,3 +1,4 @@
+import type { TurnRole } from '@/components/domain/defense/turn-role'
 import { errorCodeOf } from '@/lib/api/api-error'
 import type { AppErrorCode } from '@/lib/api/api-error-codes'
 
@@ -10,7 +11,6 @@ import type {
   DefenseTurnRequest,
   StoredTurn,
   Turn,
-  TurnRole,
 } from './defense-types'
 
 /**

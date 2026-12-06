@@ -1,7 +1,7 @@
 import { MessageSquareQuote } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { TURN_REPORT_ICONS } from '@/components/features/defense/components/turn-styles'
+import { TURN_REPORT_ICONS } from '@/components/features/defense/components/turn-report-icons'
 import { replyNumber } from '@/components/features/defense/model/defense-conversation-model'
 import {
   OUTCOME_KEYS,
@@ -15,6 +15,7 @@ import type {
   StoredTurn,
   TurnReportKind,
 } from '@/components/features/defense/model/defense-types'
+import { LabelledSection } from '@/components/shared/components/LabelledSection'
 import { entriesOf } from '@/components/shared/utils/collection-utils'
 
 /**
@@ -65,55 +66,55 @@ export function AuthorVerdict({ feedback, reports, turns }: AuthorVerdictProps) 
     entriesOf(REPORT_CATEGORY_KEYS).map(([category, labelKey]) => [category, tDefense(labelKey)])
   )
 
+  // The verdict under its label, ruled off from what comes before it
   return (
-    <section className="mt-4 border-t border-foreground/10 pt-3">
-      {/* Section heading */}
-      <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">
-        {t('authorVerdict')}
-      </h3>
-
-      {/* How the conversation left them */}
-      {feedback !== null && (
-        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-          <MessageSquareQuote size={13} className="shrink-0 text-muted" aria-hidden="true" />
-          <span className="text-foreground">{outcomeLabels.get(feedback.outcome)}</span>
-          <span className="text-muted-foreground">{feedback.comment ?? t('authorNoComment')}</span>
-        </p>
-      )}
-
-      {/* And what they said about particular replies */}
-      {reports.map((report) => {
-        // Which way the report goes
-        const kind = reportKindOf(report)
-
-        // The icon it is drawn with
-        const Icon = TURN_REPORT_ICONS[kind]
-
-        // Whether their own words show, or that they left them out where they were asked for
-        const showsComment = report.comment !== null || ASKS_FOR_WORDS[kind]
-
-        return (
-          <p
-            key={report.turnId}
-            className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
-          >
-            <Icon size={13} className="shrink-0 text-muted" aria-hidden="true" />
-            <span className="text-foreground">
-              {t('onTurn', {
-                sequence: replyNumber(turns.findIndex((turn) => turn.id === report.turnId)),
-              })}
-            </span>
+    <div className="mt-4 border-t border-foreground/10 pt-3">
+      <LabelledSection label={t('authorVerdict')}>
+        {/* How the conversation left them */}
+        {feedback !== null && (
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+            <MessageSquareQuote size={13} className="shrink-0 text-muted" aria-hidden="true" />
+            <span className="text-foreground">{outcomeLabels.get(feedback.outcome)}</span>
             <span className="text-muted-foreground">
-              {report.categories.map((category) => categoryLabels.get(category)).join(', ')}
+              {feedback.comment ?? t('authorNoComment')}
             </span>
-            {showsComment && (
-              <span className="text-muted-foreground">
-                {report.comment ?? t('authorNoComment')}
-              </span>
-            )}
           </p>
-        )
-      })}
-    </section>
+        )}
+
+        {/* And what they said about particular replies */}
+        {reports.map((report) => {
+          // Which way the report goes
+          const kind = reportKindOf(report)
+
+          // The icon it is drawn with
+          const Icon = TURN_REPORT_ICONS[kind]
+
+          // Whether their own words show, or that they left them out where they were asked for
+          const showsComment = report.comment !== null || ASKS_FOR_WORDS[kind]
+
+          return (
+            <p
+              key={report.turnId}
+              className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
+            >
+              <Icon size={13} className="shrink-0 text-muted" aria-hidden="true" />
+              <span className="text-foreground">
+                {t('onTurn', {
+                  sequence: replyNumber(turns.findIndex((turn) => turn.id === report.turnId)),
+                })}
+              </span>
+              <span className="text-muted-foreground">
+                {report.categories.map((category) => categoryLabels.get(category)).join(', ')}
+              </span>
+              {showsComment && (
+                <span className="text-muted-foreground">
+                  {report.comment ?? t('authorNoComment')}
+                </span>
+              )}
+            </p>
+          )
+        })}
+      </LabelledSection>
+    </div>
   )
 }

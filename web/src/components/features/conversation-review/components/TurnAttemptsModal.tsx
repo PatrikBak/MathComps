@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from 'next-intl'
 
-import { TURN_STYLES } from '@/components/features/defense/components/turn-styles'
+import { TurnBody } from '@/components/domain/defense/TurnBody'
 import { Modal } from '@/components/shared/components/Modal'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
 import { cn } from '@/components/shared/utils/css-utils'
@@ -243,9 +243,9 @@ function Attempt({ attempt, status, isAddressChecked }: AttemptProps) {
       )}
 
       {/* The draft itself, read as the conversation's author would have */}
-      <div className={TURN_STYLES.examiner.body}>
+      <TurnBody role="examiner">
         <RichMathEditorRenderer content={attempt.reply} />
-      </div>
+      </TurnBody>
 
       {/* What each guard made of it */}
       <ul className="mt-6 flex flex-col gap-1.5 text-sm">

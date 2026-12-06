@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { StoredTurn, TurnRole } from '@/components/features/defense/model/defense-types'
+import type { TurnRole } from '@/components/domain/defense/turn-role'
+import type { StoredTurn } from '@/components/features/defense/model/defense-types'
 
 import type { DefenseTurnAttempt } from '../conversation-detail'
 import { resolveTurnDurationsMs } from '../turn-durations'
