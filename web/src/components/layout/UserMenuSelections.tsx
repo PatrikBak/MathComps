@@ -7,7 +7,7 @@ import { useId } from 'react'
 import type { Organization } from '@/components/features/problem-selection/model/selection-types'
 
 import type { UserMenuItemVariant } from './UserMenuItem'
-import { USER_MENU_ROW_CLASS, UserMenuItem, UserMenuTile } from './UserMenuItem'
+import { UserMenuHeading, UserMenuItem, UserMenuTile } from './UserMenuItem'
 
 /**
  * Props for the {@link UserMenuSelections} component.
@@ -22,8 +22,8 @@ type UserMenuSelectionsProps = {
 }
 
 /**
- * The user menu's problem selections: a heading row laid out like an item but with nothing to pick, over an item per
- * organization the user is a member of, set in beneath it. Nothing for a user on no organization's list.
+ * The user menu's problem selections: a {@link UserMenuHeading} over an item per organization the user is a
+ * member of, set in beneath it. Nothing for a user on no organization's list.
  */
 export function UserMenuSelections({ organizations, variant, onClick }: UserMenuSelectionsProps) {
   // The heading's id, which names the group
@@ -41,12 +41,17 @@ export function UserMenuSelections({ organizations, variant, onClick }: UserMenu
   return (
     <div role="group" aria-labelledby={headingId}>
       {/* Heading */}
-      <div id={headingId} className={USER_MENU_ROW_CLASS[variant]}>
-        <UserMenuTile className="bg-success/10 text-success">
-          <ListChecks className="w-5 h-5" />
-        </UserMenuTile>
-        <span>{t('title')}</span>
-      </div>
+      <UserMenuHeading
+        id={headingId}
+        variant={variant}
+        tile={
+          <UserMenuTile className="bg-success/10 text-success">
+            <ListChecks className="w-5 h-5" />
+          </UserMenuTile>
+        }
+      >
+        {t('title')}
+      </UserMenuHeading>
 
       {/* Items */}
       {organizations.map((organization) => (
