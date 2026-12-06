@@ -3,11 +3,12 @@ import { useLocale } from 'next-intl'
 import { cn } from '@/components/shared/utils/css-utils'
 import type { Locale } from '@/i18n/i18n'
 
-import { COMPETITION_KIND_COLORS, RESOURCE_BUCKET_COLORS } from '../content/guide-colors'
 import type {
+  CompetitionKind,
   InternationalCompetition,
   OtherCompetition,
   Resource,
+  ResourceBucket,
   Seminar,
 } from '../content/guide-content-types'
 import { useGuideLabels } from '../content/guide-labels'
@@ -16,6 +17,20 @@ import { SchoolLevels } from '../layout/SchoolLevels'
 import { useGuideDeck } from './guide-deck-context'
 import { resolveCardContent } from './guide-rich-description-map'
 import { GuideCard } from './GuideCard'
+
+/** The text colour of each competition kind. */
+const COMPETITION_KIND_TEXT_CLASS = {
+  team: 'text-accent-cyan-mid',
+  individual: 'text-accent-amber-mid',
+} satisfies Record<CompetitionKind, string>
+
+/** The text colour of each resource bucket. */
+const RESOURCE_BUCKET_TEXT_CLASS = {
+  websites: 'text-accent-sky-mid',
+  programs: 'text-accent-purple-mid',
+  youtube: 'text-accent-rose-mid',
+  studyTexts: 'text-accent-emerald-mid',
+} satisfies Record<ResourceBucket, string>
 
 /**
  * Props for the {@link InternationalCard} component.
@@ -90,7 +105,7 @@ export function OtherCard({ competition }: OtherCardProps) {
   const meta = (
     <>
       {/* Kind, the one colored token */}
-      <span className={cn('font-semibold', COMPETITION_KIND_COLORS[competition.kind])}>
+      <span className={cn('font-semibold', COMPETITION_KIND_TEXT_CLASS[competition.kind])}>
         {labels.kind[competition.kind]}
       </span>
       {/* School levels, when tagged */}
@@ -189,7 +204,7 @@ export function ResourceCard({ resource }: ResourceCardProps) {
   const meta = (
     <span>
       {/* The colored bucket token */}
-      <span className={cn('font-semibold', RESOURCE_BUCKET_COLORS[resource.bucket])}>
+      <span className={cn('font-semibold', RESOURCE_BUCKET_TEXT_CLASS[resource.bucket])}>
         {labels.bucket[resource.bucket]}
       </span>{' '}
       {/* The experience-level qualifier, set as an italic aside */}

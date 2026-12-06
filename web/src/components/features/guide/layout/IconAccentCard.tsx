@@ -1,10 +1,23 @@
 import type { LucideIcon } from 'lucide-react'
 import React from 'react'
 
-import { ACCENT_COLOR_MAP, type AccentColor } from '@/components/shared/utils/accent-colors'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import { GuideHeading } from './GuideHeading'
+
+/**
+ * The hue an icon-led card's icon is tinted in.
+ */
+type IconAccent = 'amber' | 'blue' | 'cyan' | 'emerald' | 'purple'
+
+/** The tinted tile behind each accent's icon, the icon in the accent's lighter shade. */
+const ICON_TILE_CLASS = {
+  amber: 'bg-accent-amber/10 text-accent-amber-mid',
+  blue: 'bg-accent-blue/10 text-accent-blue-mid',
+  cyan: 'bg-accent-cyan/10 text-accent-cyan-mid',
+  emerald: 'bg-accent-emerald/10 text-accent-emerald-mid',
+  purple: 'bg-accent-purple/10 text-accent-purple-mid',
+} satisfies Record<IconAccent, string>
 
 /**
  * The visual treatment for one icon-led card: its lead icon and accent color.
@@ -13,7 +26,7 @@ export type IconAccentMeta = {
   /** The card's lead icon. */
   icon: LucideIcon
   /** The card's accent color. */
-  accent: AccentColor
+  accent: IconAccent
 }
 
 /**
@@ -36,8 +49,6 @@ type IconAccentCardProps = {
  * A bordered card led by an accent-tinted icon and a title, over arbitrary body content.
  */
 export function IconAccentCard({ id, meta, iconSize, title, children }: IconAccentCardProps) {
-  // Resolve the accent to concrete Tailwind classes
-  const scheme = ACCENT_COLOR_MAP[meta.accent]
   // The lead icon component
   const Icon = meta.icon
 
@@ -46,7 +57,7 @@ export function IconAccentCard({ id, meta, iconSize, title, children }: IconAcce
     <div id={id} className="rounded-xl border border-foreground/10 bg-surface/40 p-4 sm:p-5">
       {/* Icon + title row */}
       <div className="mb-3 flex items-center gap-3">
-        <div className={cn('flex-shrink-0 p-2 sm:p-2.5 rounded-lg', scheme.bg, scheme.text)}>
+        <div className={cn('flex-shrink-0 p-2 sm:p-2.5 rounded-lg', ICON_TILE_CLASS[meta.accent])}>
           <Icon size={iconSize} />
         </div>
         <GuideHeading level="h4">{title}</GuideHeading>

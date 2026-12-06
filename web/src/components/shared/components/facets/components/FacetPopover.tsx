@@ -9,12 +9,15 @@ import { FilterX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 
-import {
-  FLOATING_PANEL_FILLS,
-  type FloatingPanelSurface,
-} from '@/components/shared/components/DropdownMenu'
+import type { FloatingPanelSurface } from '@/components/shared/components/DropdownMenu'
 import { cn } from '@/components/shared/utils/css-utils'
 import { preventFocusLoss } from '@/components/shared/utils/dom-utils'
+
+/** The fill of the panel over each surface it can open over. */
+const FILL_CLASS = {
+  page: 'floating-panel-over-page',
+  card: 'floating-panel-over-card',
+} satisfies Record<FloatingPanelSurface, string>
 
 /**
  * The props of {@link FacetPopover}.
@@ -92,7 +95,7 @@ export function FacetPopover({
             // draws no ring: the mark belongs on whichever row the arrows move to from there
             'focus:outline-hidden',
             'floating-panel flex flex-col overflow-hidden shadow-2xl',
-            FLOATING_PANEL_FILLS[opensOver],
+            FILL_CLASS[opensOver],
             // Control text, never hyphenated the way the document hyphenates prose
             'hyphens-none'
           )}

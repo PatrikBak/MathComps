@@ -53,7 +53,7 @@ export function NewsCardCover({ cover }: NewsCardCoverProps) {
     case 'icon': {
       // A line icon
       const Icon = NEWS_ICONS[cover.name]
-      content = <Icon strokeWidth={0.5} className="size-14 text-slate-800 md:size-20" />
+      content = <Icon strokeWidth={0.5} className="size-14 text-cover-ink md:size-20" />
       break
     }
 
@@ -64,7 +64,7 @@ export function NewsCardCover({ cover }: NewsCardCoverProps) {
 
   return (
     <div
-      className="flex h-full w-full items-center justify-center p-4 text-slate-800"
+      className="flex h-full w-full items-center justify-center p-4 text-cover-ink"
       style={PAPER}
     >
       {content}

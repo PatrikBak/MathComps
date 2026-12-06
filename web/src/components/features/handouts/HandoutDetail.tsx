@@ -21,23 +21,65 @@ import {
 import { MathRendererClient } from '@/components/math/MathRendererClient'
 import { inlineBlockToMathSource } from '@/components/math/utils/math-render'
 import { ArticleSection } from '@/components/shared/components/ArticleSection'
-import type { DisclosurePanelProps } from '@/components/shared/components/DisclosurePanel'
+import type {
+  DisclosureAccent,
+  DisclosurePanelProps,
+} from '@/components/shared/components/DisclosurePanel'
 import { ScrollToHashTarget } from '@/components/shared/components/ScrollToHashTarget'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { getProblemImageUrl } from '@/components/shared/utils/asset-urls'
 import { ANCHORS, getLocalizedAnchor, type Locale } from '@/i18n/i18n'
 
 import { CollapsibleCard } from './Cards'
-import {
-  ANSWER_ACCENT,
-  ENVIRONMENT_ACCENT,
-  ENVIRONMENT_TEXT_COLOR,
-  HINT_ACCENT,
-} from './handout-colors'
 import { renderBlocks, renderRawContentBlock } from './handout-content-renderer'
 import { blockSequenceToMarkdown } from './handout-content-source'
+import type { HandoutEnvironmentType } from './handout-content-types'
 import { hasDefenseReference } from './handout-defense-content'
 import { HandoutActions } from './HandoutActions'
+
+/**
+ * The kind a collapsible row under an environment is coloured by: the environment's own kind for its proof or
+ * solution, or a hint or an answer, which look the same whatever environment they hang off.
+ */
+type DisclosureKind = HandoutEnvironmentType | 'hint' | 'answer'
+
+/**
+ * The colours of each kind of collapsible row.
+ */
+const DISCLOSURE_ACCENTS: Record<DisclosureKind, DisclosureAccent> = {
+  theorem: {
+    textColorClass: 'text-theorem-light',
+    badge: { text: 'text-theorem-pale', bg: 'bg-theorem/15', border: 'border-theorem-mid/20' },
+  },
+  exercise: {
+    textColorClass: 'text-exercise-light',
+    badge: { text: 'text-exercise-pale', bg: 'bg-exercise/15', border: 'border-exercise-mid/20' },
+  },
+  example: {
+    textColorClass: 'text-example-light',
+    badge: { text: 'text-example-pale', bg: 'bg-example/15', border: 'border-example-mid/20' },
+  },
+  problem: {
+    textColorClass: 'text-problem-light',
+    badge: { text: 'text-problem-pale', bg: 'bg-problem/15', border: 'border-problem-mid/20' },
+  },
+  definition: {
+    textColorClass: 'text-definition-light',
+    badge: {
+      text: 'text-definition-pale',
+      bg: 'bg-definition/15',
+      border: 'border-definition-mid/20',
+    },
+  },
+  hint: {
+    textColorClass: 'text-hint-light',
+    badge: { text: 'text-hint-pale', bg: 'bg-hint/15', border: 'border-hint-mid/20' },
+  },
+  answer: {
+    textColorClass: 'text-answer-light',
+    badge: { text: 'text-answer-pale', bg: 'bg-answer/15', border: 'border-answer-mid/20' },
+  },
+}
 
 /**
  * Props for the {@link HandoutDetail} component.
@@ -92,8 +134,8 @@ function renderDifficultyStars(difficulty: number): React.ReactNode {
   // No stars
   if (difficulty === 0) return null
 
-  // Some starts as a superscript
-  return <sup className={ENVIRONMENT_TEXT_COLOR.problem}>{'*'.repeat(difficulty)}</sup>
+  // The stars, as a superscript
+  return <sup className="text-problem-light">{'*'.repeat(difficulty)}</sup>
 }
 
 /**
@@ -205,15 +247,18 @@ function renderDocumentSections(
             // The collapsible parts of the environment. Hiding leaves a problem with just its hints
             // and every other kind of environment with nothing.
             const disclosures: DisclosurePanelProps[] = []
+
+            // The rows each kind of environment carries
             switch (contentBlock.type) {
               case 'definition':
                 // Definitions are self-contained — no proof, solution, or hints.
                 break
               case 'theorem':
+                // The theorem's proof, when there is one and proofs show
                 if (!hideSolutionsAndProofs && contentBlock.proof.length > 0) {
                   disclosures.push({
                     label: t('labels.proof'),
-                    accent: ENVIRONMENT_ACCENT.theorem,
+                    accent: DISCLOSURE_ACCENTS.theorem,
                     badgeContent: (
                       <span className="w-[8px] h-[8px] bg-current rounded-[2px]"></span>
                     ),
@@ -223,6 +268,7 @@ function renderDocumentSections(
                 break
               case 'exercise':
               case 'example':
+                // The answer, when there is one and solutions show
                 if (
                   !hideSolutionsAndProofs &&
                   contentBlock.answer &&
@@ -230,29 +276,34 @@ function renderDocumentSections(
                 ) {
                   disclosures.push({
                     label: t('labels.answer'),
-                    accent: ANSWER_ACCENT,
+                    accent: DISCLOSURE_ACCENTS.answer,
                     badgeContent: '=',
                     children: renderBlocks(contentBlock.answer, imagesById, imageMissingText),
                   })
                 }
+
+                // The solution, when there is one and solutions show
                 if (!hideSolutionsAndProofs && contentBlock.solution.length > 0) {
                   disclosures.push({
                     label: t('labels.solution'),
-                    accent: ENVIRONMENT_ACCENT[contentBlock.type],
+                    accent: DISCLOSURE_ACCENTS[contentBlock.type],
                     badgeContent: '✓',
                     children: renderBlocks(contentBlock.solution, imagesById, imageMissingText),
                   })
                 }
                 break
               case 'problem':
+                // A row per hint, shown even while solutions are hidden
                 contentBlock.hints.forEach((hint, hintIndex) => {
                   disclosures.push({
                     label: t('labels.hint'),
-                    accent: HINT_ACCENT,
+                    accent: DISCLOSURE_ACCENTS.hint,
                     badgeContent: hintIndex + 1,
                     children: renderBlocks(hint, imagesById, imageMissingText),
                   })
                 })
+
+                // The answer, when there is one and solutions show
                 if (
                   !hideSolutionsAndProofs &&
                   contentBlock.answer &&
@@ -260,15 +311,17 @@ function renderDocumentSections(
                 ) {
                   disclosures.push({
                     label: t('labels.answer'),
-                    accent: ANSWER_ACCENT,
+                    accent: DISCLOSURE_ACCENTS.answer,
                     badgeContent: '=',
                     children: renderBlocks(contentBlock.answer, imagesById, imageMissingText),
                   })
                 }
+
+                // The solution, when there is one and solutions show
                 if (!hideSolutionsAndProofs && contentBlock.solution.length > 0) {
                   disclosures.push({
                     label: t('labels.solution'),
-                    accent: ENVIRONMENT_ACCENT.problem,
+                    accent: DISCLOSURE_ACCENTS.problem,
                     badgeContent: '✓',
                     children: renderBlocks(contentBlock.solution, imagesById, imageMissingText),
                   })

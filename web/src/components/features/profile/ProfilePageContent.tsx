@@ -170,12 +170,7 @@ export default function ProfilePageContent() {
     <div className="flex items-center justify-center px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-2xl bg-surface/50 rounded-2xl border border-surface-inset/60 overflow-hidden shadow-xl backdrop-blur-sm">
         {/* Header with Avatar */}
-        <div
-          className={cn(
-            'relative h-24 sm:h-28 md:h-32',
-            'bg-gradient-to-r from-indigo-900/40 via-purple-900/40 to-pink-900/40'
-          )}
-        >
+        <div className="profile-banner relative h-24 sm:h-28 md:h-32">
           {/* Texture Overlay */}
           <div
             className="absolute inset-0 opacity-[0.15]"
@@ -190,12 +185,7 @@ export default function ProfilePageContent() {
             {/* Clickable avatar container */}
             <div className="relative group cursor-pointer" onClick={avatarPicker.open}>
               {/* Avatar gradient */}
-              <div
-                className={cn(
-                  'absolute -inset-0.5 rounded-full opacity-75 group-hover:opacity-100 transition duration-200 blur',
-                  'bg-gradient-to-r from-indigo-500 to-purple-600'
-                )}
-              ></div>
+              <div className="avatar-glow absolute -inset-0.5 rounded-full opacity-75 group-hover:opacity-100 transition duration-200 blur"></div>
 
               {/* Avatar image */}
               <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full ring-4 ring-background overflow-hidden bg-surface">

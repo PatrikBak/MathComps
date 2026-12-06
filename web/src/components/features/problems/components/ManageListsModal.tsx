@@ -40,7 +40,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  FLOATING_PANEL_FILLS,
 } from '@/components/shared/components/DropdownMenu'
 import { EditableTextField } from '@/components/shared/components/EditableTextField'
 import { LoadingSpinner } from '@/components/shared/components/LoadingSpinner'
@@ -288,7 +287,7 @@ function SortableListRow({
           </PopoverButton>
           <PopoverPanel
             anchor="bottom"
-            className={cn('floating-panel mt-1 p-1 min-w-[160px]', FLOATING_PANEL_FILLS.card)}
+            className="floating-panel floating-panel-over-card mt-1 p-1 min-w-[160px]"
           >
             {({ close }) => (
               <>

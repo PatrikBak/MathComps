@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl'
 
-import { ENVIRONMENT_TEXT_COLOR } from '@/components/features/handouts/handout-colors'
 import {
   type HandoutProblemRefEmphasis,
   HandoutProblemRefLabel,
@@ -98,7 +97,7 @@ export function DefenseTargetLabel({ target, emphasis }: DefenseTargetLabelProps
           <span className={cn('min-w-0', ARCHIVE_EMPHASIS_CLASS[emphasis])}>{label.edition}</span>
 
           {/* Which problem of that run */}
-          <span className={cn('shrink-0', ENVIRONMENT_TEXT_COLOR.problem)}>{label.problem}</span>
+          <span className="shrink-0 text-problem-light">{label.problem}</span>
         </>
       )
     }
@@ -116,9 +115,7 @@ export function DefenseTargetLabel({ target, emphasis }: DefenseTargetLabelProps
           <span className={cn('min-w-0', ARCHIVE_EMPHASIS_CLASS[emphasis])}>{target.title}</span>
 
           {/* Its number */}
-          <span className={cn('shrink-0 tabular-nums', ENVIRONMENT_TEXT_COLOR.problem)}>
-            {`#${target.number}`}
-          </span>
+          <span className="shrink-0 tabular-nums text-problem-light">{`#${target.number}`}</span>
         </>
       )
 

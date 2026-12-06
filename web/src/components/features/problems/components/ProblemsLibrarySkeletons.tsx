@@ -1,8 +1,6 @@
-import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
-import { cn } from '@/components/shared/utils/css-utils'
-
-import { PROBLEM_CARD_LAYOUTS } from '../constants/problem-card-layouts'
+import { PROBLEM_CARD_HAS_DETAILS } from '../constants/problem-card-details'
 import type { ProblemCardView } from '../types/problem-card-types'
+import { ProblemCardFrame, ProblemCardSlot, ProblemCardStatement } from './ProblemCardLayout'
 
 /**
  * A pulsing placeholder in the shape of the filter sidebar.
@@ -42,26 +40,26 @@ type ProblemCardSkeletonProps = {
  * A pulsing placeholder in the shape of a problem's card, held while the problems are on their way.
  */
 function ProblemCardSkeleton({ view }: ProblemCardSkeletonProps) {
-  // How the card it stands in for is laid out
-  const layout = PROBLEM_CARD_LAYOUTS[view]
+  // Whether the card it stands in for carries its details
+  const hasDetails = PROBLEM_CARD_HAS_DETAILS[view]
 
   return (
-    <SurfacePanel radius="xl" className={cn('animate-pulse', layout.paddingClass)}>
+    <ProblemCardFrame view={view} className="animate-pulse">
       {/* Header: the number and the name, then the actions where the card has them */}
       <div className="flex items-center justify-between">
         <div className="h-4 w-36 rounded bg-foreground/10" />
-        {layout.hasDetails && <div className="h-4 w-32 rounded bg-foreground/10" />}
+        {hasDetails && <div className="h-4 w-32 rounded bg-foreground/10" />}
       </div>
 
       {/* Statement */}
-      <div className={cn('space-y-2.5', layout.statementGapClass)}>
+      <ProblemCardStatement view={view} className="space-y-2.5">
         <div className="h-3.5 w-full rounded bg-foreground/10" />
         <div className="h-3.5 w-5/6 rounded bg-foreground/10" />
         <div className="h-3.5 w-2/3 rounded bg-foreground/10" />
-      </div>
+      </ProblemCardStatement>
 
       {/* Footer: the tags and the rows, where the card has them */}
-      {layout.hasDetails && (
+      {hasDetails && (
         <div className="mt-4 flex items-center justify-between">
           <div className="flex gap-1.5">
             <div className="h-5 w-24 rounded-full bg-foreground/10" />
@@ -70,7 +68,7 @@ function ProblemCardSkeleton({ view }: ProblemCardSkeletonProps) {
           <div className="h-4 w-20 rounded bg-foreground/10" />
         </div>
       )}
-    </SurfacePanel>
+    </ProblemCardFrame>
   )
 }
 
@@ -86,17 +84,14 @@ type CardSkeletonsProps = {
  * Two placeholder cards, standing in for a list on its way.
  */
 export function CardSkeletons({ view }: CardSkeletonsProps) {
-  // The room each card keeps below itself in that view
-  const { spacingBelowClass } = PROBLEM_CARD_LAYOUTS[view]
-
   return (
     <div className="pr-2">
-      <div className={spacingBelowClass}>
+      <ProblemCardSlot view={view}>
         <ProblemCardSkeleton view={view} />
-      </div>
-      <div className={spacingBelowClass}>
+      </ProblemCardSlot>
+      <ProblemCardSlot view={view}>
         <ProblemCardSkeleton view={view} />
-      </div>
+      </ProblemCardSlot>
     </div>
   )
 }

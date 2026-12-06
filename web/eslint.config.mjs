@@ -37,6 +37,110 @@ const ONE_CLASS_NAME = "[init.type='Literal'][init.value=/^[a-z][a-z0-9-]*$/]"
  */
 const LOWERCASE_WORDS = '/^(?=.*[-:])[^A-Z\\s]+(\\s+[^A-Z\\s]+)+$/'
 
+/** What to reach for instead of a Tailwind palette colour. */
+const PALETTE_COLOUR_MESSAGE =
+  'A colour comes from a theme token in globals.css, such as text-theorem-light or bg-accent-blue/10. A palette colour such as green-300 is written only there, inside a token or a @utility.'
+
+/** A Tailwind palette colour, a hue and its shade. */
+const PALETTE_COLOUR =
+  '/\\b(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|olive|mist|taupe)-(50|[1-9]00|950)\\b/'
+
+/** What to reach for instead of an exported record of class strings. */
+const EXPORTED_CLASS_RECORD_MESSAGE =
+  'Keep a record of class strings private to the component that draws it, and let callers pass the kind as a prop. A record exported for callers to put on their own elements is a class string shared by export.'
+
+/**
+ * A string holding at least one Tailwind utility: a known utility name behind any variants, or an arbitrary
+ * property such as [--x:y].
+ */
+const HOLDS_UTILITY =
+  '/(^|\\s)(([a-z0-9-]+|\\[[^\\]]+\\]):)*(-?(bg|text|border|ring|shadow|from|via|to|fill|stroke|outline|decoration|divide|p[xytrbl]?|m[xytrbl]?|gap|space-[xy]|rounded|w|h|size|min-w|max-w|min-h|max-h|inset|top|left|right|bottom|flex|grid|font|leading|tracking|opacity|z|justify|items|self|place|overflow|cursor|aspect|basis|whitespace|animate|duration|ease|translate|scale|rotate)-|\\[--)/'
+
+/** A property anywhere inside an exported const's object. */
+const EXPORTED_OBJECT_PROPERTY = `${EXPORTED_CONST} ObjectExpression > Property`
+
+/**
+ * The house's syntax bans, for every file. A class list reaches a ban as a plain string or as a piece of a template
+ * literal, hence the pairs.
+ */
+const SYNTAX_BANS = [
+  // Keep the stacking ladder in globals.css the only place that picks a z-index; it says why.
+  // Page content stays on z-0 / z-10 / z-20, below the ladder's floor.
+  {
+    selector: 'Literal[value=/\\bz-(?!0\\b|10\\b|20\\b)(\\d|\\[)/]',
+    message: Z_LADDER_MESSAGE,
+  },
+  {
+    selector: 'TemplateElement[value.raw=/\\bz-(?!0\\b|10\\b|20\\b)(\\d|\\[)/]',
+    message: Z_LADDER_MESSAGE,
+  },
+  // Keep keyboard focus on the one outline globals.css draws. A ring or outline on an element's own
+  // focus variant is a second mark, and outline-none hides the shared one. An outline is also the only
+  // mark a forced-colors theme keeps. A has-[...:focus-visible] variant passes, which is how a field's
+  // frame shows the focus of the field inside it.
+  {
+    selector: 'Literal[value=/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/]',
+    message: FOCUS_RING_MESSAGE,
+  },
+  {
+    selector:
+      'TemplateElement[value.raw=/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/]',
+    message: FOCUS_RING_MESSAGE,
+  },
+  {
+    selector: 'Literal[value=/\\boutline-none\\b/]',
+    message: FOCUS_RING_MESSAGE,
+  },
+  {
+    selector: 'TemplateElement[value.raw=/\\boutline-none\\b/]',
+    message: FOCUS_RING_MESSAGE,
+  },
+  // Keep a shared look in a component or a Tailwind @utility, never in an exported class string: a
+  // const named for classes, a string shaped like a class list or a cn or cva call under any other
+  // name, or a function named for the classes it returns.
+  {
+    selector: `${EXPORTED_CONST}${NAMED_FOR_CLASSES}:not(${ONE_CLASS_NAME})`,
+    message: EXPORTED_CLASS_STRING_MESSAGE,
+  },
+  {
+    selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > Literal.init[value=${LOWERCASE_WORDS}]`,
+    message: EXPORTED_CLASS_STRING_MESSAGE,
+  },
+  {
+    selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > CallExpression.init[callee.name=/^(cn|cva)$/]`,
+    message: EXPORTED_CLASS_STRING_MESSAGE,
+  },
+  {
+    selector: 'ExportNamedDeclaration > FunctionDeclaration[id.name=/Class(es|Name)?$/]',
+    message: EXPORTED_CLASS_STRING_MESSAGE,
+  },
+  // Keep every colour in a theme token: a palette colour is written only in globals.css, which this
+  // rule never reads.
+  {
+    selector: `Literal[value=${PALETTE_COLOUR}]`,
+    message: PALETTE_COLOUR_MESSAGE,
+  },
+  {
+    selector: `TemplateElement[value.raw=${PALETTE_COLOUR}]`,
+    message: PALETTE_COLOUR_MESSAGE,
+  },
+]
+
+/**
+ * The ban on a per-kind record of class strings exported for callers to put on their own elements, at whatever
+ * depth the strings sit in it. Keep the record inside the component that reads it.
+ */
+const EXPORTED_CLASS_RECORD_BANS = [
+  {
+    selector: `${EXPORTED_OBJECT_PROPERTY} > Literal.value[value=${HOLDS_UTILITY}]`,
+    message: EXPORTED_CLASS_RECORD_MESSAGE,
+  },
+  {
+    selector: `${EXPORTED_OBJECT_PROPERTY} > TemplateLiteral.value > TemplateElement[value.raw=${HOLDS_UTILITY}]`,
+    message: EXPORTED_CLASS_RECORD_MESSAGE,
+  },
+]
+
 const config = [
   {
     ignores: [
@@ -127,60 +231,15 @@ const config = [
         { considerDefaultExhaustiveForUnions: false },
       ],
 
-      // Keep the stacking ladder in globals.css the only place that picks a z-index; it says why.
-      // Page content stays on z-0 / z-10 / z-20, below the ladder's floor. A class list reaches the
-      // rule as a plain string or as a piece of a template literal, hence the pair.
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'Literal[value=/\\bz-(?!0\\b|10\\b|20\\b)(\\d|\\[)/]',
-          message: Z_LADDER_MESSAGE,
-        },
-        {
-          selector: 'TemplateElement[value.raw=/\\bz-(?!0\\b|10\\b|20\\b)(\\d|\\[)/]',
-          message: Z_LADDER_MESSAGE,
-        },
-        // Keep keyboard focus on the one outline globals.css draws. A ring or outline on an element's own
-        // focus variant is a second mark, and outline-none hides the shared one. An outline is also the only
-        // mark a forced-colors theme keeps. A has-[...:focus-visible] variant passes, which is how a field's
-        // frame shows the focus of the field inside it.
-        {
-          selector: 'Literal[value=/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/]',
-          message: FOCUS_RING_MESSAGE,
-        },
-        {
-          selector:
-            'TemplateElement[value.raw=/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/]',
-          message: FOCUS_RING_MESSAGE,
-        },
-        {
-          selector: 'Literal[value=/\\boutline-none\\b/]',
-          message: FOCUS_RING_MESSAGE,
-        },
-        {
-          selector: 'TemplateElement[value.raw=/\\boutline-none\\b/]',
-          message: FOCUS_RING_MESSAGE,
-        },
-        // Keep a shared look in a component or a Tailwind @utility, never in an exported class string: a
-        // const named for classes, a string shaped like a class list or a cn or cva call under any other
-        // name, or a function named for the classes it returns.
-        {
-          selector: `${EXPORTED_CONST}${NAMED_FOR_CLASSES}:not(${ONE_CLASS_NAME})`,
-          message: EXPORTED_CLASS_STRING_MESSAGE,
-        },
-        {
-          selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > Literal.init[value=${LOWERCASE_WORDS}]`,
-          message: EXPORTED_CLASS_STRING_MESSAGE,
-        },
-        {
-          selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > CallExpression.init[callee.name=/^(cn|cva)$/]`,
-          message: EXPORTED_CLASS_STRING_MESSAGE,
-        },
-        {
-          selector: 'ExportNamedDeclaration > FunctionDeclaration[id.name=/Class(es|Name)?$/]',
-          message: EXPORTED_CLASS_STRING_MESSAGE,
-        },
-      ],
+      'no-restricted-syntax': ['error', ...SYNTAX_BANS, ...EXPORTED_CLASS_RECORD_BANS],
+    },
+  },
+  // The e2e support and specs: every syntax ban but the class-record one, since a fixture slug such as p-1 reads
+  // as a utility
+  {
+    files: ['e2e/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...SYNTAX_BANS],
     },
   },
   // App dir tweak - prefer default exports (except API routes)

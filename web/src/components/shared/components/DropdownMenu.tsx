@@ -13,15 +13,11 @@ import { focusForReader, latestPointerPressTarget } from '../utils/focus-utils'
  */
 export type FloatingPanelSurface = 'page' | 'card'
 
-/**
- * The fill a panel takes over each surface, set as the `floating-panel` colour. Chrome inside the panel wears the same
- * colour through `bg-floating-panel`. Over the page the panel stands a step above it; over a card it takes the card's
- * own colour.
- */
-export const FLOATING_PANEL_FILLS: Record<FloatingPanelSurface, string> = {
-  page: '[--color-floating-panel:var(--color-surface-raised)]',
-  card: '[--color-floating-panel:var(--color-surface)]',
-}
+/** The fill of the panel over each surface it can open over. */
+const FILL_CLASS = {
+  page: 'floating-panel-over-page',
+  card: 'floating-panel-over-card',
+} satisfies Record<FloatingPanelSurface, string>
 
 /**
  * What an anchored content panel takes on top of its Radix props.
@@ -182,7 +178,7 @@ export const DropdownMenuContent = React.forwardRef<
         sideOffset={sideOffset}
         className={cn(
           'floating-panel floating-panel-motion min-w-[8rem] p-1',
-          FLOATING_PANEL_FILLS[opensOver],
+          FILL_CLASS[opensOver],
           // No taller than the room the window leaves on its side of the trigger, scrolling the rest, since a panel
           // pinned to the window and running past its edge can never be scrolled to
           'max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto overscroll-contain',

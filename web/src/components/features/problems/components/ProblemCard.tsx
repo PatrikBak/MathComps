@@ -7,11 +7,10 @@ import { ProblemRow } from '@/components/domain/problem/ProblemRow'
 import { CommentModal } from '@/components/features/comments/components/CommentModal'
 import { useCommentModal } from '@/components/features/comments/hooks/use-comment-modal'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
-import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
 import { cn } from '@/components/shared/utils/css-utils'
 import { useProblem } from '@/stores/problem-store'
 
-import { PROBLEM_CARD_LAYOUTS } from '../constants/problem-card-layouts'
+import { PROBLEM_CARD_HAS_DETAILS } from '../constants/problem-card-details'
 import { PROBLEM_CARD_ATTRIBUTE } from '../constants/problem-list-attributes'
 import type {
   AuthorClickHandler,
@@ -21,6 +20,7 @@ import type {
 import { problemSourceName } from '../utils/problem-source-name'
 import { ProblemAuthorCredit } from './ProblemAuthorCredit'
 import { ProblemCardActions } from './ProblemCardActions'
+import { ProblemCardFrame, ProblemCardStatement } from './ProblemCardLayout'
 import { ProblemSourceTrail } from './ProblemSourceTrail'
 import { ProblemTagLine } from './ProblemTagLine'
 import { SimilarProblemView } from './SimilarProblemView'
@@ -82,8 +82,8 @@ export function ProblemCard({
   // The problem's comments modal
   const commentModal = useCommentModal({ targetType: 'Problem', targetId: problemSlug })
 
-  // How the card is laid out in the view it is drawn in
-  const layout = PROBLEM_CARD_LAYOUTS[view]
+  // Whether the card carries its details in the view it is drawn in
+  const hasDetails = PROBLEM_CARD_HAS_DETAILS[view]
 
   // The problem's authors, once it has loaded
   const authors = problem?.authors
@@ -92,14 +92,14 @@ export function ProblemCard({
   // element while nothing it shows changes, since a new one draws the whole statement again
   const authorCredit = useMemo(
     () =>
-      layout.hasDetails && authors !== undefined && authors.length > 0 ? (
+      hasDetails && authors !== undefined && authors.length > 0 ? (
         <ProblemAuthorCredit
           authors={authors}
           selectedAuthorSlugs={selectedAuthorSlugs}
           onAuthorClick={onAuthorClick}
         />
       ) : undefined,
-    [layout.hasDetails, authors, selectedAuthorSlugs, onAuthorClick]
+    [hasDetails, authors, selectedAuthorSlugs, onAuthorClick]
   )
 
   // A problem still on its way has no card yet
@@ -111,7 +111,7 @@ export function ProblemCard({
   const hasSimilarProblems = problem.similarProblems.length > 0
 
   // Whether the similar problems show: opened, on a card with room for them
-  const areSimilarShown = layout.hasDetails && isSimilarOpen
+  const areSimilarShown = hasDetails && isSimilarOpen
 
   // The button opening the problem's solution, for a problem with one
   const solutionButton =
@@ -134,12 +134,11 @@ export function ProblemCard({
     // The card, stating which problem it is so it can be found among the rest
     <div {...PROBLEM_CARD_ATTRIBUTE.stamp(problem.slug)}>
       {/* The card itself */}
-      <SurfacePanel
+      <ProblemCardFrame
+        view={view}
         as="article"
-        radius="xl"
         className={cn(
           'transition-[border-color,opacity] duration-300',
-          layout.paddingClass,
           // Edged in the focus hue while its similar problems are open
           areSimilarShown && 'border-focus/40',
           // Dimmed once marked as dealt with
@@ -147,20 +146,20 @@ export function ProblemCard({
         )}
       >
         {/* Header: the problem's name, then what can be done to it */}
-        <header className={cn(layout.hasDetails && 'flex items-center gap-x-2 sm:gap-x-3')}>
+        <header className={cn(hasDetails && 'flex items-center gap-x-2 sm:gap-x-3')}>
           {/* The name, never under 13rem (or the room the menu leaves it on a narrower card), and up to its one line
               once every action stands */}
           <h2
             className={cn(
               'text-foreground hyphens-none',
-              layout.hasDetails && 'max-w-max flex-[1_0_min(13rem,100%_-_2.5rem)]'
+              hasDetails && 'max-w-max flex-[1_0_min(13rem,100%_-_2.5rem)]'
             )}
           >
             <ProblemSourceTrail source={problem.source} />
           </h2>
 
           {/* What can be done to the problem, the actions without room folded into a menu */}
-          {layout.hasDetails && (
+          {hasDetails && (
             <ProblemCardActions
               problem={problem}
               onOpenComments={commentModal.open}
@@ -170,11 +169,9 @@ export function ProblemCard({
         </header>
 
         {/* Statement */}
-        <div
-          className={cn(
-            'leading-relaxed text-muted-foreground text-[14px] sm:text-base',
-            layout.statementGapClass
-          )}
+        <ProblemCardStatement
+          view={view}
+          className="leading-relaxed text-muted-foreground text-[14px] sm:text-base"
         >
           <div className="math-typography math-trim-edges">
             <RichMathEditorRenderer
@@ -183,10 +180,10 @@ export function ProblemCard({
               closing={authorCredit}
             />
           </div>
-        </div>
+        </ProblemCardStatement>
 
         {/* Tags, and on their right the solution */}
-        {layout.hasDetails && (
+        {hasDetails && (
           <ProblemTagLine
             tags={problem.tags}
             areTechniquesGloballyVisible={areTechniquesGloballyVisible}
@@ -199,7 +196,7 @@ export function ProblemCard({
 
         {/* Row opening the similar problems, pulled out by its padding so what it says starts on the statement's left
             edge */}
-        {layout.hasDetails && hasSimilarProblems && (
+        {hasDetails && hasSimilarProblems && (
           <div className="-mx-3 mt-2 flex flex-wrap gap-1">
             <ProblemRow
               onClick={toggleSimilar}
@@ -214,7 +211,7 @@ export function ProblemCard({
 
         {/* Similar problems, once opened */}
         {areSimilarShown && <SimilarProblemView similarProblems={problem.similarProblems} />}
-      </SurfacePanel>
+      </ProblemCardFrame>
 
       {/* Comments */}
       <CommentModal
