@@ -132,7 +132,7 @@ public class SiteLinksParityTests
     {
         // The levels the board knows, as the web lists them
         var webLevels = Regex.Match(
-                File.ReadAllText(HostedTypesPath), @"HOSTED_COMPETITION_CATEGORIES = \[(?<levels>[^\]]*)\]")
+                File.ReadAllText(HostedCategoriesPath), @"HOSTED_COMPETITION_CATEGORIES = \[(?<levels>[^\]]*)\]")
             .Groups["levels"].Value
             .Split(',')
             .Select(level => level.Trim().Trim('\''))
@@ -197,8 +197,8 @@ public class SiteLinksParityTests
     /// <summary>
     /// The web's module listing the levels a hosted competition runs at.
     /// </summary>
-    private static string HostedTypesPath => RepoPaths.Resolve(
-        "web", "src", "components", "features", "hosted-competitions", "model", "hosted-competition-types.ts");
+    private static string HostedCategoriesPath => RepoPaths.Resolve(
+        "web", "src", "components", "domain", "hosted-competition-category", "hosted-competition-category.ts");
 
     /// <summary>
     /// Reads the string one <c>const NAME = '…'</c> holds in a web module.

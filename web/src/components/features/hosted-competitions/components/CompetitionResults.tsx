@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 
+import { useCategoryName } from '@/components/domain/hosted-competition-category/use-category-name'
 import { UserAvatarImage } from '@/components/layout/UserAvatarImage'
 import { AppLink } from '@/components/shared/components/AppLink'
 import { Button } from '@/components/shared/components/Button'
@@ -13,7 +14,6 @@ import { cn } from '@/components/shared/utils/css-utils'
 import type { AddressedDisclosure } from '@/hooks/use-addressed-disclosure'
 import type { Locale } from '@/i18n/i18n'
 
-import { useCategoryName } from '../hooks/use-category-name'
 import { useCompetitionResults } from '../hooks/use-competition-results'
 import { useEntryReader } from '../hooks/use-entry-reader'
 import { useHostedCompetitionsView } from '../hooks/use-hosted-competitions-view'

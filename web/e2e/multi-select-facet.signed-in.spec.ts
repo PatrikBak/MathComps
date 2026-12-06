@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 
+import messages from '../messages/en.json'
 import { facetsCopy } from './support/archive-filters'
-import { areaCopy } from './support/competitions'
 import { focusedRowId, isFocusInPanel, panelResetOf, QUIET_MS } from './support/facets'
 import { ON_OFFER_COUNT, openPool, selectionCopy, stubSelection } from './support/problem-selection'
 import { expect, test } from './support/test'
@@ -247,18 +247,18 @@ test.describe('a multi-choice facet on a pill', () => {
     const cards = page.getByRole('article')
 
     // The intermediate paper, picked
-    await optionOf(panel, 'checkbox', areaCopy.categories.intermediate).click()
+    await optionOf(panel, 'checkbox', messages.competitionCategories.intermediate).click()
 
     // The pool narrowed to it
     await expect(cards).toHaveCount(INTERMEDIATE_COUNT)
 
     // The pill names it in place of the facet
     await expect(
-      page.getByRole('button', { name: areaCopy.categories.intermediate, exact: true })
+      page.getByRole('button', { name: messages.competitionCategories.intermediate, exact: true })
     ).toBeVisible()
 
     // The advanced paper, picked alongside it
-    await optionOf(panel, 'checkbox', areaCopy.categories.advanced).click()
+    await optionOf(panel, 'checkbox', messages.competitionCategories.advanced).click()
 
     // The pill, named after the facet again
     const pill = page.getByRole('button', { name: new RegExp(`^${filtersCopy.category}`) })

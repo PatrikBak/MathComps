@@ -1,8 +1,8 @@
+import type { HostedCompetitionCategory } from '@/components/domain/hosted-competition-category/hosted-competition-category'
 import type {
   CommentDto,
   CommentThreadSeenDto,
 } from '@/components/features/comments/services/comment-api-types'
-import type { HostedCompetitionCategory } from '@/components/features/hosted-competitions/model/hosted-competition-types'
 import type { UserIdentity } from '@/components/features/profile/model/user-identity'
 import type { Locale } from '@/i18n/i18n'
 

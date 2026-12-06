@@ -1,6 +1,7 @@
+import messages from '../messages/en.json'
 import { addressParams } from './support/address'
 import { facetsCopy } from './support/archive-filters'
-import { areaCopy, SELECTION_PATH } from './support/competitions'
+import { SELECTION_PATH } from './support/competitions'
 import { pickPillAnswer, pickPillOption, pillOf } from './support/facets'
 import {
   ALGEBRA,
@@ -349,12 +350,12 @@ test.describe('narrowing the pool', () => {
 
     // The one problem recommended for the elementary paper, counted
     await expect(
-      page.getByRole('checkbox', { name: `${areaCopy.categories.elementary} (1)` })
+      page.getByRole('checkbox', { name: `${messages.competitionCategories.elementary} (1)` })
     ).toBeVisible()
 
     // And the one for the advanced paper
     await expect(
-      page.getByRole('checkbox', { name: `${areaCopy.categories.advanced} (1)` })
+      page.getByRole('checkbox', { name: `${messages.competitionCategories.advanced} (1)` })
     ).toBeVisible()
 
     // The facet, closed again
@@ -364,7 +365,7 @@ test.describe('narrowing the pool', () => {
     await pickPillOption(
       page,
       selectionCopy.filters.category,
-      `${areaCopy.categories.intermediate} (6)`
+      `${messages.competitionCategories.intermediate} (6)`
     )
 
     // The problems recommended for it

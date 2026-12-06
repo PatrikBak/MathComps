@@ -5,7 +5,7 @@ import { useCallback } from 'react'
 
 import { assertNever } from '@/components/shared/utils/assert-never'
 
-import type { HostedCompetitionCategory } from '../model/hosted-competition-types'
+import type { HostedCompetitionCategory } from './hosted-competition-category'
 
 /**
  * What each level is called in the reader's language.
@@ -14,11 +14,12 @@ import type { HostedCompetitionCategory } from '../model/hosted-competition-type
  */
 export function useCategoryName(): (category: HostedCompetitionCategory) => string {
   // The levels' own copy
-  const t = useTranslations('competitions.categories')
+  const t = useTranslations('competitionCategories')
 
-  // A function which names one
+  // A function which names a level
   return useCallback(
     (category: HostedCompetitionCategory) => {
+      // By the level
       switch (category) {
         // The easiest
         case 'elementary':

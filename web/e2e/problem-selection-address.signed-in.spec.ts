@@ -3,9 +3,10 @@ import {
   detailQuery,
 } from '@/components/features/problem-selection/model/selection-routes'
 
+import messages from '../messages/en.json'
 import { addressOf, addressParams } from './support/address'
 import { facetsCopy } from './support/archive-filters'
-import { areaCopy, SELECTION_PATH } from './support/competitions'
+import { SELECTION_PATH } from './support/competitions'
 import { pickPillAnswer, pickPillOption, pillOf } from './support/facets'
 import { openInNewTab } from './support/interaction'
 import {
@@ -178,7 +179,7 @@ test.describe('the filter in the address', () => {
     await pickPillOption(
       page,
       selectionCopy.filters.category,
-      `${areaCopy.categories.intermediate} (6)`
+      `${messages.competitionCategories.intermediate} (6)`
     )
 
     // The intermediate problems
@@ -328,7 +329,7 @@ test.describe('the filter in the address', () => {
     await pickPillOption(
       page,
       selectionCopy.filters.category,
-      `${areaCopy.categories.intermediate} (6)`
+      `${messages.competitionCategories.intermediate} (6)`
     )
 
     // A problem, opened

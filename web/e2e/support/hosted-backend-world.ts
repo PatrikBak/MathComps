@@ -1,3 +1,4 @@
+import { HOSTED_COMPETITION_CATEGORIES } from '@/components/domain/hosted-competition-category/hosted-competition-category'
 import type {
   EntryReadiness,
   HostedCompetition,
@@ -5,7 +6,6 @@ import type {
   HostedCompetitionGroup,
   HostedCompetitionsView,
 } from '@/components/features/hosted-competitions/model/hosted-competition-types'
-import { HOSTED_COMPETITION_CATEGORIES } from '@/components/features/hosted-competitions/model/hosted-competition-types'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { formatMonthAndYear } from '@/components/shared/utils/date-utils'
 import { DAY_MS, MINUTE_MS, SECOND_MS } from '@/components/shared/utils/time-units'

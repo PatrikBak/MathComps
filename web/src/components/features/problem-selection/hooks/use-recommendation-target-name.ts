@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useCategoryName } from '@/components/features/hosted-competitions/hooks/use-category-name'
+import { useCategoryName } from '@/components/domain/hosted-competition-category/use-category-name'
 import { assertNever } from '@/components/shared/utils/assert-never'
 
 import type { RecommendationTarget } from '../model/recommendation-targets'

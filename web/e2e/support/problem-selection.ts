@@ -24,7 +24,7 @@ import messages from '../../messages/en.json'
 import { gateReads } from './answer-gate'
 import { answerJson, BACKEND_ORIGIN, refuse } from './backend-routes'
 import { threadKey } from './comments'
-import { areaCopy, SELECTION_PATH } from './competitions'
+import { SELECTION_PATH } from './competitions'
 import { installConversationBackend } from './conversation-backend'
 import type { HostedBackend } from './hosted-backend'
 import { closeMenuFromKeyboard } from './interaction'
@@ -1200,7 +1200,9 @@ export async function switchElementaryOn(
   const readAfterWrite = page.waitForResponse(SELECTION_ENDPOINT)
 
   // The elementary category, switched on
-  await page.getByRole('menuitemcheckbox', { name: areaCopy.categories.elementary }).click()
+  await page
+    .getByRole('menuitemcheckbox', { name: messages.competitionCategories.elementary })
+    .click()
 
   // Once the read has landed
   await readAfterWrite
