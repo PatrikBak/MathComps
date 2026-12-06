@@ -717,9 +717,10 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
 
     /// <summary>
     /// A proposal reads with every rating it was given, by the reviewers' names, each with who gave it, whether the
-    /// reviewer reading gave it, and the scores as given, a score left out read as none. A rater has no name once
-    /// their account is deleted. A deleted account keeps its username, so a read ordering by it would still file the
-    /// nameless rating under the name it no longer shows.
+    /// reviewer reading gave it, and the scores as given, a score left out read as none. The difficulty on MathComps'
+    /// one scale reads both on its own and among the rating's difficulties. A rater has no name once their account is
+    /// deleted. A deleted account keeps its username, so a read ordering by it would still file the nameless rating
+    /// under the name it no longer shows.
     /// </summary>
     [Fact]
     public Task Ratings_read_with_their_raters() => RunTestAsync(async service =>
@@ -727,16 +728,22 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
         // The selection, as the live reviewer reads it
         var selection = await service.GetSelectionAsync(Organization.MathCompsSlug, _reviewerId, Language.EN);
 
-        // The first proposal's ratings: the reader's own, then the deleted reviewer's, which has no name to go by
+        // The first proposal's ratings
+        var ratings = selection.Proposals.Single(proposal => proposal.Id == _pool[1]).Ratings;
+
+        // The reader's own, then the deleted reviewer's, which has no name to go by
         Assert.Equal(
             [
                 (new UserIdentityDto(_reviewerId, "Reviewer", "reviewer@example.com"), true, 4.7m, 2),
                 (new UserIdentityDto(_goneReviewerId, null, null), false, 5, null),
             ],
-            selection.Proposals
-                .Single(proposal => proposal.Id == _pool[1])
-                .Ratings
-                .Select(rating => (rating.Rater, rating.IsOwn, rating.Beauty, rating.Difficulty)));
+            ratings.Select(rating => (rating.Rater, rating.IsOwn, rating.Beauty, rating.Difficulty)));
+
+        // The reader's difficulty among their rating's difficulties too
+        Assert.Equal([new DifficultyScoreDto(null, 2)], ratings[0].Difficulties);
+
+        // None in the deleted reviewer's
+        Assert.Empty(ratings[1].Difficulties);
     });
 
     /// <summary>
@@ -971,13 +978,27 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
         // The first proposal's newest conversation, about its English statement
         SeedConversation(context, _pool[1], _reviewerId, "Statement 1 in EN", now.AddDays(-1), "First", "Second");
 
-        // The live reviewer's rating of the first proposal, both scores given, the beauty on a tenth
+        // MathComps' id, which its ratings carry
+        var mathCompsId = SelectionSeed.MathCompsId(context);
+
+        // The live reviewer's rating of the first proposal, the beauty on a tenth
         context.ProposalRatings.Add(new ProposalRating
         {
             ProposalId = _pool[1],
             UserId = _reviewerId,
+            OrganizationId = mathCompsId,
+            BeautyTop = 5,
             Beauty = 4.7m,
-            Difficulty = 2,
+        });
+
+        // And its difficulty, on MathComps' one scale
+        context.ProposalRatingDifficulties.Add(new ProposalRatingDifficulty
+        {
+            ProposalId = _pool[1],
+            UserId = _reviewerId,
+            OrganizationId = mathCompsId,
+            DifficultyTop = 5,
+            Score = 2,
         });
 
         // And the deleted reviewer's, its beauty alone
@@ -985,6 +1006,8 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
         {
             ProposalId = _pool[1],
             UserId = _goneReviewerId,
+            OrganizationId = mathCompsId,
+            BeautyTop = 5,
             Beauty = 5,
         });
 

@@ -192,6 +192,9 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
     /// <summary>The reviewers' ratings of the proposals.</summary>
     public DbSet<ProposalRating> ProposalRatings => Set<ProposalRating>();
 
+    /// <summary>The difficulties the reviewers' ratings give the proposals, one per scale.</summary>
+    public DbSet<ProposalRatingDifficulty> ProposalRatingDifficulties => Set<ProposalRatingDifficulty>();
+
     /// <summary>Join table: the categories the reviewers recommend the proposals for.</summary>
     public DbSet<ProposalRecommendation> ProposalRecommendations => Set<ProposalRecommendation>();
 
@@ -1301,6 +1304,21 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
             e.HasIndex(organization => organization.Slug)
              .IsUnique()
              .HasDatabaseName("ux_organization_slug");
+
+            // DB-side guards mirroring [Range]: a scale needs two scores at least, and a score one digit before the
+            // point
+            e.ToTable(t =>
+            {
+                // The beauty's top
+                t.HasCheckConstraint(
+                    "ck_organization_beauty_top_in_range",
+                    $"\"beauty_top\" > {ProposalRating.MinScore} AND \"beauty_top\" <= {Organization.MaxTop}");
+
+                // The difficulty's top
+                t.HasCheckConstraint(
+                    "ck_organization_difficulty_top_in_range",
+                    $"\"difficulty_top\" > {ProposalRating.MinScore} AND \"difficulty_top\" <= {Organization.MaxTop}");
+            });
         });
 
         #endregion Organization
@@ -1460,31 +1478,99 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
              .HasForeignKey(rating => rating.UserId)
              .OnDelete(DeleteBehavior.Cascade);
 
-            // Scores up to 5 in tenths need one digit either side of the point, which holds every score to a tenth
+            // The proposal once more, matched together with the organization so the row's organization is always the
+            // proposal's
+            e.HasOne<Proposal>()
+             .WithMany()
+             .HasForeignKey(rating => new { rating.ProposalId, rating.OrganizationId })
+             .HasPrincipalKey(proposal => new { proposal.ProblemId, proposal.OrganizationId })
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The organization, matched on its beauty top too, so the row's copy of the top is the organization's
+            // own and the check below can read it. The migration adds ON UPDATE CASCADE, which EF can't model, so a
+            // changed top carries over to the rows.
+            e.HasOne<Organization>()
+             .WithMany()
+             .HasForeignKey(rating => new { rating.OrganizationId, rating.BeautyTop })
+             .HasPrincipalKey(organization => new { organization.Id, organization.BeautyTop })
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // Scores below 10 in tenths need one digit either side of the point
             e.Property(rating => rating.Beauty).HasPrecision(2, 1);
-            e.Property(rating => rating.Difficulty).HasPrecision(2, 1);
 
-            // DB-side invariants
-            e.ToTable(t =>
-            {
-                // A beauty on the scale, when there is one
-                t.HasCheckConstraint(
-                    "ck_proposal_rating_beauty_in_range",
-                    $"\"beauty\" BETWEEN {ProposalRating.MinScore} AND {ProposalRating.MaxScore}");
-
-                // A difficulty on the scale, when there is one
-                t.HasCheckConstraint(
-                    "ck_proposal_rating_difficulty_in_range",
-                    $"\"difficulty\" BETWEEN {ProposalRating.MinScore} AND {ProposalRating.MaxScore}");
-
-                // A rating with neither score says nothing, so it should have been dropped
-                t.HasCheckConstraint(
-                    "ck_proposal_rating_has_a_score",
-                    "\"beauty\" IS NOT NULL OR \"difficulty\" IS NOT NULL");
-            });
+            // DB-side guard: a beauty on its organization's scale, when there is one
+            e.ToTable(t => t.HasCheckConstraint(
+                "ck_proposal_rating_beauty_in_range",
+                $"\"beauty\" BETWEEN {ProposalRating.MinScore} AND \"beauty_top\""));
         });
 
         #endregion ProposalRating
+
+        #region ProposalRatingDifficulty
+
+        modelBuilder.Entity<ProposalRatingDifficulty>(e =>
+        {
+            // The rating the score belongs to, its difficulties going with it
+            e.HasOne<ProposalRating>()
+             .WithMany(rating => rating.Difficulties)
+             .HasForeignKey(difficulty => new { difficulty.ProposalId, difficulty.UserId })
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The proposal, matched together with the organization so the organization is always the proposal's
+            e.HasOne<Proposal>()
+             .WithMany()
+             .HasForeignKey(difficulty => new { difficulty.ProposalId, difficulty.OrganizationId })
+             .HasPrincipalKey(proposal => new { proposal.ProblemId, proposal.OrganizationId })
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The category, matched together with the organization so it is always the proposal's organization's,
+            // the scores on its scale going with it. A score naming no category matches none.
+            e.HasOne(difficulty => difficulty.Category)
+             .WithMany()
+             .HasForeignKey(difficulty => new { difficulty.OrganizationId, difficulty.CategoryId })
+             .HasPrincipalKey(category => new { category.OrganizationId, category.Id })
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The name of the row's flag, the same as the organization's setting the flag is matched to
+            const string ratesDifficultyPerCategory = nameof(Organization.RatesDifficultyPerCategory);
+
+            // The row's flag: whether it names a category, a column only the database fills in
+            e.Property<bool>(ratesDifficultyPerCategory)
+             .HasComputedColumnSql("category_id IS NOT NULL", stored: true);
+
+            // The organization, matched on the row's flag too, so a score names a category exactly when its
+            // organization rates one difficulty per category, and an organization holding scores can't switch
+            e.HasOne<Organization>()
+             .WithMany()
+             .HasForeignKey(nameof(ProposalRatingDifficulty.OrganizationId), ratesDifficultyPerCategory)
+             .HasPrincipalKey(organization => new { organization.Id, organization.RatesDifficultyPerCategory })
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The organization once more, matched on its difficulty top, so the row's copy of the top is the
+            // organization's own and the check below can read it. The migration adds ON UPDATE CASCADE, which EF
+            // can't model, so a changed top carries over to the rows.
+            e.HasOne<Organization>()
+             .WithMany()
+             .HasForeignKey(difficulty => new { difficulty.OrganizationId, difficulty.DifficultyTop })
+             .HasPrincipalKey(organization => new { organization.Id, organization.DifficultyTop })
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // A rating gives each scale one score, the scale naming no category included
+            e.HasIndex(difficulty => new { difficulty.ProposalId, difficulty.UserId, difficulty.CategoryId })
+             .IsUnique()
+             .AreNullsDistinct(false)
+             .HasDatabaseName("ux_proposal_rating_difficulty_proposal_id_user_id_category_id");
+
+            // Scores below 10 in tenths need one digit either side of the point
+            e.Property(difficulty => difficulty.Score).HasPrecision(2, 1);
+
+            // DB-side guard: a score on its organization's scale
+            e.ToTable(t => t.HasCheckConstraint(
+                "ck_proposal_rating_difficulty_score_in_range",
+                $"\"score\" BETWEEN {ProposalRating.MinScore} AND \"difficulty_top\""));
+        });
+
+        #endregion ProposalRatingDifficulty
 
         #region ProposalRecommendation
 

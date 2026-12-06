@@ -3,26 +3,24 @@ using System.ComponentModel.DataAnnotations;
 namespace MathComps.Domain.EfCoreEntities;
 
 /// <summary>
-/// One reviewer's rating of a proposal: how beautiful and how difficult they find it, each on the olympiad scale
-/// from <see cref="MinScore"/> to <see cref="MaxScore"/> in tenths. A reviewer holds at most one per proposal.
+/// One reviewer's rating of a proposal: how beautiful they find it, and how difficult on each difficulty scale its
+/// organization rates. Every score runs from <see cref="MinScore"/> to its organization's top for it, in tenths. A
+/// reviewer holds at most one per proposal.
 /// </summary>
 /// <remarks>
-/// Either score can be left out, but not both, since a rating with neither says nothing.
+/// Any score can be left out, but not all of them, since a rating with none says nothing. The row carries its
+/// organization's <see cref="Organization.BeautyTop"/>, which the database keeps in step with the organization, so
+/// the row's own check holds its beauty to it.
 /// </remarks>
 public class ProposalRating
 {
     /// <summary>
-    /// The lowest score on the scale.
+    /// The lowest score on every scale.
     /// </summary>
     public const int MinScore = 1;
 
     /// <summary>
-    /// The highest score on the scale.
-    /// </summary>
-    public const int MaxScore = 5;
-
-    /// <summary>
-    /// How many steps the scale takes from one whole score to the next, so a score times this is whole.
+    /// How many steps a scale takes from one whole score to the next, so a score times this is whole.
     /// </summary>
     public const int StepsPerPoint = 10;
 
@@ -47,14 +45,25 @@ public class ProposalRating
     public User User { get; set; } = null!;
 
     /// <summary>
-    /// How beautiful the reviewer finds the problem; null while they have not said.
+    /// FK to the organization whose pool the proposal is in.
     /// </summary>
-    [Range(MinScore, MaxScore)]
+    public required Guid OrganizationId { get; set; }
+
+    /// <summary>
+    /// The organization's <see cref="Organization.BeautyTop"/>, the highest beauty the row can hold.
+    /// </summary>
+    [Range(MinScore + 1, Organization.MaxTop)]
+    public required int BeautyTop { get; set; }
+
+    /// <summary>
+    /// How beautiful the reviewer finds the problem, from <see cref="MinScore"/> to <see cref="BeautyTop"/> in tenths;
+    /// null while they have not said.
+    /// </summary>
+    [Range(MinScore, Organization.MaxTop)]
     public decimal? Beauty { get; set; }
 
     /// <summary>
-    /// How difficult the reviewer finds the problem; null while they have not said.
+    /// How difficult the reviewer finds the problem, one score per scale they have said it for.
     /// </summary>
-    [Range(MinScore, MaxScore)]
-    public decimal? Difficulty { get; set; }
+    public ICollection<ProposalRatingDifficulty> Difficulties { get; } = [];
 }
