@@ -13,17 +13,18 @@ export type TableSort<TColumn extends string> = {
  *
  * @param current - The order standing.
  * @param by - The column pressed.
- * @param startsAscending - Which way each column reads when it is first pressed, true where the smallest comes first.
+ * @param startsAscending - Which way the pressed column reads the first time it orders the rows, true where the
+ * smallest comes first.
  *
  * @returns The column already ordering the rows turned round; another one the way it first reads.
  */
 export function nextSort<TColumn extends string>(
   current: TableSort<TColumn>,
   by: TColumn,
-  startsAscending: Readonly<Record<TColumn, boolean>>
+  startsAscending: boolean
 ): TableSort<TColumn> {
   // The same column, turned round, or a new one from where it naturally starts
   return current.by === by
     ? { by, ascending: !current.ascending }
-    : { by, ascending: startsAscending[by] }
+    : { by, ascending: startsAscending }
 }

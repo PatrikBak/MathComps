@@ -14,14 +14,16 @@ import { useFocusHandOff } from '@/hooks/use-focus-hand-off'
 import { OPEN_ID_ATTRIBUTE } from '@/hooks/use-focus-return'
 import type { Locale } from '@/i18n/i18n'
 
-import { RATINGS_STARTS_ASCENDING, type RatingsColumn, sortByRatings } from '../model/ratings-order'
-import { averageScore } from '../model/selection-state'
+import { type AspectNames, useAspectNames } from '../hooks/use-aspect-names'
+import { aspectKey, averageScore, headedAspects, type RatingAspect } from '../model/rating-aspects'
 import {
-  type Proposal,
-  type ProposalRating,
-  RATING_ASPECTS,
-  type RatingAspect,
-} from '../model/selection-types'
+  AVERAGE_STARTS_ASCENDING,
+  PLACE_STARTS_ASCENDING,
+  type RatingsColumn,
+  sortByRatings,
+} from '../model/ratings-order'
+import type { Proposal, ProposalRating } from '../model/selection-types'
+import { DifficultyHeading } from './DifficultyHeading'
 import { NoScore, RatingBreakdown, Score } from './RatingBreakdown'
 import { ProposalLink } from './SelectionLinks'
 import { StatementPreview } from './StatementPreview'
@@ -32,6 +34,8 @@ import { StatementPreview } from './StatementPreview'
 type RatingsTableProps = {
   /** The problems, in the order they run, which the table opens in. */
   proposals: readonly Proposal[]
+  /** The aspects the table shows a column for, in the order they read. */
+  aspects: readonly RatingAspect[]
   /** The language the problems are read in. */
   language: Locale
   /** How the rows are ordered. */
@@ -45,11 +49,13 @@ type RatingsTableProps = {
 /**
  * The problems' ratings as a table: a row per problem with each aspect's average and how many reviewers rated it,
  * ordered by whichever column the reader picks. A plain press on a row opens its problem, the icon before its name
- * previews its statement in the language the problems are read in, and an average shows who gave what. The raters'
- * column is headed by an icon of people, its name shown on hover and read to assistive tech.
+ * previews its statement in the language the problems are read in, and an average shows who gave what. The aspects'
+ * columns are named as {@link useAspectNames} names them. The raters' column is headed by an icon of people, its name
+ * shown on hover and read to assistive tech.
  */
 export function RatingsTable({
   proposals,
+  aspects,
   language,
   sort,
   onSort,
@@ -58,8 +64,20 @@ export function RatingsTable({
   // Rating copy
   const t = useTranslations('problemSelection.ratings')
 
+  // Each aspect's names
+  const { namesOf } = useAspectNames(aspects)
+
+  // The aspects headed on their own, and the difficulties headed together
+  const { standalone, grouped } = headedAspects(aspects)
+
+  // Whether the header has the difficulties' heading, over a second row heading each of them
+  const hasDifficultyHeading = grouped.length > 0
+
+  // How many rows the header takes
+  const headerRows = hasDifficultyHeading ? 2 : 1
+
   // The problems in the order asked for
-  const rows = sortByRatings(proposals, sort)
+  const rows = sortByRatings(proposals, sort, aspects)
 
   return (
     <div className="-mx-4 overflow-x-auto bg-surface/30 sm:mx-0 sm:rounded-lg">
@@ -67,40 +85,42 @@ export function RatingsTable({
         aria-label={t('tableLabel')}
         className="w-full border-collapse text-xs hyphens-none sm:text-sm"
       >
-        {/* The columns */}
-        <thead>
-          <tr className="text-left text-[10px] uppercase tracking-wide text-muted sm:text-xs">
+        {/* The columns, the difficulties under their heading where they are grouped */}
+        <thead className="align-bottom text-[10px] uppercase tracking-wide text-muted sm:text-xs">
+          {/* The first row, each header but the difficulties' heading spanning the second row where there is one */}
+          <tr className="text-left">
             <SortHeader
               label="#"
               by="place"
               sort={sort}
-              startsAscending={RATINGS_STARTS_ASCENDING}
+              startsAscending={PLACE_STARTS_ASCENDING}
               onSort={onSort}
               className="w-px whitespace-nowrap py-2 pl-5 pr-1 text-right font-medium sm:pl-6"
               ariaLabel={t('number')}
               arrowBefore
+              rowSpan={headerRows}
             />
-            <th className="w-full py-2 pl-2 pr-2 font-medium sm:px-3">{t('problem')}</th>
-            {RATING_ASPECTS.map((aspect) => (
-              <SortHeader
-                key={aspect}
-                // The aspect's short name on a phone, leaving room for the problem's name
-                label={
-                  <>
-                    <span className="sm:hidden">{t(`${aspect}Short`)}</span>
-                    <span className="hidden sm:inline">{t(aspect)}</span>
-                  </>
-                }
-                ariaLabel={t(aspect)}
-                by={aspect}
+            <th rowSpan={headerRows} className="w-full py-2 pl-2 pr-2 font-medium sm:px-3">
+              {t('problem')}
+            </th>
+            {standalone.map((aspect) => (
+              <AspectHeader
+                key={aspectKey(aspect)}
+                aspect={aspect}
+                names={namesOf(aspect)}
                 sort={sort}
-                startsAscending={RATINGS_STARTS_ASCENDING}
                 onSort={onSort}
-                // Room either side for the arrow hanging off the centred name
-                className="w-px whitespace-nowrap px-4 py-2 text-center font-medium sm:px-5"
+                rowSpan={headerRows}
               />
             ))}
+            {hasDifficultyHeading && (
+              <DifficultyHeading
+                columns={grouped.length}
+                className="px-4 pt-2 text-center font-medium sm:px-5"
+              />
+            )}
             <th
+              rowSpan={headerRows}
               title={t('raters')}
               className="w-px whitespace-nowrap py-2 pl-2 pr-5 text-center font-medium sm:pr-6"
             >
@@ -108,6 +128,21 @@ export function RatingsTable({
               <span className="sr-only">{t('raters')}</span>
             </th>
           </tr>
+
+          {/* The second row, the grouped difficulties' headers */}
+          {hasDifficultyHeading && (
+            <tr>
+              {grouped.map((aspect) => (
+                <AspectHeader
+                  key={aspectKey(aspect)}
+                  aspect={aspect}
+                  names={namesOf(aspect)}
+                  sort={sort}
+                  onSort={onSort}
+                />
+              ))}
+            </tr>
+          )}
         </thead>
 
         {/* A row per problem */}
@@ -116,6 +151,7 @@ export function RatingsTable({
             <RatingsRow
               key={proposal.id}
               proposal={proposal}
+              aspects={aspects}
               language={language}
               fallbackRef={fallbackRef}
             />
@@ -127,11 +163,54 @@ export function RatingsTable({
 }
 
 /**
+ * Props for the {@link AspectHeader} component.
+ */
+type AspectHeaderProps = {
+  /** The aspect whose averages the column holds. */
+  aspect: RatingAspect
+  /** The names the aspect goes by in the table. */
+  names: AspectNames
+  /** How the rows are ordered. */
+  sort: TableSort<RatingsColumn>
+  /** Orders the rows as asked. */
+  onSort: (sort: TableSort<RatingsColumn>) => void
+  /** How many of the header's rows the cell spans, where the header has more than one. */
+  rowSpan?: number
+}
+
+/**
+ * The header of one aspect's column, ordering the rows by its averages. A phone shows the aspect's short name, leaving
+ * room for the problems' names.
+ */
+function AspectHeader({ aspect, names, sort, onSort, rowSpan }: AspectHeaderProps) {
+  return (
+    <SortHeader
+      label={
+        <>
+          <span className="sm:hidden">{names.shortName}</span>
+          <span className="hidden sm:inline">{names.name}</span>
+        </>
+      }
+      ariaLabel={names.fullName}
+      by={aspectKey(aspect)}
+      sort={sort}
+      startsAscending={AVERAGE_STARTS_ASCENDING}
+      onSort={onSort}
+      rowSpan={rowSpan}
+      // Room either side for the arrow hanging off the centred name
+      className="w-px whitespace-nowrap px-4 py-2 text-center font-medium sm:px-5"
+    />
+  )
+}
+
+/**
  * Props for the {@link RatingsRow} component.
  */
 type RatingsRowProps = {
   /** The problem. */
   proposal: Proposal
+  /** The aspects the table shows a column for, in the order they read. */
+  aspects: readonly RatingAspect[]
   /** The language the problem is being read in. */
   language: Locale
   /** What takes the focus when the row leaves holding it with no row in its place. */
@@ -143,7 +222,7 @@ type RatingsRowProps = {
  * many rated it. A press on the preview opens only the preview. A row leaving the table while it holds the focus
  * hands the focus on as {@link useFocusHandOff} does.
  */
-function RatingsRow({ proposal, language, fallbackRef }: RatingsRowProps) {
+function RatingsRow({ proposal, aspects, language, fallbackRef }: RatingsRowProps) {
   // The focus handed on as the row leaves holding it
   const handOff = useFocusHandOff<HTMLTableRowElement>(fallbackRef)
 
@@ -161,7 +240,8 @@ function RatingsRow({ proposal, language, fallbackRef }: RatingsRowProps) {
       {/* The preview of the problem's statement, then its name opening it */}
       <th
         scope="row"
-        className="w-full max-w-0 py-1 pl-2 pr-2 text-left font-normal sm:px-3 sm:py-1.5"
+        // Never narrower than a few words of the name, so a phone with many difficulties scrolls the table sideways
+        className="w-full max-w-0 min-w-24 py-1 pl-2 pr-2 text-left font-normal sm:px-3 sm:py-1.5"
       >
         {/* The preview at the cell's start, the name filling the rest of it, cut short where it runs out of room */}
         <div className="flex items-center gap-1.5">
@@ -180,9 +260,9 @@ function RatingsRow({ proposal, language, fallbackRef }: RatingsRowProps) {
       </th>
 
       {/* Each aspect's average */}
-      {RATING_ASPECTS.map((aspect) => (
+      {aspects.map((aspect) => (
         <td
-          key={aspect}
+          key={aspectKey(aspect)}
           className="w-px whitespace-nowrap px-4 py-1 text-center tabular-nums sm:px-5 sm:py-1.5"
         >
           <AspectAverage ratings={proposal.ratings} aspect={aspect} />

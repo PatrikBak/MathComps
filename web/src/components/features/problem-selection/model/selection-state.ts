@@ -1,15 +1,13 @@
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { type Locale, SUPPORTED_LOCALES } from '@/i18n/i18n'
 
-import { STEPS_PER_POINT } from './rating-scale'
+import { type RatingAspect, ratingAspects } from './rating-aspects'
 import type {
   Board,
   BoardPickingForCycle,
   Paper,
   Proposal,
-  ProposalRating,
   ProposalText,
-  RatingAspect,
   ReviewConversation,
   SelectionCategory,
   SelectionData,
@@ -28,8 +26,8 @@ export type PaperOnBoard = {
 
 /**
  * The selection as read: its categories, the reader's lead categories, its boards and the languages its problems
- * need as they came, its papers looked up by id, and its proposals and their conversations looked up by proposal
- * id.
+ * need as they came, its papers looked up by id, its proposals and their conversations looked up by proposal id, and
+ * the aspects its reviewers score.
  */
 export type SelectionIndex = Pick<
   SelectionData,
@@ -41,14 +39,17 @@ export type SelectionIndex = Pick<
   proposalsById: ReadonlyMap<string, Proposal>
   /** Every conversation about each proposal, by the proposal's id, newest first. */
   conversationsByProposal: ReadonlyMap<string, ReviewConversation[]>
+  /** Every aspect the reviewers score a proposal on, in the order they read. */
+  ratingAspects: RatingAspect[]
 }
 
 /**
- * The selection as it was read, with the lookups by paper and by proposal built.
+ * The selection as it was read, with the lookups by paper and by proposal built and the aspects its reviewers score
+ * listed.
  *
  * @param data - The selection as it was read.
  *
- * @returns The selection with its lookups.
+ * @returns The selection with its lookups and its rated aspects.
  */
 export function indexSelection(data: SelectionData): SelectionIndex {
   // Every paper under its id, beside the board holding it
@@ -68,7 +69,7 @@ export function indexSelection(data: SelectionData): SelectionIndex {
   )
 
   // The categories, the reader's lead categories, the boards and the languages needed as they came, with the
-  // lookups beside them
+  // lookups and the aspects rated beside them
   return {
     categories: data.categories,
     leadCategories: data.leadCategories,
@@ -77,6 +78,7 @@ export function indexSelection(data: SelectionData): SelectionIndex {
     papersById,
     proposalsById,
     conversationsByProposal,
+    ratingAspects: ratingAspects(data),
   }
 }
 
@@ -411,37 +413,6 @@ export function unreadyLanguages(proposal: Proposal): Locale[] {
     // A language falls short without a statement, or without a solution to go with it
     return text === undefined || !hasSolution(text)
   })
-}
-
-/**
- * The average score the reviewers gave one aspect of a proposal, counting only those who scored it.
- *
- * @param ratings - The proposal's ratings.
- * @param aspect - The aspect.
- *
- * @returns The average, or null while nobody has scored the aspect.
- */
-export function averageScore(
-  ratings: readonly ProposalRating[],
-  aspect: RatingAspect
-): number | null {
-  // The scores given to the aspect, the reviewers who gave none left out
-  const scores = ratings.flatMap((rating) => {
-    // The score this reviewer gave the aspect, if any
-    const score = rating[aspect]
-
-    // Kept where there is one
-    return score === null ? [] : [score]
-  })
-
-  // None without a score
-  if (scores.length === 0) return null
-
-  // The scores summed in whole tenths, so two equal averages come out the same number
-  const tenths = scores.reduce((sum, score) => sum + Math.round(score * STEPS_PER_POINT), 0)
-
-  // Their average, back in whole scores
-  return tenths / (scores.length * STEPS_PER_POINT)
 }
 
 /**

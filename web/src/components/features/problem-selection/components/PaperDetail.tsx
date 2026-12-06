@@ -15,6 +15,7 @@ import { useDetailTab } from '../hooks/use-detail-tab'
 import { usePaperCommentCount } from '../hooks/use-paper-comment-count'
 import { useProposalReference } from '../hooks/use-proposal-reference'
 import { useSubjectDiscussion } from '../hooks/use-subject-discussion'
+import { paperAspects } from '../model/rating-aspects'
 import { DEFAULT_RATINGS_SORT, type RatingsColumn } from '../model/ratings-order'
 import { PAPER_TABS, type PaperTab } from '../model/selection-routes'
 import { categoryHue, type SlotPosition, unwrittenAcross } from '../model/selection-state'
@@ -122,8 +123,8 @@ function PaperDetailBody({ board, paper, poolLanguage, choices, onChoice }: Pape
   // Paper page copy
   const t = useTranslations('problemSelection.paper')
 
-  // Every problem by id, the selection's categories, and whether the problems need every language
-  const { proposalsById, categories, needsEveryLanguage } = useLoadedSelection()
+  // Every problem by id, the categories, whether the problems need every language, and every aspect rated
+  const { proposalsById, categories, needsEveryLanguage, ratingAspects } = useLoadedSelection()
 
   // The problem in each slot, undefined where the slot stands empty
   const slotProposals = paper.slots.map((proposalId) =>
@@ -208,6 +209,7 @@ function PaperDetailBody({ board, paper, poolLanguage, choices, onChoice }: Pape
             // A row for every problem in the paper
             <RatingsTable
               proposals={proposals}
+              aspects={paperAspects(ratingAspects, paper.category)}
               language={language}
               sort={choices.ratingsSort ?? DEFAULT_RATINGS_SORT}
               onSort={(ratingsSort) => onChoice({ ratingsSort })}

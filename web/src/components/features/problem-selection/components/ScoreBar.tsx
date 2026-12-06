@@ -2,16 +2,15 @@
 
 import { ChevronLeft, ChevronRight, type LucideIcon, X } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { useId } from 'react'
 
 import { Button } from '@/components/shared/components/Button'
 import { DropdownMenuItem } from '@/components/shared/components/DropdownMenu'
 import { cn } from '@/components/shared/utils/css-utils'
 import { preventFocusLoss } from '@/components/shared/utils/dom-utils'
 
+import type { AspectNames } from '../hooks/use-aspect-names'
 import { type ScoreBarLook, useScoreBar } from '../hooks/use-score-bar'
-import { BAR_STEP, MAX_SCORE, MIN_SCORE, stepScore, WHOLE_SCORES } from '../model/rating-scale'
-import type { RatingAspect } from '../model/selection-types'
+import { BAR_STEP, MIN_SCORE, stepScore, wholeScores } from '../model/rating-scale'
 import { NoScore, SCORE_FORMAT } from './RatingBreakdown'
 
 /** The fill under each way the bar draws its score: the score itself, under a press, or as a hover's preview. */
@@ -25,8 +24,12 @@ const FILL_LOOK_CLASS: Record<ScoreBarLook, string> = {
  * Props for the {@link ScoreBar} component.
  */
 type ScoreBarProps = {
-  /** The aspect scored. */
-  aspect: RatingAspect
+  /** The names the aspect scored goes by in the menu. */
+  names: AspectNames
+  /** The highest score on the aspect's scale. */
+  top: number
+  /** Whether the bar sits under a heading naming its kind of aspect, its name then reading as an item under it. */
+  isUnderHeading: boolean
   /** The reader's score for the aspect; null for none. */
   score: number | null
   /** Sets the reader's score for the aspect; null takes it back. */
@@ -44,34 +47,40 @@ type ScoreBarProps = {
  * and a drag sets the step it lets go on. The arrows beside the score move it a tenth and the cross takes it back,
  * as the arrow keys and Backspace do on the bar. Up and down stay the menu's.
  */
-export function ScoreBar({ aspect, score, onScore, onKeyScore }: ScoreBarProps) {
+export function ScoreBar({
+  names,
+  top,
+  isUnderHeading,
+  score,
+  onScore,
+  onKeyScore,
+}: ScoreBarProps) {
   // Rating copy
   const t = useTranslations('problemSelection.ratings')
 
   // Numbers in the reader's language
   const format = useFormatter()
 
-  // The id of the aspect's name
-  const labelId = useId()
-
   // The score shown, how to draw it, the way to set it, and the bar's handlers
-  const bar = useScoreBar({ score, onScore, onKeyScore })
-
-  // The aspect's name
-  const name = t(aspect)
+  const bar = useScoreBar({ score, top, onScore, onKeyScore })
 
   return (
     <>
       {/* The aspect, its score, and the buttons moving the score a tenth or taking it back */}
       <div className="flex items-center gap-0.5 pt-1 pr-1 pl-2">
-        <p id={labelId} className="mr-auto text-xs font-semibold text-muted">
-          {name}
+        <p
+          className={cn(
+            'mr-auto text-xs',
+            isUnderHeading ? 'font-medium text-foreground' : 'font-semibold text-muted'
+          )}
+        >
+          {names.name}
         </p>
         <ScoreButton
           icon={ChevronLeft}
-          label={t('lowerScore', { aspect: name })}
+          label={t('lowerScore', { aspect: names.fullName })}
           disabled={score === null || score === MIN_SCORE}
-          onPress={() => bar.setScore(stepScore(score, -1))}
+          onPress={() => bar.setScore(stepScore(score, -1, top))}
         />
         <span
           aria-hidden
@@ -81,13 +90,13 @@ export function ScoreBar({ aspect, score, onScore, onKeyScore }: ScoreBarProps) 
         </span>
         <ScoreButton
           icon={ChevronRight}
-          label={t('raiseScore', { aspect: name })}
-          disabled={score === MAX_SCORE}
-          onPress={() => bar.setScore(stepScore(score, 1))}
+          label={t('raiseScore', { aspect: names.fullName })}
+          disabled={score === top}
+          onPress={() => bar.setScore(stepScore(score, 1, top))}
         />
         <ScoreButton
           icon={X}
-          label={t('clearScore', { aspect: name })}
+          label={t('clearScore', { aspect: names.fullName })}
           disabled={score === null}
           onPress={() => bar.setScore(null)}
           className="disabled:invisible"
@@ -98,13 +107,13 @@ export function ScoreBar({ aspect, score, onScore, onKeyScore }: ScoreBarProps) 
       <div className="px-2 pb-1.5">
         <DropdownMenuItem
           role="slider"
-          aria-labelledby={labelId}
+          aria-label={names.fullName}
           aria-valuemin={MIN_SCORE}
-          aria-valuemax={MAX_SCORE}
+          aria-valuemax={top}
           // A slider always holds a value, so no score sits at the bottom, its text saying there is none
           aria-valuenow={score ?? MIN_SCORE}
           aria-valuetext={score === null ? t('noScore') : format.number(score, SCORE_FORMAT)}
-          textValue={name}
+          textValue={names.name}
           className="group h-8 w-44 overflow-hidden rounded-md bg-foreground/5 p-0 touch-none focus:bg-foreground/15 [-webkit-tap-highlight-color:transparent]"
           onSelect={(event) => {
             // The menu stays open
@@ -115,12 +124,12 @@ export function ScoreBar({ aspect, score, onScore, onKeyScore }: ScoreBarProps) 
           {/* The fill, up to the score shown */}
           <span
             className={cn('absolute inset-y-0 left-0', FILL_LOOK_CLASS[bar.look])}
-            style={{ width: `${((bar.shownScore ?? 0) / MAX_SCORE) * 100}%` }}
+            style={{ width: `${((bar.shownScore ?? 0) / top) * 100}%` }}
           />
 
           {/* The whole scores, each lit once the fill reaches the bar's step below it */}
           <span aria-hidden className="absolute inset-0 flex">
-            {WHOLE_SCORES.map((whole) => (
+            {wholeScores(top).map((whole) => (
               <span
                 key={whole}
                 className={cn(

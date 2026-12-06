@@ -322,6 +322,11 @@
     "signInAgain": "Try again",
     "signInStalled": "We could not finish signing you in."
   },
+  "competitionCategories": {
+    "advanced": "Advanced",
+    "elementary": "Elementary",
+    "intermediate": "Intermediate"
+  },
   "competitions": {
     "areaAuthReason": "open this competition",
     "areaClockSpent": "Your time is up. You can keep solving the problems and talking to Mathilda about them, but new messages no longer count towards your result.",
@@ -334,11 +339,6 @@
     "areaSignedOut": "You can see your own scores and conversations once you <link>sign in</link>.",
     "areaUnknown": "No competition goes by that name.",
     "backToCompetitions": "Back to Mathilding",
-    "categories": {
-      "advanced": "Advanced",
-      "elementary": "Elementary",
-      "intermediate": "Intermediate"
-    },
     "categoryFuture": "More levels may follow, or special competitions like a regional-round warm-up or a geometry marathon. <link>Write to us</link> with what you would like.",
     "categoryHints": {
       "advanced": "if you fancy the top category of the national olympiad",
@@ -1481,6 +1481,7 @@
       "beautyShort": "B",
       "clearScore": "{aspect}: clear the score",
       "difficulty": "Difficulty",
+      "difficultyOf": "Difficulty for {category}",
       "difficultyShort": "D",
       "lowerScore": "{aspect}: a tenth lower",
       "name": "Name",

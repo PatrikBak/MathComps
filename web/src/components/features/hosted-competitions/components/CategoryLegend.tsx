@@ -4,11 +4,13 @@ import { Lightbulb } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Fragment } from 'react'
 
+import {
+  HOSTED_COMPETITION_CATEGORIES,
+  type HostedCompetitionCategory,
+} from '@/components/domain/hosted-competition-category/hosted-competition-category'
 import { ProseContactLink } from '@/components/features/contact/ProseContactLink'
 import { assertNever } from '@/components/shared/utils/assert-never'
 
-import type { HostedCompetitionCategory } from '../model/hosted-competition-types'
-import { HOSTED_COMPETITION_CATEGORIES } from '../model/hosted-competition-types'
 import { CategoryBadge } from './CategoryBadge'
 import { DisclosureNote } from './DisclosureNote'
 import { HeaderDisclosure } from './HeaderDisclosure'

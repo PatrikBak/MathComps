@@ -1,7 +1,7 @@
 import {
   HOSTED_COMPETITION_CATEGORIES,
   type HostedCompetitionCategory,
-} from '@/components/features/hosted-competitions/model/hosted-competition-types'
+} from '@/components/domain/hosted-competition-category/hosted-competition-category'
 
 import type { PairIds } from '../../grades/model/grade-types'
 

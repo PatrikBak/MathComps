@@ -11,12 +11,7 @@ import { localeCodeList } from '@/i18n/i18n'
 
 import { useAreaName } from '../hooks/use-area-name'
 import { placementsOf, unreadyLanguages, unwrittenAcross } from '../model/selection-state'
-import {
-  type Proposal,
-  type ProposalArea,
-  type ProposalRating,
-  RATING_ASPECTS,
-} from '../model/selection-types'
+import type { Proposal, ProposalArea, ProposalRating } from '../model/selection-types'
 import { PlacementMark, RecommendedMarks } from './CategoryMarks'
 import { RatingBreakdown } from './RatingBreakdown'
 import { useLoadedSelection } from './SelectionWorkspaceProvider'
@@ -123,6 +118,9 @@ export function RatingsMark({ ratings }: RatingsMarkProps) {
   // Rating copy
   const t = useTranslations('problemSelection.ratings')
 
+  // Every aspect the selection rates
+  const { ratingAspects } = useLoadedSelection()
+
   // Nobody to count, nothing to show
   if (ratings.length === 0) return null
 
@@ -130,7 +128,7 @@ export function RatingsMark({ ratings }: RatingsMarkProps) {
   return (
     <Tooltip
       placement="top"
-      content={<RatingBreakdown ratings={ratings} aspects={RATING_ASPECTS} />}
+      content={<RatingBreakdown ratings={ratings} aspects={ratingAspects} />}
     >
       <button
         type="button"

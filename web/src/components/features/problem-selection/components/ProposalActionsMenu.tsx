@@ -23,11 +23,13 @@ import { dataAttribute } from '@/components/shared/utils/dom-utils'
 import { MATHILDA_NAME } from '@/constants/mathilda'
 import { useMinWidth } from '@/hooks/use-breakpoint'
 
+import { useAspectNames } from '../hooks/use-aspect-names'
 import { useOwnRating } from '../hooks/use-own-rating'
 import { useProposalDefenseProblem } from '../hooks/use-proposal-defense-problem'
 import { useProposalDeleteConfirmation } from '../hooks/use-proposal-delete-confirmation'
 import { useRecommendCategory, useRecommendPaper, useSetAside } from '../hooks/use-proposal-writes'
 import { useRecommendationTargetName } from '../hooks/use-recommendation-target-name'
+import { aspectKey, headedAspects, type RatingAspect, scoreOn } from '../model/rating-aspects'
 import {
   type RecommendationTarget,
   recommendationTargetsOf,
@@ -35,7 +37,7 @@ import {
   targetKeyOf,
 } from '../model/recommendation-targets'
 import { canPlaceOn } from '../model/selection-state'
-import { type Proposal, RATING_ASPECTS } from '../model/selection-types'
+import type { Proposal } from '../model/selection-types'
 import { ScoreBar } from './ScoreBar'
 import { useLoadedSelection, useSelectionWorkspace } from './SelectionWorkspaceProvider'
 import { SlotGrid } from './SlotGrid'
@@ -280,20 +282,56 @@ type RatingRowsProps = {
 }
 
 /**
- * The reader's own rating of a problem, a bar of scores per aspect.
+ * The reader's own rating of a problem, a bar of scores per aspect, named as {@link useAspectNames} names them.
  */
 function RatingRows({ proposal }: RatingRowsProps) {
+  // Rating copy
+  const t = useTranslations('problemSelection.ratings')
+
+  // Every aspect the selection rates
+  const { ratingAspects } = useLoadedSelection()
+
+  // Each aspect's names
+  const { namesOf } = useAspectNames(ratingAspects)
+
+  // The aspects headed on their own, and the difficulties headed together
+  const { standalone, grouped } = headedAspects(ratingAspects)
+
   // The reader's scores and the ways to set them
   const rating = useOwnRating(proposal)
 
-  // A bar per aspect
-  return RATING_ASPECTS.map((aspect) => (
+  // The id of the heading over the difficulties
+  const difficultiesId = useId()
+
+  // A function which draws one aspect's bar, under the difficulties' heading or on its own
+  const barOf = (aspect: RatingAspect, isUnderHeading: boolean) => (
     <ScoreBar
-      key={aspect}
-      aspect={aspect}
-      score={rating.scores[aspect]}
+      key={aspectKey(aspect)}
+      names={namesOf(aspect)}
+      top={aspect.top}
+      isUnderHeading={isUnderHeading}
+      score={scoreOn(rating.scores, aspect)}
       onScore={(score) => rating.setScore(aspect, score)}
       onKeyScore={(score) => rating.setKeyScore(aspect, score)}
     />
-  ))
+  )
+
+  // The bars of the aspects headed on their own
+  const standaloneBars = standalone.map((aspect) => barOf(aspect, false))
+
+  // Every bar on its own, while no difficulties are headed together
+  if (grouped.length === 0) return standaloneBars
+
+  // The beauty's bar, then the difficulties' under their heading
+  return (
+    <>
+      {standaloneBars}
+      <DropdownMenuGroup aria-labelledby={difficultiesId}>
+        <p id={difficultiesId} className="px-2 pt-1.5 text-xs font-semibold text-muted">
+          {t('difficulty')}
+        </p>
+        {grouped.map((aspect) => barOf(aspect, true))}
+      </DropdownMenuGroup>
+    </>
+  )
 }

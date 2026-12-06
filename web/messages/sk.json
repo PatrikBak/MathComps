@@ -322,6 +322,11 @@
     "signInAgain": "Skúsiť znova",
     "signInStalled": "Prihlásenie sa nepodarilo dokončiť."
   },
+  "competitionCategories": {
+    "advanced": "Pokročilá",
+    "elementary": "Základná",
+    "intermediate": "Stredná"
+  },
   "competitions": {
     "areaAuthReason": "otvorenie tejto súťaže",
     "areaClockSpent": "Tvoj čas vypršal. Úlohy si môžeš riešiť ďalej a s Mathildou sa o nich rozprávať, ale do výsledkov sa ti nové správy nezapočítajú.",
@@ -334,11 +339,6 @@
     "areaSignedOut": "Svoje body a konverzácie uvidíš po <link>prihlásení</link>.",
     "areaUnknown": "Súťaž s takým názvom neexistuje.",
     "backToCompetitions": "Späť na Mathildovanie",
-    "categories": {
-      "advanced": "Pokročilá",
-      "elementary": "Základná",
-      "intermediate": "Stredná"
-    },
     "categoryFuture": "Podľa záujmu môžu pribudnúť ďalšie kategórie alebo špeciálne súťaže, napríklad príprava na krajské kolo či geometrický maratón. <link>Napíš nám</link>, čo by ťa potešilo.",
     "categoryHints": {
       "advanced": "ak si už trúfaš na úlohy z najvyššej kategórie stredoškolskej MO",
@@ -1481,6 +1481,7 @@
       "beautyShort": "K",
       "clearScore": "{aspect}: vymazať hodnotenie",
       "difficulty": "Náročnosť",
+      "difficultyOf": "Náročnosť pre kategóriu {category}",
       "difficultyShort": "N",
       "lowerScore": "{aspect}: o desatinu menej",
       "name": "Meno",

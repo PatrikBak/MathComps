@@ -50,7 +50,7 @@ import { recordNotices } from './support/watchers'
 const refusalCopy = messages.apiErrors
 
 /** What each category is called. */
-const categoryCopy = messages.competitions.categories
+const categoryCopy = messages.competitionCategories
 
 /**
  * Picks one of a problem's rarer actions from its menu, on its card or on its own page, whichever shows.

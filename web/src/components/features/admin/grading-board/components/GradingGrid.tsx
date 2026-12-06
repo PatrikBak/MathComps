@@ -78,7 +78,7 @@ export function GradingGrid({
               label="#"
               by="rank"
               sort={sort}
-              startsAscending={STARTS_ASCENDING}
+              startsAscending={STARTS_ASCENDING.rank}
               onSort={onSort}
               className="w-px whitespace-nowrap py-2 pl-5 pr-1 text-right font-medium sm:pl-6"
               ariaLabel={t('rank')}
@@ -88,7 +88,7 @@ export function GradingGrid({
               label={t('student')}
               by="name"
               sort={sort}
-              startsAscending={STARTS_ASCENDING}
+              startsAscending={STARTS_ASCENDING.name}
               onSort={onSort}
               className="w-full whitespace-nowrap py-2 pl-2 pr-2 font-medium sm:px-3"
             />
@@ -108,7 +108,7 @@ export function GradingGrid({
               }
               by="total"
               sort={sort}
-              startsAscending={STARTS_ASCENDING}
+              startsAscending={STARTS_ASCENDING.total}
               onSort={onSort}
               className="w-px whitespace-nowrap py-2 pl-2 pr-5 text-center text-sm font-medium normal-case sm:pl-3 sm:pr-6"
               ariaLabel={t('total')}

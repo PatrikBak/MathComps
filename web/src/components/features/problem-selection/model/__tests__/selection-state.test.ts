@@ -4,7 +4,6 @@ import type { Locale } from '@/i18n/i18n'
 
 import {
   arguedText,
-  averageScore,
   canPlaceOn,
   pickActiveBoard,
   resolveText,
@@ -70,26 +69,6 @@ function proposal(texts: Proposal['texts'], originalLanguage: Locale | null = nu
     ratings: [],
   }
 }
-
-describe('averageScore', () => {
-  it('averages over the reviewers who scored the aspect, and is none while nobody has', () => {
-    // Two reviewers scoring beauty, the second leaving difficulty out
-    const ratings = [
-      { rater: { id: 'a', username: 'A', email: null }, isOwn: true, beauty: 4, difficulty: 2 },
-      { rater: { id: 'b', username: 'B', email: null }, isOwn: false, beauty: 5, difficulty: null },
-    ] as const
-
-    // The averages of beauty, of difficulty, and of beauty over no ratings
-    const averages = [
-      averageScore(ratings, 'beauty'),
-      averageScore(ratings, 'difficulty'),
-      averageScore([], 'beauty'),
-    ]
-
-    // Beauty over both, difficulty over the one who gave it, and nothing over nobody
-    expect(averages).toEqual([4.5, 2, null])
-  })
-})
 
 describe('canPlaceOn', () => {
   it('places a problem from the pool for a reader leading any paper on the board, and for no one else', () => {

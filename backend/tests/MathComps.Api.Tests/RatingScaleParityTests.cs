@@ -22,10 +22,10 @@ public class RatingScaleParityTests
         "web", "src", "components", "features", "problem-selection", "model", "rating-scale.ts");
 
     /// <summary>
-    /// The e2e fake answering a proposal's writes.
+    /// The e2e fake reading the scores a rating's write carries.
     /// </summary>
-    private static string ProposalWritesFakePath =>
-        RepoPaths.Resolve("web", "e2e", "support", "selection-proposal-writes.ts");
+    private static string RatingWritesFakePath =>
+        RepoPaths.Resolve("web", "e2e", "support", "selection-rating-writes.ts");
 
     /// <summary>
     /// The web's scale is the backend's.
@@ -41,7 +41,7 @@ public class RatingScaleParityTests
     [Fact]
     public void E2e_fake_scale_matches_the_backend() =>
         // The fake refuses exactly the scores the backend refuses
-        AssertScaleMatches(ProposalWritesFakePath);
+        AssertScaleMatches(RatingWritesFakePath);
 
     /// <summary>
     /// Asserts that a web module declares the backend's rating scale.

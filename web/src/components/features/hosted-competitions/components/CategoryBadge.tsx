@@ -1,12 +1,11 @@
 'use client'
 
-import { HueBadge } from '@/components/shared/components/HueBadge'
-
-import { useCategoryName } from '../hooks/use-category-name'
 import {
   HOSTED_COMPETITION_CATEGORIES,
   type HostedCompetitionCategory,
-} from '../model/hosted-competition-types'
+} from '@/components/domain/hosted-competition-category/hosted-competition-category'
+import { useCategoryName } from '@/components/domain/hosted-competition-category/use-category-name'
+import { HueBadge } from '@/components/shared/components/HueBadge'
 
 /**
  * Props for the {@link CategoryBadge} component.
