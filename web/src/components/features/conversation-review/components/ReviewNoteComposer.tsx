@@ -3,34 +3,27 @@
 import { useTranslations } from 'next-intl'
 import { type KeyboardEvent, type Ref, useId } from 'react'
 
-import { FAILURE_CATEGORY_KEYS } from '@/components/features/defense/model/defense-feedback-options'
+import { REPORT_CATEGORY_KEYS } from '@/components/features/defense/model/defense-feedback-options'
 import type { DefenseReportCategory } from '@/components/features/defense/model/defense-types'
 import {
   RichMathEditor,
   type RichMathEditorRef,
 } from '@/components/shared/components/rich-math-editor/components/RichMathEditor'
+import { entriesOf } from '@/components/shared/utils/collection-utils'
 
 import { useReviewNoteDraft } from '../hooks/use-review-note-draft'
 import { NoteChoiceChip } from './NoteChoiceChip'
 import { NoteChoiceRow } from './NoteChoiceRow'
 
 /**
- * Every mark a note can carry: praise, then each failure in the order a conversation's author files them.
+ * Every way a note can mark its reply, in the order the chips offer them: neither, then each category a
+ * conversation's author can report, in their order.
  *
- * The failures come from the author's own list rather than being written out again, which is what lets what a
- * reviewer concluded and what the author complained about be counted on one axis. It is keyed by every
- * category, so one left without a chip here fails the build, and only its keys are read. The words shown differ
- * from the author's, since theirs are written in their voice and read wrong on a note of one's own.
+ * The categories come from the author's own list rather than being written out again, which is what lets what a
+ * reviewer concluded and what the author said be counted on one axis. Only that list's keys are read: the words
+ * shown differ from the author's, since theirs are written in their voice and read wrong on a note of one's own.
  */
-const NOTE_MARKS: Record<DefenseReportCategory, unknown> = {
-  praise: true,
-  ...FAILURE_CATEGORY_KEYS,
-}
-
-/**
- * Every way a note can mark its reply, in the order the chips offer them: neither, then each mark.
- */
-const NOTE_CATEGORIES = [null, ...(Object.keys(NOTE_MARKS) as DefenseReportCategory[])]
+const NOTE_CATEGORIES = [null, ...entriesOf(REPORT_CATEGORY_KEYS).map(([category]) => category)]
 
 /**
  * The most characters a note may hold, which a remark about one reply stays well inside.

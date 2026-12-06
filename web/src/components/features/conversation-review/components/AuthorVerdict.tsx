@@ -1,18 +1,30 @@
-import { Flag, MessageSquareQuote } from 'lucide-react'
+import { MessageSquareQuote } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { TURN_REPORT_ICONS } from '@/components/features/defense/components/turn-styles'
 import { replyNumber } from '@/components/features/defense/model/defense-conversation-model'
 import {
-  FAILURE_CATEGORY_KEYS,
   OUTCOME_KEYS,
+  REPORT_CATEGORY_KEYS,
+  reportKindOf,
 } from '@/components/features/defense/model/defense-feedback-options'
 import type {
   DefenseFeedback,
   DefenseReportCategory,
   DefenseTurnReport,
   StoredTurn,
+  TurnReportKind,
 } from '@/components/features/defense/model/defense-types'
 import { entriesOf } from '@/components/shared/utils/collection-utils'
+
+/**
+ * Whether each way a report goes is filed with room for the author's own words, so one left without them says so.
+ * Praise is a single tap that asks for none.
+ */
+const ASKS_FOR_WORDS: Record<TurnReportKind, boolean> = {
+  praise: false,
+  failures: true,
+}
 
 /**
  * Props for the {@link AuthorVerdict} component.
@@ -48,9 +60,9 @@ export function AuthorVerdict({ feedback, reports, turns }: AuthorVerdictProps) 
     entriesOf(OUTCOME_KEYS).map(([outcome, labelKey]) => [outcome, tDefense(labelKey)])
   )
 
-  // And each of the ways a reply can go wrong
+  // And each thing a report on a reply can say
   const categoryLabels = new Map<DefenseReportCategory, string>(
-    entriesOf(FAILURE_CATEGORY_KEYS).map(([category, labelKey]) => [category, tDefense(labelKey)])
+    entriesOf(REPORT_CATEGORY_KEYS).map(([category, labelKey]) => [category, tDefense(labelKey)])
   )
 
   return (
@@ -70,23 +82,38 @@ export function AuthorVerdict({ feedback, reports, turns }: AuthorVerdictProps) 
       )}
 
       {/* And what they said about particular replies */}
-      {reports.map((report) => (
-        <p
-          key={report.turnId}
-          className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
-        >
-          <Flag size={13} className="shrink-0 text-muted" aria-hidden="true" />
-          <span className="text-foreground">
-            {t('onTurn', {
-              sequence: replyNumber(turns.findIndex((turn) => turn.id === report.turnId)),
-            })}
-          </span>
-          <span className="text-muted-foreground">
-            {report.categories.map((category) => categoryLabels.get(category)).join(', ')}
-          </span>
-          <span className="text-muted-foreground">{report.comment ?? t('authorNoComment')}</span>
-        </p>
-      ))}
+      {reports.map((report) => {
+        // Which way the report goes
+        const kind = reportKindOf(report)
+
+        // The icon it is drawn with
+        const Icon = TURN_REPORT_ICONS[kind]
+
+        // Whether their own words show, or that they left them out where they were asked for
+        const showsComment = report.comment !== null || ASKS_FOR_WORDS[kind]
+
+        return (
+          <p
+            key={report.turnId}
+            className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
+          >
+            <Icon size={13} className="shrink-0 text-muted" aria-hidden="true" />
+            <span className="text-foreground">
+              {t('onTurn', {
+                sequence: replyNumber(turns.findIndex((turn) => turn.id === report.turnId)),
+              })}
+            </span>
+            <span className="text-muted-foreground">
+              {report.categories.map((category) => categoryLabels.get(category)).join(', ')}
+            </span>
+            {showsComment && (
+              <span className="text-muted-foreground">
+                {report.comment ?? t('authorNoComment')}
+              </span>
+            )}
+          </p>
+        )
+      })}
     </section>
   )
 }

@@ -6,11 +6,7 @@ import { ConfirmDialog } from '@/components/shared/components/ConfirmDialog'
 import { entriesOf } from '@/components/shared/utils/collection-utils'
 
 import type { AnswerFlow, ReportFlow } from '../hooks/use-defense-feedback'
-import {
-  FAILURE_CATEGORY_KEYS,
-  isFailureCategory,
-  OUTCOME_KEYS,
-} from '../model/defense-feedback-options'
+import { FAILURE_CATEGORY_KEYS, OUTCOME_KEYS } from '../model/defense-feedback-options'
 import type { DefenseFeedback, DefenseLimits } from '../model/defense-types'
 import { FeedbackDialog } from './FeedbackDialog'
 
@@ -34,7 +30,7 @@ type DefenseFeedbackDialogsProps = {
 }
 
 /**
- * Everything a student says about a defense: what one reply got wrong, what the whole conversation did for
+ * Every question a student answers about a defense: what one reply got wrong, what the whole conversation did for
  * them, and the question each of those gets before it comes off again.
  *
  * They sit apart from the conversation because none of them is part of reading it: each opens over the
@@ -66,7 +62,7 @@ export function DefenseFeedbackDialogs({
           onRemove={report.standing === undefined ? null : report.requestRemoval}
           choice={{
             selection: 'multiple',
-            initialValues: report.standing?.categories.filter(isFailureCategory) ?? [],
+            initialValues: report.standing?.categories ?? [],
             onSubmit: report.submit,
           }}
           requiresComment="other"

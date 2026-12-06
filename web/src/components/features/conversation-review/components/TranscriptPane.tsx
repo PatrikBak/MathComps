@@ -129,6 +129,7 @@ export function TranscriptPane({
         isThinking={false}
         onRewindTurn={null}
         onReportTurn={null}
+        onPraiseTurn={null}
         showReplyNumbers
       />
 

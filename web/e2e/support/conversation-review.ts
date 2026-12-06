@@ -209,6 +209,26 @@ export function wholeConversationOf(opening: ConversationOpening): ConversationD
 }
 
 /**
+ * Rebuilds a conversation with its author praising every reply they reported on, in place of what they held
+ * against it.
+ *
+ * @param conversation - The conversation to rebuild.
+ *
+ * @returns The conversation, its reports praise.
+ */
+export function praisedConversationOf(conversation: ConversationDetail): ConversationDetail {
+  // The same conversation, each report praise alone, which carries no comment
+  return {
+    ...conversation,
+    reports: conversation.reports.map((report) => ({
+      turnId: report.turnId,
+      categories: ['praise'],
+      comment: null,
+    })),
+  }
+}
+
+/**
  * Rebuilds a conversation as a long one read halfway: so many turns that neither the half already read nor the
  * rest fits on screen, the read stamp on the last of the first half.
  *
@@ -257,7 +277,7 @@ export async function expectWholeConversation(dialog: Locator): Promise<void> {
   await expect(dialog.getByText('1 m 48 s', { exact: true })).toBeVisible()
 
   // The report's flag on the reply
-  await expect(dialog.getByRole('img', { name: messages.defense.reported })).toBeVisible()
+  await expect(dialog.getByRole('img', { name: messages.defense.report })).toBeVisible()
 
   // What the author said about Mathilda, under the conversation
   await expect(dialog.getByText(messages.conversationReview.authorVerdict)).toBeVisible()
