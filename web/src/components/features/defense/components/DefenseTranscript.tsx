@@ -5,13 +5,14 @@ import { ArrowDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Fragment, useRef } from 'react'
 
+import type { TurnRole } from '@/components/domain/defense/turn-role'
 import { Button } from '@/components/shared/components/Button'
 import { useFollowTail } from '@/hooks/use-follow-tail'
 
 import { DIVIDER_BEFORE_ATTRIBUTE, useRevealPointedTurn } from '../hooks/use-reveal-pointed-turn'
 import { examinerReplyId, replyNumber } from '../model/defense-conversation-model'
 import { reportKindOf } from '../model/defense-feedback-options'
-import type { DefenseTurnReport, Turn, TurnRole } from '../model/defense-types'
+import type { DefenseTurnReport, Turn } from '../model/defense-types'
 import { DefenseTurn, type TurnDraftsMark, type TurnMark } from './DefenseTurn'
 import { ThinkingIndicator } from './ThinkingIndicator'
 

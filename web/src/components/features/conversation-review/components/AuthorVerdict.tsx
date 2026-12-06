@@ -1,7 +1,7 @@
 import { MessageSquareQuote } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { TURN_REPORT_ICONS } from '@/components/features/defense/components/turn-styles'
+import { TURN_REPORT_ICONS } from '@/components/features/defense/components/turn-report-icons'
 import { replyNumber } from '@/components/features/defense/model/defense-conversation-model'
 import {
   OUTCOME_KEYS,
