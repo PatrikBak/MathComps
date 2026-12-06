@@ -4,14 +4,14 @@ using MathComps.Shared.Cli;
 namespace MathComps.Api.Tests;
 
 /// <summary>
-/// Guards that the web and its e2e fake hold a proposal rating to the backend's scale: its lowest score, its
-/// highest, and the steps one whole score is cut into.
+/// Guards that the web and its e2e fake hold a proposal rating to the backend's scales: their lowest score, and the
+/// steps one whole score is cut into. Each scale's top is its organization's, which the selection read carries.
 /// </summary>
 /// <remarks>
-/// The scale lives three times on purpose: the score bar moves a score along it as it is being set, the fake
-/// refuses what the backend refuses without importing the app's copy, and neither can read a C# constant. Drift is
-/// the failure that matters, because a score the bar offers is then refused with the bar still showing it, and a
-/// fake drifting with the app lets every e2e test over it pass.
+/// The floor and the steps live three times on purpose: the score bar moves a score along them as it is being set,
+/// the fake refuses what the backend refuses without importing the app's copy, and neither can read a C# constant.
+/// Drift is the failure that matters, because a score the bar offers is then refused with the bar still showing it,
+/// and a fake drifting with the app lets every e2e test over it pass.
 /// </remarks>
 public class RatingScaleParityTests
 {
@@ -22,17 +22,17 @@ public class RatingScaleParityTests
         "web", "src", "components", "features", "problem-selection", "model", "rating-scale.ts");
 
     /// <summary>
-    /// The e2e fake answering a proposal's writes.
+    /// The e2e fake reading the scores a rating's write carries.
     /// </summary>
-    private static string ProposalWritesFakePath =>
-        RepoPaths.Resolve("web", "e2e", "support", "selection-proposal-writes.ts");
+    private static string RatingWritesFakePath =>
+        RepoPaths.Resolve("web", "e2e", "support", "selection-rating-writes.ts");
 
     /// <summary>
     /// The web's scale is the backend's.
     /// </summary>
     [Fact]
     public void Ts_scale_matches_the_backend() =>
-        // The web scale's ends and its steps per score are the backend's
+        // The web scale's floor and its steps per score are the backend's
         AssertScaleMatches(RatingScalePath);
 
     /// <summary>
@@ -41,7 +41,7 @@ public class RatingScaleParityTests
     [Fact]
     public void E2e_fake_scale_matches_the_backend() =>
         // The fake refuses exactly the scores the backend refuses
-        AssertScaleMatches(ProposalWritesFakePath);
+        AssertScaleMatches(RatingWritesFakePath);
 
     /// <summary>
     /// Asserts that a web module declares the backend's rating scale.
@@ -51,9 +51,6 @@ public class RatingScaleParityTests
     {
         // The lowest score
         Assert.Equal(ProposalRating.MinScore.ToString(), WebSource.ReadConstant(path, "MIN_SCORE"));
-
-        // The highest score
-        Assert.Equal(ProposalRating.MaxScore.ToString(), WebSource.ReadConstant(path, "MAX_SCORE"));
 
         // And the steps one whole score is cut into
         Assert.Equal(ProposalRating.StepsPerPoint.ToString(), WebSource.ReadConstant(path, "STEPS_PER_POINT"));

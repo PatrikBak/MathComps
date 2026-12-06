@@ -1,3 +1,4 @@
+using MathComps.Domain.Contracts.Selection;
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Organizations;
@@ -93,26 +94,79 @@ public sealed class ProposalService(
 
     /// <inheritdoc/>
     public async Task RateAsync(
-        string organizationSlug, Guid proposalId, Guid raterId, decimal? beauty, decimal? difficulty,
+        string organizationSlug,
+        Guid proposalId,
+        Guid raterId,
+        decimal? beauty,
+        IReadOnlyList<DifficultyScoreDto> difficulties,
         CancellationToken cancellationToken = default)
     {
-        // A score off the scale or between its steps is no score the rating can hold
-        if (!IsOnScale(beauty) || !IsOnScale(difficulty))
-            throw new ProposalRatingValueException();
+        // Two difficulties on one scale leave the rating's score on it unclear
+        if (difficulties.Select(score => score.Category).Distinct().Count() < difficulties.Count)
+            throw new ProposalRatingRepeatedScaleException();
 
         // The rating, as one selection write
         await SelectionRules.RunWriteAsync(dbContextFactory, async dbContext =>
         {
             // A proposal gone from the selection, or another organization's, takes no rating
-            await SelectionRules.ReadProposalAsync(dbContext, organizationSlug, proposalId, cancellationToken);
+            var proposal = await SelectionRules.ReadProposalAsync(
+                dbContext, organizationSlug, proposalId, cancellationToken);
 
-            // The rating the reviewer gave the proposal before, if any
-            var rating = await dbContext.ProposalRatings.FindAsync([proposalId, raterId], cancellationToken);
+            // How the proposal's organization rates beauty and difficulty
+            var settings = await dbContext.Organizations
+                .Where(organization => organization.Id == proposal.OrganizationId)
+                .Select(organization => new
+                {
+                    organization.BeautyTop,
+                    organization.RatesDifficultyPerCategory,
+                    organization.DifficultyTop,
+                })
+                .SingleAsync(cancellationToken);
 
-            // Neither score given takes the rating back
-            if (beauty is null && difficulty is null)
+            // A beauty off its scale or between its steps is no score the rating can hold
+            if (beauty is { } givenBeauty && !IsOnScale(givenBeauty, settings.BeautyTop))
+                throw new ProposalRatingValueException();
+
+            // The organization's categories, each with its name
+            var categories = await dbContext.OrganizationCategories
+                .Where(category => category.OrganizationId == proposal.OrganizationId)
+                .Select(category => new { category.Id, category.Name })
+                .ToListAsync(cancellationToken);
+
+            // Each difficulty given, by the category whose scale it is on, null for the scale naming none, refused
+            // unless the organization rates that scale and the scale holds the score
+            var given = difficulties
+                .Select(score =>
+                {
+                    // The category named, which has to be one of the organization's
+                    var categoryId = score.Category is { } name
+                        ? categories.FirstOrDefault(category => category.Name == name)?.Id
+                            ?? throw new ProposalRatingScaleException()
+                        : (Guid?)null;
+
+                    // A score names a category exactly when the organization rates one difficulty per category
+                    if (categoryId.HasValue != settings.RatesDifficultyPerCategory)
+                        throw new ProposalRatingScaleException();
+
+                    // A score off its scale or between its steps is no score the rating can hold
+                    if (!IsOnScale(score.Score, settings.DifficultyTop))
+                        throw new ProposalRatingValueException();
+
+                    // The score, by its category
+                    return (CategoryId: categoryId, score.Score);
+                })
+                .ToList();
+
+            // The rating the reviewer gave the proposal before, if any, with its difficulties
+            var rating = await dbContext.ProposalRatings
+                .Include(stored => stored.Difficulties)
+                .FirstOrDefaultAsync(
+                    stored => stored.ProposalId == proposalId && stored.UserId == raterId, cancellationToken);
+
+            // No score at all takes the rating back
+            if (beauty is null && difficulties.Count == 0)
             {
-                // Gone, where there was one
+                // Gone with its difficulties, where there was one
                 if (rating is not null)
                     dbContext.ProposalRatings.Remove(rating);
 
@@ -123,16 +177,50 @@ public sealed class ProposalService(
             // A first rating starts as a row of its own
             if (rating is null)
             {
-                // The row, its scores set below
-                rating = new ProposalRating { ProposalId = proposalId, UserId = raterId };
+                // The row, carrying the organization's beauty top, its scores set below
+                rating = new ProposalRating
+                {
+                    ProposalId = proposalId,
+                    UserId = raterId,
+                    OrganizationId = proposal.OrganizationId,
+                    BeautyTop = settings.BeautyTop,
+                };
 
                 // Saved with the write
                 dbContext.ProposalRatings.Add(rating);
             }
 
-            // The scores given now
+            // The beauty given now
             rating.Beauty = beauty;
-            rating.Difficulty = difficulty;
+
+            // The scores held on scales left out now, taken back
+            foreach (var dropped in rating.Difficulties
+                         .Where(stored => given.All(score => score.CategoryId != stored.CategoryId))
+                         .ToList())
+                rating.Difficulties.Remove(dropped);
+
+            // Each difficulty given now, on its scale
+            foreach (var (categoryId, score) in given)
+            {
+                // The score the rating held on that scale, if any
+                var stored = rating.Difficulties.FirstOrDefault(held => held.CategoryId == categoryId);
+
+                // A scale scored before takes the new score
+                if (stored is not null)
+                    stored.Score = score;
+
+                // A scale scored for the first time takes a row of its own, carrying the organization's top
+                else
+                    rating.Difficulties.Add(new ProposalRatingDifficulty
+                    {
+                        ProposalId = proposalId,
+                        UserId = raterId,
+                        OrganizationId = proposal.OrganizationId,
+                        CategoryId = categoryId,
+                        DifficultyTop = settings.DifficultyTop,
+                        Score = score,
+                    });
+            }
         }, cancellationToken);
     }
 
@@ -197,13 +285,12 @@ public sealed class ProposalService(
     }
 
     /// <summary>
-    /// Says whether a score is one a rating can hold: none at all, or one of the scale's steps.
+    /// Says whether a score is one of a scale's steps.
     /// </summary>
-    /// <param name="score">The score; null for none.</param>
-    /// <returns>Whether the score is missing or on the scale.</returns>
-    private static bool IsOnScale(decimal? score) =>
-        // No score, or one within the scale that lands on a step
-        score is null
-        || (score is >= ProposalRating.MinScore and <= ProposalRating.MaxScore
-            && score.Value * ProposalRating.StepsPerPoint % 1 == 0);
+    /// <param name="score">The score.</param>
+    /// <param name="top">The highest score on the scale, which runs from <see cref="ProposalRating.MinScore"/>.</param>
+    /// <returns>Whether the score is on the scale.</returns>
+    private static bool IsOnScale(decimal score, int top) =>
+        // Within the scale, landing on a step
+        score >= ProposalRating.MinScore && score <= top && score * ProposalRating.StepsPerPoint % 1 == 0;
 }

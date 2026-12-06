@@ -31,7 +31,7 @@ import {
   stubNamedReader,
   threadKey,
 } from './support/comments'
-import { areaCopy, editorCopy, SELECTION_PATH } from './support/competitions'
+import { editorCopy, SELECTION_PATH } from './support/competitions'
 import { stubPageVisibility } from './support/emulation'
 import { pickPillAnswer, pickPillOption } from './support/facets'
 import {
@@ -1865,13 +1865,22 @@ test.describe("the pool's discussions under its filters", () => {
     // The elementary papers' two comments, the first, opened and taken problems' four for intermediate, and the
     // geometry problem's one for advanced
     await expect(
-      page.getByRole('checkbox', { name: `${areaCopy.categories.elementary} (2)`, exact: true })
+      page.getByRole('checkbox', {
+        name: `${messages.competitionCategories.elementary} (2)`,
+        exact: true,
+      })
     ).toBeVisible()
     await expect(
-      page.getByRole('checkbox', { name: `${areaCopy.categories.intermediate} (4)`, exact: true })
+      page.getByRole('checkbox', {
+        name: `${messages.competitionCategories.intermediate} (4)`,
+        exact: true,
+      })
     ).toBeVisible()
     await expect(
-      page.getByRole('checkbox', { name: `${areaCopy.categories.advanced} (1)`, exact: true })
+      page.getByRole('checkbox', {
+        name: `${messages.competitionCategories.advanced} (1)`,
+        exact: true,
+      })
     ).toBeVisible()
 
     // The pill, closed again
@@ -1881,7 +1890,7 @@ test.describe("the pool's discussions under its filters", () => {
     await pickPillOption(
       page,
       selectionCopy.filters.category,
-      `${areaCopy.categories.elementary} (2)`
+      `${messages.competitionCategories.elementary} (2)`
     )
 
     // The elementary papers' threads, and the line counting their comments

@@ -11,6 +11,7 @@ import {
   type BoardCycle,
   type BoardPickingForCycle,
   type BoardStage,
+  type DifficultyScore,
   type Paper,
   type Proposal,
   type ProposalRating,
@@ -24,7 +25,7 @@ import messages from '../../messages/en.json'
 import { gateReads } from './answer-gate'
 import { answerJson, BACKEND_ORIGIN, refuse } from './backend-routes'
 import { threadKey } from './comments'
-import { areaCopy, SELECTION_PATH } from './competitions'
+import { SELECTION_PATH } from './competitions'
 import { installConversationBackend } from './conversation-backend'
 import type { HostedBackend } from './hosted-backend'
 import { closeMenuFromKeyboard } from './interaction'
@@ -35,6 +36,7 @@ import {
 } from './selection-comments'
 import { FINALIZATION_PATH, finalizationWrite } from './selection-finalization'
 import { PROPOSAL_WRITE_PATH, proposalWrite, READER } from './selection-proposal-writes'
+import type { RatingScales } from './selection-rating-writes'
 import { SLOT_WRITE_PATH, slotWrite } from './selection-slot-writes'
 import {
   type HeldSelection,
@@ -259,17 +261,20 @@ export const OTHER_RATER = 'Martin'
  * A rating {@link OTHER_RATER} gave.
  *
  * @param beauty - The beauty given; null for none.
- * @param difficulty - The difficulty given; null for none.
+ * @param difficulties - The difficulty given on each scale scored, in the order the scales run.
  *
  * @returns The rating.
  */
-function ratingByOtherRater(beauty: number | null, difficulty: number | null): ProposalRating {
+function ratingByOtherRater(
+  beauty: number | null,
+  difficulties: DifficultyScore[]
+): ProposalRating {
   // The rating, from a reviewer who is not the reader
   return {
     rater: { id: 'other-rater', username: OTHER_RATER, email: null },
     isOwn: false,
     beauty,
-    difficulty,
+    difficulties,
   }
 }
 
@@ -281,8 +286,8 @@ export const ALGEBRA = proposalNumbered(8, {
   area: 'algebra',
   recommendedCategories: ['elementary', 'intermediate'],
   ratings: [
-    ratingByOtherRater(3.5, null),
-    { rater: READER, isOwn: true, beauty: 5, difficulty: 2 },
+    ratingByOtherRater(3.5, []),
+    { rater: READER, isOwn: true, beauty: 5, difficulties: [{ category: null, score: 2 }] },
   ],
 })
 
@@ -304,14 +309,82 @@ const SELECTION: Proposal[] = [
  * problem rated.
  */
 const LATER_RATINGS = new Map<Proposal, ProposalRating[]>([
-  [BILINGUAL, [ratingByOtherRater(5, null)]],
-  [GEOMETRY, [ratingByOtherRater(3, 5)]],
+  [BILINGUAL, [ratingByOtherRater(5, [])]],
+  [GEOMETRY, [ratingByOtherRater(3, [{ category: null, score: 5 }])]],
 ])
 
 /** Every problem the selection holds once {@link OTHER_RATER} has given {@link LATER_RATINGS}. */
 const RATED_SELECTION: Proposal[] = SELECTION.map((proposal) => ({
   ...proposal,
   ratings: LATER_RATINGS.get(proposal) ?? proposal.ratings,
+}))
+
+/** The highest beauty and difficulty in an organization rating one difficulty. */
+export const STANDARD_TOP = 5
+
+/** The highest beauty in an organization rating a difficulty per category. */
+export const PER_CATEGORY_BEAUTY_TOP = 4
+
+/** The highest difficulty on each category's scale, in an organization rating a difficulty per category. */
+export const PER_CATEGORY_DIFFICULTY_TOP = 6
+
+/**
+ * The scales of an organization rating one difficulty, as MathComps does: the beauty and the difficulty each up to
+ * {@link STANDARD_TOP}.
+ */
+const STANDARD_SCALES: RatingScales = {
+  beautyTop: STANDARD_TOP,
+  ratesDifficultyPerCategory: false,
+  difficultyTop: STANDARD_TOP,
+}
+
+/**
+ * The scales of an organization rating a difficulty per category: the beauty up to {@link PER_CATEGORY_BEAUTY_TOP},
+ * and a scale per category up to {@link PER_CATEGORY_DIFFICULTY_TOP}, in the order the categories run. Both tops
+ * differ from {@link STANDARD_TOP}, so a bar shows whether it reads the top it is sent.
+ */
+const PER_CATEGORY_SCALES: RatingScales = {
+  beautyTop: PER_CATEGORY_BEAUTY_TOP,
+  ratesDifficultyPerCategory: true,
+  difficultyTop: PER_CATEGORY_DIFFICULTY_TOP,
+}
+
+/**
+ * Every rating in an organization rating a difficulty per category, by the problem rated. {@link OTHER_RATER} rates
+ * {@link ALGEBRA}'s beauty and the intermediate category's difficulty, and {@link READER} its beauty and the elementary
+ * category's and C's. {@link OTHER_RATER} rates {@link GEOMETRY}'s beauty and the advanced category's and C's.
+ */
+const PER_CATEGORY_RATINGS = new Map<Proposal, ProposalRating[]>([
+  [
+    ALGEBRA,
+    [
+      ratingByOtherRater(3.5, [{ category: 'intermediate', score: 4 }]),
+      {
+        rater: READER,
+        isOwn: true,
+        beauty: 3,
+        difficulties: [
+          { category: 'elementary', score: 2 },
+          { category: 'C', score: 5 },
+        ],
+      },
+    ],
+  ],
+  [
+    GEOMETRY,
+    [
+      ratingByOtherRater(3, [
+        { category: 'advanced', score: 5 },
+        { category: 'C', score: 6 },
+      ]),
+    ],
+  ],
+])
+
+/** Every problem the selection holds, rated as {@link PER_CATEGORY_RATINGS} has it and otherwise by nobody. */
+const RATED_PER_CATEGORY_SELECTION: Proposal[] = SELECTION.map((proposal) => ({
+  ...proposal,
+  ratings: PER_CATEGORY_RATINGS.get(proposal) ?? [],
 }))
 
 /**
@@ -660,9 +733,9 @@ type SelectionMemory = {
 }
 
 /**
- * What the backend keeps as a test begins: an organization needing every language, as MathComps does, a reader
- * leading every one of its categories that is a hosted level, {@link RECENT} and {@link EARLIER} about
- * {@link OPENED}, and {@link OPENED_COMMENT} under it, no discussion seen yet.
+ * What the backend keeps as a test begins: an organization needing every language, a reader leading every one of its
+ * categories that is a hosted level, {@link RECENT} and {@link EARLIER} about {@link OPENED}, and
+ * {@link OPENED_COMMENT} under it, no discussion seen yet.
  *
  * @param chat - The backend the chat with Mathilda talks to; null where the test talks to her nowhere.
  *
@@ -714,16 +787,21 @@ function heldConversations(memory: SelectionMemory, proposals: Proposal[]): Held
 }
 
 /**
- * The selection as the backend reads it: the organization's categories, the ones the reader leads, the
- * problems, the boards, every conversation held about the problems in the shape the list of them takes, and the
- * languages the problems need.
+ * The selection as the backend reads it: the organization's categories and the scales it rates on, the categories
+ * the reader leads, the problems, the boards, every conversation held about the problems in the shape the list of
+ * them takes, and the languages the problems need.
  *
  * @param memory - What the backend keeps.
  * @param held - The problems and the boards the backend holds.
+ * @param scales - The scales the organization rates on.
  *
  * @returns The selection.
  */
-function selectionOf(memory: SelectionMemory, { proposals, boards }: HeldSelection): SelectionData {
+function selectionOf(
+  memory: SelectionMemory,
+  { proposals, boards }: HeldSelection,
+  scales: RatingScales
+): SelectionData {
   // Each conversation listed, with how much was said and whether the statement it was argued against is
   // gone from the problem in every language
   const conversations = heldConversations(memory, proposals).map(
@@ -743,10 +821,11 @@ function selectionOf(memory: SelectionMemory, { proposals, boards }: HeldSelecti
     })
   )
 
-  // The categories, the reader's lead categories, the problems, the boards, the conversations newest first, and
-  // the languages the problems need
+  // The categories, the scales, the reader's lead categories, the problems, the boards, the conversations newest
+  // first, and the languages the problems need
   return {
     categories: SELECTION_CATEGORIES,
+    ...scales,
     leadCategories: memory.leadCategories,
     proposals,
     boards,
@@ -845,6 +924,11 @@ type SelectionReply =
    * them.
    */
   | 'rated'
+  /**
+   * With every problem in the selection rated as {@link PER_CATEGORY_RATINGS} has it, for an organization rating a
+   * difficulty per category, and the conversations about them.
+   */
+  | 'ratedPerCategory'
   /** With every problem in the selection, and {@link FULL_DRAFT} ahead of {@link LATER_DRAFT} as the only boards. */
   | 'fullDraft'
   /** With {@link FULL_DRAFT} finalized meanwhile, its round having taken {@link READY}. */
@@ -905,6 +989,10 @@ function selectionHeldAt(reply: SelectionReply): HeldSelection {
     case 'rated':
       return { proposals: RATED_SELECTION, boards: BOARDS }
 
+    // Every problem as first read, but rated on the difficulty of each category
+    case 'ratedPerCategory':
+      return { proposals: RATED_PER_CATEGORY_SELECTION, boards: BOARDS }
+
     // Every problem as first read, and the full draft ahead of the later one
     case 'fullDraft':
       return { proposals: SELECTION, boards: [FULL_DRAFT, LATER_DRAFT] }
@@ -952,6 +1040,45 @@ function selectionHeldAt(reply: SelectionReply): HeldSelection {
         ...selectionHeldAt('fullDraftFinalized'),
         boards: [FULL_DRAFT_OPENED, LATER_DRAFT_WITHOUT_READY],
       }
+
+    // Every reply is handled above
+    default:
+      return assertNever(reply)
+  }
+}
+
+/**
+ * The scales the organization rates on while the backend answers the selection's read a given way: the ones the
+ * reply's ratings are given on.
+ *
+ * @param reply - How the read is answered.
+ *
+ * @returns The scales.
+ */
+function scalesAt(reply: SelectionReply): RatingScales {
+  // The scales by how the read is answered
+  switch (reply) {
+    // A difficulty per category
+    case 'ratedPerCategory':
+      return PER_CATEGORY_SCALES
+
+    // One difficulty
+    case 'selection':
+    case 'openedAtLength':
+    case 'later':
+    case 'revisedInEnglish':
+    case 'rated':
+    case 'fullDraft':
+    case 'fullDraftFinalized':
+    case 'fullDraftOpened':
+    case 'fullDraftIncomplete':
+    case 'novemberFilled':
+    case 'openedDeleted':
+    case 'slovakAlone':
+    case 'schoolDraft':
+    case 'forbidden':
+    case 'failure':
+      return STANDARD_SCALES
 
     // Every reply is handled above
     default:
@@ -1014,6 +1141,7 @@ export async function stubSelection(
       case 'later':
       case 'revisedInEnglish':
       case 'rated':
+      case 'ratedPerCategory':
       case 'fullDraft':
       case 'fullDraftFinalized':
       case 'fullDraftOpened':
@@ -1041,7 +1169,7 @@ export async function stubSelection(
   // Stand in for the read: every problem and board the backend holds, with the conversations held about the
   // problems
   await page.route(SELECTION_ENDPOINT, (route) =>
-    answerRead(route, () => selectionOf(memory, stored))
+    answerRead(route, () => selectionOf(memory, stored, scalesAt(reply)))
   )
 
   // Each conversation in full, which is read only once somebody opens it, as long as the selection still holds its
@@ -1114,11 +1242,12 @@ export async function stubSelection(
     const [, proposalId = '', change] =
       PROPOSAL_WRITE_PATH.exec(new URL(request.url()).pathname) ?? []
 
-    // Saved or refused, against the categories the reader leads at the time of the write
+    // Saved or refused, against the categories the reader leads and the scales rated on at the time of the write
     return answerWrite(route, (held) =>
       proposalWrite(
         held,
         memory.leadCategories,
+        scalesAt(reply),
         request.method(),
         change,
         proposalId,
@@ -1200,7 +1329,9 @@ export async function switchElementaryOn(
   const readAfterWrite = page.waitForResponse(SELECTION_ENDPOINT)
 
   // The elementary category, switched on
-  await page.getByRole('menuitemcheckbox', { name: areaCopy.categories.elementary }).click()
+  await page
+    .getByRole('menuitemcheckbox', { name: messages.competitionCategories.elementary })
+    .click()
 
   // Once the read has landed
   await readAfterWrite

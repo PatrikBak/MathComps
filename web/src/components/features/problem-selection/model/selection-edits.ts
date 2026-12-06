@@ -1,19 +1,18 @@
 import type { UserIdentity } from '@/components/features/profile/model/user-identity'
 
-import {
-  type Board,
-  type CategoryRecommendationWrite,
-  type MoveWrite,
-  type Paper,
-  type PaperRecommendationWrite,
-  type PlacementWrite,
-  type Proposal,
-  RATING_ASPECTS,
-  type RatingWrite,
-  type SelectionData,
-  type SetAsideWrite,
-  type SlotAddress,
-  type SlotDirection,
+import type {
+  Board,
+  CategoryRecommendationWrite,
+  MoveWrite,
+  Paper,
+  PaperRecommendationWrite,
+  PlacementWrite,
+  Proposal,
+  RatingWrite,
+  SelectionData,
+  SetAsideWrite,
+  SlotAddress,
+  SlotDirection,
 } from './selection-types'
 
 /** How far a move takes a slot: up is the slot before it, down the slot after. */
@@ -244,8 +243,8 @@ export function afterRating(
   { proposalId, scores }: RatingWrite,
   reader: UserIdentity
 ): SelectionData {
-  // Whether the reader scores any aspect afterwards
-  const isRating = RATING_ASPECTS.some((aspect) => scores[aspect] !== null)
+  // Whether the reader scores any aspect afterwards: the beauty, or a difficulty on some scale
+  const isRating = scores.beauty !== null || scores.difficulties.length > 0
 
   // The proposal with the reader's rating as the write leaves it
   return editProposal(data, proposalId, (proposal) => {

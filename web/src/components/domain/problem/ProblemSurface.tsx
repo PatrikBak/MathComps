@@ -3,7 +3,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { PROBLEM_ROW_CLASS, ProblemRowLabel } from '@/components/domain/problem/ProblemRow'
+import { ProblemRow } from '@/components/domain/problem/ProblemRow'
 import {
   ProblemSurfaceModal,
   type ProblemSurfaceModalProps,
@@ -46,9 +46,7 @@ export function ProblemSurface({
   return (
     <>
       {/* The row */}
-      <button type="button" onClick={onOpen} className={PROBLEM_ROW_CLASS}>
-        <ProblemRowLabel label={surface.label} icon={icon} count={rowCount} />
-      </button>
+      <ProblemRow onClick={onOpen} label={surface.label} icon={icon} count={rowCount} />
 
       {/* The surface */}
       {isOpen && (

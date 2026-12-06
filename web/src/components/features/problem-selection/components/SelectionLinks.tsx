@@ -6,12 +6,13 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { ComponentProps } from 'react'
 
-import { PROBLEM_ROW_CLASS, ProblemRowLabel } from '@/components/domain/problem/ProblemRow'
+import { ProblemRow } from '@/components/domain/problem/ProblemRow'
 import { AppLink } from '@/components/shared/components/AppLink'
 import { countOpenDialogs, isInArrowKeyWidget } from '@/components/shared/utils/dom-utils'
-import { isPlainClick } from '@/components/shared/utils/event-utils'
+import { type InPlaceLink, inPlaceLink } from '@/components/shared/utils/in-place-link'
 
 import { useSelectionOrganization } from '../hooks/selection-organization'
+import { useDetailLink } from '../hooks/use-detail-link'
 import { useProposalTabCounts } from '../hooks/use-proposal-tab-counts'
 import {
   detailHref,
@@ -32,81 +33,34 @@ const TAB_ICONS: Record<ProposalTab, LucideIcon> = {
 }
 
 /**
- * Props every selection link takes: anything an {@link AppLink} takes except where it goes, what a click does
- * and whether it prefetches, which each link sets itself.
+ * Props every link opening a page over the pool takes: anything an {@link AppLink} takes but the {@link InPlaceLink}
+ * props, which {@link useDetailLink} gives.
  */
-type SelectionLinkBaseProps = Omit<ComponentProps<typeof AppLink>, 'href' | 'onClick' | 'prefetch'>
-
-/**
- * Props for the {@link SelectionLink} component.
- */
-type SelectionLinkProps = SelectionLinkBaseProps & {
-  /** Where the link goes when the browser follows it. */
-  href: ComponentProps<typeof AppLink>['href']
-  /** What a plain click does, in place of following the link, handed the link clicked. */
-  onPlainClick: (link: HTMLAnchorElement) => void
-}
-
-/**
- * A link a plain click acts on without leaving the page. A click held with a modifier is left to the browser,
- * which opens it in a new tab or window.
- */
-function SelectionLink({ href, onPlainClick, ...rest }: SelectionLinkProps) {
-  return (
-    <AppLink
-      href={href}
-      // A plain click stays on this page, so there is nothing to fetch ahead
-      prefetch={false}
-      onClick={(event) => {
-        // A click held with a modifier is left to the browser
-        if (!isPlainClick(event)) return
-
-        // The link itself is not followed
-        event.preventDefault()
-
-        // The page acts on the click instead
-        onPlainClick(event.currentTarget)
-      }}
-      {...rest}
-    />
-  )
-}
+type DetailLinkBaseProps = Omit<ComponentProps<typeof AppLink>, keyof InPlaceLink>
 
 /**
  * Props for the {@link DetailLink} component.
  */
-type DetailLinkProps = SelectionLinkBaseProps & {
+type DetailLinkProps = DetailLinkBaseProps & {
   /** The page the link opens, and the tab it opens on. */
   page: DetailPage
 }
 
 /**
- * A link that opens a page in full over the pool without leaving the page. Clicked or followed in a new tab, it keeps
- * every parameter of the address that the page it opens doesn't write itself, as {@link detailHref} does.
+ * A link that opens a page in full over the pool without leaving the page, as {@link useDetailLink} gives it.
  */
 export function DetailLink({ page, ...rest }: DetailLinkProps) {
-  // A function which opens a page in full over the pool
-  const { openDetail } = useSelectionWorkspace()
+  // A function which gives the props of a link opening a page in full over the pool
+  const detailLinkTo = useDetailLink()
 
-  // The address's query parameters
-  const searchParams = useSearchParams()
-
-  // The organization whose selection holds the page's subject
-  const organization = useSelectionOrganization()
-
-  return (
-    <SelectionLink
-      href={detailHref(organization, page, searchParams)}
-      onPlainClick={(link) => openDetail(page, link)}
-      {...rest}
-    />
-  )
+  // The link opening the page
+  return <AppLink {...detailLinkTo(page)} {...rest} />
 }
 
 /**
  * Props for the {@link ProposalLink} component.
  */
-type ProposalLinkProps = SelectionLinkBaseProps & {
+type ProposalLinkProps = DetailLinkBaseProps & {
   /** The problem the link opens. */
   proposalId: string
 }
@@ -122,7 +76,7 @@ export function ProposalLink({ proposalId, ...rest }: ProposalLinkProps) {
 /**
  * Props for the {@link PaperLink} component.
  */
-type PaperLinkProps = SelectionLinkBaseProps & {
+type PaperLinkProps = DetailLinkBaseProps & {
   /** The paper the link opens. */
   paperId: string
 }
@@ -209,15 +163,14 @@ export function BackLink() {
   ])
 
   return (
-    <SelectionLink
-      href={back.href}
-      onPlainClick={back.go}
+    <AppLink
+      {...inPlaceLink(back.href, back.go)}
       aria-keyshortcuts={BACK_KEY}
       className="inline-flex items-center gap-1.5 text-sm"
     >
       <ArrowLeft size={15} />
       {back.name}
-    </SelectionLink>
+    </AppLink>
   )
 }
 
@@ -243,6 +196,9 @@ export function ProposalTabRows({ proposalId }: ProposalTabRowsProps) {
   // A function which tells whether somebody else posted in a discussion after what the reader has seen
   const { hasNews } = useSelectionWorkspace().seenMarks
 
+  // A function which gives the props of a link opening a page in full over the pool
+  const detailLinkTo = useDetailLink()
+
   // Whether each tab holds something new to the reader
   const news: Record<ProposalTab, boolean> = {
     conversations: false,
@@ -257,17 +213,12 @@ export function ProposalTabRows({ proposalId }: ProposalTabRowsProps) {
 
   // A row per tab, in the tabs' order
   return PROPOSAL_TABS.map((tab) => (
-    <DetailLink
+    <ProblemRow
       key={tab}
-      page={{ kind: 'proposal', id: proposalId, tab }}
-      className={PROBLEM_ROW_CLASS}
-      plain
-    >
-      <ProblemRowLabel
-        label={labels[tab]}
-        icon={TAB_ICONS[tab]}
-        count={{ value: counts[tab], hasNews: news[tab] }}
-      />
-    </DetailLink>
+      {...detailLinkTo({ kind: 'proposal', id: proposalId, tab })}
+      label={labels[tab]}
+      icon={TAB_ICONS[tab]}
+      count={{ value: counts[tab], hasNews: news[tab] }}
+    />
   ))
 }

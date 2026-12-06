@@ -56,7 +56,8 @@ function board(id: string, slots: (string | null)[]): Board {
 }
 
 /**
- * A selection holding MathComps' categories and the given boards and proposals, and nothing else.
+ * A selection holding MathComps' categories and the given boards and proposals, needing every language and rating
+ * one difficulty, and nothing else.
  *
  * @param boards - The boards.
  * @param proposals - The proposals.
@@ -64,8 +65,8 @@ function board(id: string, slots: (string | null)[]): Board {
  * @returns The selection.
  */
 function selection(boards: Board[], proposals: Proposal[]): SelectionData {
-  // MathComps' categories, the boards and the proposals, every other part of the selection empty, and every
-  // language needed
+  // MathComps' categories, the boards and the proposals, every other part of the selection empty, every language
+  // needed, and one difficulty rated
   return {
     categories: [
       { name: 'elementary', hostedCategory: 'elementary' },
@@ -77,6 +78,9 @@ function selection(boards: Board[], proposals: Proposal[]): SelectionData {
     boards,
     conversations: [],
     needsEveryLanguage: true,
+    beautyTop: 5,
+    ratesDifficultyPerCategory: false,
+    difficultyTop: 5,
   }
 }
 
@@ -336,26 +340,34 @@ describe('afterRating', () => {
     rater: { id: 'viera', username: 'Viera', email: null },
     isOwn: false,
     beauty: 2,
-    difficulty: 3,
-  } as const
+    difficulties: [{ category: null, score: 3 }],
+  }
 
   it("rescores the reader's own rating where it stands and leaves every other reviewer's", () => {
     // a, rated by the reader and then by another reviewer, as the reviewers' names order them
     const before = selection(
       [],
-      [{ ...proposal('a'), ratings: [{ ...ownRating, beauty: 4, difficulty: 1 }, otherRating] }]
+      [
+        {
+          ...proposal('a'),
+          ratings: [
+            { ...ownRating, beauty: 4, difficulties: [{ category: null, score: 1 }] },
+            otherRating,
+          ],
+        },
+      ]
     )
 
     // a rescored, the reader's difficulty left out
     const after = afterRating(
       before,
-      { proposalId: 'a', scores: { beauty: 5, difficulty: null } },
+      { proposalId: 'a', scores: { beauty: 5, difficulties: [] } },
       reader
     )
 
     // The reader's rating first still, under the server's id and rescored, the other reviewer's untouched
     expect(after.proposals[0]?.ratings).toEqual([
-      { ...ownRating, beauty: 5, difficulty: null },
+      { ...ownRating, beauty: 5, difficulties: [] },
       otherRating,
     ])
   })
@@ -365,7 +377,7 @@ describe('afterRating', () => {
     const before = selection(
       [],
       [
-        { ...proposal('a'), ratings: [{ ...ownRating, beauty: 4, difficulty: null }] },
+        { ...proposal('a'), ratings: [{ ...ownRating, beauty: 4, difficulties: [] }] },
         proposal('b'),
       ]
     )
@@ -373,21 +385,28 @@ describe('afterRating', () => {
     // a's rating taken back
     const takenBack = afterRating(
       before,
-      { proposalId: 'a', scores: { beauty: null, difficulty: null } },
+      { proposalId: 'a', scores: { beauty: null, difficulties: [] } },
       reader
     )
 
     // b rated for the first time
     const after = afterRating(
       takenBack,
-      { proposalId: 'b', scores: { beauty: null, difficulty: 2 } },
+      { proposalId: 'b', scores: { beauty: null, difficulties: [{ category: null, score: 2 }] } },
       reader
     )
 
     // a left with no rating, and b with the reader's, named as the page knows the reader
     expect(after.proposals.map((rated) => rated.ratings)).toEqual([
       [],
-      [{ rater: reader, isOwn: true, beauty: null, difficulty: 2 }],
+      [
+        {
+          rater: reader,
+          isOwn: true,
+          beauty: null,
+          difficulties: [{ category: null, score: 2 }],
+        },
+      ],
     ])
   })
 })
@@ -403,7 +422,7 @@ describe('every edit', () => {
       [
         {
           ...proposal('a'),
-          ratings: [{ rater: reader, isOwn: true, beauty: 4, difficulty: null }],
+          ratings: [{ rater: reader, isOwn: true, beauty: 4, difficulties: [] }],
         },
         proposal('b'),
         proposal('new'),
@@ -448,10 +467,14 @@ describe('every edit', () => {
     afterPaperRecommendation(before, { proposalId: 'a', paperId: 'school', isRecommended: true })
 
     // a rated again
-    afterRating(before, { proposalId: 'a', scores: { beauty: 5, difficulty: 2 } }, reader)
+    afterRating(
+      before,
+      { proposalId: 'a', scores: { beauty: 5, difficulties: [{ category: null, score: 2 }] } },
+      reader
+    )
 
     // b rated for the first time
-    afterRating(before, { proposalId: 'b', scores: { beauty: 1, difficulty: null } }, reader)
+    afterRating(before, { proposalId: 'b', scores: { beauty: 1, difficulties: [] } }, reader)
 
     // b deleted
     afterDeletion(before, 'b')

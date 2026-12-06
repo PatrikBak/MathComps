@@ -26,6 +26,8 @@ export const SELECTION_CATEGORIES: SelectionCategory[] = [
 export const SELECTION_WRITE_REFUSALS = {
   MalformedRequest: 400,
   ProposalRatingValue: 400,
+  ProposalRatingScale: 400,
+  ProposalRatingRepeatedScale: 400,
   SelectionNotLead: 403,
   ProposalNotLead: 403,
   SelectionTargetNotFound: 404,

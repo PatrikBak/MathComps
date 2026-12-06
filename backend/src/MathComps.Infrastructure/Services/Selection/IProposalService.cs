@@ -1,3 +1,4 @@
+using MathComps.Domain.Contracts.Selection;
 using MathComps.Domain.EfCoreEntities;
 using Microsoft.Extensions.Logging;
 
@@ -86,8 +87,8 @@ public interface IProposalService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sets one reviewer's rating of a proposal to the scores given, replacing whatever they gave before. Leaving
-    /// out both scores takes the rating back.
+    /// Sets one reviewer's rating of a proposal to the scores given, replacing whatever they gave before, so a
+    /// difficulty scale left out loses its score. Giving no score at all takes the rating back.
     /// </summary>
     /// <param name="organizationSlug">
     /// The <see cref="Organization.Slug"/> of the organization whose pool the proposal is in.
@@ -95,23 +96,33 @@ public interface IProposalService
     /// <param name="proposalId">The proposal.</param>
     /// <param name="raterId">The reviewer rating it.</param>
     /// <param name="beauty">
-    /// How beautiful the reviewer finds it, from <see cref="ProposalRating.MinScore"/> to
-    /// <see cref="ProposalRating.MaxScore"/> in tenths; null for no score.
+    /// How beautiful the reviewer finds it, from <see cref="ProposalRating.MinScore"/> to the organization's
+    /// <see cref="Organization.BeautyTop"/> in tenths; null for no score.
     /// </param>
-    /// <param name="difficulty">
-    /// How difficult the reviewer finds it, from <see cref="ProposalRating.MinScore"/> to
-    /// <see cref="ProposalRating.MaxScore"/> in tenths; null for no score.
+    /// <param name="difficulties">
+    /// How difficult the reviewer finds it on each of the organization's difficulty scales they score, each from
+    /// <see cref="ProposalRating.MinScore"/> to the organization's <see cref="Organization.DifficultyTop"/> in tenths.
     /// </param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task that completes once the change is saved.</returns>
     /// <exception cref="ProposalRatingValueException">
-    /// Thrown when a score is off the scale or between its steps.
+    /// Thrown when a score is off its scale or between its steps.
+    /// </exception>
+    /// <exception cref="ProposalRatingScaleException">
+    /// Thrown when a difficulty is on a scale the organization does not rate.
+    /// </exception>
+    /// <exception cref="ProposalRatingRepeatedScaleException">
+    /// Thrown when two difficulties are on one scale.
     /// </exception>
     /// <exception cref="SelectionTargetNotFoundException">
     /// Thrown when no live proposal of the organization's pool has the id.
     /// </exception>
     Task RateAsync(
-        string organizationSlug, Guid proposalId, Guid raterId, decimal? beauty, decimal? difficulty,
+        string organizationSlug,
+        Guid proposalId,
+        Guid raterId,
+        decimal? beauty,
+        IReadOnlyList<DifficultyScoreDto> difficulties,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -173,5 +184,26 @@ public sealed class ProposalNotLeadException()
 public sealed class ProposalRatingValueException()
     : MathCompsException(
         "The rating is not valid",
+        RefusalKind.Invalid,
+        LogLevel.Error);
+
+/// <summary>
+/// Thrown when a rating would score a difficulty on a scale its proposal's organization does not rate. The scales it
+/// does not rate are a category it does not list, any category where it rates one difficulty, and the scale naming no
+/// category where it rates one per category. A client that read the selection before the organization changed how it
+/// rates sends one.
+/// </summary>
+public sealed class ProposalRatingScaleException()
+    : MathCompsException(
+        "The organization rates no such difficulty",
+        RefusalKind.Invalid,
+        LogLevel.Information);
+
+/// <summary>
+/// Thrown when a rating would score one difficulty scale twice.
+/// </summary>
+public sealed class ProposalRatingRepeatedScaleException()
+    : MathCompsException(
+        "The rating scores one difficulty twice",
         RefusalKind.Invalid,
         LogLevel.Error);

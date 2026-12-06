@@ -329,7 +329,12 @@ public static class ProblemSelectionEndpoints
 
             // Change it
             await proposalService.RateAsync(
-                organization, proposalId, raterId, request.Beauty, request.Difficulty, cancellationToken);
+                organization,
+                proposalId,
+                raterId,
+                request.Beauty,
+                request.Difficulties,
+                cancellationToken);
 
             // Nothing to return
             return Results.NoContent();

@@ -1313,6 +1313,14 @@ namespace MathComps.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("BeautyTop")
+                        .HasColumnType("integer")
+                        .HasColumnName("beauty_top");
+
+                    b.Property<int>("DifficultyTop")
+                        .HasColumnType("integer")
+                        .HasColumnName("difficulty_top");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1323,6 +1331,10 @@ namespace MathComps.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("needs_every_language");
 
+                    b.Property<bool>("RatesDifficultyPerCategory")
+                        .HasColumnType("boolean")
+                        .HasColumnName("rates_difficulty_per_category");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1332,11 +1344,25 @@ namespace MathComps.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_organizations");
 
+                    b.HasAlternateKey("Id", "BeautyTop")
+                        .HasName("ak_organizations_id_beauty_top");
+
+                    b.HasAlternateKey("Id", "DifficultyTop")
+                        .HasName("ak_organizations_id_difficulty_top");
+
+                    b.HasAlternateKey("Id", "RatesDifficultyPerCategory")
+                        .HasName("ak_organizations_id_rates_difficulty_per_category");
+
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("ux_organization_slug");
 
-                    b.ToTable("organizations", (string)null);
+                    b.ToTable("organizations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_organization_beauty_top_in_range", "\"beauty_top\" > 1 AND \"beauty_top\" <= 9");
+
+                            t.HasCheckConstraint("ck_organization_difficulty_top_in_range", "\"difficulty_top\" > 1 AND \"difficulty_top\" <= 9");
+                        });
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.OrganizationCategory", b =>
@@ -1972,6 +1998,9 @@ namespace MathComps.Infrastructure.Migrations
                     b.HasKey("ProblemId")
                         .HasName("pk_proposals");
 
+                    b.HasAlternateKey("ProblemId", "OrganizationId")
+                        .HasName("ak_proposals_problem_id_organization_id");
+
                     b.HasIndex("OrganizationId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ux_proposal_organization_number");
@@ -2036,10 +2065,13 @@ namespace MathComps.Infrastructure.Migrations
                         .HasColumnType("numeric(2,1)")
                         .HasColumnName("beauty");
 
-                    b.Property<decimal?>("Difficulty")
-                        .HasPrecision(2, 1)
-                        .HasColumnType("numeric(2,1)")
-                        .HasColumnName("difficulty");
+                    b.Property<int>("BeautyTop")
+                        .HasColumnType("integer")
+                        .HasColumnName("beauty_top");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
 
                     b.HasKey("ProposalId", "UserId")
                         .HasName("pk_proposal_ratings");
@@ -2047,13 +2079,79 @@ namespace MathComps.Infrastructure.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_proposal_ratings_user_id");
 
+                    b.HasIndex("OrganizationId", "BeautyTop")
+                        .HasDatabaseName("ix_proposal_ratings_organization_id_beauty_top");
+
+                    b.HasIndex("ProposalId", "OrganizationId")
+                        .HasDatabaseName("ix_proposal_ratings_proposal_id_organization_id");
+
                     b.ToTable("proposal_ratings", null, t =>
                         {
-                            t.HasCheckConstraint("ck_proposal_rating_beauty_in_range", "\"beauty\" BETWEEN 1 AND 5");
+                            t.HasCheckConstraint("ck_proposal_rating_beauty_in_range", "\"beauty\" BETWEEN 1 AND \"beauty_top\"");
+                        });
+                });
 
-                            t.HasCheckConstraint("ck_proposal_rating_difficulty_in_range", "\"difficulty\" BETWEEN 1 AND 5");
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProposalRatingDifficulty", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
-                            t.HasCheckConstraint("ck_proposal_rating_has_a_score", "\"beauty\" IS NOT NULL OR \"difficulty\" IS NOT NULL");
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<int>("DifficultyTop")
+                        .HasColumnType("integer")
+                        .HasColumnName("difficulty_top");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<bool>("RatesDifficultyPerCategory")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("boolean")
+                        .HasColumnName("rates_difficulty_per_category")
+                        .HasComputedColumnSql("category_id IS NOT NULL", true);
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(2, 1)
+                        .HasColumnType("numeric(2,1)")
+                        .HasColumnName("score");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_proposal_rating_difficulties");
+
+                    b.HasIndex("OrganizationId", "CategoryId")
+                        .HasDatabaseName("ix_proposal_rating_difficulties_organization_id_category_id");
+
+                    b.HasIndex("OrganizationId", "DifficultyTop")
+                        .HasDatabaseName("ix_proposal_rating_difficulties_organization_id_difficulty_top");
+
+                    b.HasIndex("OrganizationId", "RatesDifficultyPerCategory")
+                        .HasDatabaseName("ix_proposal_rating_difficulties_organization_id_rates_difficul");
+
+                    b.HasIndex("ProposalId", "OrganizationId")
+                        .HasDatabaseName("ix_proposal_rating_difficulties_proposal_id_organization_id");
+
+                    b.HasIndex("ProposalId", "UserId", "CategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_proposal_rating_difficulty_proposal_id_user_id_category_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ProposalId", "UserId", "CategoryId"), false);
+
+                    b.ToTable("proposal_rating_difficulties", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_proposal_rating_difficulty_score_in_range", "\"score\" BETWEEN 1 AND \"difficulty_top\"");
                         });
                 });
 
@@ -3474,9 +3572,68 @@ namespace MathComps.Infrastructure.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_proposal_ratings_users_user_id");
 
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "BeautyTop")
+                        .HasPrincipalKey("Id", "BeautyTop")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_ratings_organizations_organization_id_beauty_top");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Proposal", null)
+                        .WithMany()
+                        .HasForeignKey("ProposalId", "OrganizationId")
+                        .HasPrincipalKey("ProblemId", "OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_ratings_proposals_proposal_id_organization_id");
+
                     b.Navigation("Proposal");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProposalRatingDifficulty", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.OrganizationCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "CategoryId")
+                        .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_proposal_rating_difficulties_organization_categories_organi");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "DifficultyTop")
+                        .HasPrincipalKey("Id", "DifficultyTop")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_rating_difficulties_organizations_organization_id_");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "RatesDifficultyPerCategory")
+                        .HasPrincipalKey("Id", "RatesDifficultyPerCategory")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_rating_difficulties_organizations_organization_id_1");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Proposal", null)
+                        .WithMany()
+                        .HasForeignKey("ProposalId", "OrganizationId")
+                        .HasPrincipalKey("ProblemId", "OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_rating_difficulties_proposals_proposal_id_organiza");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.ProposalRating", null)
+                        .WithMany("Difficulties")
+                        .HasForeignKey("ProposalId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_rating_difficulties_proposal_ratings_proposal_id_u");
+
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProposalRecommendation", b =>
@@ -3767,6 +3924,11 @@ namespace MathComps.Infrastructure.Migrations
                     b.Navigation("Ratings");
 
                     b.Navigation("Recommendations");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.ProposalRating", b =>
+                {
+                    b.Navigation("Difficulties");
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.Round", b =>

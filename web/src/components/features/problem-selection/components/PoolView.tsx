@@ -29,7 +29,7 @@ import { PoolTools } from './PoolTools'
 import { ProposalCard } from './ProposalCard'
 import { ProposalFiling } from './ProposalFiling'
 import { RatingsTable } from './RatingsTable'
-import { useSelectionWorkspace } from './SelectionWorkspaceProvider'
+import { useLoadedSelection, useSelectionWorkspace } from './SelectionWorkspaceProvider'
 import { WaitingBanner } from './WaitingBanner'
 
 /**
@@ -339,6 +339,9 @@ function PoolLayout({
   ratingsSort,
   onRatingsSort,
 }: PoolLayoutProps) {
+  // Every aspect the selection rates
+  const { ratingAspects } = useLoadedSelection()
+
   // A note saying why no problem shows
   const emptyNote = (
     <div className={COMPACT_PANEL_CLASS}>
@@ -368,6 +371,7 @@ function PoolLayout({
       ) : (
         <RatingsTable
           proposals={proposals}
+          aspects={ratingAspects}
           language={language}
           sort={ratingsSort}
           onSort={onRatingsSort}

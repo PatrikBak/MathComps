@@ -1,7 +1,5 @@
-import type {
-  HostedCompetitionCategory,
-  StudentBackground,
-} from '@/components/features/hosted-competitions/model/hosted-competition-types'
+import type { HostedCompetitionCategory } from '@/components/domain/hosted-competition-category/hosted-competition-category'
+import type { StudentBackground } from '@/components/features/hosted-competitions/model/hosted-competition-types'
 import type { UserIdentity } from '@/components/features/profile/model/user-identity'
 import type { LocalizedString } from '@/i18n/i18n'
 

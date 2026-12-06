@@ -83,7 +83,8 @@ public sealed class ProblemSelectionService(
         // Every proposal of the organization's pool not deleted, lowest number first, with where its problem sits,
         // the categories it is recommended for in the order they run, the papers with no category it is recommended
         // for, every text it carries, the language it was first written in, and every rating it was given, by the
-        // raters' usernames with a rater showing none last.
+        // raters' usernames with a rater showing none last, each with its difficulties in the order their categories
+        // run.
         // Split, because its recommendations, texts and ratings are each a collection off one row: joined in a
         // single query the database would return every pairing of them, each repeating the text.
         var proposals = await dbContext.Proposals
@@ -123,7 +124,12 @@ public sealed class ProblemSelectionService(
                             rating.UserId, rating.User.IsDeleted ? null : rating.User.Username, rating.User.Email),
                         rating.UserId == reviewerId,
                         rating.Beauty,
-                        rating.Difficulty))
+                        rating.Difficulties
+                            .OrderBy(difficulty => difficulty.Category!.Position)
+                            .Select(difficulty => new DifficultyScoreDto(
+                                difficulty.Category == null ? null : difficulty.Category.Name,
+                                difficulty.Score))
+                            .ToList()))
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
@@ -208,10 +214,17 @@ public sealed class ProblemSelectionService(
             .Select(category => category.Name)
             .ToListAsync(cancellationToken);
 
-        // Whether the organization's problems need every language.
-        var needsEveryLanguage = await dbContext.Organizations
+        // The organization's settings: whether its problems need every language, and how it rates beauty and
+        // difficulty.
+        var settings = await dbContext.Organizations
             .Where(organization => organization.Slug == organizationSlug)
-            .Select(organization => organization.NeedsEveryLanguage)
+            .Select(organization => new
+            {
+                organization.NeedsEveryLanguage,
+                organization.BeautyTop,
+                organization.RatesDifficultyPerCategory,
+                organization.DifficultyTop,
+            })
             .SingleAsync(cancellationToken);
 
         // Each board's cycle by the board's id: the group it picks for, under its name, with where the board stands
@@ -253,6 +266,9 @@ public sealed class ProblemSelectionService(
         // The selection.
         return new SelectionDto(
             categories,
+            settings.BeautyTop,
+            settings.RatesDifficultyPerCategory,
+            settings.DifficultyTop,
             leadCategories,
             [
                 .. selected.Select(proposal => new ProposalDto(
@@ -298,7 +314,7 @@ public sealed class ProblemSelectionService(
                     cycles[board.Id])),
             ],
             conversations,
-            needsEveryLanguage);
+            settings.NeedsEveryLanguage);
     }
 
     /// <summary>

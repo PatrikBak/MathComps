@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl'
 import { useCallback, useMemo, useState } from 'react'
 
+import type { HostedCompetitionCategory } from '@/components/domain/hosted-competition-category/hosted-competition-category'
 import type { SidePanelId } from '@/components/features/conversation-review/hooks/use-conversation-panels'
-import type { HostedCompetitionCategory } from '@/components/features/hosted-competitions/model/hosted-competition-types'
 import { describeUser } from '@/components/features/profile/model/user-identity'
 import type { TableSort } from '@/components/shared/utils/table-sort'
 import { useAddressSync } from '@/hooks/use-address-sync'

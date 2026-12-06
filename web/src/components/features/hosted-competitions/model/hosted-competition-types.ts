@@ -1,3 +1,4 @@
+import type { HostedCompetitionCategory } from '@/components/domain/hosted-competition-category/hosted-competition-category'
 import type { Locale, LocalizedString } from '@/i18n/i18n'
 
 /**
@@ -246,16 +247,6 @@ type HostedCompetitionDefenseLine = {
   /** When the student opened it, as an ISO-8601 string. */
   startedAt: string
 }
-
-/**
- * The levels a group runs, easiest first. Each is a difficulty a student picks, not a bucket they are put in.
- */
-export const HOSTED_COMPETITION_CATEGORIES = ['elementary', 'intermediate', 'advanced'] as const
-
-/**
- * Which level a competition runs at.
- */
-export type HostedCompetitionCategory = (typeof HOSTED_COMPETITION_CATEGORIES)[number]
 
 /**
  * One student's single entry into one competition.

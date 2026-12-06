@@ -3,12 +3,12 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
+import { useCategoryName } from '@/components/domain/hosted-competition-category/use-category-name'
 import { Button } from '@/components/shared/components/Button'
 import { Modal } from '@/components/shared/components/Modal'
 import { cn } from '@/components/shared/utils/css-utils'
 import type { Locale } from '@/i18n/i18n'
 
-import { useCategoryName } from '../hooks/use-category-name'
 import { isPracticeGroup } from '../model/hosted-competition-state'
 import type { HostedCompetition, HostedCompetitionGroup } from '../model/hosted-competition-types'
 

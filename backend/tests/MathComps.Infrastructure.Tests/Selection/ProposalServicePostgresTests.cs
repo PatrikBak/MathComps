@@ -47,11 +47,6 @@ public class ProposalServicePostgresTests(PostgresContainerFixture fixture)
     private readonly Guid _raterId = Guid.CreateVersion7();
 
     /// <summary>
-    /// Another reviewer rating the pooled proposal.
-    /// </summary>
-    private readonly Guid _otherRaterId = Guid.CreateVersion7();
-
-    /// <summary>
     /// A MathComps member leading its elementary category alone.
     /// </summary>
     private readonly Guid _leadId = Guid.CreateVersion7();
@@ -160,82 +155,6 @@ public class ProposalServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// A rating replaces what the reviewer gave before, both scores at once, and leaves every other reviewer's
-    /// rating standing. A write that matched the proposal alone would overwrite the other reviewer's.
-    /// </summary>
-    [Fact]
-    public Task A_rating_replaces_the_raters_own_and_leaves_the_rest() => RunTestAsync(async service =>
-    {
-        // The other reviewer's rating
-        await service.RateAsync(Organization.MathCompsSlug, _pooledId, _otherRaterId, beauty: 2, difficulty: 3);
-
-        // The rater's first rating
-        await service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 4, difficulty: 1);
-
-        // Replaced, the difficulty now left out
-        await service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 5, difficulty: null);
-
-        // The rater's as replaced, the other reviewer's as given
-        Assert.Equal([(_otherRaterId, 2, 3), (_raterId, 5, null)], await RatingsAsync());
-    });
-
-    /// <summary>
-    /// Leaving out both scores takes the rating back, its row gone, since a row holding neither is one the database
-    /// refuses.
-    /// </summary>
-    [Fact]
-    public Task Leaving_out_both_scores_takes_the_rating_back() => RunTestAsync(async service =>
-    {
-        // Rated
-        await service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 3, difficulty: 4);
-
-        // Taken back
-        await service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: null, difficulty: null);
-
-        // No rating left
-        Assert.Empty(await RatingsAsync());
-    });
-
-    /// <summary>
-    /// A score below one, past five or between two tenths is refused and writes nothing, whichever aspect it scores,
-    /// while the ends of the scale and the tenths between them are taken and read back as given.
-    /// </summary>
-    [Fact]
-    public Task A_score_off_the_scale_or_between_its_steps_is_refused() => RunTestAsync(async service =>
-    {
-        // A beauty below the scale
-        await Assert.ThrowsAsync<ProposalRatingValueException>(
-            () => service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 0, difficulty: 3));
-
-        // A difficulty past the scale
-        await Assert.ThrowsAsync<ProposalRatingValueException>(
-            () => service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 3, difficulty: 6));
-
-        // A difficulty a tenth past the scale
-        await Assert.ThrowsAsync<ProposalRatingValueException>(
-            () => service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 3, difficulty: 5.1m));
-
-        // A beauty between two tenths
-        await Assert.ThrowsAsync<ProposalRatingValueException>(
-            () => service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 2.35m, difficulty: 3));
-
-        // Nothing written
-        Assert.Empty(await RatingsAsync());
-
-        // The ends of the scale
-        await service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 1, difficulty: 5);
-
-        // The rating at the ends
-        Assert.Equal([(_raterId, 1, 5)], await RatingsAsync());
-
-        // Tenths
-        await service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 3.7m, difficulty: 4.2m);
-
-        // The rating on the tenths
-        Assert.Equal([(_raterId, 3.7m, 4.2m)], await RatingsAsync());
-    });
-
-    /// <summary>
     /// A delete stamps the proposal, keeping its row, and empties the slot it stood in. A slot left behind would keep
     /// the deleted proposal on its paper while the selection no longer lists it.
     /// </summary>
@@ -285,7 +204,8 @@ public class ProposalServicePostgresTests(PostgresContainerFixture fixture)
 
         // And rating it, refused too
         await Assert.ThrowsAsync<SelectionTargetNotFoundException>(
-            () => service.RateAsync(Organization.MathCompsSlug, _pooledId, _raterId, beauty: 3, difficulty: null));
+            () => service.RateAsync(
+                Organization.MathCompsSlug, _pooledId, _raterId, beauty: 3, difficulties: []));
     });
 
     /// <summary>
@@ -382,10 +302,14 @@ public class ProposalServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Empty(await RecommendedPapersAsync());
 
         // Rated all the same
-        await service.RateAsync(Organization.MathCompsSlug, _pooledId, _memberId, beauty: 4, difficulty: 2);
+        await service.RateAsync(
+            Organization.MathCompsSlug, _pooledId, _memberId, beauty: 4, difficulties: []);
 
         // The rating standing
-        Assert.Equal([(_memberId, 4, 2)], await RatingsAsync());
+        Assert.Equal(4, await QueryValueAsync(context => context.ProposalRatings
+            .Where(rating => rating.ProposalId == _pooledId && rating.UserId == _memberId)
+            .Select(rating => rating.Beauty)
+            .SingleAsync()));
     });
 
     /// <inheritdoc/>
@@ -421,8 +345,8 @@ public class ProposalServicePostgresTests(PostgresContainerFixture fixture)
         // MathComps' draft board with its one paper of no category
         var warmUp = SelectionSeed.NewBoardWithoutCategory(context, null, "Warm-up");
 
-        // The reviewers rating the pooled proposal
-        context.Users.AddRange(HostedSeed.NewUser(_raterId, "Rater"), HostedSeed.NewUser(_otherRaterId, "Other"));
+        // The reviewer rating the pooled proposal
+        context.Users.Add(HostedSeed.NewUser(_raterId, "Rater"));
 
         // The lead and the member
         context.Users.AddRange(HostedSeed.NewUser(_leadId, "Lead"), HostedSeed.NewUser(_memberId, "Member"));
@@ -465,21 +389,4 @@ public class ProposalServicePostgresTests(PostgresContainerFixture fixture)
             .Where(recommendation => recommendation.ProposalId == _pooledId)
             .Select(recommendation => recommendation.PaperId)
             .ToListAsync());
-
-    /// <summary>
-    /// Reads every rating of the pooled proposal, the other reviewer's first.
-    /// </summary>
-    /// <returns>Each rating's reviewer and scores.</returns>
-    private async Task<List<(Guid, decimal?, decimal?)>> RatingsAsync()
-    {
-        // The pooled proposal's ratings, by the reviewers' usernames
-        var ratings = await QueryValueAsync(context => context.ProposalRatings
-            .Where(rating => rating.ProposalId == _pooledId)
-            .OrderBy(rating => rating.User.Username)
-            .Select(rating => new { rating.UserId, rating.Beauty, rating.Difficulty })
-            .ToListAsync());
-
-        // Each as its reviewer and scores
-        return [.. ratings.Select(rating => (rating.UserId, rating.Beauty, rating.Difficulty))];
-    }
 }

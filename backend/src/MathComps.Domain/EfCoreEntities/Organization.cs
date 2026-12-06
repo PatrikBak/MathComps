@@ -15,6 +15,12 @@ public class Organization
     public const string MathCompsSlug = "mathcomps";
 
     /// <summary>
+    /// The highest <see cref="BeautyTop"/> or <see cref="DifficultyTop"/> an organization can set, since a score keeps
+    /// one digit before the point.
+    /// </summary>
+    public const int MaxTop = 9;
+
+    /// <summary>
     /// Primary key (Guid v7).
     /// </summary>
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -36,6 +42,25 @@ public class Organization
     /// does; where false, any one text will do.
     /// </summary>
     public required bool NeedsEveryLanguage { get; set; }
+
+    /// <summary>
+    /// The highest beauty its reviewers give, on a scale running from <see cref="ProposalRating.MinScore"/>.
+    /// </summary>
+    [Range(ProposalRating.MinScore + 1, MaxTop)]
+    public required int BeautyTop { get; set; }
+
+    /// <summary>
+    /// Whether its reviewers rate a proposal's difficulty once for each of its categories; where false, they rate one
+    /// difficulty that names no category.
+    /// </summary>
+    public required bool RatesDifficultyPerCategory { get; set; }
+
+    /// <summary>
+    /// The highest difficulty its reviewers give, on every difficulty scale it rates. Each scale runs from
+    /// <see cref="ProposalRating.MinScore"/>.
+    /// </summary>
+    [Range(ProposalRating.MinScore + 1, MaxTop)]
+    public required int DifficultyTop { get; set; }
 
     /// <summary>
     /// The addresses on its list.

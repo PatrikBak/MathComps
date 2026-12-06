@@ -5,7 +5,7 @@ import { MessageSquare, Plus } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
-import { PROBLEM_ROW_CLASS, ProblemRowLabel } from '@/components/domain/problem/ProblemRow'
+import { ProblemRow } from '@/components/domain/problem/ProblemRow'
 import { DefenseConversation } from '@/components/features/defense/components/DefenseConversation'
 import { Button } from '@/components/shared/components/Button'
 import { Modal } from '@/components/shared/components/Modal'
@@ -132,23 +132,18 @@ export function CompetitionProblemPanel({
         {readerKey !== null && (
           <>
             {problem.defenses.map((defense) => (
-              <button
+              <ProblemRow
                 key={defense.sessionId}
-                type="button"
                 onClick={() => openDefense(defense.sessionId)}
                 data-defense-session-id={defense.sessionId}
-                className={PROBLEM_ROW_CLASS}
-              >
-                {/* When the student opened it */}
-                <ProblemRowLabel
-                  label={format.dateTime(new Date(defense.startedAt), {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                  })}
-                  icon={MessageSquare}
-                  count={null}
-                />
-              </button>
+                // When the student opened it
+                label={format.dateTime(new Date(defense.startedAt), {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                })}
+                icon={MessageSquare}
+                count={null}
+              />
             ))}
 
             {/* The conversation with the graders about the mark, once it is final */}

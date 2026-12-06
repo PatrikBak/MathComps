@@ -214,7 +214,8 @@ public static class SelectionSeed
 
     /// <summary>
     /// Tracks an organization other than MathComps, whose members the caller puts on its list, listing categories of
-    /// its own that no hosted round runs, its problems needing any one language.
+    /// its own that no hosted round runs, its problems needing any one language, rating beauty and one difficulty up
+    /// to 5.
     /// </summary>
     /// <param name="context">The seeding context.</param>
     /// <param name="slug"><inheritdoc cref="Organization.Slug" path="/summary"/></param>
@@ -223,7 +224,15 @@ public static class SelectionSeed
     public static Guid NewOrganization(MathCompsDbContext context, string slug, params string[] categories)
     {
         // The organization, named by its slug
-        var organization = new Organization { Slug = slug, Name = slug, NeedsEveryLanguage = false };
+        var organization = new Organization
+        {
+            Slug = slug,
+            Name = slug,
+            NeedsEveryLanguage = false,
+            BeautyTop = 5,
+            RatesDifficultyPerCategory = false,
+            DifficultyTop = 5,
+        };
         context.Organizations.Add(organization);
 
         // Its categories, each at its place in the order given

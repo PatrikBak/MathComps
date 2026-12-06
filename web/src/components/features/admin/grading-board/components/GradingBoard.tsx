@@ -4,7 +4,7 @@ import { ArrowDownUp } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRef } from 'react'
 
-import { useCategoryName } from '@/components/features/hosted-competitions/hooks/use-category-name'
+import { useCategoryName } from '@/components/domain/hosted-competition-category/use-category-name'
 import { useEntryWindowLabel } from '@/components/features/hosted-competitions/hooks/use-entry-window-label'
 import { Button } from '@/components/shared/components/Button'
 import { ConfirmDialog } from '@/components/shared/components/ConfirmDialog'
