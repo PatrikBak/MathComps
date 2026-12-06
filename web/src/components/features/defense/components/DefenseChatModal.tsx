@@ -1,9 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
 
 import { Modal } from '@/components/shared/components/Modal'
+import { useHasBeenTrue } from '@/hooks/use-has-been-true'
 
 import type { DefenseProblem } from '../model/defense-types'
 import { DefenseConversation } from './DefenseConversation'
@@ -29,10 +29,7 @@ export function DefenseChatModal({ problem, isOpen, onClose }: DefenseChatModalP
   const t = useTranslations('defense')
 
   // Whether the chat has ever been opened
-  const [hasOpened, setHasOpened] = useState(false)
-
-  // Keep the modal mounted from its first open
-  if (isOpen && !hasOpened) setHasOpened(true)
+  const hasOpened = useHasBeenTrue(isOpen)
 
   // Nothing until the chat first opens
   if (!hasOpened) return null
