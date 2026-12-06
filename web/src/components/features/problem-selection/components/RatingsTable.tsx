@@ -74,7 +74,7 @@ export function RatingsTable({
               label="#"
               by="place"
               sort={sort}
-              startsAscending={RATINGS_STARTS_ASCENDING}
+              startsAscending={RATINGS_STARTS_ASCENDING.place}
               onSort={onSort}
               className="w-px whitespace-nowrap py-2 pl-5 pr-1 text-right font-medium sm:pl-6"
               ariaLabel={t('number')}
@@ -94,7 +94,7 @@ export function RatingsTable({
                 ariaLabel={t(aspect)}
                 by={aspect}
                 sort={sort}
-                startsAscending={RATINGS_STARTS_ASCENDING}
+                startsAscending={RATINGS_STARTS_ASCENDING[aspect]}
                 onSort={onSort}
                 // Room either side for the arrow hanging off the centred name
                 className="w-px whitespace-nowrap px-4 py-2 text-center font-medium sm:px-5"

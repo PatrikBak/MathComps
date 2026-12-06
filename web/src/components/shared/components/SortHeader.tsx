@@ -16,8 +16,8 @@ type SortHeaderProps<TColumn extends string> = {
   by: TColumn
   /** How the rows are ordered. */
   sort: TableSort<TColumn>
-  /** Each column's starting direction, as {@link nextSort} takes it. */
-  startsAscending: Readonly<Record<TColumn, boolean>>
+  /** Which way the header's column reads when it is first pressed, true where the smallest comes first. */
+  startsAscending: boolean
   /** Orders the rows as a press on the header asks. */
   onSort: (sort: TableSort<TColumn>) => void
   /** Classes on the header cell. */
@@ -28,6 +28,8 @@ type SortHeaderProps<TColumn extends string> = {
   ariaLabel?: string
   /** Classes on the header's button, on top of its own. */
   buttonClassName?: string
+  /** How many of the header's rows the cell spans, where the header has more than one. */
+  rowSpan?: number
 }
 
 /**
@@ -45,6 +47,7 @@ export function SortHeader<TColumn extends string>({
   arrowBefore = false,
   ariaLabel,
   buttonClassName,
+  rowSpan,
 }: SortHeaderProps<TColumn>) {
   // Whether this header's column is the one ordering the rows
   const isActive = sort.by === by
@@ -59,7 +62,7 @@ export function SortHeader<TColumn extends string>({
   const ariaSort = isActive ? (sort.ascending ? 'ascending' : 'descending') : undefined
 
   return (
-    <th className={className} aria-sort={ariaSort}>
+    <th className={className} rowSpan={rowSpan} aria-sort={ariaSort}>
       <button
         type="button"
         aria-label={ariaLabel}
