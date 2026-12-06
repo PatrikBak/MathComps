@@ -9,6 +9,7 @@ import { useFacetRowNavigation } from '../hooks/use-facet-row-navigation'
 import { useRevealSelectedOption } from '../hooks/use-reveal-selected-option'
 import { headingRowId, soleSelectionLabel } from '../model/facet-logic'
 import type {
+  FacetControlShape,
   FacetGrouping,
   FacetLogicConfig,
   FacetOption,
@@ -19,7 +20,7 @@ import { FacetHeader } from './FacetHeader'
 import { FacetList, FacetNoResults } from './FacetList'
 import { FacetPopover, FacetPopoverHeader } from './FacetPopover'
 import { FacetSearchRow, SEARCH_THRESHOLD } from './FacetSearchRow'
-import { FacetTrigger, type FacetTriggerVariant } from './FacetTrigger'
+import { FacetTrigger } from './FacetTrigger'
 import { GroupSection } from './GroupSection'
 import { LogicToggle } from './LogicToggle'
 import { OptionItem } from './OptionItem'
@@ -66,7 +67,7 @@ type FacetVariantLayout = {
 }
 
 /** How each shape lays itself out. */
-const FACET_VARIANT_LAYOUTS: Record<FacetTriggerVariant, FacetVariantLayout> = {
+const FACET_VARIANT_LAYOUTS: Record<FacetControlShape, FacetVariantLayout> = {
   stacked: { popoverWidth: 'trigger', widthClass: 'w-full', hasHeadingAbove: true },
   pill: { popoverWidth: 'content', widthClass: 'w-auto', hasHeadingAbove: false },
 }
@@ -94,7 +95,7 @@ type MultiSelectFacetProps = {
   /** Splits the options into labelled sections. */
   grouping?: FacetGrouping
   /** How the facet sits on the page. */
-  variant?: FacetTriggerVariant
+  variant?: FacetControlShape
   /** How many options may stand at once; many unless the facet's field only holds one. */
   selectionMode?: FacetSelectionMode
   /** What the facet's panel opens over, which picks its fill. */

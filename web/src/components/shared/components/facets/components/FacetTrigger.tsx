@@ -4,53 +4,16 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/components/shared/utils/css-utils'
 
-/**
- * How a facet's trigger sits on the page: filling the column it stands in, under a heading naming it, or as a
- * pill in a row of them, carrying that name itself.
- */
-export type FacetTriggerVariant = 'stacked' | 'pill'
+import type { FacetControlShape } from '../model/facet-types'
+import { FacetControl } from './FacetControl'
 
 /**
- * What every facet control shares, whichever shape it takes, its light edge included.
+ * Whether a trigger of each shape carries the facet's name in its own visible text. One that does states what
+ * it was narrowed to and reads as active on its own; one that doesn't leaves both to the heading above it.
  */
-export const FACET_CONTROL_CLASS = cn(
-  'flex items-center gap-2 border text-xs sm:text-sm text-muted-foreground transition-all',
-  'focus-visible:border-focus/60',
-  'light-control'
-)
-
-/**
- * The pill shape, exported so a plain toggle standing in the same row can't drift away from the facets beside it.
- */
-export const FACET_PILL_CLASS = 'w-auto shrink-0 rounded-full px-3 py-1.5'
-
-/**
- * How a pill reads once it is narrowing something: tinted in the focus hue, hover included, so it stays
- * tinted under the pointer.
- */
-export const FACET_PILL_ACTIVE_CLASS =
-  'border-focus/70 bg-focus/30 text-foreground hover:border-focus hover:bg-focus/40'
-
-/**
- * How one trigger shape sits on the page and what it says about itself.
- */
-type FacetTriggerShape = {
-  /** The classes giving the trigger its edge, its fill and its spacing. */
-  shapeClass: string
-  /**
-   * Whether the trigger carries the facet's name in its own visible text. One that does states what it was
-   * narrowed to and reads as active on its own; one that doesn't leaves both to the heading above it.
-   */
-  isSelfNaming: boolean
-}
-
-/** How each variant sits on the page. */
-const FACET_TRIGGER_SHAPES: Record<FacetTriggerVariant, FacetTriggerShape> = {
-  stacked: {
-    shapeClass: 'w-full justify-between rounded-lg px-2.5 py-2 sm:px-3 sm:py-2.5',
-    isSelfNaming: false,
-  },
-  pill: { shapeClass: FACET_PILL_CLASS, isSelfNaming: true },
+const IS_SELF_NAMING: Record<FacetControlShape, boolean> = {
+  stacked: false,
+  pill: true,
 }
 
 /**
@@ -76,7 +39,7 @@ type FacetTriggerProps = {
   /** Name of what the facet filters by, which the accessible name is built around. */
   title: string
   /** How the trigger sits on the page. */
-  variant?: FacetTriggerVariant
+  variant?: FacetControlShape
 }
 
 /**
@@ -96,24 +59,21 @@ export function FacetTrigger({
   // Translations for the shared filter controls
   const tFilters = useTranslations('ui.filters')
 
-  // How this trigger sits on the page, and whether it speaks for itself
-  const { shapeClass, isSelfNaming } = FACET_TRIGGER_SHAPES[variant]
+  // Whether this trigger speaks for itself
+  const isSelfNaming = IS_SELF_NAMING[variant]
 
   // Whether the badge tells the reader anything the visible label doesn't: a self-naming trigger already
   // states the one option standing, so there the number only starts saying something at two
   const showCount = count > (isSelfNaming ? 1 : 0)
 
+  // The trigger, anchoring the popover it opens
   return (
-    <button
+    <FacetControl
       ref={refs.setReference}
       {...getReferenceProps()}
-      type="button"
-      className={cn(
-        FACET_CONTROL_CLASS,
-        shapeClass,
-        // With something picked and no heading above it to say so, the trigger has to read as active itself
-        isSelfNaming && count > 0 && FACET_PILL_ACTIVE_CLASS
-      )}
+      shape={variant}
+      // With something picked and no heading above it to say so, the trigger has to read as active itself
+      isActive={isSelfNaming && count > 0}
       aria-haspopup="dialog"
       aria-expanded={open}
       // A self-naming trigger carries the facet's name in its own text, so naming it again here would replace
@@ -154,6 +114,6 @@ export function FacetTrigger({
           <ChevronDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
         )}
       </span>
-    </button>
+    </FacetControl>
   )
 }
