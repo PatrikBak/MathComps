@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 
+import { Button } from '@/components/shared/components/Button'
 import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
 import { cn } from '@/components/shared/utils/css-utils'
 import { useMinWidth } from '@/hooks/use-breakpoint'
@@ -24,7 +25,7 @@ import {
   CompetitionBrowserModal,
   type CompetitionBrowserSelection,
 } from './CompetitionBrowserModal'
-import { BAR_BUTTON_CLASS, BAR_BUTTON_MUTED_CLASS, FilterBarActions } from './FilterBarActions'
+import { FilterBarActions } from './FilterBarActions'
 import { FilterMark } from './FilterMark'
 import { MobileFilterButton } from './MobileFilterDrawer'
 
@@ -219,13 +220,11 @@ export function ActiveFilterBar({
 
           {/* The way to expand the chip rows, or fold them away */}
           {filterGroups.length > 0 && (
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={toggleRows}
-              className={cn(
-                BAR_BUTTON_CLASS,
-                BAR_BUTTON_MUTED_CLASS,
-                'w-7 shrink-0 justify-center px-0'
-              )}
+              className="w-7 shrink-0 px-0"
               aria-label={areRowsExpanded ? tFilters('hideFilters') : tFilters('showFilters')}
               title={areRowsExpanded ? tFilters('hideFilters') : tFilters('showFilters')}
             >
@@ -234,7 +233,7 @@ export function ActiveFilterBar({
               ) : (
                 <ChevronDown className="h-3.5 w-3.5" />
               )}
-            </button>
+            </Button>
           )}
         </div>
 

@@ -271,8 +271,7 @@ export function CompetitionBrowserModal({
                   className={cn(
                     'w-full text-left px-3 py-1.5 rounded-md text-sm',
                     'flex items-center justify-between gap-3',
-                    'hover:bg-foreground/5 transition-colors',
-                    'focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+                    'hover:bg-foreground/5 transition-colors'
                   )}
                 >
                   <span className="flex items-center gap-2 min-w-0">

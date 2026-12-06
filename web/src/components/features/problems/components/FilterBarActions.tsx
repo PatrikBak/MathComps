@@ -2,6 +2,7 @@ import { Check, FilterX, Grid3X3, Link, Rows3, Share2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Fragment, type ReactNode } from 'react'
 
+import { Button } from '@/components/shared/components/Button'
 import {
   type Choice,
   ChoiceMenu,
@@ -18,20 +19,6 @@ import type { MarkStatusFilter } from '../types/problem-api-types'
 import { PROBLEM_CARD_VIEWS, type ProblemCardView } from '../types/problem-card-types'
 import type { SearchFiltersState } from '../types/problem-library-types'
 import { FilterBarOverflowMenu, type OverflowAction } from './FilterBarOverflowMenu'
-
-/**
- * The shape every button in the bar shares: small, quiet text that a hover lifts.
- */
-export const BAR_BUTTON_CLASS = cn(
-  'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs',
-  'hover:bg-foreground/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-  'disabled:pointer-events-none disabled:opacity-30'
-)
-
-/**
- * The colour of a bar button that carries no state of its own.
- */
-export const BAR_BUTTON_MUTED_CLASS = 'text-muted hover:text-muted-foreground'
 
 /**
  * The mark status a menu picks, or `all` for every problem alike.
@@ -151,27 +138,22 @@ export function FilterBarActions({
   const actions: BarAction[] = [
     {
       key: 'markStatus',
-      onBar: (
-        <ChoiceMenu
-          {...markStatusChoice}
-          icon={Check}
-          triggerClassName={cn(BAR_BUTTON_CLASS, BAR_BUTTON_MUTED_CLASS)}
-        />
-      ),
+      onBar: <ChoiceMenu {...markStatusChoice} icon={Check} />,
       rows: <ChoiceMenuGroup {...markStatusChoice} />,
     },
     {
       key: 'competitions',
       onBar: (
-        <button
+        <Button
+          variant="ghost"
+          size="xs"
           onClick={onOpenCompetitionBrowser}
           onMouseEnter={onPrefetchCompetitionBrowser}
-          className={cn(BAR_BUTTON_CLASS, BAR_BUTTON_MUTED_CLASS)}
           title={tFilters('competitionsOverview')}
         >
           <Grid3X3 className="h-3.5 w-3.5 flex-shrink-0" />
           <span>{tFilters('competitions')}</span>
-        </button>
+        </Button>
       ),
       rows: (
         <DropdownMenuItem onSelect={onOpenCompetitionBrowser}>
@@ -184,27 +166,22 @@ export function FilterBarActions({
     },
     {
       key: 'cardView',
-      onBar: (
-        <ChoiceMenu
-          {...cardViewChoice}
-          icon={Rows3}
-          triggerClassName={cn(BAR_BUTTON_CLASS, BAR_BUTTON_MUTED_CLASS)}
-        />
-      ),
+      onBar: <ChoiceMenu {...cardViewChoice} icon={Rows3} />,
       rows: <ChoiceMenuGroup {...cardViewChoice} />,
     },
     {
       key: 'share',
       onBar: (
-        <button
+        <Button
+          variant="ghost"
+          size="xs"
           onClick={shareFilters}
-          className={cn(BAR_BUTTON_CLASS, BAR_BUTTON_MUTED_CLASS)}
           aria-label={tActions('share')}
           title={tActions('share')}
         >
           <Link className="h-3.5 w-3.5 flex-shrink-0" />
           <span>{tActions('share')}</span>
-        </button>
+        </Button>
       ),
       rows: (
         <DropdownMenuItem onSelect={shareFilters}>
@@ -237,16 +214,17 @@ export function FilterBarActions({
         {actions.slice(0, visibleCount).map((action) => (
           <Fragment key={action.key}>{action.onBar}</Fragment>
         ))}
-        <button
+        <Button
+          variant="ghost"
+          size="xs"
           onClick={onReset}
           disabled={!canReset}
-          className={cn(BAR_BUTTON_CLASS, BAR_BUTTON_MUTED_CLASS)}
           aria-label={tFilters('resetFilters')}
           title={tFilters('resetFilters')}
         >
           <FilterX className="h-3.5 w-3.5 flex-shrink-0" />
           <span>{tFilters('reset')}</span>
-        </button>
+        </Button>
       </div>
 
       {/* Overflow menu, holding the actions the row has no room for */}

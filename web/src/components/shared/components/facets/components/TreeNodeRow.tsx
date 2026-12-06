@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { type KeyboardEvent, memo, type MouseEvent, type TouchEvent, useRef } from 'react'
 
-import { FOCUS_RING_INSET_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { preventFocusLoss } from '@/components/shared/utils/dom-utils'
 import { useSmartLongPress } from '@/hooks/use-smart-long-press'
@@ -131,7 +130,7 @@ export const TreeNodeRow = memo(function TreeNodeRow({
       tabIndex={isTabStop ? 0 : -1}
       className={cn(
         'flex items-center rounded-md px-3 py-2 transition-colors hover:bg-foreground/5 cursor-pointer',
-        FOCUS_RING_INSET_CLASS,
+        'focus-ring-inset',
         node.count === 0 && 'opacity-50',
         'select-none'
       )}

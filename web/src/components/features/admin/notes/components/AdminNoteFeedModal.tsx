@@ -2,11 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
 import { LoadMore } from '@/components/shared/components/LoadMore'
 import { Modal } from '@/components/shared/components/Modal'
-import { cn } from '@/components/shared/utils/css-utils'
 
 import { useAdminNoteFeed } from '../hooks/use-admin-note-feed'
 import { AdminNoteFeedItem } from './AdminNoteFeedItem'
@@ -51,7 +49,7 @@ export function AdminNoteFeedModal({ isOpen, onClose, onOpenNote }: AdminNoteFee
           type="checkbox"
           checked={feed.openOnly}
           onChange={(event) => feed.setOpenOnly(event.target.checked)}
-          className={cn('size-4 accent-brand', FOCUS_RING_CLASS)}
+          className="size-4 accent-brand"
         />
         {t('feed.openOnly')}
       </label>

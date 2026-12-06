@@ -35,7 +35,7 @@
       "feed": {
         "empty": "Zatím žádné poznámky",
         "open": "Otevřít",
-        "openOnly": "Jen nevyřešené",
+        "openOnly": "Jen otevřené",
         "title": "Všechny poznámky"
       },
       "filters": {
@@ -597,6 +597,7 @@
         "missedTheMistake": "Přehlédla chybu",
         "misunderstood": "Nepochopila",
         "other": "Jiné",
+        "praise": "Dobrá odpověď",
         "saidSomethingWrong": "Řekla nepravdu",
         "tone": "Tón"
       },

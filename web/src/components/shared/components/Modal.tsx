@@ -3,7 +3,6 @@ import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useRef } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { useOnClosed } from '@/hooks/use-on-closed'
 
@@ -161,7 +160,7 @@ export function Modal({
               padded && 'p-3 sm:p-6',
               tall && 'flex h-[100dvh] flex-col sm:h-[94svh] sm:max-w-4xl',
               ALIGN_LAYOUTS[align].panelClass,
-              focusPanelOnOpen && 'focus:outline-none',
+              focusPanelOnOpen && 'focus:outline-hidden',
               className
             )}
           >
@@ -180,13 +179,7 @@ export function Modal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className={cn(
-                      'text-muted hover:text-foreground transition-colors duration-200 ml-auto flex-shrink-0 rounded-md',
-                      // The panel is a raised surface, so the ring's offset has to be drawn in that
-                      // rather than in the page colour behind it
-                      FOCUS_RING_CLASS,
-                      'focus-visible:ring-offset-surface'
-                    )}
+                    className="text-muted hover:text-foreground transition-colors duration-200 ml-auto flex-shrink-0 rounded-md"
                     aria-label={tModal('close')}
                   >
                     <X size={24} />

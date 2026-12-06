@@ -1,6 +1,5 @@
 import { type ChangeEvent, type KeyboardEvent, memo, type MouseEvent, useCallback } from 'react'
 
-import { FOCUS_RING_ROW_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { preventFocusLoss } from '@/components/shared/utils/dom-utils'
 import { isExclusiveSelection } from '@/components/shared/utils/event-utils'
@@ -165,7 +164,7 @@ export const OptionItem = memo(function OptionItem({
         'flex items-center gap-2 sm:gap-3 rounded-md transition-colors',
         checked ? 'bg-focus/15' : 'hover:bg-foreground/5',
         // Drawn as an edge rather than a fill, so it reads apart from the tint saying it is standing
-        FOCUS_RING_ROW_CLASS,
+        'focus-ring-for-input focus-ring-inset',
         isZeroCount && 'opacity-50',
         'select-none'
       )}

@@ -2,6 +2,7 @@ import { ChevronDown, type LucideIcon } from 'lucide-react'
 import { useId } from 'react'
 
 import { cn } from '../utils/css-utils'
+import { Button } from './Button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -89,8 +90,6 @@ export function ChoiceMenuGroup<TValue extends string>({
 type ChoiceMenuProps<TValue extends string> = Choice<TValue> & {
   /** The mark the trigger carries. */
   icon: LucideIcon
-  /** The trigger's look. */
-  triggerClassName: string
 }
 
 /**
@@ -99,18 +98,17 @@ type ChoiceMenuProps<TValue extends string> = Choice<TValue> & {
  */
 export function ChoiceMenu<TValue extends string>({
   icon: Icon,
-  triggerClassName,
   ...choice
 }: ChoiceMenuProps<TValue>) {
   return (
     <DropdownMenu>
       {/* Trigger, reading the choice's name */}
       <DropdownMenuTrigger asChild>
-        <button className={cn(triggerClassName, 'gap-1')}>
+        <Button variant="ghost" size="xs" className="gap-1">
           <Icon className="h-3.5 w-3.5 flex-shrink-0" />
           <span>{choice.name}</span>
           <ChevronDown className="h-3 w-3 flex-shrink-0" />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
 
       {/* The options */}

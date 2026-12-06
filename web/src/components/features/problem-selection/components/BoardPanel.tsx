@@ -12,7 +12,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { type ReactNode, type Ref, useId, useState } from 'react'
 
-import { Button, FOCUS_RING_CLASS } from '@/components/shared/components/Button'
+import { Button } from '@/components/shared/components/Button'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -112,10 +112,7 @@ export function BoardPanel() {
           <DropdownMenu>
             <DropdownMenuTrigger
               ref={boardMenuRef}
-              className={cn(
-                'inline-flex min-w-0 items-center gap-1.5 rounded-md text-base font-semibold text-foreground',
-                FOCUS_RING_CLASS
-              )}
+              className="inline-flex min-w-0 items-center gap-1.5 rounded-md text-base font-semibold text-foreground"
             >
               <span className="truncate">{activeBoard.name}</span>
               <ChevronDown size={16} className="shrink-0 text-muted" />
@@ -299,7 +296,6 @@ function SlotRow({ moves, ...slot }: SlotRowProps) {
           onClick={toggleWaiting}
           className={cn(
             'flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm transition-colors',
-            FOCUS_RING_CLASS,
             isWaiting
               ? 'bg-brand/15 text-foreground'
               : 'text-muted hover:bg-foreground/[0.04] hover:text-foreground'

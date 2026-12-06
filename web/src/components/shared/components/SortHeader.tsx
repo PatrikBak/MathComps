@@ -3,7 +3,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { nextSort, type TableSort } from '@/components/shared/utils/table-sort'
 
@@ -69,7 +68,6 @@ export function SortHeader<TColumn extends string>({
         className={cn(
           'relative uppercase tracking-wide transition-colors hover:text-foreground',
           isActive && 'text-foreground',
-          FOCUS_RING_CLASS,
           buttonClassName
         )}
       >

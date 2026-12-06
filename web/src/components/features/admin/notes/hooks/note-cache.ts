@@ -8,7 +8,7 @@ const FEED_QUERY_KEY = [...ADMIN_DEFENSE_QUERY_KEY, 'feed'] as const
 /**
  * Builds the query key for one narrowing of the notes feed, whose pages accumulate under it.
  *
- * @param openOnly - Whether the feed is leaving out what has been settled.
+ * @param openOnly - Whether the feed keeps only the open notes.
  * @param locale - The language it is read in.
  * @returns The query key.
  */

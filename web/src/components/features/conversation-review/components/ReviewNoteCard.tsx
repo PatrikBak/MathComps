@@ -1,6 +1,7 @@
 import { Check, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { isFailureCategory } from '@/components/features/defense/model/defense-feedback-options'
 import { describeUser } from '@/components/features/profile/model/user-identity'
 import { Button } from '@/components/shared/components/Button'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
@@ -33,7 +34,8 @@ type ReviewNoteCardProps = {
  * One note, as an annotation rather than a voice in the conversation.
  *
  * Rewriting or dropping a note is only its own author's to do, so offering either on somebody else's would
- * be offering a move the server refuses. Settling one stays open to anybody.
+ * be offering a move the server refuses. Settling one stays open to anybody, except on praise, which leaves
+ * nothing to settle.
  *
  * A revision happens on the card rather than beside it: an editor of its own would stand identical to the one
  * new notes are written in, leaving two boxes on screen with nothing saying which note either belongs to. Only
@@ -60,6 +62,9 @@ export function ReviewNoteCard({
 
   // Whether it has been settled
   const isResolved = note.resolvedAt !== null
+
+  // Whether it holds something to settle: a failure, or nothing named at all
+  const canBeSettled = note.category === null || isFailureCategory(note.category)
 
   // Whether it is open for revising, which is what having a revision to show means
   const isEditing = editor !== undefined
@@ -104,20 +109,22 @@ export function ReviewNoteCard({
           </span>
         }
         actions={
-          // Three marks on one dense line have no room for words, so each carries its name as a hover hint
-          // as well as in the accessibility tree
+          // The controls share one dense line with no room for words, so each carries its name as a hover
+          // hint as well as in the accessibility tree
           <>
-            {/* Settle it, or put it back to standing */}
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={isResolved ? t('reopen') : t('resolve')}
-              title={isResolved ? t('reopen') : t('resolve')}
-              onClick={() => onSetResolved(note.id, !isResolved)}
-              className="size-7"
-            >
-              {isResolved ? <Undo2 size={13} /> : <Check size={13} />}
-            </Button>
+            {/* Settle it, or put it back to standing, where there is something to settle */}
+            {canBeSettled && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={isResolved ? t('reopen') : t('resolve')}
+                title={isResolved ? t('reopen') : t('resolve')}
+                onClick={() => onSetResolved(note.id, !isResolved)}
+                className="size-7"
+              >
+                {isResolved ? <Undo2 size={13} /> : <Check size={13} />}
+              </Button>
+            )}
 
             {/* Revise and drop, on the reader's own notes */}
             {note.isOwn && (

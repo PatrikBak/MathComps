@@ -27,7 +27,7 @@ export function IndexEntry({ icon: Icon, title, description, href }: IndexEntryP
     <AppLink
       href={href}
       plain
-      className="group grid grid-cols-[auto_1fr] items-start gap-x-4 border-b border-foreground/10 px-4 py-6 transition-colors hover:bg-foreground/[0.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+      className="group grid grid-cols-[auto_1fr] items-start gap-x-4 border-b border-foreground/10 px-4 py-6 transition-colors hover:bg-foreground/[0.03] focus-ring-inset"
     >
       {/* Inline lead icon in the brand accent, optically centered on the title line */}
       <Icon size={22} aria-hidden className="mt-1.5 shrink-0 text-brand-light" />

@@ -38,7 +38,7 @@ export type ConversationDetail = AuthorConversation & {
   turns: StoredTurn[]
   /** Every reply the examiner drafted on its way to each turn; turns held before the drafts were kept carry none. */
   attempts: DefenseTurnAttempt[]
-  /** What its author holds against individual replies. */
+  /** How its author judged individual replies. */
   reports: DefenseTurnReport[]
   /** What its author said about the whole conversation; null when they said nothing. */
   feedback: DefenseFeedback | null

@@ -44,10 +44,10 @@ export function LanguageSwitcher() {
       {/* Trigger Button */}
       <DropdownMenuTrigger
         className={cn(
-          'flex items-center gap-1.5 px-2 py-1.5 rounded-lg outline-none',
+          'flex items-center gap-1.5 px-2 py-1.5 rounded-lg',
           'text-sm font-medium text-foreground',
           'transition-all duration-300',
-          'hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus',
+          'hover:text-foreground',
           ACCENT_COLOR_MAP.indigo.hoverBg,
           ACCENT_COLOR_MAP.indigo.hoverGlow
         )}
@@ -82,10 +82,10 @@ export function LanguageSwitcher() {
               key={locale}
               className={cn(
                 'flex items-center gap-2.5 px-3 py-2 text-sm',
-                'outline-none cursor-pointer transition-colors',
+                'cursor-pointer transition-colors focus:outline-hidden',
                 isActive
                   ? 'bg-brand/20 text-foreground'
-                  : 'text-muted-foreground hover:bg-surface/60 hover:text-foreground'
+                  : 'text-muted-foreground data-[highlighted]:bg-surface/60 data-[highlighted]:text-foreground'
               )}
               onSelect={() => {
                 if (locale !== currentLocale) {

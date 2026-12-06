@@ -7,8 +7,8 @@ namespace MathComps.Infrastructure.Tests.TestInfrastructure;
 /// <summary>
 /// Base class for integration tests using a shared PostgreSQL container.
 /// Each test gets its own isolated database within the shared container, copied from the
-/// migrated template and seeded afresh, ensuring test isolation while avoiding the overhead
-/// of container startup per test.
+/// migrated template, seeded afresh and dropped once the test ends, ensuring test isolation
+/// while avoiding the overhead of container startup per test.
 /// </summary>
 /// <typeparam name="TService">The service type to resolve for test execution.</typeparam>
 /// <param name="fixture">The shared PostgreSQL container fixture.</param>
@@ -45,7 +45,11 @@ public abstract class PostgresTestBase<TService>(PostgresContainerFixture fixtur
     }
 
     /// <inheritdoc/>
-    public virtual Task DisposeAsync() => Task.CompletedTask;
+    /// <remarks>
+    /// Drops this test's database. The container's data directory is deleted in one time-limited Docker request
+    /// when the run ends, so the directory must not grow with every test.
+    /// </remarks>
+    public Task DisposeAsync() => fixture.DropDatabaseAsync(_dbName);
 
     /// <summary>
     /// Creates a service provider configured with the test database connection string.

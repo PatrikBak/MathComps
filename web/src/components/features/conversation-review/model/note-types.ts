@@ -17,7 +17,7 @@ export type ReviewNote = {
   isOwn: boolean
   /** The note as markdown/math source. */
   content: string
-  /** Which failure it names; null when it names none. */
+  /** How it marks the reply: a failure, praise, or null for neither. */
   category: DefenseReportCategory | null
   /** When it was settled, as an ISO-8601 string; null while it still stands. */
   resolvedAt: string | null

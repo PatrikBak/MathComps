@@ -11,7 +11,6 @@ import { UserInfoHeader } from '@/components/layout/UserInfoHeader'
 import { UserMenuItem } from '@/components/layout/UserMenuItem'
 import { UserMenuSelections } from '@/components/layout/UserMenuSelections'
 import { LoginNavItem } from '@/components/login/LoginNavItem'
-import { buttonVariants } from '@/components/shared/components/Button'
 import { NavLink } from '@/components/shared/components/NavLink'
 import { TopSheet } from '@/components/shared/components/TopSheet'
 import { useIsAdmin } from '@/hooks/use-is-admin'
@@ -153,14 +152,9 @@ export const MobileNavigationDrawer = ({
             ) : (
               <div className="pb-4 flex">
                 <LoginNavItem
-                  className={cn(
-                    buttonVariants({
-                      variant: 'primary',
-                      shape: 'pill',
-                      fullWidth: true,
-                    }),
-                    'max-w-xs'
-                  )}
+                  drawnBy="button"
+                  buttonLook={{ variant: 'primary', shape: 'pill', fullWidth: true }}
+                  className="max-w-xs"
                   onClick={onClose}
                 />
               </div>

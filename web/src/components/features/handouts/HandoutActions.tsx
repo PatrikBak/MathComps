@@ -218,7 +218,6 @@ export function HandoutActions({ pdfFilenameStem, hideSolutionsAndProofs }: Hand
               className="inline-flex h-9 w-9 items-center justify-center rounded-full
                    bg-foreground/5 border border-foreground/10
                    text-muted-foreground hover:bg-foreground/5 hover:text-foreground/85
-                   focus:outline-none focus-visible:ring-1 focus-visible:ring-focus/50
                    transition-colors duration-150"
               aria-label={tHandouts('moreActions')}
             >

@@ -4,10 +4,8 @@ import { FileText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { ScaledContent } from '@/components/shared/components/ScaledContent'
 import { Tooltip } from '@/components/shared/components/Tooltip'
-import { cn } from '@/components/shared/utils/css-utils'
 import type { Locale } from '@/i18n/i18n'
 
 import type { Proposal } from '../model/selection-types'
@@ -52,10 +50,7 @@ export function StatementPreview({ proposal, language, children }: StatementPrev
         <button
           type="button"
           aria-label={t('preview')}
-          className={cn(
-            'inline-flex shrink-0 rounded-md p-0.5 align-middle text-muted transition-colors hover:text-foreground',
-            FOCUS_RING_CLASS
-          )}
+          className="inline-flex shrink-0 rounded-md p-0.5 align-middle text-muted transition-colors hover:text-foreground"
         >
           <FileText size={14} aria-hidden />
         </button>
@@ -63,10 +58,7 @@ export function StatementPreview({ proposal, language, children }: StatementPrev
         // The text given, which names the button
         <button
           type="button"
-          className={cn(
-            'rounded-sm font-medium text-brand-light transition-colors hover:text-foreground',
-            FOCUS_RING_CLASS
-          )}
+          className="rounded-sm font-medium text-brand-light transition-colors hover:text-foreground"
         >
           {children}
         </button>

@@ -2,6 +2,8 @@ import { Check } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { replyNumber } from '@/components/features/defense/model/defense-conversation-model'
+import { isFailureCategory } from '@/components/features/defense/model/defense-feedback-options'
+import { cn } from '@/components/shared/utils/css-utils'
 
 import type { ReviewNote } from '../model/note-types'
 
@@ -40,7 +42,8 @@ type ReviewNoteHeaderProps = {
 }
 
 /**
- * The header above a note: what it hangs off, who wrote it, when, what it names, and whether it is settled.
+ * The header above a note: what it hangs off, who wrote it, when, how it marks the reply, and whether it is
+ * settled.
  *
  * Shared between the conversation's own notes and the cross-conversation feed so the two can't drift into
  * describing one state two ways. What differs between them rides in through the slots rather than as flags.
@@ -51,6 +54,7 @@ type ReviewNoteHeaderProps = {
  *
  * A settled note is marked in words as well as in the check, so the state never rests on colour alone, and the
  * day it was settled rides in the title: beside the day it was written, two dates would read as a range.
+ * Praise is tinted apart from the failures, so a scan down the notes tells the two kinds apart.
  */
 export function ReviewNoteHeader({ note, turnSequence, author, actions }: ReviewNoteHeaderProps) {
   // Notes copy
@@ -75,7 +79,14 @@ export function ReviewNoteHeader({ note, turnSequence, author, actions }: Review
         {author}
         <span>{format.dateTime(new Date(note.createdAt), { dateStyle: 'short' })}</span>
         {note.category !== null && (
-          <span className="rounded-full bg-foreground/10 px-1.5 py-0.5 text-muted-foreground">
+          <span
+            className={cn(
+              'rounded-full px-1.5 py-0.5',
+              isFailureCategory(note.category)
+                ? 'bg-foreground/10 text-muted-foreground'
+                : 'bg-success/10 text-success'
+            )}
+          >
             {t(`categories.${note.category}`)}
           </span>
         )}

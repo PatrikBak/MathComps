@@ -44,7 +44,7 @@ export function ToolbarButton({
       {...buttonProps}
       className={cn(
         'flex shrink-0 items-center transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
+        'focus-ring-inset',
         isRow
           ? [
               'w-full gap-2 rounded-md px-3 py-1.5 text-left text-sm text-foreground',

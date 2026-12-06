@@ -1,14 +1,19 @@
-import { Button, type ButtonProps } from '@/components/shared/components/Button'
+import {
+  type ActionButtonProps,
+  Button,
+  type ButtonLook,
+} from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
- * The props of {@link ProblemCardActionButton}: a {@link Button}'s, less the variant and size it sets itself, and
- * with the title required.
+ * The props of {@link ProblemCardActionButton}: those of a {@link Button} that acts on the page, less the variant and
+ * size it sets itself, and with the title required.
  */
-type ProblemCardActionButtonProps = Omit<ButtonProps, 'variant' | 'size' | 'title'> & {
-  /** What the action is called. */
-  title: string
-}
+type ProblemCardActionButtonProps = Omit<ButtonLook, 'variant' | 'size'> &
+  Omit<ActionButtonProps, 'title'> & {
+    /** What the action is called. */
+    title: string
+  }
 
 /**
  * A quiet button holding the icon of one of the actions on a problem's card, squared by the row of actions it stands

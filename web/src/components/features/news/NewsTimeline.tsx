@@ -174,7 +174,7 @@ export function NewsTimeline({ items }: NewsTimelineProps) {
               'inline-flex items-center gap-1.5 min-h-11 px-3 text-sm font-medium rounded-md',
               CATEGORY_COLORS[activeCategory].bg,
               CATEGORY_COLORS[activeCategory].text,
-              'hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+              'hover:opacity-80 transition-opacity'
             )}
           >
             {tCategories(activeCategory)}

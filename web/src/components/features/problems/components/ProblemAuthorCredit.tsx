@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Fragment, memo } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { EXCLUSIVE_LONG_PRESS } from '@/components/shared/utils/event-utils'
 import { useSmartLongPress } from '@/hooks/use-smart-long-press'
@@ -41,7 +40,6 @@ const AuthorButton = memo(function AuthorButton({
       {...longPressHandlers}
       className={cn(
         'rounded-sm transition-colors duration-200 hover:underline select-none',
-        FOCUS_RING_CLASS,
         isSelected ? 'text-foreground font-medium' : 'text-muted hover:text-foreground'
       )}
       title={tProblems('filterByAuthor', { name: author.displayName })}

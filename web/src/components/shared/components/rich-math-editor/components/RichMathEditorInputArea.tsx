@@ -85,7 +85,7 @@ export function RichMathEditorInputArea({
         data-autofocus={textareaProps.autoFocus || undefined}
         className={cn(
           'appearance-none w-full px-3 py-2 bg-transparent text-sm text-foreground font-mono',
-          'outline-none transition-colors overflow-y-auto min-h-[120px] resize-none',
+          'transition-colors overflow-y-auto min-h-[120px] resize-none focus:outline-hidden',
           isDragActive && 'bg-brand/10',
           textareaProps.className,
           showsPreview && 'invisible'

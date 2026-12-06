@@ -54,7 +54,7 @@ export function ReaderPrompt({ children, onDismiss, className }: ReaderPromptPro
         <button
           type="button"
           onClick={onDismiss}
-          className="rounded text-muted transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="rounded text-muted transition-colors hover:text-foreground"
           aria-label={t('readiness.dismiss')}
         >
           <X size={14} />

@@ -140,7 +140,7 @@ function ProposalDetailBody({ proposal, poolLanguage, onDeleted }: ProposalDetai
           ref={commentsPanelRef}
           // Takes the focus when the eye marking the discussion seen leaves holding it
           tabIndex={-1}
-          className="pt-4 focus:outline-none"
+          className="pt-4 focus:outline-hidden"
         >
           <CommentSection
             variant="inline"

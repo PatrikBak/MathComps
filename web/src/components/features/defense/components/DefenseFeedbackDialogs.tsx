@@ -6,7 +6,11 @@ import { ConfirmDialog } from '@/components/shared/components/ConfirmDialog'
 import { entriesOf } from '@/components/shared/utils/collection-utils'
 
 import type { AnswerFlow, ReportFlow } from '../hooks/use-defense-feedback'
-import { OUTCOME_KEYS, REPORT_CATEGORY_KEYS } from '../model/defense-feedback-options'
+import {
+  FAILURE_CATEGORY_KEYS,
+  isFailureCategory,
+  OUTCOME_KEYS,
+} from '../model/defense-feedback-options'
 import type { DefenseFeedback, DefenseLimits } from '../model/defense-types'
 import { FeedbackDialog } from './FeedbackDialog'
 
@@ -62,7 +66,7 @@ export function DefenseFeedbackDialogs({
           onRemove={report.standing === undefined ? null : report.requestRemoval}
           choice={{
             selection: 'multiple',
-            initialValues: report.standing?.categories ?? [],
+            initialValues: report.standing?.categories.filter(isFailureCategory) ?? [],
             onSubmit: report.submit,
           }}
           requiresComment="other"
@@ -71,7 +75,7 @@ export function DefenseFeedbackDialogs({
           // In a graded run a report is read by whoever grades the transcript, and a student writing one
           // means it as a case for their solution rather than as a note about the examiner
           note={isGraded ? t('reportGradedNote') : null}
-          options={optionsOf(REPORT_CATEGORY_KEYS)}
+          options={optionsOf(FAILURE_CATEGORY_KEYS)}
           initialComment={report.standing?.comment ?? ''}
           commentLabel={t('reportCommentLabel')}
           commentMaxLength={limits.maxFeedbackCommentChars}

@@ -1,7 +1,6 @@
 import { Check, CheckCheck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 
@@ -43,8 +42,7 @@ export function FinalizeCell({ problem, finality, onFinalize }: FinalizeCellProp
           })}
           className={cn(
             'inline-flex min-h-6 min-w-7 items-center justify-center gap-1 rounded px-1 tabular-nums sm:min-h-8 sm:min-w-16 sm:rounded-md sm:px-2',
-            'bg-foreground/5 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground',
-            FOCUS_RING_CLASS
+            'bg-foreground/5 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground'
           )}
         >
           {finality.userIds.length}

@@ -115,7 +115,9 @@ export function HeroConstruction({ initialFigureIndex = 0, className }: HeroCons
       onBlur={() => setHeld(false)}
       aria-label={t('shuffle')}
       className={cn(
-        'relative block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-4 focus-visible:ring-offset-background',
+        'relative block rounded-2xl',
+        // Flush with the top of a section that clips, so the focus outline is drawn inside the figure
+        'focus-ring-inset',
         className
       )}
     >

@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
-import { buttonVariants } from '@/components/shared/components/Button'
+import { Button } from '@/components/shared/components/Button'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/shared/components/DropdownMenu'
 import { Tabs } from '@/components/shared/components/Tabs'
-import { cn } from '@/components/shared/utils/css-utils'
 import { useAddressedDisclosure } from '@/hooks/use-addressed-disclosure'
 import type { Locale } from '@/i18n/i18n'
 
@@ -126,15 +125,16 @@ export function HostedCompetitionSeason({
       trailing={
         years.length > 1 ? (
           <DropdownMenu>
-            <DropdownMenuTrigger
-              className={cn(
-                buttonVariants({ variant: 'ghost', size: 'sm' }),
-                'gap-1 px-2 tabular-nums'
-              )}
-              aria-label={t('schoolYear')}
-            >
-              {schoolYearName(shownYear.startYear)}
-              <ChevronDown size={14} aria-hidden />
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1 px-2 tabular-nums"
+                aria-label={t('schoolYear')}
+              >
+                {schoolYearName(shownYear.startYear)}
+                <ChevronDown size={14} aria-hidden />
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {years.map((year) => (

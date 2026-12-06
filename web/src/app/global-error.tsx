@@ -10,7 +10,7 @@ import { usePathname } from 'next/navigation'
 import { hasLocale } from 'next-intl'
 import { useEffect } from 'react'
 
-import { buttonVariants } from '@/components/shared/components/Button'
+import { Button } from '@/components/shared/components/Button'
 import { cn } from '@/components/shared/utils/css-utils'
 import { useChunkLoadReload } from '@/hooks/use-chunk-load-reload'
 import { type Locale, SUPPORTED_LOCALES, UNMATCHED_VISITOR_LOCALE } from '@/i18n/i18n'
@@ -123,18 +123,19 @@ export default function GlobalError({ error, retry }: ErrorInfo) {
 
             {/* Actions */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button
-                type="button"
-                onClick={retry}
-                className={buttonVariants({ variant: 'primary' })}
-              >
+              <Button variant="primary" onClick={retry}>
                 <RotateCcw size={20} aria-hidden />
                 {copy.retry}
-              </button>
-              <a href={`/${locale}`} className={buttonVariants({ variant: 'secondary' })}>
+              </Button>
+              <Button
+                href={`/${locale}`}
+                // A full page load, since the app's own links need providers this page has none of
+                external
+                variant="secondary"
+              >
                 <Home size={20} aria-hidden />
                 {copy.home}
-              </a>
+              </Button>
             </div>
           </div>
         </main>

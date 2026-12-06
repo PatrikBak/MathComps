@@ -3,10 +3,9 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 
-import { PROBLEM_ROW_CLASS, ProblemRowLabel } from '@/components/domain/problem/ProblemRow'
+import { ProblemRow } from '@/components/domain/problem/ProblemRow'
 import { CommentModal } from '@/components/features/comments/components/CommentModal'
 import { useCommentModal } from '@/components/features/comments/hooks/use-comment-modal'
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
 import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
 import { cn } from '@/components/shared/utils/css-utils'
@@ -124,8 +123,7 @@ export function ProblemCard({
           'whitespace-nowrap rounded-sm text-[11px] font-semibold uppercase sm:text-[11.5px]',
           'tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground',
           // Pulled out by the spacing after its last letter, so that letter ends on the statement's right edge
-          '-mr-[0.14em]',
-          FOCUS_RING_CLASS
+          '-mr-[0.14em]'
         )}
       >
         {tProblems('solution')}
@@ -203,18 +201,14 @@ export function ProblemCard({
             edge */}
         {layout.hasDetails && hasSimilarProblems && (
           <div className="-mx-3 mt-2 flex flex-wrap gap-1">
-            <button
-              type="button"
+            <ProblemRow
               onClick={toggleSimilar}
               aria-expanded={isSimilarOpen}
-              className={cn(PROBLEM_ROW_CLASS, isSimilarOpen && 'bg-foreground/5')}
-            >
-              <ProblemRowLabel
-                label={tProblems('similarProblems')}
-                icon={isSimilarOpen ? EyeOff : Eye}
-                count={{ value: problem.similarProblems.length }}
-              />
-            </button>
+              active={isSimilarOpen}
+              label={tProblems('similarProblems')}
+              icon={isSimilarOpen ? EyeOff : Eye}
+              count={{ value: problem.similarProblems.length }}
+            />
           </div>
         )}
 

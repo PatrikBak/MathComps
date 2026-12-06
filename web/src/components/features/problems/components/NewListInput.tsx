@@ -3,7 +3,6 @@
 import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { FOCUS_RING_ROW_CLASS } from '@/components/shared/components/Button'
 import { LoadingSpinner } from '@/components/shared/components/LoadingSpinner'
 import { cn } from '@/components/shared/utils/css-utils'
 
@@ -32,7 +31,7 @@ export const NewListInput = ({ form, className }: NewListInputProps) => {
     <div
       className={cn(
         'flex select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm',
-        FOCUS_RING_ROW_CLASS,
+        'focus-ring-for-input focus-ring-inset',
         className
       )}
     >
@@ -63,7 +62,7 @@ export const NewListInput = ({ form, className }: NewListInputProps) => {
         }}
         placeholder={t('newListPlaceholder')}
         disabled={form.isPending}
-        className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder-muted border-none outline-none focus:ring-0"
+        className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder-muted border-none"
       />
 
       {/* Spinner, holding its width so the row doesn't shift once it shows */}

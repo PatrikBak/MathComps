@@ -4,7 +4,6 @@ import { Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { MouseEvent, RefObject } from 'react'
 
-import { FOCUS_RING_CLASS } from '@/components/shared/components/Button'
 import { SortHeader } from '@/components/shared/components/SortHeader'
 import { Tooltip } from '@/components/shared/components/Tooltip'
 import { TruncatedText } from '@/components/shared/components/TruncatedText'
@@ -241,8 +240,7 @@ function AspectAverage({ ratings, aspect }: AspectAverageProps) {
         // As tall as a row without one
         className={cn(
           '-my-0.5 rounded-md px-1.5 py-0.5 tabular-nums text-foreground transition-colors',
-          'hover:bg-foreground/10',
-          FOCUS_RING_CLASS
+          'hover:bg-foreground/10'
         )}
       >
         <Score score={average} />
