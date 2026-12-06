@@ -10,6 +10,7 @@ import { useFollowTail } from '@/hooks/use-follow-tail'
 
 import { DIVIDER_BEFORE_ATTRIBUTE, useRevealPointedTurn } from '../hooks/use-reveal-pointed-turn'
 import { examinerReplyId, replyNumber } from '../model/defense-conversation-model'
+import { reportKindOf } from '../model/defense-feedback-options'
 import type { DefenseTurnReport, Turn, TurnRole } from '../model/defense-types'
 import { DefenseTurn, type TurnDraftsMark, type TurnMark } from './DefenseTurn'
 import { ThinkingIndicator } from './ThinkingIndicator'
@@ -74,6 +75,11 @@ export type DefenseTranscriptProps = {
    * stands; null where the reader can't report.
    */
   onReportTurn: ((turnId: string) => void) | null
+  /**
+   * Praises the named reply, or takes the praise back when it already stands; null where the reader can't
+   * praise.
+   */
+  onPraiseTurn: ((turnId: string) => void) | null
   /** The lines dividing the conversation, drawn in this order where several sit above one turn. */
   dividers: readonly TranscriptDivider[]
   /** Moving where the reader picks the conversation up; null where nobody keeps a place in it. */
@@ -110,6 +116,7 @@ export function DefenseTranscript({
   reports,
   onRewindTurn,
   onReportTurn,
+  onPraiseTurn,
   dividers,
   unreadMark,
   noteMark,
@@ -207,6 +214,9 @@ export function DefenseTranscript({
               // The lines sitting above this turn
               const dividersAbove = dividers.filter((divider) => divider.turnId === turn.id)
 
+              // What the student said about this reply, if it is one
+              const report = replyId === null ? undefined : reports.get(replyId)
+
               // Whether whatever points into the conversation points at this turn. A draft the backend
               // hasn't taken yet is no turn in particular, so nothing can be pointing at it
               const isPointedAt = turn.id !== null && turn.id === pointedAtTurnId
@@ -223,10 +233,13 @@ export function DefenseTranscript({
                     isPointedAt={isPointedAt}
                     label={roleLabels[turn.role]}
                     animate={index === justArrivedIndex}
-                    isReported={replyId !== null && reports.has(replyId)}
+                    reportKind={report === undefined ? null : reportKindOf(report)}
                     onRewind={onRewindTurn === null ? null : () => onRewindTurn(index)}
                     onReport={
                       onReportTurn === null || replyId === null ? null : () => onReportTurn(replyId)
+                    }
+                    onPraise={
+                      onPraiseTurn === null || replyId === null ? null : () => onPraiseTurn(replyId)
                     }
                     unreadMark={unreadMark}
                     noteMark={replyId === null ? null : noteMark}

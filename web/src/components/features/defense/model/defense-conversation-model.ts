@@ -600,10 +600,10 @@ export class DefenseConversationModel {
   }
 
   /**
-   * Records what the student holds against one of a conversation's replies, once the backend has taken it.
+   * Shows what the student says about one of a conversation's replies.
    *
    * @param sessionId - The session the reported reply was given in.
-   * @param report - What they hold against it.
+   * @param report - What they say about it.
    */
   setReport = (sessionId: string, report: DefenseTurnReport): void => {
     // The report belongs to a conversation that is no longer on screen, so showing it here would mark a
@@ -612,19 +612,19 @@ export class DefenseConversationModel {
       return
     }
 
-    // Hold it against the reply, replacing anything said about that reply before
+    // Show it on the reply, replacing anything said about that reply before
     this.setState({ reports: new Map(this.state.reports).set(report.turnId, report) })
   }
 
   /**
-   * Stops holding anything against one of a conversation's replies.
+   * Shows one of a conversation's replies as carrying nothing again.
    *
    * @param sessionId - The session the reply was given in.
-   * @param turnId - The reply to stop holding anything against.
+   * @param turnId - The reply.
    */
   clearReport = (sessionId: string, turnId: string): void => {
     // The withdrawal belongs to a conversation that is no longer on screen, so acting on it here would
-    // clear a mark against some other conversation's reply
+    // clear a mark on some other conversation's reply
     if (sessionId !== this.state.currentSessionId) {
       return
     }

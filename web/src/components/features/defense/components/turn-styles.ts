@@ -1,4 +1,6 @@
-import type { TurnRole } from '../model/defense-types'
+import { Flag, type LucideIcon, ThumbsUp } from 'lucide-react'
+
+import type { TurnReportKind, TurnRole } from '../model/defense-types'
 
 /**
  * The per-role look of a turn: both read as full-width blocks, the examiner as the bare ambient voice
@@ -43,3 +45,11 @@ export const TURN_STYLES: Record<TurnRole, TurnStyle> = {
 
 /** The type scale and weight every turn's role label is set in. */
 export const TURN_LABEL_CLASS = 'text-[11px] font-bold uppercase tracking-wide'
+
+/**
+ * The icon for each way a student's report on a reply goes, wherever the report is filed or read back.
+ */
+export const TURN_REPORT_ICONS: Record<TurnReportKind, LucideIcon> = {
+  praise: ThumbsUp,
+  failures: Flag,
+}

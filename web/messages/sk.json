@@ -725,6 +725,7 @@
       "reviewTitle": "Skontroluj prepis"
     },
     "placeholder": "Rozpíš sa…",
+    "praiseReplacedComplaint": "Nahradilo to tvoju spätnú väzbu k tejto odpovedi.",
     "removeFeedbackMessage": "Tvoja odpoveď na túto konverzáciu sa natrvalo odstráni.",
     "removeFeedbackTitle": "Odstrániť túto odpoveď?",
     "removeReportMessage": "Tvoja spätná väzba k tejto odpovedi sa natrvalo odstráni.",
@@ -735,6 +736,7 @@
       "missedTheMistake": "Nevšimla si moju chybu",
       "misunderstood": "Nepochopila moje riešenie",
       "other": "Iné",
+      "praise": "Toto mi pomohlo",
       "saidSomethingWrong": "Povedala niečo nesprávne",
       "tone": "Nepáčil sa mi jej tón"
     },
@@ -1570,7 +1572,8 @@
       "showCount": "Zobraziť {count} ďalších",
       "showLess": "Zobraziť menej",
       "showMore": "Zobraziť viac",
-      "submit": "Odoslať"
+      "submit": "Odoslať",
+      "undo": "Vrátiť"
     },
     "content": {
       "imageMissing": "Obrázok sa stratil",

@@ -41,6 +41,7 @@ import {
   transcriptsOf,
   withFinalMarks,
 } from './hosted-backend-memory'
+import { installTurnReports } from './hosted-backend-reports'
 import {
   asServedView,
   buildReadiness,
@@ -957,6 +958,9 @@ export async function installHostedBackend(
       body: JSON.stringify(servedSession(state, session)),
     })
   })
+
+  // What the student says about one of the examiner's replies
+  await installTurnReports(page, state)
 
   // A function which reads every conversation held against one problem out of what this page's backend holds
   const sessionsAbout = (problemId: string) => transcriptsOf(state, problemId)

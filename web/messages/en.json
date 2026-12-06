@@ -725,6 +725,7 @@
       "reviewTitle": "Check the transcription"
     },
     "placeholder": "Explain your thinking…",
+    "praiseReplacedComplaint": "That replaced your feedback on this reply.",
     "removeFeedbackMessage": "Your answer for this conversation will be permanently removed.",
     "removeFeedbackTitle": "Remove this answer?",
     "removeReportMessage": "Your feedback on this reply will be permanently removed.",
@@ -735,6 +736,7 @@
       "missedTheMistake": "She didn't spot my mistake",
       "misunderstood": "She didn't understand my solution",
       "other": "Something else",
+      "praise": "This helped me",
       "saidSomethingWrong": "She said something incorrect",
       "tone": "I didn't like her tone"
     },
@@ -1570,7 +1572,8 @@
       "showCount": "Show {count} more",
       "showLess": "Show less",
       "showMore": "Show more",
-      "submit": "Submit"
+      "submit": "Submit",
+      "undo": "Undo"
     },
     "content": {
       "imageMissing": "Image missing",
