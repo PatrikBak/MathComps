@@ -317,6 +317,16 @@
   @apply z-floating rounded-lg border border-foreground/10 bg-floating-panel text-foreground shadow-lg;
 }
 
+/* A floating panel's fill over the page: a step above the page */
+@utility floating-panel-over-page {
+  --color-floating-panel: var(--color-surface-raised);
+}
+
+/* A floating panel's fill over a card: the card's own colour */
+@utility floating-panel-over-card {
+  --color-floating-panel: var(--color-surface);
+}
+
 /* How an anchored panel arrives and leaves: fading and growing out of the edge it hangs from, and back the same
    way. It keys off the data-state and data-side attributes Radix writes, so it fits any Radix panel */
 @utility floating-panel-motion {

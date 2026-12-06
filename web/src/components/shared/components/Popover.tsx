@@ -3,10 +3,16 @@ import * as React from 'react'
 
 import { cn } from '../utils/css-utils'
 import {
-  FLOATING_PANEL_FILLS,
   type FloatingPanelContentProps,
+  type FloatingPanelSurface,
   WINDOW_EDGE_CLEARANCE_PX,
 } from './DropdownMenu'
+
+/** The fill of the panel over each surface it can open over. */
+const FILL_CLASS = {
+  page: 'floating-panel-over-page',
+  card: 'floating-panel-over-card',
+} satisfies Record<FloatingPanelSurface, string>
 
 /** Root component that manages open/close state of the popover. */
 export const Popover = PopoverPrimitive.Root
@@ -30,7 +36,7 @@ export const PopoverContent = React.forwardRef<
       sideOffset={sideOffset}
       className={cn(
         'floating-panel floating-panel-motion min-w-[8rem] p-1',
-        FLOATING_PANEL_FILLS[opensOver],
+        FILL_CLASS[opensOver],
         // No taller than the room the window leaves on its side of the trigger, scrolling the rest
         'max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain',
         className
