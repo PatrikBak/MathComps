@@ -1481,6 +1481,7 @@
       "beautyShort": "K",
       "clearScore": "{aspect}: vymazat hodnocení",
       "difficulty": "Náročnost",
+      "difficultyOf": "Náročnost pro kategorii {category}",
       "difficultyShort": "N",
       "lowerScore": "{aspect}: o desetinu méně",
       "name": "Jméno",

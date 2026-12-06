@@ -18,14 +18,25 @@ export const PROPOSAL_TITLE_MAX_LENGTH = 200
 /** The language most proposals are authored in, in a selection whose problems need every language. */
 export const PROPOSAL_AUTHORING_LANGUAGE = 'en' as const satisfies Locale
 
-/** Every aspect a reviewer rates a proposal on. */
-export const RATING_ASPECTS = ['beauty', 'difficulty'] as const
+/**
+ * How difficult a reviewer finds a proposal on one difficulty scale.
+ */
+export type DifficultyScore = {
+  /** The category of the scale the score is on, by name; null for the one scale naming no category. */
+  category: string | null
+  /** The score, to a tenth. */
+  score: number
+}
 
-/** One aspect a reviewer rates a proposal on. */
-export type RatingAspect = (typeof RATING_ASPECTS)[number]
-
-/** A reviewer's score for each aspect, on the olympiad scale in tenths, null for an aspect they give none. */
-export type RatingScores = Record<RatingAspect, number | null>
+/**
+ * A reviewer's scores of a proposal: its beauty, and its difficulty on each scale they score.
+ */
+export type RatingScores = {
+  /** The beauty, to a tenth; null for none. */
+  beauty: number | null
+  /** The difficulty on each scale scored, in the order the selection's scales run. */
+  difficulties: DifficultyScore[]
+}
 
 /** One reviewer's rating of a proposal, which scores at least one aspect. */
 export type ProposalRating = {
@@ -263,6 +274,15 @@ export type Organization = {
 export type SelectionData = {
   /** The categories the selection picks problems for, in the order they run. */
   categories: SelectionCategory[]
+  /** The highest beauty a reviewer can give a proposal, the lowest being one. */
+  beautyTop: number
+  /**
+   * Whether the reviewers rate a proposal's difficulty once for each category; where false, they rate one difficulty
+   * naming no category.
+   */
+  ratesDifficultyPerCategory: boolean
+  /** The highest difficulty a reviewer can give a proposal on every difficulty scale, the lowest being one. */
+  difficultyTop: number
   /** The names of the categories the reader leads, in the order they run. */
   leadCategories: string[]
   /** Every proposal in the selection, the set-aside and used ones included, lowest number first. */

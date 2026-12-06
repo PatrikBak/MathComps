@@ -4,8 +4,16 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { describeUser } from '@/components/features/profile/model/user-identity'
 
-import { averageScore } from '../model/selection-state'
-import type { ProposalRating, RatingAspect } from '../model/selection-types'
+import { useAspectNames } from '../hooks/use-aspect-names'
+import {
+  aspectKey,
+  averageScore,
+  headedAspects,
+  type RatingAspect,
+  scoreOn,
+} from '../model/rating-aspects'
+import type { ProposalRating } from '../model/selection-types'
+import { DifficultyHeading } from './DifficultyHeading'
 
 /** A score as the selection shows it: always to a tenth, the scale's step, and an average to a hundredth. */
 export const SCORE_FORMAT = { minimumFractionDigits: 1, maximumFractionDigits: 2 } as const
@@ -22,7 +30,8 @@ type RatingBreakdownProps = {
 
 /**
  * Who rated a problem and how, as a small table: a row per reviewer who scored any aspect shown, with the score they
- * gave each, then the average of each aspect over the reviewers who scored it.
+ * gave each, then the average of each aspect over the reviewers who scored it. The aspects' columns are named as
+ * {@link useAspectNames} names them.
  */
 export function RatingBreakdown({ ratings, aspects }: RatingBreakdownProps) {
   // Rating copy
@@ -31,23 +40,50 @@ export function RatingBreakdown({ ratings, aspects }: RatingBreakdownProps) {
   // Profile copy
   const tProfile = useTranslations('profile')
 
+  // Each aspect's names
+  const { namesOf } = useAspectNames(aspects)
+
+  // The aspects headed on their own, and the difficulties headed together
+  const { standalone, grouped } = headedAspects(aspects)
+
+  // Whether the header has the difficulties' heading, over a second row heading each of them
+  const hasDifficultyHeading = grouped.length > 0
+
+  // How many rows the header takes
+  const headerRows = hasDifficultyHeading ? 2 : 1
+
+  // A function which heads an aspect's column, spanning as many of the header's rows as asked
+  const headerOf = (aspect: RatingAspect, rowSpan?: number) => (
+    <th key={aspectKey(aspect)} rowSpan={rowSpan} className="px-1.5 text-right font-medium">
+      {namesOf(aspect).name}
+    </th>
+  )
+
   // The ratings scoring an aspect shown
-  const shown = ratings.filter((rating) => aspects.some((aspect) => rating[aspect] !== null))
+  const shown = ratings.filter((rating) =>
+    aspects.some((aspect) => scoreOn(rating, aspect) !== null)
+  )
 
   return (
     <table className="border-collapse text-xs hyphens-none">
-      {/* The aspects */}
-      <thead>
-        <tr className="text-muted">
-          <th className="pr-3 text-left font-medium">
+      {/* The aspects, the difficulties under their heading where they are grouped */}
+      <thead className="align-bottom text-muted">
+        {/* The first row, each header but the difficulties' heading spanning the second row where there is one */}
+        <tr>
+          <th rowSpan={headerRows} className="pr-3 text-left font-medium">
             <span className="sr-only">{t('name')}</span>
           </th>
-          {aspects.map((aspect) => (
-            <th key={aspect} className="px-1.5 text-right font-medium">
-              {t(aspect)}
-            </th>
-          ))}
+          {standalone.map((aspect) => headerOf(aspect, headerRows))}
+          {hasDifficultyHeading && (
+            <DifficultyHeading
+              columns={grouped.length}
+              className="px-1.5 pb-1 text-center font-medium"
+            />
+          )}
         </tr>
+
+        {/* The second row, the grouped difficulties' headers */}
+        {hasDifficultyHeading && <tr>{grouped.map((aspect) => headerOf(aspect))}</tr>}
       </thead>
 
       {/* A row per reviewer */}
@@ -57,11 +93,16 @@ export function RatingBreakdown({ ratings, aspects }: RatingBreakdownProps) {
             <th scope="row" className="pr-3 text-left font-normal">
               {describeUser(rating.rater, tProfile('defaultUser'))}
             </th>
-            {aspects.map((aspect) => (
-              <td key={aspect} className="px-1.5 text-right tabular-nums">
-                {rating[aspect] === null ? <NoScore /> : <Score score={rating[aspect]} />}
-              </td>
-            ))}
+            {aspects.map((aspect) => {
+              // The score this reviewer gave the aspect, none where they gave it none
+              const score = scoreOn(rating, aspect)
+
+              return (
+                <td key={aspectKey(aspect)} className="px-1.5 text-right tabular-nums">
+                  {score === null ? <NoScore /> : <Score score={score} />}
+                </td>
+              )
+            })}
           </tr>
         ))}
       </tbody>
@@ -77,7 +118,10 @@ export function RatingBreakdown({ ratings, aspects }: RatingBreakdownProps) {
             const average = averageScore(shown, aspect)
 
             return (
-              <td key={aspect} className="px-1.5 pt-0.5 text-right font-semibold tabular-nums">
+              <td
+                key={aspectKey(aspect)}
+                className="px-1.5 pt-0.5 text-right font-semibold tabular-nums"
+              >
                 {average === null ? <NoScore /> : <Score score={average} />}
               </td>
             )

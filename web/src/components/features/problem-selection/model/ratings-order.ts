@@ -1,20 +1,18 @@
-import { assertNever } from '@/components/shared/utils/assert-never'
 import type { TableSort } from '@/components/shared/utils/table-sort'
 
-import { averageScore } from './selection-state'
-import type { Proposal, RatingAspect } from './selection-types'
+import { aspectKey, averageScore, type RatingAspect, type RatingAspectKey } from './rating-aspects'
+import type { Proposal } from './selection-types'
 
 /**
  * A column the ratings table orders its problems by: their place in the order they run, or one aspect's average.
  */
-export type RatingsColumn = 'place' | RatingAspect
+export type RatingsColumn = 'place' | RatingAspectKey
 
-/** Which way each column reads when it is first pressed: places from the first, averages from the highest. */
-export const RATINGS_STARTS_ASCENDING: Record<RatingsColumn, boolean> = {
-  place: true,
-  beauty: false,
-  difficulty: false,
-}
+/** Which way the place column reads when it is first pressed: from the first problem. */
+export const PLACE_STARTS_ASCENDING = true
+
+/** Which way an aspect's column reads when it is first pressed: from the highest average. */
+export const AVERAGE_STARTS_ASCENDING = false
 
 /** The order the ratings table opens in: the order its problems run. */
 export const DEFAULT_RATINGS_SORT: TableSort<RatingsColumn> = { by: 'place', ascending: true }
@@ -22,46 +20,39 @@ export const DEFAULT_RATINGS_SORT: TableSort<RatingsColumn> = { by: 'place', asc
 /**
  * Orders problems for the ratings table. By place, the problems keep the order they come in, or turn it round. By an
  * aspect, the problems nobody scored on it stay last either way round, and two problems whose averages are level keep
- * the order they come in.
+ * the order they come in. A column naming no aspect the table shows leaves the problems in the order they come in.
  *
  * @param proposals - The problems, in the order they run.
  * @param sort - The order asked for.
+ * @param aspects - The aspects the table shows a column for.
  *
  * @returns The problems in that order.
  */
 export function sortByRatings(
   proposals: readonly Proposal[],
-  sort: TableSort<RatingsColumn>
+  sort: TableSort<RatingsColumn>,
+  aspects: readonly RatingAspect[]
 ): Proposal[] {
-  // Which column decides
-  switch (sort.by) {
-    // By place: the order they come in, or the same turned round
-    case 'place':
-      return sort.ascending ? [...proposals] : proposals.toReversed()
+  // By place: the order they come in, or the same turned round
+  if (sort.by === 'place') return sort.ascending ? [...proposals] : proposals.toReversed()
 
-    // By an aspect's average, the sort being stable, so level problems keep the order they come in
-    case 'beauty':
-    case 'difficulty': {
-      // The aspect whose averages decide
-      const aspect = sort.by
+  // The aspect whose averages decide, none where the column names no aspect the table shows
+  const aspect = aspects.find((candidate) => aspectKey(candidate) === sort.by)
 
-      // Which way round the column reads
-      const direction = sort.ascending ? 1 : -1
+  // A column naming no aspect shown, which leaves the problems in the order they come in
+  if (aspect === undefined) return [...proposals]
 
-      // The problems by the aspect's average
-      return proposals.toSorted((first, second) =>
-        compareAverages(
-          averageScore(first.ratings, aspect),
-          averageScore(second.ratings, aspect),
-          direction
-        )
-      )
-    }
+  // Which way round the column reads
+  const direction = sort.ascending ? 1 : -1
 
-    // Every column is handled above
-    default:
-      return assertNever(sort.by)
-  }
+  // The problems by the aspect's average, the sort being stable, so level problems keep the order they come in
+  return proposals.toSorted((first, second) =>
+    compareAverages(
+      averageScore(first.ratings, aspect),
+      averageScore(second.ratings, aspect),
+      direction
+    )
+  )
 }
 
 /**

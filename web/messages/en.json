@@ -1481,6 +1481,7 @@
       "beautyShort": "B",
       "clearScore": "{aspect}: clear the score",
       "difficulty": "Difficulty",
+      "difficultyOf": "Difficulty for {category}",
       "difficultyShort": "D",
       "lowerScore": "{aspect}: a tenth lower",
       "name": "Name",

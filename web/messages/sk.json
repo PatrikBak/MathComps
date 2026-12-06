@@ -1481,6 +1481,7 @@
       "beautyShort": "K",
       "clearScore": "{aspect}: vymazať hodnotenie",
       "difficulty": "Náročnosť",
+      "difficultyOf": "Náročnosť pre kategóriu {category}",
       "difficultyShort": "N",
       "lowerScore": "{aspect}: o desatinu menej",
       "name": "Meno",

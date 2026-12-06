@@ -26,6 +26,8 @@ type ScoreBarPreview = {
 type UseScoreBarOptions = {
   /** The score given; null for none. */
   score: number | null
+  /** The highest score on the scale. */
+  top: number
   /** Sets the score; null takes it back. */
   onScore: (score: number | null) => void
   /** Sets the score from a key, which may come again at once while the key is held; null takes it back. */
@@ -84,11 +86,16 @@ function fractionAlong(event: PointerEvent<HTMLElement>): number {
  * once and a drag carries it along, and a release or a key sets the score. A hovering mouse previews the step a press
  * would give.
  *
- * @param options - The score given and the ways to set it.
+ * @param options - The score given, the scale's top, and the ways to set the score.
  *
  * @returns The score to show, how to draw it, the way to set it, and the bar's handlers.
  */
-export function useScoreBar({ score, onScore, onKeyScore }: UseScoreBarOptions): UseScoreBarResult {
+export function useScoreBar({
+  score,
+  top,
+  onScore,
+  onKeyScore,
+}: UseScoreBarOptions): UseScoreBarResult {
   // The step a pointer shows in place of the score, none while no pointer does
   const [preview, setPreview] = useState<ScoreBarPreview | null>(null)
 
@@ -119,13 +126,13 @@ export function useScoreBar({ score, onScore, onKeyScore }: UseScoreBarOptions):
     isPressed.current = true
 
     // The step pressed, shown at once
-    setPreview({ score: scoreAt(fractionAlong(event)), look: 'pressed' })
+    setPreview({ score: scoreAt(fractionAlong(event), top), look: 'pressed' })
   }
 
   // A function which follows a press as it drags, or previews a hovering mouse's step
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     // The step under the pointer
-    const step = scoreAt(fractionAlong(event))
+    const step = scoreAt(fractionAlong(event), top)
 
     // A press going on carries the step along
     if (isPressed.current) {
@@ -155,7 +162,7 @@ export function useScoreBar({ score, onScore, onKeyScore }: UseScoreBarOptions):
     setPreview(null)
 
     // The step the pointer lets go on, set
-    setScore(scoreAt(fractionAlong(event)))
+    setScore(scoreAt(fractionAlong(event), top))
   }
 
   // A function which drops a press the browser called off
@@ -191,7 +198,7 @@ export function useScoreBar({ score, onScore, onKeyScore }: UseScoreBarOptions):
     setPreview(null)
 
     // The score the key moves to, set as a key's score
-    setIfMoved(key(score, event.shiftKey), onKeyScore)
+    setIfMoved(key(score, event.shiftKey, top), onKeyScore)
   }
 
   // The step a pointer shows, else the score given
