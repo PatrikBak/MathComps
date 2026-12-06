@@ -9,6 +9,7 @@ import { Button } from '@/components/shared/components/Button'
 import { ConfirmDialog } from '@/components/shared/components/ConfirmDialog'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
 import { Modal } from '@/components/shared/components/Modal'
+import { PagePanel } from '@/components/shared/components/StandInPanels'
 import { MATHILDA_NAME } from '@/constants/mathilda'
 import { useDeferredAnchorJump } from '@/hooks/use-deferred-anchor-jump'
 import { ROUTES } from '@/i18n/i18n'
@@ -129,7 +130,7 @@ export function MathildaLibraryModal({ isOpen, onClose }: MathildaLibraryModalPr
             uiState={uiState}
             className="flex flex-col items-center gap-3 py-8 text-center"
             empty={
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-foreground/10 bg-surface/30 px-8 py-14 text-center">
+              <PagePanel className="px-8 py-14">
                 <Bot size={36} className="mb-4 text-brand-light" />
                 <p className="text-base font-medium text-foreground">{t('libraryEmptyLead')}</p>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-muted hyphens-none">
@@ -145,7 +146,7 @@ export function MathildaLibraryModal({ isOpen, onClose }: MathildaLibraryModalPr
                     ),
                   })}
                 </p>
-              </div>
+              </PagePanel>
             }
             failed={
               <>

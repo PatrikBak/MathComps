@@ -4,8 +4,8 @@ import { ArrowDownUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, type RefObject, useState } from 'react'
 
-import { COMPACT_PANEL_CLASS } from '@/components/shared/components/EmptyState'
 import { SegmentedSwitch } from '@/components/shared/components/SegmentedSwitch'
+import { CompactPanel } from '@/components/shared/components/StandInPanels'
 import { WaitingChangeButton } from '@/components/shared/components/WaitingChangeButton'
 import { WindowVirtualList } from '@/components/shared/components/WindowVirtualList'
 import { assertNever } from '@/components/shared/utils/assert-never'
@@ -344,9 +344,9 @@ function PoolLayout({
 
   // A note saying why no problem shows
   const emptyNote = (
-    <div className={COMPACT_PANEL_CLASS}>
+    <CompactPanel>
       <p className="text-sm text-muted">{emptyLine}</p>
-    </div>
+    </CompactPanel>
   )
 
   // The layout asked for

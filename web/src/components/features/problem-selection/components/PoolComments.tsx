@@ -13,9 +13,9 @@ import {
 import { useCommentReply } from '@/components/features/comments/hooks/use-comment-reply'
 import { countAllComments } from '@/components/features/comments/utils/comment-utils'
 import { Button } from '@/components/shared/components/Button'
-import { COMPACT_PANEL_CLASS } from '@/components/shared/components/EmptyState'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
 import type { NumberReferenceRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
+import { CompactPanel } from '@/components/shared/components/StandInPanels'
 import { WaitingChangeButton } from '@/components/shared/components/WaitingChangeButton'
 import { WindowVirtualList } from '@/components/shared/components/WindowVirtualList'
 import { assertNever } from '@/components/shared/utils/assert-never'
@@ -211,11 +211,11 @@ export function PoolComments({ countSlot, orderSlot, toolsSlot, language }: Pool
       <div ref={listRef}>
         {threads.length === 0 ? (
           // Nothing said the search and the facets let through, or nothing said in the view on screen
-          <div className={COMPACT_PANEL_CLASS}>
+          <CompactPanel>
             <p className="text-sm text-muted">
               {t(isNarrowed(filters.filter) ? 'emptyCommentsFiltered' : 'emptyComments')}
             </p>
-          </div>
+          </CompactPanel>
         ) : (
           // The threads, only those near the window drawn. The list starts over on each filter change except the
           // search, on each order change, and on each board change the threads depend on. A thread joins the next one
@@ -303,15 +303,15 @@ function ThreadsPlaceholder({ uiState, onRetry }: ThreadsPlaceholderProps) {
       return (
         <FetchStatePlaceholder
           uiState={uiState}
-          className={COMPACT_PANEL_CLASS}
+          as={CompactPanel}
           empty={null}
           failed={
-            <div className={cn(COMPACT_PANEL_CLASS, 'text-sm text-muted')}>
+            <CompactPanel className="text-sm text-muted">
               <p>{t('commentsFailed')}</p>
               <Button size="sm" variant="secondary" onClick={onRetry}>
                 {tActions('retry')}
               </Button>
-            </div>
+            </CompactPanel>
           }
         />
       )
