@@ -47,6 +47,80 @@
   --color-glow: var(--color-violet-400);
   --color-glow-warm: var(--color-rose-400);
   --color-glow-cool: var(--color-green-500);
+
+  /* 6. Handout kinds. Each kind wears a hue on the brand's ladder: the bare name is the 500, -mid the 400, -light
+     the 300, -pale the 200. A hint wears an exercise's yellow under a name of its own */
+  --color-theorem: var(--color-green-500);
+  --color-theorem-mid: var(--color-green-400);
+  --color-theorem-light: var(--color-green-300);
+  --color-theorem-pale: var(--color-green-200);
+  --color-exercise: var(--color-yellow-500);
+  --color-exercise-mid: var(--color-yellow-400);
+  --color-exercise-light: var(--color-yellow-300);
+  --color-exercise-pale: var(--color-yellow-200);
+  --color-example: var(--color-blue-500);
+  --color-example-mid: var(--color-blue-400);
+  --color-example-light: var(--color-blue-300);
+  --color-example-pale: var(--color-blue-200);
+  --color-problem: var(--color-purple-500);
+  --color-problem-mid: var(--color-purple-400);
+  --color-problem-light: var(--color-purple-300);
+  --color-problem-pale: var(--color-purple-200);
+  --color-definition: var(--color-orange-500);
+  --color-definition-mid: var(--color-orange-400);
+  --color-definition-light: var(--color-orange-300);
+  --color-definition-pale: var(--color-orange-200);
+  --color-hint: var(--color-yellow-500);
+  --color-hint-mid: var(--color-yellow-400);
+  --color-hint-light: var(--color-yellow-300);
+  --color-hint-pale: var(--color-yellow-200);
+  --color-answer: var(--color-teal-500);
+  --color-answer-mid: var(--color-teal-400);
+  --color-answer-light: var(--color-teal-300);
+  --color-answer-pale: var(--color-teal-200);
+
+  /* 7. Decorative accents: a fixed set of hues where a hue only has to differ from its neighbours, such as the
+     guide's and the news' categories. The bare name is the 500, -mid the 400 */
+  --color-accent-amber: var(--color-amber-500);
+  --color-accent-amber-mid: var(--color-amber-400);
+  --color-accent-blue: var(--color-blue-500);
+  --color-accent-blue-mid: var(--color-blue-400);
+  --color-accent-cyan: var(--color-cyan-500);
+  --color-accent-cyan-mid: var(--color-cyan-400);
+  --color-accent-emerald: var(--color-emerald-500);
+  --color-accent-emerald-mid: var(--color-emerald-400);
+  --color-accent-indigo: var(--color-indigo-500);
+  --color-accent-indigo-mid: var(--color-indigo-400);
+  --color-accent-purple: var(--color-purple-500);
+  --color-accent-purple-mid: var(--color-purple-400);
+  --color-accent-red: var(--color-red-500);
+  --color-accent-red-mid: var(--color-red-400);
+  --color-accent-rose: var(--color-rose-500);
+  --color-accent-rose-mid: var(--color-rose-400);
+  --color-accent-sky: var(--color-sky-500);
+  --color-accent-sky-mid: var(--color-sky-400);
+  /* A faint indigo glow */
+  --color-accent-indigo-glow: rgba(129, 140, 248, 0.4);
+  /* Each news category's accent */
+  --color-news-archive: var(--color-accent-indigo);
+  --color-news-archive-mid: var(--color-accent-indigo-mid);
+  --color-news-handouts: var(--color-accent-emerald);
+  --color-news-handouts-mid: var(--color-accent-emerald-mid);
+  --color-news-competitions: var(--color-accent-amber);
+  --color-news-competitions-mid: var(--color-accent-amber-mid);
+  --color-news-development: var(--color-accent-cyan);
+  --color-news-development-mid: var(--color-accent-cyan-mid);
+  --color-news-misc: var(--color-accent-purple);
+  --color-news-misc-mid: var(--color-accent-purple-mid);
+
+  /* 8. Single marks */
+  /* The phone table of contents: its reading progress, its icon and its numbers */
+  --color-toc: var(--color-indigo-300);
+  /* Line art and equations drawn on a news cover's paper */
+  --color-cover-ink: var(--color-slate-800);
+  /* A review attempt that fell back to another model, and a verdict that flagged a draft */
+  --color-attempt-fallback: var(--color-amber-400);
+  --color-attempt-flagged: var(--color-red-400);
 }
 
 /* A viewport with room to spare: at least 640px wide and over 600px tall. A narrow phone falls short of the
@@ -304,6 +378,21 @@
 @utility page-backdrop {
   background: var(--color-background) var(--page-backdrop);
   background-attachment: fixed;
+}
+
+/* The surround of a paragraph a handout highlights: a fuchsia edge over a fuchsia-to-pink tint */
+@utility highlighted-paragraph {
+  @apply border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/10 to-pink-500/10;
+}
+
+/* The profile page's banner behind the avatar, indigo through purple to pink */
+@utility profile-banner {
+  @apply bg-gradient-to-r from-indigo-900/40 via-purple-900/40 to-pink-900/40;
+}
+
+/* The glow blurred behind the profile avatar, indigo to purple */
+@utility avatar-glow {
+  @apply bg-gradient-to-r from-indigo-500 to-purple-600;
 }
 
 /* The edge of a light control, filled only under the pointer, so whatever it stands on shows through it */

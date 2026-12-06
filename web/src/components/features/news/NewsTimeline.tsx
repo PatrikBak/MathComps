@@ -19,8 +19,21 @@ import { cn } from '@/components/shared/utils/css-utils'
 import { ROUTES } from '@/i18n/i18n'
 import { useRouter } from '@/i18n/navigation'
 
-import { CATEGORY_COLORS } from './news-colors'
-import { NEWS_CATEGORIES, type NewsArticle, type NewsTimelineItem } from './types'
+import {
+  NEWS_CATEGORIES,
+  type NewsArticle,
+  type NewsCategory,
+  type NewsTimelineItem,
+} from './types'
+
+/** The colours of the pill naming the category the list is filtered to, a faint fill under its text. */
+const ACTIVE_CATEGORY_CLASS = {
+  archive: 'bg-news-archive/10 text-news-archive-mid',
+  handouts: 'bg-news-handouts/10 text-news-handouts-mid',
+  competitions: 'bg-news-competitions/10 text-news-competitions-mid',
+  development: 'bg-news-development/10 text-news-development-mid',
+  misc: 'bg-news-misc/10 text-news-misc-mid',
+} satisfies Record<NewsCategory, string>
 
 /**
  * How many entries to show before the "older news" reveal.
@@ -172,8 +185,7 @@ export function NewsTimeline({ items }: NewsTimelineProps) {
             onClick={clearFilter}
             className={cn(
               'inline-flex items-center gap-1.5 min-h-11 px-3 text-sm font-medium rounded-md',
-              CATEGORY_COLORS[activeCategory].bg,
-              CATEGORY_COLORS[activeCategory].text,
+              ACTIVE_CATEGORY_CLASS[activeCategory],
               'hover:opacity-80 transition-opacity'
             )}
           >

@@ -4,14 +4,14 @@ import React from 'react'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
- * Color classes for a badge's text, background, and border.
+ * A badge's colors: its text, its fill and its edge.
  */
 type BadgePaletteEntry = {
-  /** Badge text color (e.g., `text-green-200`). */
+  /** The badge's text color. */
   text: string
-  /** Badge background fill (e.g., `bg-green-500/15`). */
+  /** The badge's fill. */
   bg: string
-  /** Badge outline border (e.g., `border-green-400/20`). */
+  /** The badge's edge. */
   border: string
 }
 
@@ -20,7 +20,7 @@ type BadgePaletteEntry = {
  * thing. The label takes the text color and the mark is a circle filled from the badge.
  */
 export type DisclosureAccent = {
-  /** Text color class the label and the chevron take (e.g., `text-yellow-300`). */
+  /** The color of the label and the chevron. */
   textColorClass: string
   /** The circle's own colors. */
   badge: BadgePaletteEntry

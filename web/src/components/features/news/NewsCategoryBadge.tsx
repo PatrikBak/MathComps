@@ -3,8 +3,16 @@ import { useTranslations } from 'next-intl'
 import { Eyebrow } from '@/components/shared/components/Eyebrow'
 import { ROUTES } from '@/i18n/i18n'
 
-import { CATEGORY_COLORS } from './news-colors'
 import { type NewsCategory } from './types'
+
+/** The text colour of each news category. */
+const CATEGORY_TEXT_CLASS = {
+  archive: 'text-news-archive-mid',
+  handouts: 'text-news-handouts-mid',
+  competitions: 'text-news-competitions-mid',
+  development: 'text-news-development-mid',
+  misc: 'text-news-misc-mid',
+} satisfies Record<NewsCategory, string>
 
 /**
  * Props for the {@link NewsCategoryBadge} component.
@@ -25,12 +33,9 @@ export function NewsCategoryBadge({ category }: NewsCategoryBadgeProps) {
   // Get the href for the category which will filter the news list
   const href = `${ROUTES.NEWS}?category=${category}`
 
-  // Fetch the color scheme mapping for the category
-  const scheme = CATEGORY_COLORS[category]
-
   // A colored eyebrow link (the primitive owns the focus ring + tap area)
   return (
-    <Eyebrow href={href} className={scheme.text}>
+    <Eyebrow href={href} className={CATEGORY_TEXT_CLASS[category]}>
       {t(category)}
     </Eyebrow>
   )

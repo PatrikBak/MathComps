@@ -13,7 +13,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/shared/components/DropdownMenu'
 import { LoadingSpinner } from '@/components/shared/components/LoadingSpinner'
-import { ACCENT_COLOR_MAP } from '@/components/shared/utils/accent-colors'
 import { cn } from '@/components/shared/utils/css-utils'
 import { useLanguageSwitcher } from '@/hooks/useLanguageSwitcher'
 import { LOCALE_NAMES, SUPPORTED_LOCALES } from '@/i18n/i18n'
@@ -48,8 +47,8 @@ export function LanguageSwitcher() {
           'text-sm font-medium text-foreground',
           'transition-all duration-300',
           'hover:text-foreground',
-          ACCENT_COLOR_MAP.indigo.hoverBg,
-          ACCENT_COLOR_MAP.indigo.hoverGlow
+          'hover:bg-accent-indigo/15',
+          'hover:shadow-[0_0_15px_var(--color-accent-indigo-glow)]'
         )}
         aria-label={t('change')}
       >

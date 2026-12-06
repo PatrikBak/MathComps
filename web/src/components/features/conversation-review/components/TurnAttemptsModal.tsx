@@ -126,6 +126,13 @@ function formatCost(format: ReturnType<typeof useFormatter>, cost: number): stri
  */
 type AttemptStatus = 'fallback' | 'rejected' | 'shipped'
 
+/** The colour each way a draft ended is named in: a fallback stands out, the rest stay muted. */
+const STATUS_TEXT_CLASS = {
+  fallback: 'text-attempt-fallback',
+  rejected: 'text-muted',
+  shipped: 'text-muted',
+} satisfies Record<AttemptStatus, string>
+
 /**
  * How a draft ended, or null where saying so would tell the reader nothing.
  *
@@ -219,14 +226,7 @@ function Attempt({ attempt, status, isAddressChecked }: AttemptProps) {
         </h3>
 
         {status !== null && (
-          <span
-            className={cn(
-              'text-xs',
-              status === 'fallback' ? 'text-amber-600 dark:text-amber-400' : 'text-muted'
-            )}
-          >
-            {t(status)}
-          </span>
+          <span className={cn('text-xs', STATUS_TEXT_CLASS[status])}>{t(status)}</span>
         )}
 
         <span className="text-xs text-muted">{formatDurationMs(attempt.durationMs)}</span>
@@ -322,7 +322,7 @@ function Verdict({ label, isFlagged, flagged, clean }: VerdictProps) {
     <li className="flex gap-2">
       <span className="w-24 shrink-0 text-muted">{label}</span>
 
-      <div className={isFlagged ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'}>
+      <div className={isFlagged ? 'text-attempt-flagged' : 'text-muted-foreground'}>
         <RichMathEditorRenderer content={isFlagged ? flagged : clean} />
       </div>
     </li>

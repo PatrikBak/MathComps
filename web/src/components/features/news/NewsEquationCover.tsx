@@ -30,7 +30,7 @@ export function NewsEquationCover({ html }: NewsEquationCoverProps) {
     <div ref={panelRef} className="flex h-full w-full items-center justify-center overflow-hidden">
       <div
         ref={contentRef}
-        className="whitespace-nowrap text-2xl text-slate-800"
+        className="whitespace-nowrap text-2xl text-cover-ink"
         style={{ transform: `scale(${scale})`, transformOrigin: 'center' }}
         dangerouslySetInnerHTML={{ __html: html }}
       />

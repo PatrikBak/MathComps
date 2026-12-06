@@ -7,7 +7,28 @@ import {
 } from '@/components/shared/components/DisclosurePanel'
 import { cn } from '@/components/shared/utils/css-utils'
 
-import { CARD_PALETTE, type HandoutEnvironmentType } from './handout-colors'
+import type { HandoutEnvironmentType } from './handout-content-types'
+
+/**
+ * The colours of a card's left edge and of its title.
+ */
+type CardPaletteEntry = {
+  /** The left edge. */
+  border: string
+  /** The title. */
+  title: string
+}
+
+/**
+ * The card colours of each kind of environment.
+ */
+const CARD_PALETTE: Record<HandoutEnvironmentType, CardPaletteEntry> = {
+  theorem: { border: 'border-theorem', title: 'text-theorem-light' },
+  exercise: { border: 'border-exercise', title: 'text-exercise-light' },
+  example: { border: 'border-example', title: 'text-example-light' },
+  problem: { border: 'border-problem', title: 'text-problem-light' },
+  definition: { border: 'border-definition', title: 'text-definition-light' },
+}
 
 /**
  * Props for the {@link CollapsibleCard} component.

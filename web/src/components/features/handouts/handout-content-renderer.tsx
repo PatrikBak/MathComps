@@ -269,12 +269,7 @@ export function renderRawContentBlock(
 
       // Highlighted paragraphs get a gradient card surround; plain ones render bare.
       return block.highligted ? (
-        <div
-          className={cn(
-            'relative my-6 rounded-lg border p-4 shadow-lg',
-            'border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/10 to-pink-500/10'
-          )}
-        >
+        <div className="highlighted-paragraph relative my-6 rounded-lg border p-4 shadow-lg">
           <div className="relative">{paragraphParts}</div>
         </div>
       ) : (

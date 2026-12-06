@@ -4,12 +4,10 @@ import React from 'react'
 
 import { AppLink } from '@/components/shared/components/AppLink'
 import { HelpTooltip } from '@/components/shared/components/HelpTooltip'
-import { ACCENT_COLOR_MAP, type AccentColor } from '@/components/shared/utils/accent-colors'
 import { cn } from '@/components/shared/utils/css-utils'
 import { getDisplayDomain } from '@/components/shared/utils/url-utils'
 
 import { InternationalCard } from '../components/guide-card-adapters'
-import { SCHOOL_LEVEL_COLORS, SCHOOL_LEVEL_PANEL_COLORS } from '../content/guide-colors'
 import { GUIDE_CONTENT } from '../content/guide-content'
 import type { Country, SchoolLevel } from '../content/guide-content-types'
 import { BulletList } from '../layout/BulletList'
@@ -18,6 +16,29 @@ import { GuideHeading } from '../layout/GuideHeading'
 import { GuideText } from '../layout/GuideText'
 import TipBox from '../layout/TipBox'
 import { DeckGrid, PageHeader } from './DeckPrimitives'
+
+/**
+ * The hue an organization's card tints toward on hover: its country's.
+ */
+type OrganizationAccent = 'blue' | 'red'
+
+/** The hover tint of each organization accent, on the card's border and its fill. */
+const ORGANIZATION_HOVER_CLASS = {
+  blue: 'hover:border-accent-blue-mid/20 hover:bg-accent-blue/15',
+  red: 'hover:border-accent-red-mid/20 hover:bg-accent-red/15',
+} satisfies Record<OrganizationAccent, string>
+
+/** The text colour of each school level. */
+const SCHOOL_LEVEL_TEXT_CLASS = {
+  elementary: 'text-accent-blue-mid',
+  highSchool: 'text-accent-amber-mid',
+} satisfies Record<SchoolLevel, string>
+
+/** The faint tint of each school level's card, on its border and its fill. */
+const SCHOOL_LEVEL_PANEL_CLASS = {
+  elementary: 'border-accent-blue/20 bg-accent-blue/5',
+  highSchool: 'border-accent-amber/20 bg-accent-amber/5',
+} satisfies Record<SchoolLevel, string>
 
 /**
  * Props for the {@link OrganizationLink} component.
@@ -30,7 +51,7 @@ type OrganizationLinkProps = {
   /** The organization's display name. */
   name: string
   /** The accent color the card tints toward on hover. */
-  accent: AccentColor
+  accent: OrganizationAccent
 }
 
 /**
@@ -48,8 +69,7 @@ function OrganizationLink({ href, country, name, accent }: OrganizationLinkProps
       newTab
       className={cn(
         'flex items-center gap-3 rounded-lg border border-foreground/10 bg-surface/30 p-3 transition-colors',
-        ACCENT_COLOR_MAP[accent].hoverBorder,
-        ACCENT_COLOR_MAP[accent].hoverBg
+        ORGANIZATION_HOVER_CLASS[accent]
       )}
     >
       <FlagIcon country={country} flagHeight={24} flagWidth={32} />
@@ -80,8 +100,8 @@ type CategoryCardProps = {
 function CategoryCard({ level, title, items }: CategoryCardProps) {
   // The level-tinted card: a title over its bullets
   return (
-    <div className={cn('rounded-xl border p-4 sm:p-5', SCHOOL_LEVEL_PANEL_COLORS[level])}>
-      <GuideHeading level="h3" className={cn('mb-3', SCHOOL_LEVEL_COLORS[level])}>
+    <div className={cn('rounded-xl border p-4 sm:p-5', SCHOOL_LEVEL_PANEL_CLASS[level])}>
+      <GuideHeading level="h3" className={cn('mb-3', SCHOOL_LEVEL_TEXT_CLASS[level])}>
         {title}
       </GuideHeading>
       <BulletList items={items} />
@@ -157,11 +177,15 @@ export function OlympiadPage() {
         {/* Composed categories sentence — one paragraph, two colored spans */}
         <GuideText as="p">
           {tGuide('sections.mathOlympiad.categoriesIntro')}{' '}
-          <span className={cn('whitespace-nowrap font-semibold', SCHOOL_LEVEL_COLORS.elementary)}>
+          <span
+            className={cn('whitespace-nowrap font-semibold', SCHOOL_LEVEL_TEXT_CLASS.elementary)}
+          >
             {tGuide('sections.mathOlympiad.elementary')}
           </span>{' '}
           {tGuide('sections.mathOlympiad.and')}{' '}
-          <span className={cn('whitespace-nowrap font-semibold', SCHOOL_LEVEL_COLORS.highSchool)}>
+          <span
+            className={cn('whitespace-nowrap font-semibold', SCHOOL_LEVEL_TEXT_CLASS.highSchool)}
+          >
             {tGuide('sections.mathOlympiad.highSchool')}
           </span>
           {tGuide('sections.mathOlympiad.categoriesOutro')}

@@ -3,11 +3,9 @@ import { Heart, Lightbulb } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 
-import { ACCENT_COLOR_MAP } from '@/components/shared/utils/accent-colors'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 
-import { TIP_BOX_VARIANTS } from '../content/guide-colors'
 import { GuideHeading } from './GuideHeading'
 import { GuideText } from './GuideText'
 
@@ -17,8 +15,8 @@ import { GuideText } from './GuideText'
 const tipBoxVariants = cva('mt-4 rounded-lg border p-4 sm:mt-5 sm:p-5', {
   variants: {
     variant: {
-      tip: TIP_BOX_VARIANTS.tip,
-      brand: TIP_BOX_VARIANTS.brand,
+      tip: 'border-accent-amber/20 bg-accent-amber/5',
+      brand: 'border-brand/25 bg-brand/5',
     },
   },
   defaultVariants: {
@@ -71,7 +69,7 @@ export default function TipBox({ children, variant, label }: TipBoxProps) {
       case null:
         // Tip block: amber accent, lightbulb glyph (the default scheme)
         return {
-          accentColor: ACCENT_COLOR_MAP.amber.text,
+          accentColor: 'text-accent-amber-mid',
           label: tDeck('tipLabel'),
           iconNode: <Lightbulb size={20} />,
         }

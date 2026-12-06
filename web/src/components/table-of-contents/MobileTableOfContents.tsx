@@ -66,7 +66,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
         {/* How much of the page is scrolled through, filling the strip's top hairline */}
         <div className="absolute inset-x-0 -top-px h-px" aria-hidden="true">
           <div
-            className="h-full origin-left bg-indigo-300"
+            className="h-full origin-left bg-toc"
             style={{ transform: `scaleX(${scrollProgress})` }}
           />
         </div>
@@ -112,7 +112,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
                       <span
                         className={cn(
                           'flex w-6 shrink-0 justify-end self-center tabular-nums',
-                          isActive ? 'text-focus-foreground' : 'text-indigo-300'
+                          isActive ? 'text-focus-foreground' : 'text-toc'
                         )}
                       >
                         {item.icon ?? item.label}
@@ -149,10 +149,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
           {/* Label: the section being read, or the contents' name while open or before any section is known */}
           {isOpen || activeItem === undefined ? (
             <>
-              <TableOfContentsIcon
-                className="h-4 w-4 shrink-0 text-indigo-300"
-                aria-hidden="true"
-              />
+              <TableOfContentsIcon className="h-4 w-4 shrink-0 text-toc" aria-hidden="true" />
               <span className="min-w-0 flex-1 font-medium text-foreground">
                 {t('tableOfContents')}
               </span>
@@ -160,7 +157,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
           ) : (
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
               <span className="sr-only">{t('tableOfContents')}:</span>
-              <span className="shrink-0 tabular-nums text-indigo-300">
+              <span className="shrink-0 tabular-nums text-toc">
                 {activeItem.icon ?? activeItem.label}
               </span>
               <span className="truncate font-medium text-foreground">{activeItem.title}</span>

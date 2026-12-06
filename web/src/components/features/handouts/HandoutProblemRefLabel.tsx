@@ -1,6 +1,6 @@
 import { cn } from '@/components/shared/utils/css-utils'
 
-import { ENVIRONMENT_TEXT_COLOR } from './handout-colors'
+import type { HandoutEnvironmentType } from './handout-content-types'
 import type { HandoutProblemLabel } from './handout-problem-label'
 
 /**
@@ -13,6 +13,15 @@ const TITLE_EMPHASIS_CLASS = {
   muted: 'text-muted',
   strong: 'font-medium text-foreground',
 } satisfies Record<HandoutProblemRefEmphasis, string>
+
+/** The colour of each kind of environment's label. */
+const ENVIRONMENT_TEXT_CLASS = {
+  theorem: 'text-theorem-light',
+  exercise: 'text-exercise-light',
+  example: 'text-example-light',
+  problem: 'text-problem-light',
+  definition: 'text-definition-light',
+} satisfies Record<HandoutEnvironmentType, string>
 
 /**
  * Props for the {@link HandoutProblemRefLabel} component.
@@ -39,7 +48,7 @@ export function HandoutProblemRefLabel({ label, emphasis }: HandoutProblemRefLab
       <span className={cn('truncate', TITLE_EMPHASIS_CLASS[emphasis])}>{label.handoutTitle}</span>
 
       {label.environment !== null && (
-        <span className={cn('shrink-0', ENVIRONMENT_TEXT_COLOR[label.environment.type])}>
+        <span className={cn('shrink-0', ENVIRONMENT_TEXT_CLASS[label.environment.type])}>
           {label.environment.label}
         </span>
       )}
