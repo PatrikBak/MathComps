@@ -1,5 +1,20 @@
 [
   {
+    "id": "UL79OavWUg2KVZOg5WIZG",
+    "slug": "school-round-a-warm-up-results",
+    "title": {
+      "sk": "Výsledky prípravy na školské kolo A",
+      "cs": "Výsledky přípravy na školní kolo A",
+      "en": "School round A warm-up results"
+    },
+    "date": "2026-12-08",
+    "category": "competitions",
+    "cover": {
+      "kind": "icon",
+      "name": "trophy"
+    }
+  },
+  {
     "id": "NgBOsLsgZxj9ehu5SN-9o",
     "slug": "discord",
     "title": {
