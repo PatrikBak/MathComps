@@ -27,8 +27,8 @@
     "total": "Tvoje body spolu: {total}",
     "feedback": "Na stránke kola nájdeš svoje body a prípadne aj komentáre k hodnoteniu. Ak ti niečo nie je jasné, môžeš sa tam opýtať.",
     "roundLink": "Otvoriť stránku kola",
-    "discordBeforeClose": "Ak nám chceš povedať, ako sa ti kolo páčilo, príď na náš Discord. O úlohách sa tam rozprávajme až po {date}, keď sa kolo uzavrie.",
-    "discordAfterClose": "Ak nám chceš povedať, ako sa ti kolo páčilo, alebo sa porozprávať o úlohách, príď na náš Discord.",
+    "discordBeforeClose": "Pomôž nám vylepšiť MathComps a podeľ sa s nami na Discorde o nápady, otázky alebo čokoľvek iné. Po skončení kola {date} sa tam môžeš vyjadriť aj k úlohám.",
+    "discordAfterClose": "Pomôž nám vylepšiť MathComps a podeľ sa s nami na Discorde o nápady, otázky alebo čokoľvek iné. Môžeš sa tam vyjadriť aj k úlohám.",
     "discordLink": "Pridať sa na Discord"
   }
 }

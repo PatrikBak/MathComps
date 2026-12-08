@@ -27,8 +27,8 @@
     "total": "Your total: {total}",
     "feedback": "Your marks are on the round's page, along with any comments on the marking. If something's unclear, you can ask there.",
     "roundLink": "Open the round's page",
-    "discordBeforeClose": "If you'd like to tell us how you liked the round, come to our Discord. Let's keep the problems themselves for after {date} (Central European Time), when the round closes.",
-    "discordAfterClose": "If you'd like to tell us how you liked the round or talk about the problems, come to our Discord.",
+    "discordBeforeClose": "Help us improve MathComps and share your ideas, questions or anything else with us on Discord. Once the round closes on {date} (Central European Time), you can comment on the problems there too.",
+    "discordAfterClose": "Help us improve MathComps and share your ideas, questions or anything else with us on Discord. You can comment on the problems there too.",
     "discordLink": "Join the Discord"
   }
 }
