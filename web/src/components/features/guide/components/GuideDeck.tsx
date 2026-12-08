@@ -65,7 +65,7 @@ function ArrowButton({
       onClick={onClick}
       className={cn(
         'flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-hairline bg-card p-3.5 text-left transition-colors',
-        'hover:border-brand hover:bg-brand/tint disabled:opacity-30 disabled:hover:border-hairline disabled:hover:bg-card',
+        'hover:border-brand hover:bg-brand/tint disabled:opacity-disabled disabled:hover:border-hairline disabled:hover:bg-card',
         direction === 'next' && 'flex-row-reverse text-right'
       )}
     >

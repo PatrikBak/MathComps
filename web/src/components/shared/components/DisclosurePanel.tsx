@@ -69,7 +69,7 @@ export function DisclosurePanel({ label, accent, badgeContent, children }: Discl
 
         <ChevronRight
           size={16}
-          className="ml-auto opacity-70 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+          className="ml-auto opacity-dim transition-transform group-open:rotate-90 motion-reduce:transition-none"
         />
       </summary>
 

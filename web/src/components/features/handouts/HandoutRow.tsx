@@ -58,7 +58,7 @@ export function HandoutRow({ handout, locale }: HandoutRowProps) {
 
       {/* Author byline */}
       <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-        <User className="h-3 w-3 shrink-0 opacity-70" aria-hidden />
+        <User className="h-3 w-3 shrink-0 opacity-dim" aria-hidden />
         <span className="truncate">{joinAuthors(handout.authors, 2)}</span>
       </p>
     </AppLink>

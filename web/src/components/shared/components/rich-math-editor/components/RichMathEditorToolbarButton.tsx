@@ -43,7 +43,7 @@ export function ToolbarButton({
       aria-pressed={isPressed}
       {...buttonProps}
       className={cn(
-        'flex shrink-0 items-center transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+        'flex shrink-0 items-center transition-colors disabled:cursor-not-allowed disabled:opacity-disabled',
         'focus-ring-inset',
         isRow
           ? [

@@ -121,10 +121,9 @@ function DefensePageText({
         {/* Text */}
         <div
           inert={isLocked}
-          className={cn(
-            'flex min-h-0 flex-1 flex-col transition-opacity',
-            isLocked && 'opacity-40'
-          )}
+          // Only its own inert attribute fades it: the inert: variant also matches everything inside an inert
+          // ancestor, such as the page behind a dialog
+          className="flex min-h-0 flex-1 flex-col transition-opacity [&[inert]]:opacity-disabled"
         >
           <RichMathEditor
             // A page of its own starts an editor of its own, and so does its text arriving, since an editor shut

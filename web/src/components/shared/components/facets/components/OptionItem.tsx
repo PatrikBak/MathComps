@@ -165,7 +165,7 @@ export const OptionItem = memo(function OptionItem({
         checked ? 'bg-focus/tint' : 'hover:bg-hover',
         // Drawn as an edge rather than a fill, so it reads apart from the tint saying it is standing
         'focus-ring-for-input focus-ring-inset',
-        isZeroCount && 'opacity-85',
+        isZeroCount && 'opacity-dim',
         'select-none'
       )}
     >

@@ -191,7 +191,7 @@ function SortableListRow({
       style={style}
       className={cn(
         'col-span-full grid grid-cols-subgrid items-center gap-x-2 rounded-lg px-2 py-1.5 hover:bg-hover transition-colors',
-        isDragging && 'opacity-50 z-10'
+        isDragging && 'opacity-dim z-10'
       )}
     >
       {/* Drag handle */}

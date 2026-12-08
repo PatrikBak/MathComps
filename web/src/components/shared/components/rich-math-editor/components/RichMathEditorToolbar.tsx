@@ -17,7 +17,6 @@ import {
 import { useTranslations } from 'next-intl'
 import { Fragment, type ReactNode } from 'react'
 
-import { cn } from '@/components/shared/utils/css-utils'
 import { useDeviceCapabilities } from '@/hooks/use-device-capabilities'
 import { type UseFilePickerResult } from '@/hooks/use-file-picker'
 import { useRowOverflow } from '@/hooks/use-row-overflow'
@@ -232,10 +231,9 @@ export function RichMathEditorToolbar({
         ref={attachRow}
         // Nothing for the tools to act on while the preview stands in for the text
         inert={isPreviewShown}
-        className={cn(
-          'flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden transition-opacity',
-          isPreviewShown && 'opacity-40'
-        )}
+        // Only its own inert attribute fades it: the inert: variant also matches everything inside an inert
+        // ancestor, such as the page behind a dialog
+        className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden transition-opacity [&[inert]]:opacity-disabled"
       >
         {/* The tools the row has room for */}
         {tools.slice(0, visibleCount).map((tool) => (

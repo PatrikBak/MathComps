@@ -76,7 +76,7 @@ export default function AdminTestPanel() {
         <button
           onClick={callWhoami}
           disabled={api.state !== 'ready' || isCalling}
-          className="rounded-md bg-wash px-3 py-1.5 text-sm font-medium text-foreground hover:bg-wash-strong disabled:opacity-50"
+          className="rounded-md bg-wash px-3 py-1.5 text-sm font-medium text-foreground hover:bg-wash-strong disabled:opacity-disabled"
         >
           {isCalling ? 'Calling…' : 'Call /admin/whoami'}
         </button>

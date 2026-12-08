@@ -63,7 +63,7 @@ export const PopoverItem = React.forwardRef<
     className={cn(
       'relative flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-left text-sm transition-colors focus:outline-hidden',
       'hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground',
-      'disabled:pointer-events-none disabled:opacity-50',
+      'disabled:pointer-events-none disabled:opacity-disabled',
       className
     )}
     {...props}

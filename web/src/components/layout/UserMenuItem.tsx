@@ -32,8 +32,6 @@ const USER_MENU_ROW_CLASS: Record<UserMenuItemVariant, string> = {
  * Props every user menu item takes.
  */
 type UserMenuItemBaseProps = {
-  /** Whether the menu item is disabled */
-  disabled?: boolean
   /** Where the item is drawn */
   variant: UserMenuItemVariant
   /** Called when the item is picked */
@@ -45,7 +43,17 @@ type UserMenuItemBaseProps = {
  */
 type FixedUserMenuItemProps = UserMenuItemBaseProps & {
   /** Which of those items it is */
-  type: 'mathilda' | 'defenseReview' | 'profile' | 'signOut'
+  type: 'mathilda' | 'defenseReview' | 'signOut'
+}
+
+/**
+ * Props of the item opening the user's profile.
+ */
+type ProfileUserMenuItemProps = UserMenuItemBaseProps & {
+  /** The kind of item: the one opening the profile */
+  type: 'profile'
+  /** Whether the item is disabled */
+  disabled?: boolean
 }
 
 /**
@@ -61,7 +69,10 @@ type OrganizationUserMenuItemProps = UserMenuItemBaseProps & {
 /**
  * Props for the {@link UserMenuItem} component.
  */
-type UserMenuItemProps = FixedUserMenuItemProps | OrganizationUserMenuItemProps
+type UserMenuItemProps =
+  | FixedUserMenuItemProps
+  | ProfileUserMenuItemProps
+  | OrganizationUserMenuItemProps
 
 /**
  * Props for the {@link UserMenuTile} component.
@@ -120,7 +131,10 @@ export function UserMenuHeading({ id, variant, tile, children }: UserMenuHeading
  */
 export const UserMenuItem = (props: UserMenuItemProps) => {
   // What every item takes
-  const { disabled = false, variant, onClick } = props
+  const { variant, onClick } = props
+
+  // Whether the item is disabled, which only the profile item can be
+  const disabled = props.type === 'profile' && props.disabled === true
 
   // The copy the items' labels come from
   const tCommon = useTranslations('common')
@@ -220,7 +234,7 @@ export const UserMenuItem = (props: UserMenuItemProps) => {
         // Radix focuses an item when the pointer enters it, so a focus ring would double as a hover
         // style. The highlight is the indicator for both routes.
         'focus:outline-hidden data-[highlighted]:bg-hover data-[highlighted]:text-foreground',
-        disabled ? 'opacity-50 cursor-default pointer-events-none' : 'cursor-pointer'
+        'cursor-pointer aria-disabled:cursor-default aria-disabled:opacity-disabled aria-disabled:pointer-events-none'
       )
 
       // A Radix menu item over a button for an action, or over a link for a page
@@ -286,7 +300,7 @@ export const UserMenuItem = (props: UserMenuItemProps) => {
       const mobileClasses = cn(
         USER_MENU_ROW_CLASS.mobile,
         'hover:text-foreground hover:bg-hover rounded-xl transition-all duration-200',
-        disabled ? 'opacity-50 cursor-default pointer-events-none' : 'cursor-pointer'
+        'cursor-pointer aria-disabled:cursor-default aria-disabled:opacity-disabled aria-disabled:pointer-events-none'
       )
 
       // A button for an action, or a link for a page
