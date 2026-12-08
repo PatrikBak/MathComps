@@ -454,7 +454,7 @@ test.describe('narrowing the pool', () => {
     await expect(cardOf(page, SET_ASIDE)).toBeVisible()
 
     // Dimmed
-    await expect(cardOf(page, SET_ASIDE)).toHaveCSS('opacity', '0.7')
+    await expect(cardOf(page, SET_ASIDE)).toHaveCSS('opacity', '0.85')
 
     // Counted as set aside
     await expect(
