@@ -35,7 +35,7 @@ export function DefensePhotoCapNote({ photos, className }: DefensePhotoCapNotePr
 
   // The note, in the error colour once some photos have to go
   return (
-    <p className={cn('text-sm', photos.isOverFull ? 'text-error' : 'text-muted', className)}>
+    <p className={cn('text-sm', photos.isOverFull ? 'text-error-light' : 'text-muted', className)}>
       {photos.isOverFull
         ? t('overFull', { max: maxPhotos, count: excess })
         : t('full', { max: maxPhotos })}

@@ -17,8 +17,6 @@ const PADDING_CLASSES: Record<ReviewNotePadding, string> = {
 type ReviewNoteSurfaceProps = {
   /** The note it stands for. */
   noteId: string
-  /** Whether the note has been settled, which fades it back. */
-  isResolved: boolean
   /** Whether something outside the list points at this note. */
   isPointedAt: boolean
   /** How much room to leave around it. */
@@ -40,7 +38,6 @@ type ReviewNoteSurfaceProps = {
  */
 export function ReviewNoteSurface({
   noteId,
-  isResolved,
   isPointedAt,
   padding,
   children,
@@ -51,7 +48,6 @@ export function ReviewNoteSurface({
       className={cn(
         'rounded-xl border border-hairline bg-wash',
         PADDING_CLASSES[padding],
-        isResolved && 'opacity-60',
         // A ring, the same mark the conversation carries for the reply a note is being written against
         isPointedAt && 'ring-2 ring-inset ring-focus/edge-strong'
       )}

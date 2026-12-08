@@ -26,13 +26,18 @@ import {
   type NewsTimelineItem,
 } from './types'
 
-/** The colours of the pill naming the category the list is filtered to, a faint fill under its text. */
+/**
+ * The colours of the pill naming the category the list is filtered to: a faint fill under its text,
+ * deepening under the pointer.
+ */
 const ACTIVE_CATEGORY_CLASS = {
-  archive: 'bg-news-archive/tint text-news-archive-mid',
-  handouts: 'bg-news-handouts/tint text-news-handouts-mid',
-  competitions: 'bg-news-competitions/tint text-news-competitions-mid',
-  development: 'bg-news-development/tint text-news-development-mid',
-  misc: 'bg-news-misc/tint text-news-misc-mid',
+  archive: 'bg-news-archive/tint text-news-archive-mid hover:bg-news-archive/tint-strong',
+  handouts: 'bg-news-handouts/tint text-news-handouts-mid hover:bg-news-handouts/tint-strong',
+  competitions:
+    'bg-news-competitions/tint text-news-competitions-mid hover:bg-news-competitions/tint-strong',
+  development:
+    'bg-news-development/tint text-news-development-mid hover:bg-news-development/tint-strong',
+  misc: 'bg-news-misc/tint text-news-misc-mid hover:bg-news-misc/tint-strong',
 } satisfies Record<NewsCategory, string>
 
 /**
@@ -186,7 +191,7 @@ export function NewsTimeline({ items }: NewsTimelineProps) {
             className={cn(
               'inline-flex items-center gap-1.5 min-h-11 px-3 text-sm font-medium rounded-md',
               ACTIVE_CATEGORY_CLASS[activeCategory],
-              'hover:opacity-80 transition-opacity'
+              'transition-colors'
             )}
           >
             {tCategories(activeCategory)}

@@ -41,12 +41,7 @@ export function AdminNoteFeedItem({ item, onOpenNote }: AdminNoteFeedItemProps) 
   const tProfile = useTranslations('profile')
 
   return (
-    <ReviewNoteSurface
-      noteId={item.note.id}
-      isResolved={item.note.resolvedAt !== null}
-      isPointedAt={false}
-      padding="roomy"
-    >
+    <ReviewNoteSurface noteId={item.note.id} isPointedAt={false} padding="roomy">
       <div className="flex items-start justify-between gap-3">
         {/* The note itself */}
         <div className="min-w-0 flex-1">

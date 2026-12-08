@@ -67,7 +67,7 @@ export function GradeFinalPress({
       {/* Whether the grade is final, or the press making it so */}
       {isFinal ? (
         // A final grade, which says so and offers nothing
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-success-light">
           <Check size={16} strokeWidth={3} aria-hidden />
           {t('final')}
         </p>

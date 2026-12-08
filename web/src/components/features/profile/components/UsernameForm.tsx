@@ -94,7 +94,7 @@ export function UsernameForm({ onSubmit, isSaving }: UsernameFormProps) {
 
       {/* What the name breaks */}
       {error !== null && (
-        <p role="alert" className="mt-1.5 text-xs text-error">
+        <p role="alert" className="mt-1.5 text-xs text-error-light">
           {error}
         </p>
       )}

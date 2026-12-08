@@ -155,6 +155,6 @@ export function Score({ score }: ScoreProps) {
  * The mark standing in for a missing number.
  */
 export function NoScore() {
-  // A faint dash in the score's place
-  return <span className="text-faint">–</span>
+  // A dash in the score's place
+  return <span className="text-muted">–</span>
 }

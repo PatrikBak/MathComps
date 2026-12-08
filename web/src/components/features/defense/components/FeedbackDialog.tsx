@@ -310,33 +310,39 @@ function FeedbackQuestion<TValue extends string>({
         aria-describedby={note === null ? undefined : `${groupId}-note`}
         className="flex flex-col"
       >
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className={cn(
-              'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
-              picked.includes(option.value)
-                ? 'bg-wash-strong text-foreground'
-                : 'text-muted-foreground hover:bg-hover'
-            )}
-          >
-            <input
-              type={style.inputType}
-              name={groupId}
-              value={option.value}
-              checked={picked.includes(option.value)}
-              onChange={() => handlePick(option.value)}
-              data-autofocus={option.value === focusedValue ? '' : undefined}
-              className={cn(style.inputClass, 'shrink-0')}
-            />
-            <span>
-              {option.label}
-              {option.value === requiresComment && (
-                <span className="text-muted"> ({requiresCommentHint})</span>
+        {options.map((option) => {
+          // Whether this answer is among those picked, which fills its row lighter and reads its hint in the brighter grey
+          const isPicked = picked.includes(option.value)
+
+          return (
+            <label
+              key={option.value}
+              className={cn(
+                'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
+                isPicked ? 'bg-wash-strong text-foreground' : 'text-muted-foreground hover:bg-hover'
               )}
-            </span>
-          </label>
-        ))}
+            >
+              <input
+                type={style.inputType}
+                name={groupId}
+                value={option.value}
+                checked={isPicked}
+                onChange={() => handlePick(option.value)}
+                data-autofocus={option.value === focusedValue ? '' : undefined}
+                className={cn(style.inputClass, 'shrink-0')}
+              />
+              <span>
+                {option.label}
+                {option.value === requiresComment && (
+                  <span className={isPicked ? 'text-muted-foreground' : 'text-muted'}>
+                    {' '}
+                    ({requiresCommentHint})
+                  </span>
+                )}
+              </span>
+            </label>
+          )
+        })}
       </div>
 
       {/* Whatever the list of answers can't say */}
@@ -377,7 +383,7 @@ function FeedbackQuestion<TValue extends string>({
             size="sm"
             onClick={onRemove}
             disabled={isPending}
-            className="mr-auto hover:bg-error/tint hover:text-error"
+            className="mr-auto hover:bg-error/tint hover:text-error-light"
           >
             {tActions('remove')}
           </Button>

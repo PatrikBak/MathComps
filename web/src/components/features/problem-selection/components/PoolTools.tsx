@@ -44,10 +44,10 @@ export function PoolTools({ mode, filters, counts }: PoolToolsProps) {
           value={filters.filter.query}
           onChange={(event) => filters.setField('query', event.target.value)}
           placeholder={t('searchPlaceholder')}
-          // Drawn as light and as tall as the facet pills below, since it sits on the page itself
+          // See-through until the pointer is over it, and as tall as the facet pills below, since it sits on
+          // the page itself
           className={cn(
-            'form-input py-1.5 pl-9 placeholder:text-muted focus-visible:field-focus',
-            'light-control'
+            'form-input bg-transparent py-1.5 pl-9 placeholder:text-muted hover:bg-hover focus-visible:field-focus'
           )}
         />
       </label>

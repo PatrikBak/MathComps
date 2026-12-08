@@ -28,11 +28,18 @@
   --color-focus-light: var(--color-indigo-400);
   --color-focus-tint: var(--color-indigo-100);
   --color-focus-foreground: white;
+  /* The focus hue as an opaque fill under white text, dark enough to stay readable at 85% opacity */
+  --color-focus-solid: var(--color-indigo-600);
   --color-error: var(--color-red-500);
+  --color-error-light: var(--color-red-300);
   --color-error-foreground: white;
+  /* The error hue as an opaque fill under white text, dark enough to stay readable at 85% opacity */
+  --color-error-solid: var(--color-red-700);
   --color-success: var(--color-emerald-500);
+  --color-success-light: var(--color-emerald-300);
   --color-success-foreground: white;
   --color-warning: var(--color-orange-500);
+  --color-warning-light: var(--color-orange-300);
   --color-warning-foreground: white;
   --color-info: var(--color-sky-500);
   --color-info-light: var(--color-sky-300);
@@ -102,7 +109,8 @@
   --color-accent-indigo-glow: rgba(129, 140, 248, 0.4);
   /* Each news category's accent */
   --color-news-archive: var(--color-accent-indigo);
-  --color-news-archive-mid: var(--color-accent-indigo-mid);
+  /* A step lighter than the accent's mid, to stay readable on the category's tint */
+  --color-news-archive-mid: var(--color-indigo-300);
   --color-news-handouts: var(--color-accent-emerald);
   --color-news-handouts-mid: var(--color-accent-emerald-mid);
   --color-news-competitions: var(--color-accent-amber);
@@ -110,7 +118,8 @@
   --color-news-development: var(--color-accent-cyan);
   --color-news-development-mid: var(--color-accent-cyan-mid);
   --color-news-misc: var(--color-accent-purple);
-  --color-news-misc-mid: var(--color-accent-purple-mid);
+  /* A step lighter than the accent's mid, to stay readable on the category's tint */
+  --color-news-misc-mid: var(--color-purple-300);
 
   /* 8. Single marks */
   /* The phone table of contents: its reading progress, its icon and its numbers */
@@ -136,9 +145,8 @@
   /* A firmer soft fill: a picked option, a washed control under the pointer, a count pill, a key cap, a loading
      block, a track */
   --color-wash-strong: color-mix(in oklab, var(--color-foreground) 10%, transparent);
-  /* The faintest grey: a dash for nothing, a list marker, a chevron, placeholder text, the edge of a field or a
-     checkbox */
-  --color-faint: color-mix(in oklab, var(--color-muted) 60%, transparent);
+  /* The faintest grey, never for text: the edge of a field, a chevron, a bullet */
+  --color-faint: color-mix(in oklab, var(--color-muted) 70%, transparent);
   /* A panel's wash, its loading block, a disabled field */
   --color-panel: color-mix(in oklab, var(--color-surface) 25%, transparent);
   /* A card, a secondary button, a sheet */
@@ -198,9 +206,9 @@
   /* Scroll offset for anchor links - the header height plus breathing room, derived so it can't drift */
   --scroll-offset: calc(var(--header-height) + 12px);
 
-  /* Keyboard focus's mark, an outline in the focus colour. A forced-colors theme keeps an outline and drops a
-     box-shadow */
-  --focus-outline: 2px solid var(--color-focus);
+  /* Keyboard focus's mark, an outline in the light focus colour. A forced-colors theme keeps an outline and drops
+     a box-shadow */
+  --focus-outline: 2px solid var(--color-focus-light);
 
   /*
    * The stacking ladder. Every layer that can cover another one names its rung here, and reaches it
@@ -294,7 +302,7 @@
   /* Keyboard focus's colour, set on every element. An element that transitions its colours then grows the mark
      in, rather than fading it over from its text colour */
   * {
-    outline-color: var(--color-focus);
+    outline-color: var(--color-focus-light);
   }
 
   /* Keyboard focus, marked the same on every element. In the base layer, so a utility can adjust the mark, or
@@ -470,7 +478,7 @@
 
 /* A mark warning about something, in the theme's warning colour */
 @utility warning-mark {
-  @apply rounded-md bg-warning/tint text-warning;
+  @apply rounded-md bg-warning/tint text-warning-light;
 }
 
 /* Draws the focus outline inside the element's edge, for a control in a box that clips what sits past it, or
@@ -499,10 +507,10 @@
   }
 }
 
-/* A text field's own focus mark: its edge in the focus colour and a faint halo round it. It goes under a focus
-   variant, the field's own focus, or for a frame round a field the focus of the field inside */
+/* A text field's own focus mark: its edge in the light focus colour and a faint halo round it. It goes under a
+   focus variant, the field's own focus, or for a frame round a field the focus of the field inside */
 @utility field-focus {
-  @apply border-focus/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-focus)_var(--opacity-edge),transparent)];
+  @apply border-focus-light shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-focus)_var(--opacity-edge),transparent)];
 }
 
 html {
@@ -518,7 +526,7 @@ html {
     @apply w-full bg-raised border border-faint text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
   }
   .form-input::placeholder {
-    @apply text-faint;
+    @apply text-muted;
   }
   .form-input:hover {
     @apply border-muted;
@@ -538,11 +546,12 @@ html {
     @apply bg-panel cursor-not-allowed opacity-60;
   }
 
-  /* Form checkbox and radio, drawn from the palette. Unpicked, a faint box the surface shows through; picked,
-     filled in the focus hue with its mark in white. */
+  /* Form checkbox and radio, drawn from the palette. Unpicked, a box the surface shows through, its edge in the
+     muted colour so it holds against a hovered row or a dimmed one; picked, filled in the focus hue with its
+     mark in white */
   .form-checkbox,
   .form-radio {
-    @apply h-4 w-4 shrink-0 appearance-none border border-faint bg-wash transition-colors duration-0;
+    @apply h-4 w-4 shrink-0 appearance-none border border-muted bg-wash transition-colors duration-0;
     background-position: center;
     background-repeat: no-repeat;
     background-size: 100% 100%;
@@ -559,7 +568,7 @@ html {
   /* Under the pointer an unpicked box's edge firms up, while a picked one keeps its edge in the focus hue */
   .form-checkbox:hover:not(:disabled, :checked, :indeterminate),
   .form-radio:hover:not(:disabled, :checked) {
-    @apply border-muted;
+    @apply border-muted-foreground;
   }
 
   .form-checkbox:checked,

@@ -22,8 +22,8 @@ type CountBadgeTheme = {
  * How a highlighted count is tinted, in each hue.
  */
 const HIGHLIGHTED_THEMES: Record<CountBadgeColor, CountBadgeTheme> = {
-  indigo: { badgeClass: 'bg-focus text-focus-foreground', iconClass: 'text-focus' },
-  red: { badgeClass: 'bg-error text-error-foreground', iconClass: 'text-error' },
+  indigo: { badgeClass: 'bg-focus-solid text-focus-foreground', iconClass: 'text-focus-light' },
+  red: { badgeClass: 'bg-error-solid text-error-foreground', iconClass: 'text-error-light' },
 }
 
 /**

@@ -20,16 +20,16 @@ type ConfirmVariantStyle = {
 /** The icon and confirm-button styling for each variant. */
 const VARIANT_STYLES: Record<ConfirmVariant, ConfirmVariantStyle> = {
   danger: {
-    icon: 'bg-error/tint text-error',
-    confirmButton: 'bg-error hover:brightness-90 text-error-foreground',
+    icon: 'bg-error/tint text-error-light',
+    confirmButton: 'bg-error/fill hover:bg-error/fill-strong text-error-foreground',
   },
   warning: {
-    icon: 'bg-warning/tint text-warning',
-    confirmButton: 'bg-warning hover:brightness-90 text-warning-foreground',
+    icon: 'bg-warning/tint text-warning-light',
+    confirmButton: 'bg-warning/fill hover:bg-warning/fill-strong text-warning-foreground',
   },
   default: {
-    icon: 'bg-focus/tint text-focus',
-    confirmButton: 'bg-brand hover:bg-brand-hover text-brand-foreground',
+    icon: 'bg-focus/tint text-focus-light',
+    confirmButton: 'bg-brand/fill hover:bg-brand/fill-strong text-brand-foreground',
   },
 }
 

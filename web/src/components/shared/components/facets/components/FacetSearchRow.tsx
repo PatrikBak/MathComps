@@ -80,8 +80,7 @@ export function FacetSearchRow({
           placeholder={placeholder}
           className={cn(
             'h-8 sm:h-9 w-full rounded-md border px-2.5 sm:px-3 text-xs sm:text-sm text-foreground placeholder-muted',
-            'form-input py-0 focus-visible:field-focus',
-            'light-control',
+            'form-input bg-transparent py-0 hover:bg-hover focus-visible:field-focus',
             query.length > 0 && 'pr-8 sm:pr-9'
           )}
         />

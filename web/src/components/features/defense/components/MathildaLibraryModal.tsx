@@ -120,8 +120,8 @@ export function MathildaLibraryModal({ isOpen, onClose }: MathildaLibraryModalPr
           // against still being read
           <FetchStatePlaceholder
             uiState={conversation.uiState}
-            empty={<p className="text-sm text-error">{t('historyError')}</p>}
-            failed={<p className="text-sm text-error">{t('historyError')}</p>}
+            empty={<p className="text-sm text-error-light">{t('historyError')}</p>}
+            failed={<p className="text-sm text-error-light">{t('historyError')}</p>}
             className="flex flex-col items-center gap-3 py-8 text-center"
           />
         ) : defenses.length === 0 ? (
@@ -150,7 +150,7 @@ export function MathildaLibraryModal({ isOpen, onClose }: MathildaLibraryModalPr
             }
             failed={
               <>
-                <p className="text-sm text-error">{t('historyError')}</p>
+                <p className="text-sm text-error-light">{t('historyError')}</p>
                 <Button variant="secondary" size="sm" onClick={refresh}>
                   {tActions('retry')}
                 </Button>

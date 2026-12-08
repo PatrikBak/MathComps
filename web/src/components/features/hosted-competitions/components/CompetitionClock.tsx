@@ -31,8 +31,8 @@ type ClockModeColors = {
  */
 const CLOCK_MODE_COLORS: Record<ClockDisplayMode, ClockModeColors> = {
   minutes: { reading: 'text-foreground', icon: 'text-muted' },
-  closing: { reading: 'text-warning', icon: 'text-warning' },
-  final: { reading: 'text-error', icon: 'text-error' },
+  closing: { reading: 'text-warning-light', icon: 'text-warning-light' },
+  final: { reading: 'text-error-light', icon: 'text-error-light' },
 }
 
 /**

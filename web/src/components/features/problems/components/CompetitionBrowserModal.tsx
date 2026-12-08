@@ -234,7 +234,7 @@ export function CompetitionBrowserModal({
             <Loader2 className="h-6 w-6 animate-spin text-muted" />
           </div>
         ) : uiState.kind === 'failed' ? (
-          <div className="text-center py-12 text-error">
+          <div className="text-center py-12 text-error-light">
             <p>{tProblems('loadCompetitionsFailed')}</p>
           </div>
         ) : filteredSeasons.length === 0 ? (

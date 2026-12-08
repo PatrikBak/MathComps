@@ -88,7 +88,7 @@ export function ProblemCardActions({
   const likeLabel = problem.liked ? tProblems('unlike') : tProblems('like')
 
   // The mark's colour, by whether the problem carries it
-  const markColorClass = problem.marked ? 'text-success' : 'text-muted'
+  const markColorClass = problem.marked ? 'text-success-light' : 'text-muted'
 
   // Whether anybody has commented on the problem
   const hasComments = problem.commentCount > 0

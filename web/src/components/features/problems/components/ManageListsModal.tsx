@@ -246,7 +246,7 @@ function SortableListRow({
 
             {/* Stop sharing — only when shared */}
             {list.isShared && (
-              <DropdownMenuItem className="text-error" onSelect={handleStopSharing}>
+              <DropdownMenuItem className="text-error-light" onSelect={handleStopSharing}>
                 <div className="flex items-center gap-2">
                   <X size={14} />
                   <span>{t('unshareList')}</span>
@@ -265,7 +265,7 @@ function SortableListRow({
             </DropdownMenuItem>
 
             {/* Delete */}
-            <DropdownMenuItem className="text-error" onSelect={() => onDelete(list)}>
+            <DropdownMenuItem className="text-error-light" onSelect={() => onDelete(list)}>
               <div className="flex items-center gap-2">
                 <Trash2 size={14} />
                 <span>{t('deleteList')}</span>
@@ -306,7 +306,7 @@ function SortableListRow({
                     handleStopSharing()
                     close()
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-error hover:bg-hover transition-colors"
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-error-light hover:bg-hover transition-colors"
                 >
                   <X size={14} />
                   {t('unshareList')}
@@ -337,7 +337,7 @@ function SortableListRow({
       {/* Delete button — opens confirm dialog */}
       <button
         onClick={() => onDelete(list)}
-        className="hidden sm:flex w-7 h-7 items-center justify-center rounded-md text-muted hover:text-error hover:bg-hover transition-colors"
+        className="hidden sm:flex w-7 h-7 items-center justify-center rounded-md text-muted hover:text-error-light hover:bg-hover transition-colors"
         title={t('deleteList')}
       >
         <Trash2 size={15} />

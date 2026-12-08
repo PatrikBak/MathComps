@@ -70,7 +70,7 @@ export function Select({ options, value, onChange, placeholder, className }: Sel
                 only reaches a real input */}
             <span className="min-w-0 flex items-center gap-2 truncate">
               <TruncatedText
-                className={selectedOption === undefined ? 'text-faint' : 'text-foreground'}
+                className={selectedOption === undefined ? 'text-muted' : 'text-foreground'}
               >
                 {selectedOption?.label ?? placeholder}
               </TruncatedText>

@@ -37,7 +37,7 @@ const buttonVariants = cva(
         outline: 'border border-hairline text-foreground hover:bg-hover hover:border-faint',
         link: 'text-link hover:text-link-hover hover:underline',
         danger:
-          'bg-error/tint border border-error/edge text-error hover:bg-error/tint-strong hover:border-error/edge-strong',
+          'bg-error/tint border border-error/edge text-error-light hover:bg-error/tint-strong hover:border-error/edge-strong',
       },
       size: {
         // A fixed height holds one line only, so the label never wraps

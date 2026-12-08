@@ -278,7 +278,7 @@ export function DefenseTurn({
         >
           <Layers size={14} />
           {draftCount > 1 && (
-            <span className="absolute right-0 top-0 text-[9px] font-semibold leading-none">
+            <span className="absolute right-0 top-0 text-[9px] font-semibold leading-none text-muted">
               {draftCount}
             </span>
           )}

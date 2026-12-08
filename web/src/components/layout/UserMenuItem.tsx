@@ -171,7 +171,7 @@ export const UserMenuItem = (props: UserMenuItemProps) => {
         )
       case 'defenseReview':
         return (
-          <UserMenuTile className="bg-warning/tint text-warning">
+          <UserMenuTile className="bg-warning/tint text-warning-light">
             <Inbox className="w-5 h-5" />
           </UserMenuTile>
         )
@@ -183,14 +183,14 @@ export const UserMenuItem = (props: UserMenuItemProps) => {
         )
       case 'signOut':
         return (
-          <UserMenuTile className="bg-error/tint text-error">
+          <UserMenuTile className="bg-error/tint text-error-light">
             <LogOut className="w-5 h-5" />
           </UserMenuTile>
         )
       case 'organization':
         // The organization's initial, kept out of the item's accessible name, which the label beside it already gives
         return (
-          <UserMenuTile className="bg-success/tint text-success">
+          <UserMenuTile className="bg-success/tint text-success-light">
             <span aria-hidden className="text-sm font-semibold">
               {props.organization.name[0]}
             </span>

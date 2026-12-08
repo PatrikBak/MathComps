@@ -83,7 +83,7 @@ export const DefenseHistoryMenu = memo(function DefenseHistoryMenu({
           <Button variant="secondary" size="sm" className="gap-1.5" aria-label={t('history')}>
             <History size={15} className="sm:hidden" />
             <span className="hidden sm:inline">{t('history')}</span>
-            <span className="grid min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-brand-foreground">
+            <span className="grid min-w-[18px] place-items-center rounded-full bg-brand/fill-strong px-1 text-[11px] font-bold text-brand-foreground">
               {sessions.length}
             </span>
             <ChevronDown size={14} className="hidden sm:inline" />
@@ -152,7 +152,7 @@ export const DefenseHistoryMenu = memo(function DefenseHistoryMenu({
                     size="icon"
                     aria-label={t('deleteSession')}
                     onClick={() => askToDelete(session)}
-                    className="absolute inset-y-0 right-0 h-auto w-11 rounded-md hover:bg-error/tint hover:text-error"
+                    className="absolute inset-y-0 right-0 h-auto w-11 rounded-md hover:bg-error/tint hover:text-error-light"
                   >
                     <Trash2 size={15} />
                   </Button>

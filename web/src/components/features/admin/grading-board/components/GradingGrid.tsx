@@ -126,7 +126,7 @@ export function GradingGrid({
               <tr key={row.user.id} className="border-t border-hairline-faint">
                 {/* Where they stand */}
                 <td className="w-px whitespace-nowrap py-0.5 pl-5 pr-1 text-right tabular-nums text-muted sm:pl-6 sm:py-1.5">
-                  {rankOf(standings, row) ?? <span className="text-faint">–</span>}
+                  {rankOf(standings, row) ?? <span className="text-muted">–</span>}
                 </td>
 
                 {/* Who, whether they may still write, and where they are from and in school on a phone */}
@@ -171,7 +171,7 @@ export function GradingGrid({
                   {/* The number sits centred under Σ, and the final check hangs off it without moving it */}
                   <span className="relative inline-block">
                     {row.total === null ? (
-                      <span className="text-faint">–</span>
+                      <span className="text-muted">–</span>
                     ) : (
                       <span
                         className={
@@ -185,7 +185,7 @@ export function GradingGrid({
                       <Check
                         size={12}
                         strokeWidth={3}
-                        className="absolute left-full top-1/2 ml-0.5 -translate-y-1/2 text-success"
+                        className="absolute left-full top-1/2 ml-0.5 -translate-y-1/2 text-success-light"
                         aria-label={t('final')}
                       />
                     )}

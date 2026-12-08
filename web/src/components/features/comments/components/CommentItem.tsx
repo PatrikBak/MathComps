@@ -308,9 +308,7 @@ export function CommentItem({
                     placement="top"
                     content={tComments('lastEdited', { date: formatCommentTime(editedAt) })}
                   >
-                    <span className="ml-1 cursor-help opacity-80 hover:opacity-100 italic">
-                      {tComments('edited')}
-                    </span>
+                    <span className="ml-1 cursor-help italic">{tComments('edited')}</span>
                   </Tooltip>
                 )}
               </span>
@@ -368,7 +366,7 @@ export function CommentItem({
                 {onDelete && (
                   <button
                     onClick={() => setShowDeleteConfirm(true)}
-                    className="flex items-center gap-1 text-xs text-muted hover:text-error"
+                    className="flex items-center gap-1 text-xs text-muted hover:text-error-light"
                     title={tComments('delete')}
                   >
                     <Trash2 size={14} />
@@ -519,7 +517,7 @@ function ReactionControl({ kind, reactions, isPressed, onPress }: ReactionContro
     <div
       className={cn(
         'flex items-center gap-2 text-xs tabular-nums',
-        isPressed ? 'text-focus' : 'text-muted'
+        isPressed ? 'text-focus-light' : 'text-muted'
       )}
     >
       {/* Icon */}

@@ -82,7 +82,7 @@ function ContactField({
       </div>
       {/* Validation error */}
       {error && (
-        <p role="alert" className="mt-1 text-xs sm:text-sm text-error">
+        <p role="alert" className="mt-1 text-xs sm:text-sm text-error-light">
           {error}
         </p>
       )}

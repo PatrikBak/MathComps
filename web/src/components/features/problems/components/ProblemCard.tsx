@@ -142,7 +142,7 @@ export function ProblemCard({
           // Edged in the focus hue while its similar problems are open
           areSimilarShown && 'border-focus/edge',
           // Dimmed once marked as dealt with
-          problem.marked && 'opacity-50'
+          problem.marked && 'opacity-85'
         )}
       >
         {/* Header: the problem's name, then what can be done to it */}
