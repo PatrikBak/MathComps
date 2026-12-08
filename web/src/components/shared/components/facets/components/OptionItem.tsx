@@ -162,7 +162,7 @@ export const OptionItem = memo(function OptionItem({
     <div
       className={cn(
         'flex items-center gap-2 sm:gap-3 rounded-md transition-colors',
-        checked ? 'bg-focus/15' : 'hover:bg-foreground/5',
+        checked ? 'bg-focus/tint' : 'hover:bg-hover',
         // Drawn as an edge rather than a fill, so it reads apart from the tint saying it is standing
         'focus-ring-for-input focus-ring-inset',
         isZeroCount && 'opacity-50',

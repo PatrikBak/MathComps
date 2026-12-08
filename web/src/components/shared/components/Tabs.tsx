@@ -89,7 +89,7 @@ export function Tabs<TId extends string>({
       className="flex min-h-0 flex-1 flex-col"
     >
       {/* The strip and whatever sits at its end, over one rule */}
-      <div className="flex shrink-0 items-center border-b border-foreground/10">
+      <div className="flex shrink-0 items-center border-b border-hairline">
         {/* The strip itself, which scrolls sideways rather than wrapping when the tabs outgrow it */}
         <TabList
           ref={setStrip}

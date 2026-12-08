@@ -79,7 +79,7 @@ export function GuideSearch({ isOpen, onOpenChange }: GuideSearchProps) {
         onClick={() => onOpenChange(true)}
         aria-label={t('open')}
         title={t('open')}
-        className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full border border-foreground/15 text-muted transition-colors hover:border-brand hover:text-foreground"
+        className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full border border-hairline-strong text-muted transition-colors hover:border-brand hover:text-foreground"
       >
         <Search size={16} />
       </button>
@@ -93,7 +93,7 @@ export function GuideSearch({ isOpen, onOpenChange }: GuideSearchProps) {
         className="max-w-xl overflow-hidden p-0"
       >
         {/* Query input */}
-        <div className="flex items-center gap-3 border-b border-foreground/10 px-4 py-3">
+        <div className="flex items-center gap-3 border-b border-hairline px-4 py-3">
           <Search size={18} className="shrink-0 text-muted" />
           <input
             type="text"
@@ -122,7 +122,7 @@ export function GuideSearch({ isOpen, onOpenChange }: GuideSearchProps) {
               onMouseEnter={() => setSelected(index)}
               className={cn(
                 'flex items-stretch rounded-lg transition-colors',
-                index === selected ? 'bg-brand/15' : 'hover:bg-foreground/5'
+                index === selected ? 'bg-brand/tint' : 'hover:bg-hover'
               )}
             >
               {/* Default action: reveal the card in the deck */}
@@ -135,7 +135,7 @@ export function GuideSearch({ isOpen, onOpenChange }: GuideSearchProps) {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex flex-wrap items-center gap-x-2">
                     <span className="font-medium text-foreground">{entry.title}</span>
-                    <span className="rounded-full border border-brand/30 px-2 py-0.5 text-[11px] text-brand-light">
+                    <span className="rounded-full border border-brand/edge px-2 py-0.5 text-[11px] text-brand-light">
                       {labels.page[entry.page]}
                     </span>
                   </span>
@@ -156,7 +156,7 @@ export function GuideSearch({ isOpen, onOpenChange }: GuideSearchProps) {
                   onClick={() => openLink(entry)}
                   aria-label={t('openLink')}
                   title={t('openLink')}
-                  className="flex shrink-0 items-center rounded-r-lg px-3 text-muted transition-colors hover:bg-foreground/10 hover:text-brand-light focus-ring-inset"
+                  className="flex shrink-0 items-center rounded-r-lg px-3 text-muted transition-colors hover:bg-hover hover:text-brand-light focus-ring-inset"
                 >
                   <ArrowUpRight size={16} />
                 </button>
@@ -166,7 +166,7 @@ export function GuideSearch({ isOpen, onOpenChange }: GuideSearchProps) {
         </div>
 
         {/* Key hints */}
-        <div className="flex gap-4 border-t border-foreground/10 px-4 py-2 text-xs text-muted">
+        <div className="flex gap-4 border-t border-hairline px-4 py-2 text-xs text-muted">
           {/* Result-dependent hints, only meaningful once there's something to act on */}
           {results.length > 0 && (
             <>

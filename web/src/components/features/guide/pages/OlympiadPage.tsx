@@ -24,8 +24,8 @@ type OrganizationAccent = 'blue' | 'red'
 
 /** The hover tint of each organization accent, on the card's border and its fill. */
 const ORGANIZATION_HOVER_CLASS = {
-  blue: 'hover:border-accent-blue-mid/20 hover:bg-accent-blue/15',
-  red: 'hover:border-accent-red-mid/20 hover:bg-accent-red/15',
+  blue: 'hover:border-accent-blue-mid/edge hover:bg-accent-blue/tint',
+  red: 'hover:border-accent-red-mid/edge hover:bg-accent-red/tint',
 } satisfies Record<OrganizationAccent, string>
 
 /** The text colour of each school level. */
@@ -36,8 +36,8 @@ const SCHOOL_LEVEL_TEXT_CLASS = {
 
 /** The faint tint of each school level's card, on its border and its fill. */
 const SCHOOL_LEVEL_PANEL_CLASS = {
-  elementary: 'border-accent-blue/20 bg-accent-blue/5',
-  highSchool: 'border-accent-amber/20 bg-accent-amber/5',
+  elementary: 'border-accent-blue/edge bg-accent-blue/wash',
+  highSchool: 'border-accent-amber/edge bg-accent-amber/wash',
 } satisfies Record<SchoolLevel, string>
 
 /**
@@ -68,7 +68,7 @@ function OrganizationLink({ href, country, name, accent }: OrganizationLinkProps
       external
       newTab
       className={cn(
-        'flex items-center gap-3 rounded-lg border border-foreground/10 bg-surface/30 p-3 transition-colors',
+        'flex items-center gap-3 rounded-lg border border-hairline bg-panel p-3 transition-colors',
         ORGANIZATION_HOVER_CLASS[accent]
       )}
     >

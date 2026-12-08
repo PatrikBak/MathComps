@@ -19,7 +19,7 @@ const TILE_BORDER: Record<DefensePhoto['kind'], string> = {
   reading: '',
   read: '',
   inserted: '',
-  failed: 'border-error/40',
+  failed: 'border-error/edge',
 }
 
 /**
@@ -78,7 +78,7 @@ function DefensePhotoTile({ photo, number, actions }: DefensePhotoTileProps) {
       // Still being read, which the strip's status line says in words
       case 'reading':
         return (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface/60">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-scrim">
             <Loader2 className="size-5 animate-spin text-foreground" aria-hidden="true" />
           </div>
         )
@@ -91,7 +91,7 @@ function DefensePhotoTile({ photo, number, actions }: DefensePhotoTileProps) {
       // The reading failed, which the photo is marked with
       case 'failed':
         return (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface/60">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-scrim">
             <TriangleAlert className="size-5 text-error" aria-hidden="true" />
           </div>
         )
@@ -126,7 +126,7 @@ function DefensePhotoTile({ photo, number, actions }: DefensePhotoTileProps) {
           variant="ghost"
           size="icon"
           shape="pill"
-          className="absolute right-1 top-1 size-6 bg-surface/90 hover:bg-surface"
+          className="absolute right-1 top-1 size-6 bg-surface hover:bg-surface"
           aria-label={t('remove')}
           title={t('remove')}
           onClick={actions.onRemove}

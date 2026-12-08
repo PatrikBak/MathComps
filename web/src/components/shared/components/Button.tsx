@@ -28,17 +28,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-brand/40 border border-foreground/10 text-brand-foreground hover:bg-brand/60 hover:border-muted/60 hover:shadow-lg',
+          'bg-brand/fill border border-hairline text-brand-foreground hover:bg-brand/fill-strong hover:border-faint hover:shadow-lg',
         secondary:
-          'bg-surface/40 border border-foreground/10 text-muted hover:bg-surface/60 hover:border-muted/60 hover:text-muted-foreground',
-        ghost: 'text-muted hover:text-foreground hover:bg-foreground/5',
+          'bg-card border border-hairline text-muted hover:bg-raised hover:border-faint hover:text-muted-foreground',
+        ghost: 'text-muted hover:text-foreground hover:bg-hover',
         subtle:
-          'bg-foreground/5 border border-foreground/10 text-foreground hover:bg-foreground/10 hover:border-muted/60',
-        outline:
-          'border border-foreground/10 text-foreground hover:bg-foreground/5 hover:border-muted/60',
+          'bg-wash border border-hairline text-foreground hover:bg-wash-strong hover:border-faint',
+        outline: 'border border-hairline text-foreground hover:bg-hover hover:border-faint',
         link: 'text-link hover:text-link-hover hover:underline',
         danger:
-          'bg-error/15 border border-error/30 text-error hover:bg-error/25 hover:border-error/50',
+          'bg-error/tint border border-error/edge text-error hover:bg-error/tint-strong hover:border-error/edge-strong',
       },
       size: {
         // A fixed height holds one line only, so the label never wraps

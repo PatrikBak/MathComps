@@ -93,6 +93,7 @@ const SPONSOR_LOGOS: SponsorLogo[] = [
     label: 'Wincent',
     logoUrl: '/sponsors/wincent-logo-white.svg',
     aspectRatio: '594.67 / 116.29',
+    // eslint-disable-next-line no-restricted-syntax -- the sponsor's own brand colour, not a theme colour
     linkClassName: 'text-[#B49032] hover:text-[#B49032]/80',
     spanClassName: 'w-[132px] sm:w-[168px] opacity-90',
   },
@@ -102,7 +103,7 @@ const SPONSOR_LOGOS: SponsorLogo[] = [
     // Cropped to its artwork
     logoUrl: '/sponsors/gtf-logo-white.svg',
     aspectRatio: '656 / 391',
-    linkClassName: 'text-foreground/90 hover:text-foreground',
+    linkClassName: 'text-muted-foreground hover:text-foreground',
     // Scaled up via transform, leaving the layout box height untouched
     spanClassName: 'h-11 scale-[1.2] sm:h-14',
   },
@@ -184,7 +185,7 @@ export default function AboutProjectSection() {
         </div>
 
         {/* Who supports it */}
-        <div className="mt-8 border-t border-foreground/10 pt-8">
+        <div className="mt-8 border-t border-hairline pt-8">
           {/* The personal note */}
           <p className="text-[15px] leading-relaxed text-muted-foreground">
             {t.rich('supportNote', {

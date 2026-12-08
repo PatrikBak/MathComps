@@ -134,7 +134,7 @@ export function RatingsMark({ ratings }: RatingsMarkProps) {
         type="button"
         aria-label={t('ratedBy', { count: ratings.length })}
         className={cn(
-          'inline-flex items-center gap-1 rounded-md bg-foreground/[0.06] px-1.5 py-0.5 text-xs tabular-nums',
+          'inline-flex items-center gap-1 rounded-md bg-wash px-1.5 py-0.5 text-xs tabular-nums',
           'text-muted transition-colors hover:text-foreground'
         )}
       >

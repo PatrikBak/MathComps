@@ -24,16 +24,16 @@ type ChipTint = {
  * A chip standing for something filtered on: a deeper focus tint, edged.
  */
 const SELECTED_TINT: ChipTint = {
-  restClass: 'border-focus-light/50 bg-focus/45 text-focus-foreground',
-  hoverClass: 'hover:border-focus-light/70 hover:bg-focus/55',
+  restClass: 'border-focus-light/edge-strong bg-focus/fill text-focus-foreground',
+  hoverClass: 'hover:border-focus-light hover:bg-focus/fill-strong',
 }
 
 /**
  * Any other chip: a faint focus tint, its edge clear.
  */
 const UNSELECTED_TINT: ChipTint = {
-  restClass: 'border-transparent bg-focus/20 text-focus-tint',
-  hoverClass: 'hover:border-focus-light/60 hover:bg-focus/30',
+  restClass: 'border-transparent bg-focus/tint text-focus-tint',
+  hoverClass: 'hover:border-focus-light/edge-strong hover:bg-focus/tint-strong',
 }
 
 /**

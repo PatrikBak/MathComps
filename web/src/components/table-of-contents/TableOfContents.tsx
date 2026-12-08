@@ -43,8 +43,8 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
                 'block rounded-md text-sm transition-all duration-200',
                 'py-1.5 px-3 flex items-start gap-2',
                 {
-                  'bg-surface/80 text-foreground font-medium': activeIndex === index,
-                  'text-muted-foreground hover:bg-foreground/5 hover:text-foreground':
+                  'bg-wash-strong text-foreground font-medium': activeIndex === index,
+                  'text-muted-foreground hover:bg-hover hover:text-foreground':
                     activeIndex !== index,
                 }
               )}
@@ -88,7 +88,7 @@ export function TableOfContents({ items }: TableOfContentsProps) {
       <div className="hidden lg:block lg:sticky lg:top-24">
         <div
           className={cn(
-            'rounded-xl bg-surface/30 border border-foreground/10',
+            'rounded-xl bg-panel border border-hairline',
             'p-5 font-variant-numeric-tabular-nums hyphens-none leading-relaxed text-[0.95rem] max-h-[80vh] overflow-y-auto'
           )}
         >

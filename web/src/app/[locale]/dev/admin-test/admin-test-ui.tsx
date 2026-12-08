@@ -15,7 +15,7 @@ type SectionProps = {
  */
 export function Section({ title, children }: SectionProps) {
   return (
-    <section className="rounded-md border border-foreground/15 bg-foreground/5 p-4">
+    <section className="rounded-md border border-hairline-strong bg-wash p-4">
       {/* Section heading */}
       <h2 className="mb-2 font-medium">{title}</h2>
       {children}

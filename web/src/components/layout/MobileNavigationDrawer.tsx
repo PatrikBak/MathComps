@@ -55,8 +55,8 @@ function MobileLink({ href, onClick, children }: MobileLinkProps) {
       href={href}
       onClick={onClick}
       className={cn(
-        'block -mx-6 px-6 py-3 text-lg font-semibold border-b border-foreground/5 last:border-0 transition-colors',
-        isActive ? 'text-foreground bg-foreground/5' : 'text-muted-foreground hover:text-foreground'
+        'block -mx-6 px-6 py-3 text-lg font-semibold border-b border-hairline-faint last:border-0 transition-colors',
+        isActive ? 'text-foreground bg-wash-strong' : 'text-muted-foreground hover:text-foreground'
       )}
     >
       {children}
@@ -106,7 +106,7 @@ export const MobileNavigationDrawer = ({
       <div className="flex flex-col gap-4 px-6 pt-1">
         {/* Who is signed in */}
         {isLoaded && user && (
-          <div className="mt-4 p-4 rounded-xl bg-foreground/5 border border-foreground/5">
+          <div className="mt-4 p-4 rounded-xl bg-wash border border-hairline-faint">
             <UserInfoHeader user={user} size="md" />
           </div>
         )}
@@ -121,7 +121,7 @@ export const MobileNavigationDrawer = ({
         </nav>
 
         {/* Separator, for a signed-in user */}
-        {isLoaded && user && <div className="-mx-6 -mt-2 border-t border-foreground/10" />}
+        {isLoaded && user && <div className="-mx-6 -mt-2 border-t border-hairline" />}
 
         {/* Auth actions */}
         {isLoaded && (
@@ -163,7 +163,7 @@ export const MobileNavigationDrawer = ({
         )}
 
         {/* Separator, for a signed-in user */}
-        {isLoaded && user && <div className="-mx-6 border-t border-foreground/10" />}
+        {isLoaded && user && <div className="-mx-6 border-t border-hairline" />}
 
         {/* Language switcher */}
         <div className="flex justify-center pb-4">

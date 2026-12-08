@@ -316,8 +316,8 @@ function FeedbackQuestion<TValue extends string>({
             className={cn(
               'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
               picked.includes(option.value)
-                ? 'bg-foreground/10 text-foreground'
-                : 'text-muted-foreground hover:bg-foreground/5'
+                ? 'bg-wash-strong text-foreground'
+                : 'text-muted-foreground hover:bg-hover'
             )}
           >
             <input
@@ -377,7 +377,7 @@ function FeedbackQuestion<TValue extends string>({
             size="sm"
             onClick={onRemove}
             disabled={isPending}
-            className="mr-auto hover:bg-error/10 hover:text-error"
+            className="mr-auto hover:bg-error/tint hover:text-error"
           >
             {tActions('remove')}
           </Button>

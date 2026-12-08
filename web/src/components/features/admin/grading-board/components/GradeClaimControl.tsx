@@ -65,7 +65,7 @@ export function GradeClaimControl({ summary }: GradeClaimControlProps) {
   // The reader holds it, so they can release it
   if (currentClaim.isOwn) {
     return (
-      <span className="flex shrink-0 items-center gap-1 rounded-lg bg-focus/15 py-1 pr-1 pl-2.5 text-sm font-medium text-foreground">
+      <span className="flex shrink-0 items-center gap-1 rounded-lg bg-focus/tint py-1 pr-1 pl-2.5 text-sm font-medium text-foreground">
         {claimLabel(currentClaim)}
         <Button
           // Takes the focus left behind when the claim button went away
@@ -75,7 +75,7 @@ export function GradeClaimControl({ summary }: GradeClaimControlProps) {
           aria-label={t('release')}
           title={t('release')}
           onClick={() => release(pair)}
-          className="text-muted-foreground hover:bg-focus/25"
+          className="text-muted-foreground hover:bg-focus/tint-strong"
         >
           <X size={14} aria-hidden />
         </Button>
@@ -85,7 +85,7 @@ export function GradeClaimControl({ summary }: GradeClaimControlProps) {
 
   // Another grader holds it, named on a grey chip
   return (
-    <p className="flex min-w-0 items-center gap-1 rounded-lg bg-muted/15 px-2 py-1.5 text-xs text-muted-foreground sm:gap-1.5 sm:px-2.5 sm:text-sm">
+    <p className="flex min-w-0 items-center gap-1 rounded-lg bg-wash-strong px-2 py-1.5 text-xs text-muted-foreground sm:gap-1.5 sm:px-2.5 sm:text-sm">
       <Hand size={14} aria-hidden className="shrink-0" />
       <span className="max-w-24 truncate sm:max-w-40">{claimLabel(currentClaim)}</span>
     </p>

@@ -49,11 +49,11 @@ export function ReviewNoteSurface({
     <article
       {...NOTE_ID_ATTRIBUTE.stamp(noteId)}
       className={cn(
-        'rounded-xl border border-foreground/10 bg-foreground/[0.03]',
+        'rounded-xl border border-hairline bg-wash',
         PADDING_CLASSES[padding],
         isResolved && 'opacity-60',
         // A ring, the same mark the conversation carries for the reply a note is being written against
-        isPointedAt && 'ring-2 ring-inset ring-focus/60'
+        isPointedAt && 'ring-2 ring-inset ring-focus/edge-strong'
       )}
     >
       {children}

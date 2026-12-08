@@ -49,7 +49,7 @@ export function SurfacePanel({
     <Wrapper
       aria-label={ariaLabel}
       className={cn(
-        'overflow-hidden border border-foreground/10 bg-surface/25',
+        'overflow-hidden border border-hairline bg-panel',
         RADIUS_CLASS[radius],
         className
       )}

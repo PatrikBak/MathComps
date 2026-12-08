@@ -48,7 +48,7 @@ const CLOCK_CLASS =
  * same padding the reading itself keeps. That inset is what holds its ends square, clear of the corner
  * radius of whatever shape is drawn around the clock, which would otherwise shave them into tapers.
  */
-const CLOCK_DRAIN_CLASS = 'absolute inset-x-3 bottom-0 h-px origin-left bg-muted/50'
+const CLOCK_DRAIN_CLASS = 'absolute inset-x-3 bottom-0 h-px origin-left bg-faint'
 
 /**
  * Props for the {@link CompetitionClock}.

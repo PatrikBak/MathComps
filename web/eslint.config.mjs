@@ -39,11 +39,36 @@ const LOWERCASE_WORDS = '/^(?=.*[-:])[^A-Z\\s]+(\\s+[^A-Z\\s]+)+$/'
 
 /** What to reach for instead of a Tailwind palette colour. */
 const PALETTE_COLOUR_MESSAGE =
-  'A colour comes from a theme token in globals.css, such as text-theorem-light or bg-accent-blue/10. A palette colour such as green-300 is written only there, inside a token or a @utility.'
+  'A colour comes from a theme token in globals.css, such as text-theorem-light or bg-accent-blue/tint. A palette colour such as green-300 is written only there, inside a token or a @utility.'
 
 /** A Tailwind palette colour, a hue and its shade. */
 const PALETTE_COLOUR =
   '/\\b(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|olive|mist|taupe)-(50|[1-9]00|950)\\b/'
+
+/** What to reach for instead of an opacity picked by hand. */
+const OPACITY_STEP_MESSAGE =
+  'A colour takes its strength from a role named in globals.css, never an opacity of its own: a neutral role such as border-hairline, hover:bg-hover, bg-wash or bg-panel, or a hue step such as bg-error/tint or border-brand/edge.'
+
+/** What a neutral colour takes in place of a hue step. */
+const NEUTRAL_STEP_MESSAGE =
+  'A neutral colour takes a role token, such as border-hairline, bg-wash or bg-panel. The named steps such as /tint are for hues.'
+
+/**
+ * The start of a colour utility, behind any variants. A slash can't stand in an esquery regex, so the patterns built
+ * on this one write it as \u002F.
+ */
+const COLOUR_UTILITY =
+  '(^|[\\s:!])-?(bg|text|border(-[trblxyse])?|ring(-offset)?|inset-ring|outline|divide|fill|stroke|from|via|to|shadow|inset-shadow|drop-shadow|text-shadow|decoration|placeholder|caret|accent)-'
+
+/**
+ * A colour utility, named or written out as an arbitrary value such as [#fff] or (--x), with a number, an
+ * arbitrary value or a variable for its opacity. A text or shadow size's modifier passes, and so does currentColor,
+ * which no role can name.
+ */
+const HAND_PICKED_OPACITY = `/${COLOUR_UTILITY}(?!current\\u002F)(?!(2xs|xs|sm|base|md|lg|xl|[2-9]xl|none|inner)\\u002F)([a-z][a-z0-9-]*|\\[(#|var\\(|rgb|hsl|oklch|oklab|color-mix)[^\\]]*\\]|\\(--[a-z0-9-]+\\))\\u002F[0-9[(]/`
+
+/** A neutral colour with a named step. */
+const STEPPED_NEUTRAL = `/${COLOUR_UTILITY}(foreground|surface(-raised|-inset)?|background|muted(-foreground)?)\\u002F[a-z]/`
 
 /** What to reach for instead of an exported record of class strings. */
 const EXPORTED_CLASS_RECORD_MESSAGE =
@@ -123,6 +148,24 @@ const SYNTAX_BANS = [
   {
     selector: `TemplateElement[value.raw=${PALETTE_COLOUR}]`,
     message: PALETTE_COLOUR_MESSAGE,
+  },
+  // Keep every colour's strength on a named role, so one job looks the same everywhere: a neutral takes a role
+  // token, a hue a named step, both defined in globals.css.
+  {
+    selector: `Literal[value=${HAND_PICKED_OPACITY}]`,
+    message: OPACITY_STEP_MESSAGE,
+  },
+  {
+    selector: `TemplateElement[value.raw=${HAND_PICKED_OPACITY}]`,
+    message: OPACITY_STEP_MESSAGE,
+  },
+  {
+    selector: `Literal[value=${STEPPED_NEUTRAL}]`,
+    message: NEUTRAL_STEP_MESSAGE,
+  },
+  {
+    selector: `TemplateElement[value.raw=${STEPPED_NEUTRAL}]`,
+    message: NEUTRAL_STEP_MESSAGE,
   },
 ]
 

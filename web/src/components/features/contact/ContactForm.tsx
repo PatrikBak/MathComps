@@ -166,7 +166,7 @@ export default function ContactForm({ defaultReason, onSubmit }: ContactFormProp
           id="name"
           autoComplete="name"
           data-autofocus={focusName ? '' : undefined}
-          className="form-input flex items-center justify-between gap-2 bg-surface/95 pl-10 sm:pl-11"
+          className="form-input flex items-center justify-between gap-2 bg-surface pl-10 sm:pl-11"
           placeholder={tContact('namePlaceholder')}
         />
       </ContactField>
@@ -178,7 +178,7 @@ export default function ContactForm({ defaultReason, onSubmit }: ContactFormProp
           type="email"
           id="email"
           autoComplete="email"
-          className="form-input flex items-center justify-between gap-2 bg-surface/95 pl-10 sm:pl-11"
+          className="form-input flex items-center justify-between gap-2 bg-surface pl-10 sm:pl-11"
           placeholder={tContact('emailPlaceholder')}
         />
       </ContactField>
@@ -219,7 +219,7 @@ export default function ContactForm({ defaultReason, onSubmit }: ContactFormProp
           id="message"
           rows={3}
           data-autofocus={focusMessage ? '' : undefined}
-          className="form-input flex items-center justify-between gap-2 bg-surface/95 resize-vertical pl-10 sm:pl-11"
+          className="form-input flex items-center justify-between gap-2 bg-surface resize-vertical pl-10 sm:pl-11"
           placeholder={tContact('messagePlaceholder')}
         />
       </ContactField>

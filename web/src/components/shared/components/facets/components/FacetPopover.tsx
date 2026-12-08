@@ -138,7 +138,7 @@ export function FacetPopoverHeader({ title, titleId, onClear, count }: FacetPopo
   return (
     <div
       className={cn(
-        'sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-foreground/10 px-2.5 sm:px-3 py-1.5 sm:py-2',
+        'sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-hairline px-2.5 sm:px-3 py-1.5 sm:py-2',
         'bg-floating-panel'
       )}
       // A press anywhere along the header leaves focus where it was
@@ -158,7 +158,7 @@ export function FacetPopoverHeader({ title, titleId, onClear, count }: FacetPopo
           type="button"
           onClick={onClear}
           className={cn(
-            'inline-flex h-7 sm:h-8 items-center gap-1 rounded-md px-1.5 sm:px-2 text-[11px] sm:text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground whitespace-nowrap',
+            'inline-flex h-7 sm:h-8 items-center gap-1 rounded-md px-1.5 sm:px-2 text-[11px] sm:text-xs text-muted-foreground hover:bg-hover hover:text-foreground whitespace-nowrap',
             count === 0 && 'invisible pointer-events-none'
           )}
           aria-label={tFilters('resetFilter')}

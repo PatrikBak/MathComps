@@ -44,7 +44,7 @@ export function MathildaExcerpt() {
   return (
     <SurfacePanel radius="xl">
       {/* The problem being defended */}
-      <div className="math-typography math-compact border-b border-foreground/10 p-3.5 text-muted-foreground sm:p-4">
+      <div className="math-typography math-compact border-b border-hairline p-3.5 text-muted-foreground sm:p-4">
         <MathRendererClient content={t.raw('statement') as string} />
       </div>
 

@@ -67,7 +67,7 @@ export function TopSheet({
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <DialogBackdrop className="fixed inset-0 bg-background/30" />
+          <DialogBackdrop className="fixed inset-0 bg-scrim" />
         </TransitionChild>
 
         {/* Sheet */}
@@ -83,17 +83,17 @@ export function TopSheet({
           <DialogPanel
             className={cn(
               'fixed inset-x-0 top-0 flex max-h-[100dvh] w-full flex-col',
-              'rounded-b-2xl bg-surface/40 shadow-2xl backdrop-blur-xl'
+              'rounded-b-2xl bg-card shadow-2xl backdrop-blur-xl'
             )}
           >
             {/* Header */}
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-foreground/10 px-6 py-4">
+            <div className="flex flex-shrink-0 items-center justify-between border-b border-hairline px-6 py-4">
               <DialogTitle as="div">{title}</DialogTitle>
               <Button
                 variant="ghost"
                 onClick={onClose}
                 aria-label={closeLabel}
-                className="h-10 w-10 rounded-full bg-foreground/5 p-0 hover:bg-foreground/10"
+                className="h-10 w-10 rounded-full bg-wash p-0 hover:bg-wash-strong"
               >
                 <X className="h-6 w-6" />
               </Button>
@@ -104,7 +104,7 @@ export function TopSheet({
 
             {/* Footer */}
             {footer !== null && (
-              <div className="flex-shrink-0 border-t border-foreground/10 px-6 py-4">{footer}</div>
+              <div className="flex-shrink-0 border-t border-hairline px-6 py-4">{footer}</div>
             )}
           </DialogPanel>
         </TransitionChild>

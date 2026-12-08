@@ -70,7 +70,7 @@ function TurnControl({ label, onClick, isPressed, className, children }: TurnCon
       aria-label={label}
       aria-pressed={isPressed}
       onClick={onClick}
-      className={cn('size-6 text-muted/60 hover:text-foreground', className)}
+      className={cn('size-6 text-faint hover:text-foreground', className)}
     >
       {children}
     </Button>

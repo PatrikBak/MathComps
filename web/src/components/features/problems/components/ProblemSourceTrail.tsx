@@ -28,7 +28,7 @@ export function ProblemSourceTrail({ source }: ProblemSourceTrailProps) {
 
   // The chevron closing every crumb before the number
   const chevron = (
-    <ChevronRight className="mx-0.5 h-3 w-3 shrink-0 self-center text-muted/60 sm:mx-1.5 sm:h-3.5 sm:w-3.5" />
+    <ChevronRight className="mx-0.5 h-3 w-3 shrink-0 self-center text-faint sm:mx-1.5 sm:h-3.5 sm:w-3.5" />
   )
 
   return (

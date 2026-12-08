@@ -34,9 +34,9 @@ export function LoginButton({ className, onBeforeRedirect }: LoginButtonProps) {
         redirectToLogin()
       }}
       className={cn(
-        'flex items-center gap-2 text-brand-light hover:text-brand-light/80',
+        'flex items-center gap-2 text-brand-light hover:text-brand-mid',
         'py-2 px-4 rounded-full',
-        'ring-1 ring-foreground/10 hover:ring-foreground/50',
+        'ring-1 ring-hairline hover:ring-faint',
         'transition-all text-sm',
         className
       )}

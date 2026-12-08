@@ -19,8 +19,8 @@ type DisclosureNoteProps = {
  */
 export function DisclosureNote({ icon: Icon, children }: DisclosureNoteProps) {
   return (
-    <p className="mt-4 flex items-start gap-2.5 rounded-lg bg-foreground/[0.06] px-3.5 py-3 text-sm text-muted">
-      <Icon size={16} className="mt-0.5 shrink-0 text-muted/80" aria-hidden="true" />
+    <p className="mt-4 flex items-start gap-2.5 rounded-lg bg-wash px-3.5 py-3 text-sm text-muted">
+      <Icon size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
       <span>{children}</span>
     </p>
   )

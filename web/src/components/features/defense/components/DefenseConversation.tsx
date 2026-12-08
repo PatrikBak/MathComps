@@ -229,7 +229,7 @@ function DefenseConversationForTarget({
   return (
     <>
       {/* The header: who is examining, and the conversation's controls */}
-      <div className="flex items-center gap-3 border-b border-foreground/10 px-4 py-2 sm:px-5">
+      <div className="flex items-center gap-3 border-b border-hairline px-4 py-2 sm:px-5">
         {/* Who the student is talking to. What she is gets said where there is room for the whole of it:
             truncated to a letter and an ellipsis it says nothing and still takes the width */}
         <div className="flex min-w-0 items-baseline gap-2">
@@ -357,7 +357,7 @@ function DefenseConversationForTarget({
       />
 
       {/* Composer, once there is a conversation for it to write into */}
-      <div className="border-t border-foreground/10 px-4 py-2.5 sm:px-5">
+      <div className="border-t border-hairline px-4 py-2.5 sm:px-5">
         {/* What sending now costs, said where the sending happens. One line and no surface: the clock in
             the header and the line across the transcript have both already said the entry is closed, so a
             filled block repeating it a third time is a standing apology sat on top of the composer */}

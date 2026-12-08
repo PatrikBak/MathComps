@@ -38,7 +38,7 @@ export function DifficultyMeter({ level, srLabel }: DifficultyMeterProps) {
           className={cn(
             'w-1 rounded-[1px] transition-colors motion-reduce:transition-none',
             BAR_HEIGHT[bar],
-            bar <= level ? 'bg-foreground/60 group-hover:bg-brand-light' : 'bg-foreground/15'
+            bar <= level ? 'bg-muted group-hover:bg-brand-light' : 'bg-wash-strong'
           )}
         />
       ))}

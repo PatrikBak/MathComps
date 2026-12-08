@@ -470,7 +470,7 @@ export default function AuthForm({ returnUrl }: AuthFormProps) {
   }
 
   return (
-    <div className="w-full max-w-[350px] m-4 sm:m-8 md:m-12 p-8 bg-surface/50 backdrop-blur-xl rounded-xl border border-foreground/10 shadow-2xl">
+    <div className="w-full max-w-[350px] m-4 sm:m-8 md:m-12 p-8 bg-card backdrop-blur-xl rounded-xl border border-hairline shadow-2xl">
       {/* Header */}
       <AuthFormHeader screen={screen} />
 

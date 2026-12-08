@@ -122,7 +122,7 @@ export function HostedCompetitionEntryDialog({
       {isForfeitAsked ? (
         <>
           {/* What giving up costs, which is the entry itself and every chance at a result from it */}
-          <p className="text-sm leading-relaxed text-foreground/80">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {t('dialog.forfeitConsequence')}
           </p>
 
@@ -139,7 +139,7 @@ export function HostedCompetitionEntryDialog({
       ) : (
         <>
           {/* What pressing the button does */}
-          <p className="text-sm leading-relaxed text-foreground/80">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {isPracticeGroup(group) ? t('dialog.consequencePractice') : t('dialog.consequence')}
           </p>
 
@@ -149,9 +149,9 @@ export function HostedCompetitionEntryDialog({
           {/* The rules, in plain sight on the one entry that accepts them. Every later entry reaches
               them from the page header instead */}
           {needsRulesAccept && (
-            <section className="mt-4 rounded-lg bg-foreground/5 p-4">
+            <section className="mt-4 rounded-lg bg-wash p-4">
               <h3 className="text-sm font-semibold text-foreground">{tRules('title')}</h3>
-              <ul className="mt-2 list-outside list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground marker:text-muted/60">
+              <ul className="mt-2 list-outside list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground marker:text-faint">
                 {ruleLines.map((line, index) => (
                   <li key={index}>{line}</li>
                 ))}
@@ -161,7 +161,7 @@ export function HostedCompetitionEntryDialog({
 
           {/* Accepting the rules, which is asked once ever */}
           {needsRulesAccept && (
-            <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-foreground/80">
+            <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
               <input
                 type="checkbox"
                 checked={hasAccepted}

@@ -68,7 +68,7 @@ export function AuthorVerdict({ feedback, reports, turns }: AuthorVerdictProps) 
 
   // The verdict under its label, ruled off from what comes before it
   return (
-    <div className="mt-4 border-t border-foreground/10 pt-3">
+    <div className="mt-4 border-t border-hairline pt-3">
       <LabelledSection label={t('authorVerdict')}>
         {/* How the conversation left them */}
         {feedback !== null && (

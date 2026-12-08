@@ -72,7 +72,7 @@ export function BoardPanel() {
 
   // Only a stand-in until the boards arrive
   if (selection === null) {
-    return <div className="h-72 animate-pulse rounded-xl bg-surface/25" aria-hidden />
+    return <div className="h-72 animate-pulse rounded-xl bg-panel" aria-hidden />
   }
 
   // Every board, and the one on screen
@@ -161,7 +161,7 @@ export function BoardPanel() {
       </div>
 
       {/* The papers and what stands between them and the rounds, hidden on a narrow screen until unfolded */}
-      <div className={cn('border-t border-foreground/10', !isUnfolded && 'hidden', 'lg:block')}>
+      <div className={cn('border-t border-hairline', !isUnfolded && 'hidden', 'lg:block')}>
         {/* Every paper, slot by slot */}
         {activeBoard.papers.map((paper) => (
           <PaperSlots key={paper.id} board={activeBoard} paper={paper} />
@@ -297,8 +297,8 @@ function SlotRow({ moves, ...slot }: SlotRowProps) {
           className={cn(
             'flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm transition-colors',
             isWaiting
-              ? 'bg-brand/15 text-foreground'
-              : 'text-muted hover:bg-foreground/[0.04] hover:text-foreground'
+              ? 'bg-brand/tint text-foreground'
+              : 'text-muted hover:bg-hover hover:text-foreground'
           )}
         >
           {/* The slot's short label */}
@@ -338,8 +338,8 @@ function SlotRow({ moves, ...slot }: SlotRowProps) {
     <li
       className={cn(
         'group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors',
-        isWaiting && 'bg-brand/15',
-        !isWaiting && takesChanges && 'hover:bg-foreground/[0.04] focus-within:bg-foreground/[0.04]'
+        isWaiting && 'bg-brand/tint',
+        !isWaiting && takesChanges && 'hover:bg-hover focus-within:bg-hover'
       )}
     >
       {/* The slot's short label */}

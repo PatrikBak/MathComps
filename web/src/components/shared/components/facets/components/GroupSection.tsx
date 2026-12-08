@@ -65,7 +65,7 @@ function GroupSortButton({ sortMode, onCycle }: GroupSortButtonProps) {
       onClick={onCycle}
       // Out of the tab order, the same ordering being cycled from the keyboard on the heading itself
       tabIndex={-1}
-      className="shrink-0 p-1 rounded hover:bg-foreground/5 text-muted hover:text-foreground transition-colors"
+      className="shrink-0 p-1 rounded hover:bg-hover text-muted hover:text-foreground transition-colors"
       title={label}
       aria-label={label}
     >
@@ -142,7 +142,7 @@ export function GroupSection({
         // The bleed is one-sided: the list pads its left only, so pulling the heading out on both would push
         // it past the right edge and leave the whole list with a horizontal scrollbar for those few pixels
         className={cn(
-          '-ml-0.5 sm:-ml-1 px-3 sm:px-4 py-1.5 sm:py-2 border-b border-foreground/10 sticky top-0 z-10 flex items-center gap-2',
+          '-ml-0.5 sm:-ml-1 px-3 sm:px-4 py-1.5 sm:py-2 border-b border-hairline sticky top-0 z-10 flex items-center gap-2',
           'bg-floating-panel'
         )}
         // A press anywhere along the heading leaves focus where it was
@@ -173,7 +173,7 @@ export function GroupSection({
           {/* How many of the section's options are standing */}
           {selectedCount !== undefined && selectedCount > 0 && (
             <span
-              className="shrink-0 rounded-full bg-focus/20 px-1 sm:px-1.5 py-0.5 text-[10px] sm:text-[11px] leading-none"
+              className="shrink-0 rounded-full bg-focus/tint px-1 sm:px-1.5 py-0.5 text-[10px] sm:text-[11px] leading-none"
               aria-label={tFilters('selectedInGroup', { count: selectedCount })}
             >
               {selectedCount}

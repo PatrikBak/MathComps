@@ -122,7 +122,7 @@ export const DefenseHistoryMenu = memo(function DefenseHistoryMenu({
                     'flex-col items-start gap-0.5',
                     // Room for the overlaid control, which only exists where there is one
                     isDroppable && 'pr-12',
-                    session.id === currentSessionId && 'bg-brand/10'
+                    session.id === currentSessionId && 'bg-brand/tint'
                   )}
                 >
                   {/* When the conversation last moved */}
@@ -152,7 +152,7 @@ export const DefenseHistoryMenu = memo(function DefenseHistoryMenu({
                     size="icon"
                     aria-label={t('deleteSession')}
                     onClick={() => askToDelete(session)}
-                    className="absolute inset-y-0 right-0 h-auto w-11 rounded-md hover:bg-error/10 hover:text-error"
+                    className="absolute inset-y-0 right-0 h-auto w-11 rounded-md hover:bg-error/tint hover:text-error"
                   >
                     <Trash2 size={15} />
                   </Button>

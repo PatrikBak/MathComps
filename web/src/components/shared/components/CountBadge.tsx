@@ -83,7 +83,7 @@ export function CountBadge({
             'inline-flex items-center justify-center px-1.5 h-4.5 min-w-[1.125rem]',
             'text-[10px] font-bold rounded-full shadow-sm border transition-all duration-300',
             theme.badgeClass,
-            isHighlighted ? 'border-foreground/20' : 'border-foreground/10',
+            isHighlighted ? 'border-hairline-strong' : 'border-hairline',
             isLoading && 'bg-surface'
           )}
         >

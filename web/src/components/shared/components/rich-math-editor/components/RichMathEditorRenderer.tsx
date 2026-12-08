@@ -98,7 +98,7 @@ type AttachmentBadgeProps = {
 function AttachmentBadge({ href, children }: AttachmentBadgeProps) {
   // The badge's box, linked or not
   const box =
-    'inline-flex items-center gap-1 px-2 py-0.5 bg-foreground/5 rounded text-xs border border-foreground/10'
+    'inline-flex items-center gap-1 px-2 py-0.5 bg-wash rounded text-xs border border-hairline'
 
   // A file with no link, as muted text
   if (href === null) {
@@ -112,10 +112,7 @@ function AttachmentBadge({ href, children }: AttachmentBadgeProps) {
       external
       newTab
       plain
-      className={cn(
-        box,
-        'hover:bg-foreground/10 text-link hover:text-link-hover transition-colors'
-      )}
+      className={cn(box, 'hover:bg-wash-strong text-link hover:text-link-hover transition-colors')}
     >
       {children}
     </AppLink>
@@ -379,13 +376,13 @@ export const RichMathEditorRenderer = memo(function RichMathEditorRenderer({
         pre: ({ children, node }) => (
           <pre
             {...sourceRangeOf(node)}
-            className="bg-foreground/5 my-2 overflow-x-auto rounded-md p-3 text-sm [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-sm [&>code]:text-foreground"
+            className="bg-wash my-2 overflow-x-auto rounded-md p-3 text-sm [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-sm [&>code]:text-foreground"
           >
             {children}
           </pre>
         ),
         code: ({ children }) => (
-          <code className="bg-foreground/5 px-1 py-0.5 rounded text-xs text-brand-light font-mono">
+          <code className="bg-wash px-1 py-0.5 rounded text-xs text-brand-light font-mono">
             {/* The newline that closed the fence would render as a blank last line; inline
                 code has none to lose. */}
             {typeof children === 'string' ? children.replace(/\n$/, '') : children}
@@ -394,7 +391,7 @@ export const RichMathEditorRenderer = memo(function RichMathEditorRenderer({
         blockquote: ({ children, node }) => (
           <blockquote
             {...sourceRangeOf(node)}
-            className="border-l-2 border-brand/50 pl-3 my-2 text-muted italic"
+            className="border-l-2 border-brand/edge-strong pl-3 my-2 text-muted italic"
           >
             {children}
           </blockquote>
@@ -486,7 +483,7 @@ export const RichMathEditorRenderer = memo(function RichMathEditorRenderer({
           // Bail to a labelled error placeholder when there is no address to load
           if (!parsedSrc || !resolvedSrc) {
             return (
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-foreground/5 rounded text-xs text-muted italic">
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-wash rounded text-xs text-muted italic">
                 🖼️ {alt || t('imageAlt')}
               </span>
             )

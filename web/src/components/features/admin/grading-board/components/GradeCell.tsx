@@ -37,7 +37,7 @@ export function GradeCell({ summary, onOpen }: GradeCellProps) {
 
   // Never discussed, so there is nothing to read and nothing to grade
   if (summary === undefined || summary.conversationCount === 0) {
-    return <span className="text-muted/50">–</span>
+    return <span className="text-faint">–</span>
   }
 
   // The student and problem, by their pair key
@@ -69,13 +69,14 @@ export function GradeCell({ summary, onOpen }: GradeCellProps) {
       title={holderLabel ?? undefined}
       className={cn(
         'inline-flex min-h-6 min-w-7 items-center justify-center gap-1 rounded px-1 tabular-nums sm:min-h-8 sm:min-w-16 sm:rounded-md sm:px-2',
-        'transition-colors hover:bg-foreground/10',
-        score === null && 'text-muted border border-dashed border-foreground/20',
+        'transition-colors hover:bg-wash-strong',
+        score === null && 'text-muted border border-dashed border-hairline-strong',
         score !== null && !isFinal && 'text-muted-foreground',
         isFinal && 'font-semibold text-foreground',
         claim !== null && 'border border-solid',
-        claim?.isOwn === true && 'bg-focus/15 border-focus/70 hover:bg-focus/25',
-        claim?.isOwn === false && 'bg-muted/10 text-muted border-muted/30'
+        claim?.isOwn === true &&
+          'bg-focus/tint border-focus/edge-strong hover:bg-focus/tint-strong',
+        claim?.isOwn === false && 'bg-wash text-muted border-hairline-strong'
       )}
     >
       {/* The mark, or a question mark while there is none and nobody holds it */}

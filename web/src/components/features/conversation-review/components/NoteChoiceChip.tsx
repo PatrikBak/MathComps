@@ -41,8 +41,8 @@ export function NoteChip({ isSelected, children }: NoteChipProps) {
         'shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors',
         'focus-ring-for-input',
         isSelected
-          ? 'border-brand/60 bg-brand/20 font-medium text-foreground'
-          : 'border-foreground/15 text-muted hover:border-foreground/30 hover:text-foreground'
+          ? 'border-brand/edge-strong bg-brand/tint font-medium text-foreground'
+          : 'border-hairline text-muted hover:border-hairline-strong hover:text-foreground'
       )}
     >
       {children}

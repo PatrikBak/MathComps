@@ -48,7 +48,7 @@ function HandoffFailures({ current, photos }: HandoffFailuresProps) {
 
   // One row per failed photo, numbered as its tile is
   return (
-    <ul className="divide-y divide-foreground/10 rounded-lg border border-foreground/10 text-sm">
+    <ul className="divide-y divide-hairline rounded-lg border border-hairline text-sm">
       {current.map((photo, index) => {
         // Only a failed photo has a row
         if (photo.kind !== 'failed') return null

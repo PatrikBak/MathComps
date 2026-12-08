@@ -233,7 +233,7 @@ export function CommentItem({
         <div
           className={cn(
             'absolute transition-colors cursor-pointer',
-            isLineHovered ? 'bg-focus' : 'bg-foreground/10'
+            isLineHovered ? 'bg-focus' : 'bg-hairline'
           )}
           style={{
             left: `${AVATAR_SIZE / 2 - 8}px`,
@@ -257,7 +257,7 @@ export function CommentItem({
             'absolute flex items-center justify-center w-5 h-5 rounded-full border-2 z-20 transition-all duration-150',
             isLineHovered
               ? 'opacity-100 bg-focus border-focus text-focus-foreground'
-              : 'opacity-0 bg-surface border-foreground/10 text-muted hover:opacity-100 hover:border-focus hover:text-focus'
+              : 'opacity-0 bg-surface border-hairline text-muted hover:opacity-100 hover:border-focus hover:text-focus'
           )}
           style={{
             left: `${AVATAR_SIZE / 2 - 10}px`,
@@ -278,7 +278,7 @@ export function CommentItem({
         {isNew && (
           <span
             aria-hidden
-            className="pointer-events-none absolute -inset-x-2 inset-y-0 rounded-lg bg-brand/[0.08]"
+            className="pointer-events-none absolute -inset-x-2 inset-y-0 rounded-lg bg-brand/wash"
           />
         )}
 

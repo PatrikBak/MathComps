@@ -438,7 +438,7 @@ function PoolCard({ proposal, language }: PoolCardProps) {
       className={cn(
         'transition-colors',
         // A card's border brightens while a slot waits for a problem, which it can go into
-        waitingSlot !== null && isPlaceable && !fillsWaitingSlot && 'border-foreground/15',
+        waitingSlot !== null && isPlaceable && !fillsWaitingSlot && 'border-hairline-strong',
         // A set-aside problem, dimmed
         proposal.isSetAside && 'opacity-70'
       )}

@@ -129,7 +129,7 @@ export function ConversationDialogBody({
 
   // The switch between the conversations, each by its number and when it started
   const conversationSwitch = showsSwitch && (
-    <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-foreground/10 px-4 py-2">
+    <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-hairline px-4 py-2">
       {conversations.map((conversation, index) => {
         // Whether this conversation is the one on screen
         const isShown = conversation.id === detail.id

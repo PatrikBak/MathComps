@@ -13,7 +13,7 @@ export function RulesList() {
   const lines = tRules.raw('lines') as string[]
 
   return (
-    <ul className="list-outside list-disc space-y-2 pl-5 text-sm text-muted marker:text-muted/60">
+    <ul className="list-outside list-disc space-y-2 pl-5 text-sm text-muted marker:text-faint">
       {lines.map((line, index) => (
         <li key={index}>{line}</li>
       ))}

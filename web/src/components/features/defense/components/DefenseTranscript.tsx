@@ -35,9 +35,9 @@ function TranscriptDivider({ divider: { turnId, label } }: TranscriptDividerProp
       aria-label={label}
       {...DIVIDER_BEFORE_ATTRIBUTE.stamp(turnId)}
     >
-      <span className="h-px flex-1 bg-foreground/20" aria-hidden="true" />
+      <span className="h-px flex-1 bg-hairline-strong" aria-hidden="true" />
       <span className="text-[11px] font-medium uppercase tracking-wide text-muted">{label}</span>
-      <span className="h-px flex-1 bg-foreground/20" aria-hidden="true" />
+      <span className="h-px flex-1 bg-hairline-strong" aria-hidden="true" />
     </div>
   )
 }
@@ -269,7 +269,7 @@ export function DefenseTranscript({
           size="sm"
           shape="pill"
           onClick={scrollToBottom}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 gap-1.5 bg-surface/95 text-xs font-semibold text-muted-foreground shadow-lg backdrop-blur-sm hover:text-foreground"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 gap-1.5 bg-surface text-xs font-semibold text-muted-foreground shadow-lg backdrop-blur-sm hover:text-foreground"
         >
           <ArrowDown size={14} />
           {t('jumpToLatest')}

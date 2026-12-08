@@ -52,7 +52,7 @@ export function FacetSearchRow({
   return (
     <div
       className={cn(
-        'relative flex items-center gap-2 border-b border-foreground/10 px-2.5 sm:px-3 py-1.5 sm:py-2',
+        'relative flex items-center gap-2 border-b border-hairline px-2.5 sm:px-3 py-1.5 sm:py-2',
         'bg-floating-panel'
       )}
     >

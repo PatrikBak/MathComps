@@ -32,7 +32,7 @@ const UserMenuTrigger = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<'
       ref={ref}
       type="button"
       className={cn(
-        'relative flex items-center gap-2 pl-4 pr-3 rounded-full min-w-[95px] border border-transparent transition-all duration-200 before:absolute before:inset-0 before:rounded-full before:ring-1 before:ring-transparent before:ring-offset-0 before:transition-all before:duration-200 before:pointer-events-none hover:before:ring-foreground/40 hover:before:-inset-x-1 hover:before:-inset-y-3',
+        'relative flex items-center gap-2 pl-4 pr-3 rounded-full min-w-[95px] border border-transparent transition-all duration-200 before:absolute before:inset-0 before:rounded-full before:ring-1 before:ring-transparent before:ring-offset-0 before:transition-all before:duration-200 before:pointer-events-none hover:before:ring-faint hover:before:-inset-x-1 hover:before:-inset-y-3',
         className
       )}
       {...rest}
@@ -100,7 +100,7 @@ export default function UserMenu({ onOpenDefenses, onPrepareDefenses }: UserMenu
       <LoginNavItem
         drawnBy="classes"
         isLoading={!isLoaded || !mounted}
-        className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-foreground hover:text-foreground hover:bg-focus/10 hover:ring-1 hover:ring-focus/30 transition-all duration-300"
+        className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-foreground hover:text-foreground hover:bg-focus/tint hover:ring-1 hover:ring-focus/edge transition-all duration-300"
       />
     )
   }
@@ -129,7 +129,7 @@ export default function UserMenu({ onOpenDefenses, onPrepareDefenses }: UserMenu
       {/* Dropdown content, laid out edge to edge so its divider spans the panel */}
       <DropdownMenuContent className="w-full p-0" sideOffset={16} align="end">
         {/* Who is signed in */}
-        <div className="px-4 py-3 border-b border-foreground/10">
+        <div className="px-4 py-3 border-b border-hairline">
           <UserInfoHeader user={user} size="sm" />
         </div>
 

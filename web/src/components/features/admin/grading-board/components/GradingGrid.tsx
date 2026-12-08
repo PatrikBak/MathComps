@@ -70,7 +70,7 @@ export function GradingGrid({
 
   // The table, one row per student and a cell per problem
   return (
-    <div className="-mx-4 mt-3 overflow-x-auto bg-surface/30 sm:mx-0 sm:rounded-lg">
+    <div className="-mx-4 mt-3 overflow-x-auto bg-panel sm:mx-0 sm:rounded-lg">
       <table className="w-full border-collapse text-xs hyphens-none sm:text-sm">
         <thead>
           <tr className="text-left text-[10px] uppercase tracking-wide text-muted sm:text-xs">
@@ -123,10 +123,10 @@ export function GradingGrid({
 
             // The student's row
             return (
-              <tr key={row.user.id} className="border-t border-foreground/5">
+              <tr key={row.user.id} className="border-t border-hairline-faint">
                 {/* Where they stand */}
                 <td className="w-px whitespace-nowrap py-0.5 pl-5 pr-1 text-right tabular-nums text-muted sm:pl-6 sm:py-1.5">
-                  {rankOf(standings, row) ?? <span className="text-muted/50">–</span>}
+                  {rankOf(standings, row) ?? <span className="text-faint">–</span>}
                 </td>
 
                 {/* Who, whether they may still write, and where they are from and in school on a phone */}
@@ -171,7 +171,7 @@ export function GradingGrid({
                   {/* The number sits centred under Σ, and the final check hangs off it without moving it */}
                   <span className="relative inline-block">
                     {row.total === null ? (
-                      <span className="text-muted/50">–</span>
+                      <span className="text-faint">–</span>
                     ) : (
                       <span
                         className={
@@ -196,7 +196,7 @@ export function GradingGrid({
           })}
         </tbody>
         <tfoot>
-          <tr className="border-t border-foreground/10">
+          <tr className="border-t border-hairline">
             {/* What the row does, over the place, the name and the student's country and school year */}
             <td
               colSpan={3}

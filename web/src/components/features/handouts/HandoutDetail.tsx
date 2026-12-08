@@ -49,35 +49,39 @@ type DisclosureKind = HandoutEnvironmentType | 'hint' | 'answer'
 const DISCLOSURE_ACCENTS: Record<DisclosureKind, DisclosureAccent> = {
   theorem: {
     textColorClass: 'text-theorem-light',
-    badge: { text: 'text-theorem-pale', bg: 'bg-theorem/15', border: 'border-theorem-mid/20' },
+    badge: { text: 'text-theorem-pale', bg: 'bg-theorem/tint', border: 'border-theorem-mid/edge' },
   },
   exercise: {
     textColorClass: 'text-exercise-light',
-    badge: { text: 'text-exercise-pale', bg: 'bg-exercise/15', border: 'border-exercise-mid/20' },
+    badge: {
+      text: 'text-exercise-pale',
+      bg: 'bg-exercise/tint',
+      border: 'border-exercise-mid/edge',
+    },
   },
   example: {
     textColorClass: 'text-example-light',
-    badge: { text: 'text-example-pale', bg: 'bg-example/15', border: 'border-example-mid/20' },
+    badge: { text: 'text-example-pale', bg: 'bg-example/tint', border: 'border-example-mid/edge' },
   },
   problem: {
     textColorClass: 'text-problem-light',
-    badge: { text: 'text-problem-pale', bg: 'bg-problem/15', border: 'border-problem-mid/20' },
+    badge: { text: 'text-problem-pale', bg: 'bg-problem/tint', border: 'border-problem-mid/edge' },
   },
   definition: {
     textColorClass: 'text-definition-light',
     badge: {
       text: 'text-definition-pale',
-      bg: 'bg-definition/15',
-      border: 'border-definition-mid/20',
+      bg: 'bg-definition/tint',
+      border: 'border-definition-mid/edge',
     },
   },
   hint: {
     textColorClass: 'text-hint-light',
-    badge: { text: 'text-hint-pale', bg: 'bg-hint/15', border: 'border-hint-mid/20' },
+    badge: { text: 'text-hint-pale', bg: 'bg-hint/tint', border: 'border-hint-mid/edge' },
   },
   answer: {
     textColorClass: 'text-answer-light',
-    badge: { text: 'text-answer-pale', bg: 'bg-answer/15', border: 'border-answer-mid/20' },
+    badge: { text: 'text-answer-pale', bg: 'bg-answer/tint', border: 'border-answer-mid/edge' },
   },
 }
 
@@ -411,7 +415,7 @@ export default function HandoutDetail({
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {/* Authors */}
           {authors.length > 0 && (
-            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-foreground/5 border border-foreground/10 leading-5">
+            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-wash border border-hairline leading-5">
               <div className="flex items-center gap-2">
                 <Users className="size-4 text-muted-foreground" aria-hidden />
                 <span className="text-sm uppercase font-semibold text-muted-foreground">
@@ -419,7 +423,7 @@ export default function HandoutDetail({
                   {authors.length > 1 ? t('labels.authors') : t('labels.author')}{' '}
                 </span>
               </div>
-              <span className="text-foreground/85 font-semi-bold text-sm">
+              <span className="text-muted-foreground font-semi-bold text-sm">
                 {' '}
                 {authors.join(', ')}{' '}
               </span>

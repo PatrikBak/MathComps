@@ -40,7 +40,7 @@ const LOOKS: Record<TurnRole, TurnLook> = {
   },
   candidate: {
     hasOwnBox: true,
-    box: 'rounded-lg bg-brand/10',
+    box: 'rounded-lg bg-brand/tint',
     padding: 'px-3.5 py-2',
     controlsInset: '-mr-3.5',
     label: 'text-muted',
@@ -123,7 +123,7 @@ export function TurnCard({
         // A turn with no header row lays its controls over itself, keeping its text out from under them
         !hasHeaderRow && hasControls && 'pr-10',
         // A ring, not a tint: the tint is what says who authored the turn
-        isPointedAt && 'rounded-lg ring-2 ring-inset ring-focus/60',
+        isPointedAt && 'rounded-lg ring-2 ring-inset ring-focus/edge-strong',
         // A role with no box of its own needs the padding for the ring to clear the text
         isPointedAt && !look.hasOwnBox && 'px-4 py-3',
         className

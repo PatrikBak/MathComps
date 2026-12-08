@@ -45,7 +45,7 @@ export function UserMenuSelections({ organizations, variant, onClick }: UserMenu
         id={headingId}
         variant={variant}
         tile={
-          <UserMenuTile className="bg-success/10 text-success">
+          <UserMenuTile className="bg-success/tint text-success">
             <ListChecks className="w-5 h-5" />
           </UserMenuTile>
         }

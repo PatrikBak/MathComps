@@ -183,7 +183,7 @@ function ReferenceParts({ parts, layout }: ReferencePartsProps) {
           {/* Everything read against the solution */}
           <ReadingPane
             label={format.list(layout.others.map((part) => labels[part.id]))}
-            className="w-[24rem] flex-none border-l border-foreground/10"
+            className="w-[24rem] flex-none border-l border-hairline"
           >
             {sections(layout.others)}
           </ReadingPane>

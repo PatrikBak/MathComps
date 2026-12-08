@@ -39,8 +39,8 @@ function FilterPill({ label, active, onClick }: FilterPillProps) {
       className={cn(
         'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
         active
-          ? 'border-brand bg-brand/20 font-semibold text-foreground'
-          : 'border-foreground/30 text-muted-foreground hover:border-muted hover:text-foreground'
+          ? 'border-brand bg-brand/tint font-semibold text-foreground'
+          : 'border-hairline-strong text-muted-foreground hover:border-muted hover:text-foreground'
       )}
     >
       {label}
@@ -59,7 +59,7 @@ export function GuideFilterBar({ groups }: GuideFilterBarProps) {
 
   // The toggle header, then the (collapsible) pill grid
   return (
-    <div className="mb-6 rounded-xl border border-foreground/10 bg-surface/30 px-4 py-3">
+    <div className="mb-6 rounded-xl border border-hairline bg-panel px-4 py-3">
       {/* Cramped-screen header: toggle + active-selection chips (hidden when roomy) */}
       <GuideFilterSummary groups={groups} opened={opened} onToggle={toggle} />
 
@@ -69,7 +69,7 @@ export function GuideFilterBar({ groups }: GuideFilterBarProps) {
           'space-y-3 sm:space-y-2',
           // A hairline divider above the grid while it sits under the open toggle header (only ever
           // reachable on a cramped screen, so this never shows on a roomy one)
-          opened && 'mt-3 border-t border-foreground/10 pt-3',
+          opened && 'mt-3 border-t border-hairline pt-3',
           opened ? 'block' : 'hidden',
           'roomy:block'
         )}

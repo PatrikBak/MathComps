@@ -272,7 +272,7 @@ function DetailView({ detail, poolLanguage, paperChoices, onPaperChoice }: Detai
 
   // The selection still on its way
   if (selection === null) {
-    return <div className="h-96 animate-pulse rounded-xl bg-surface/25" aria-hidden />
+    return <div className="h-96 animate-pulse rounded-xl bg-panel" aria-hidden />
   }
 
   // A problem's page or a paper's, by the kind of page open

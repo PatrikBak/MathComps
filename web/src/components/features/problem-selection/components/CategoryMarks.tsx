@@ -43,17 +43,17 @@ export function slotSquareLook(state: SlotSquareState, hue: number | null): Slot
     // A dashed edge around nothing
     case 'empty':
       return {
-        className: 'text-muted border border-dashed border-foreground/25',
+        className: 'text-muted border border-dashed border-hairline-strong',
         style: {},
       }
 
     // A faint fill, in the paper's colour
     case 'filled':
-      return { className: 'bg-foreground/[0.06]', style: hueTextStyle(hue) }
+      return { className: 'bg-wash', style: hueTextStyle(hue) }
 
     // The brand's fill
     case 'highlighted':
-      return { className: 'bg-brand/50 text-brand-foreground', style: {} }
+      return { className: 'bg-brand/fill text-brand-foreground', style: {} }
 
     // Every state is handled above
     default:
@@ -144,7 +144,7 @@ export function PlacementMark({ placement }: PlacementMarkProps) {
   const { categories } = useLoadedSelection()
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-foreground/[0.06] px-1.5 py-0.5 text-xs">
+    <span className="inline-flex items-center gap-1.5 rounded-md bg-wash px-1.5 py-0.5 text-xs">
       {/* The board */}
       <span className="text-muted">{placement.board.name}</span>
 

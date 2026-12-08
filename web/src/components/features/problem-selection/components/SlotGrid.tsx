@@ -121,8 +121,8 @@ export function SlotGrid({ proposal, board }: SlotGridProps) {
                   'size-9 justify-center rounded-md p-0 text-xs font-semibold tabular-nums sm:size-11',
                   // The problem's own slot keeps its colour, focused or held, while a hold dims every other one
                   isOwnSlot
-                    ? 'cursor-default focus:bg-brand/70 focus:text-brand-foreground data-[disabled]:opacity-100'
-                    : 'focus:bg-foreground/15',
+                    ? 'cursor-default focus:bg-brand/fill-strong focus:text-brand-foreground data-[disabled]:opacity-100'
+                    : 'focus:bg-wash-strong',
                   look.className
                 )}
                 style={look.style}

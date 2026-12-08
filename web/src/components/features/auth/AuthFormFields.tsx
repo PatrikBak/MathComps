@@ -57,8 +57,8 @@ export default function AuthFormFields({ screen, enteredEmail }: AuthFormFieldsP
             <div
               className={cn(
                 'flex items-start gap-2 rounded-lg',
-                'bg-accent-blue/10 px-3 py-2.5',
-                'border border-info/20'
+                'bg-accent-blue/tint px-3 py-2.5',
+                'border border-info/edge'
               )}
             >
               <Mail className="mt-0.5 size-4 shrink-0 text-accent-blue-mid" />

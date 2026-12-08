@@ -59,7 +59,7 @@ export function CompetitionStandingStrip({
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       {/* The reading, which an entry given up for the problems never started */}
       {endsAt !== null && (
-        <span className="inline-flex rounded-lg border border-foreground/10 bg-foreground/[0.04]">
+        <span className="inline-flex rounded-lg border border-hairline bg-wash">
           <CompetitionClock endsAt={endsAt} now={now} wasHandedIn={wasHandedIn} />
         </span>
       )}

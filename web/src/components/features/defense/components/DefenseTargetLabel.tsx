@@ -88,7 +88,7 @@ export function DefenseTargetLabel({ target, emphasis }: DefenseTargetLabelProps
         <>
           {/* What the competition sits under, one level per span so the line drops them narrow */}
           {label.context.map((level) => (
-            <span key={level} className="hidden truncate text-muted/70 sm:inline">
+            <span key={level} className="hidden truncate text-faint sm:inline">
               {level}
             </span>
           ))}
@@ -107,7 +107,7 @@ export function DefenseTargetLabel({ target, emphasis }: DefenseTargetLabelProps
       return (
         <>
           {/* Where the proposals are read, which the line drops narrow */}
-          <span className="hidden truncate text-muted/70 sm:inline">
+          <span className="hidden truncate text-faint sm:inline">
             {tPages('problemSelection.title')}
           </span>
 

@@ -355,7 +355,7 @@ export function EditableTextField({
               {/* Save button */}
               <IconButton
                 onClick={handleSave}
-                className="hover:bg-success/20 text-success"
+                className="hover:bg-success/tint text-success"
                 label={tActions('save')}
               >
                 <Check size={iconSize} className={iconClassName} />
@@ -364,7 +364,7 @@ export function EditableTextField({
               {/* Cancel button */}
               <IconButton
                 onClick={handleCancel}
-                className="hover:bg-error/20 text-error"
+                className="hover:bg-error/tint text-error"
                 label={tActions('cancel')}
               >
                 <X size={iconSize} className={iconClassName} />
@@ -376,7 +376,7 @@ export function EditableTextField({
           {!isEditing && (
             <IconButton
               onClick={startEditing}
-              className="text-muted opacity-0 group-hover:opacity-100 hover:bg-muted/20"
+              className="text-muted opacity-0 group-hover:opacity-100 hover:bg-hover"
               label={tActions('edit')}
             >
               <Pencil size={iconSize} className={iconClassName} />

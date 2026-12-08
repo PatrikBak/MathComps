@@ -15,8 +15,8 @@ import { GuideText } from './GuideText'
 const tipBoxVariants = cva('mt-4 rounded-lg border p-4 sm:mt-5 sm:p-5', {
   variants: {
     variant: {
-      tip: 'border-accent-amber/20 bg-accent-amber/5',
-      brand: 'border-brand/25 bg-brand/5',
+      tip: 'border-accent-amber/edge bg-accent-amber/wash',
+      brand: 'border-brand/edge bg-brand/wash',
     },
   },
   defaultVariants: {
@@ -88,7 +88,7 @@ export default function TipBox({ children, variant, label }: TipBoxProps) {
           <GuideHeading level="h4" className={cn('mb-1 text-sm sm:text-base', scheme.accentColor)}>
             {label ?? scheme.label}
           </GuideHeading>
-          <GuideText variant="small" as="div" className="text-foreground/80">
+          <GuideText variant="small" as="div" className="text-muted-foreground">
             {children}
           </GuideText>
         </div>

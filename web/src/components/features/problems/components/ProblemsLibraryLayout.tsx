@@ -66,7 +66,7 @@ export function LibraryColumns({ sidebar, bar, list }: LibraryColumnsProps) {
 
         {/* The mark closing the list */}
         <div className="flex h-3 sm:h-4 lg:h-6 flex-shrink-0 items-end justify-center">
-          <div className="h-1 w-8 rounded-full bg-foreground/10" />
+          <div className="h-1 w-8 rounded-full bg-wash-strong" />
         </div>
       </div>
     </div>

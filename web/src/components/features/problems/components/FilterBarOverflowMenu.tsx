@@ -53,7 +53,7 @@ export function FilterBarOverflowMenu({
         <button
           className={cn(
             'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted',
-            'hover:bg-foreground/5 hover:text-muted-foreground transition-colors duration-150'
+            'hover:bg-hover hover:text-muted-foreground transition-colors duration-150'
           )}
           aria-label={tProblems('moreActions')}
         >

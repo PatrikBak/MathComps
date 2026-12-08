@@ -86,7 +86,7 @@ export function RichMathEditorInputArea({
         className={cn(
           'appearance-none w-full px-3 py-2 bg-transparent text-sm text-foreground font-mono',
           'transition-colors overflow-y-auto min-h-[120px] resize-none focus:outline-hidden',
-          isDragActive && 'bg-brand/10',
+          isDragActive && 'bg-brand/tint',
           textareaProps.className,
           showsPreview && 'invisible'
         )}
@@ -108,7 +108,7 @@ export function RichMathEditorInputArea({
         <div
           className={cn(
             'absolute inset-0 z-10 flex items-center justify-center pointer-events-none',
-            'bg-brand/10 border-2 border-dashed border-brand rounded-lg'
+            'bg-brand/tint border-2 border-dashed border-brand rounded-lg'
           )}
         >
           <span className="text-brand-light text-sm font-medium">{tEditor('dropToUpload')}</span>

@@ -68,7 +68,7 @@ export const UserAvatarImage = ({ imageUrl, altText, size, className }: UserAvat
       width={size}
       height={size}
       className={cn(
-        'flex-none rounded-full bg-foreground/10 object-cover ring-2 ring-foreground/20',
+        'flex-none rounded-full bg-wash-strong object-cover ring-2 ring-hairline-strong',
         className
       )}
       style={{ width: size, height: size }}

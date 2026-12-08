@@ -40,7 +40,7 @@ function SimilarityScoreIndicator({ score }: SimilarityScoreIndicatorProps) {
   return (
     <div className="flex items-center gap-2" title={tProblems('relevance', { percentage })}>
       {/* The bar */}
-      <div className="w-16 h-2 bg-foreground/10 rounded-full overflow-hidden">
+      <div className="w-16 h-2 bg-wash-strong rounded-full overflow-hidden">
         <div
           className="h-full rounded-full"
           style={{ width: `${percentage}%`, backgroundColor: color }}
@@ -119,7 +119,7 @@ export function SimilarProblemView({ similarProblems }: SimilarProblemViewProps)
   const tProblems = useTranslations('problems')
 
   return (
-    <div className="mt-3 border-t border-foreground/10 pt-4">
+    <div className="mt-3 border-t border-hairline pt-4">
       <div className="space-y-5">
         {/* What the scores mean */}
         <p className="text-xs text-muted italic">{tProblems('relevanceNote')}</p>

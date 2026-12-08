@@ -106,7 +106,7 @@ function RowJump({ href, label, onClick }: RowJumpProps) {
       plain
       aria-label={label}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-md transition-colors hover:bg-foreground/10 hover:text-foreground"
+      className="flex size-11 items-center justify-center rounded-md transition-colors hover:bg-hover hover:text-foreground"
     >
       <ArrowUpRight size={16} />
     </AppLink>
@@ -143,7 +143,7 @@ function DefenseRowShell({
   })
 
   return (
-    <div className="group flex flex-col gap-2 rounded-lg bg-foreground/5 px-3.5 py-2.5 transition-colors hover:bg-foreground/10 min-[400px]:flex-row min-[400px]:items-stretch min-[400px]:gap-3 min-[400px]:pl-4 min-[400px]:pr-3">
+    <div className="group flex flex-col gap-2 rounded-lg bg-wash px-3.5 py-2.5 transition-colors hover:bg-wash-strong min-[400px]:flex-row min-[400px]:items-stretch min-[400px]:gap-3 min-[400px]:pl-4 min-[400px]:pr-3">
       {/* Open the conversation */}
       <button
         ref={openRef}
@@ -176,7 +176,7 @@ function DefenseRowShell({
               size="icon"
               aria-label={t('deleteSession')}
               onClick={() => onDelete(defense)}
-              className="size-11 hover:bg-error/10 hover:text-error"
+              className="size-11 hover:bg-error/tint hover:text-error"
             >
               <Trash2 size={16} />
             </Button>

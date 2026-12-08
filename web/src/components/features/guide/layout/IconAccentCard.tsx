@@ -12,11 +12,11 @@ type IconAccent = 'amber' | 'blue' | 'cyan' | 'emerald' | 'purple'
 
 /** The tinted tile behind each accent's icon, the icon in the accent's lighter shade. */
 const ICON_TILE_CLASS = {
-  amber: 'bg-accent-amber/10 text-accent-amber-mid',
-  blue: 'bg-accent-blue/10 text-accent-blue-mid',
-  cyan: 'bg-accent-cyan/10 text-accent-cyan-mid',
-  emerald: 'bg-accent-emerald/10 text-accent-emerald-mid',
-  purple: 'bg-accent-purple/10 text-accent-purple-mid',
+  amber: 'bg-accent-amber/tint text-accent-amber-mid',
+  blue: 'bg-accent-blue/tint text-accent-blue-mid',
+  cyan: 'bg-accent-cyan/tint text-accent-cyan-mid',
+  emerald: 'bg-accent-emerald/tint text-accent-emerald-mid',
+  purple: 'bg-accent-purple/tint text-accent-purple-mid',
 } satisfies Record<IconAccent, string>
 
 /**
@@ -54,7 +54,7 @@ export function IconAccentCard({ id, meta, iconSize, title, children }: IconAcce
 
   // Lay out the accent header over the body
   return (
-    <div id={id} className="rounded-xl border border-foreground/10 bg-surface/40 p-4 sm:p-5">
+    <div id={id} className="rounded-xl border border-hairline bg-card p-4 sm:p-5">
       {/* Icon + title row */}
       <div className="mb-3 flex items-center gap-3">
         <div className={cn('flex-shrink-0 p-2 sm:p-2.5 rounded-lg', ICON_TILE_CLASS[meta.accent])}>

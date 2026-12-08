@@ -14,7 +14,7 @@ type BeatLabelProps = {
 export default function BeatLabel({ children }: BeatLabelProps) {
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden className="h-px w-8 bg-brand/50" />
+      <span aria-hidden className="h-px w-8 bg-brand/fill" />
       <span className="text-sm font-semibold text-brand-light hyphens-none">{children}</span>
     </div>
   )

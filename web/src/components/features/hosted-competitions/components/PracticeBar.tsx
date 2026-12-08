@@ -36,7 +36,7 @@ export function PracticeBar({ group, now, preparesCompetitions, onEnter }: Pract
   const phase = derivePhase(group, now)
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl bg-info/[0.07] px-4 py-3.5 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl bg-info/wash px-4 py-3.5 sm:px-6">
       {/* What it is, what it asks, and what it is for */}
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
@@ -45,7 +45,7 @@ export function PracticeBar({ group, now, preparesCompetitions, onEnter }: Pract
             <CompetitionTerms problemCount={group.problemCount} clockMinutes={group.clockMinutes} />
           </span>
         </div>
-        <p className="mt-1 text-sm text-foreground/70">{t('practiceNote')}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t('practiceNote')}</p>
       </div>
 
       {/* Where the reader stands with it, and the way in */}

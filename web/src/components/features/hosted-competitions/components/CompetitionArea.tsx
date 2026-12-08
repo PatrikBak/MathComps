@@ -260,7 +260,7 @@ type AreaNoteProps = {
  */
 function AreaNote({ children }: AreaNoteProps) {
   return (
-    <div className="mb-5 rounded-lg bg-foreground/[0.06] px-3.5 py-3 text-sm leading-relaxed text-muted">
+    <div className="mb-5 rounded-lg bg-wash px-3.5 py-3 text-sm leading-relaxed text-muted">
       {children}
     </div>
   )

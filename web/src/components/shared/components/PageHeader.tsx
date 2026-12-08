@@ -26,7 +26,7 @@ export function PageHeader({ title, children, className }: PageHeaderProps) {
 
       {/* Intro prose, when supplied */}
       {children && (
-        <div className="mt-3 space-y-3 text-sm leading-relaxed text-foreground/70 sm:text-base">
+        <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
           {children}
         </div>
       )}

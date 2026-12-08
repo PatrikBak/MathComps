@@ -50,7 +50,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
       {/* Scrim, while the contents are open */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-sticky bg-background/60 lg:hidden"
+          className="fixed inset-0 z-sticky bg-scrim lg:hidden"
           onClick={close}
           aria-hidden="true"
         />
@@ -60,7 +60,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
       <div
         className={cn(
           'page-backdrop fixed inset-x-0 bottom-0 z-sheet lg:hidden',
-          'border-t border-foreground/10 pb-[env(safe-area-inset-bottom)]'
+          'border-t border-hairline pb-[env(safe-area-inset-bottom)]'
         )}
       >
         {/* How much of the page is scrolled through, filling the strip's top hairline */}
@@ -73,7 +73,7 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
 
         {/* Contents, while open */}
         {isOpen && (
-          <nav className="max-h-[60vh] overflow-y-auto overscroll-contain border-b border-foreground/10 px-2 pt-3 pb-2">
+          <nav className="max-h-[60vh] overflow-y-auto overscroll-contain border-b border-hairline px-2 pt-3 pb-2">
             <ul className="space-y-0.5">
               {items.map((item, index) => {
                 // Whether it is the section being read
@@ -104,8 +104,8 @@ export function MobileTableOfContents({ items }: TableOfContentsProps) {
                         'transition-colors',
                         'focus-ring-inset',
                         isActive
-                          ? 'border-focus-light/50 bg-focus/45 text-focus-foreground'
-                          : 'border-transparent text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
+                          ? 'border-focus-light/edge-strong bg-focus/fill text-focus-foreground'
+                          : 'border-transparent text-muted-foreground hover:bg-hover hover:text-foreground'
                       )}
                     >
                       {/* Number */}
