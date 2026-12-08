@@ -49,14 +49,14 @@ export function ProposalConversations({ proposal }: ProposalConversationsProps) 
   return (
     <>
       {/* Every conversation, one row each */}
-      <ul className="divide-y divide-foreground/5 overflow-hidden rounded-lg bg-surface/30">
+      <ul className="divide-y divide-hairline-faint overflow-hidden rounded-lg bg-panel">
         {conversations.map((conversation) => (
           <li key={conversation.id}>
             <button
               type="button"
               {...OPEN_ID_ATTRIBUTE.stamp(conversation.id)}
               onClick={() => selection.open(conversation.id)}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-foreground/5"
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-hover"
             >
               <span className="font-medium text-foreground">{authorName(conversation)}</span>
               <time dateTime={conversation.startedAt} className="text-muted">

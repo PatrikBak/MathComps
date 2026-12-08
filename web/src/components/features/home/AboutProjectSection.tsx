@@ -102,7 +102,7 @@ const SPONSOR_LOGOS: SponsorLogo[] = [
     // Cropped to its artwork
     logoUrl: '/sponsors/gtf-logo-white.svg',
     aspectRatio: '656 / 391',
-    linkClassName: 'text-foreground/90 hover:text-foreground',
+    linkClassName: 'text-muted-foreground hover:text-foreground',
     // Scaled up via transform, leaving the layout box height untouched
     spanClassName: 'h-11 scale-[1.2] sm:h-14',
   },
@@ -184,7 +184,7 @@ export default function AboutProjectSection() {
         </div>
 
         {/* Who supports it */}
-        <div className="mt-8 border-t border-foreground/10 pt-8">
+        <div className="mt-8 border-t border-hairline pt-8">
           {/* The personal note */}
           <p className="text-[15px] leading-relaxed text-muted-foreground">
             {t.rich('supportNote', {

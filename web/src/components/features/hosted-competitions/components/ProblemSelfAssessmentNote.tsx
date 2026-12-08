@@ -99,7 +99,7 @@ export function ProblemSelfAssessmentNote({
               variant="ghost"
               size="sm"
               onClick={note.remove}
-              className="mr-auto hover:bg-error/10 hover:text-error"
+              className="mr-auto hover:bg-error/tint hover:text-error"
             >
               {tActions('remove')}
             </Button>
@@ -144,7 +144,7 @@ export function ProblemSelfAssessmentNote({
     <button
       type="button"
       onClick={note.open}
-      className="mt-1 rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-foreground/5 hover:text-foreground"
+      className="mt-1 rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-hover hover:text-foreground"
     >
       <NoteWords>{assessment}</NoteWords>
     </button>

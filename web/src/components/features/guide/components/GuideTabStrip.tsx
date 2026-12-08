@@ -73,8 +73,8 @@ export function GuideTabStrip({
                   // The strip scrolls sideways on a phone, so the ring has to stay inside the pill
                   'focus-ring-inset',
                   active
-                    ? 'border-brand bg-brand/15 font-semibold text-foreground'
-                    : 'border-foreground/15 text-muted hover:text-foreground'
+                    ? 'border-brand bg-brand/tint font-semibold text-foreground'
+                    : 'border-hairline-strong text-muted hover:text-foreground'
                 )}
               >
                 <Icon size={16} />

@@ -51,7 +51,7 @@ export function BoardFooter({ board, onFinalize }: BoardFooterProps) {
   const hasNotes = isReady || blockers.unready.length > 0
 
   return (
-    <div className="mt-3 space-y-3 border-t border-foreground/10 px-4 py-3">
+    <div className="mt-3 space-y-3 border-t border-hairline px-4 py-3">
       {/* Notes above the press: the board ready, or each problem a round would still refuse */}
       {hasNotes && (
         <ul id={notesId} className="space-y-1.5 text-xs text-muted">

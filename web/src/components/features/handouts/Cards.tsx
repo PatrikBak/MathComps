@@ -66,10 +66,7 @@ export function CollapsibleCard({
   const card = CARD_PALETTE[type]
 
   return (
-    <section
-      id={id}
-      className={cn('bg-surface/40 border-l-4 rounded-r-lg my-6 group', card.border)}
-    >
+    <section id={id} className={cn('bg-card border-l-4 rounded-r-lg my-6 group', card.border)}>
       <div className="p-5 sm:p-6">
         {/* Header. The controls float out of normal flow, so a heading too long to sit beside them
             wraps beneath and reclaims the card's full width. No breakpoint can stand in for the
@@ -113,10 +110,10 @@ export function CollapsibleCard({
           </div>
         )}
         {/* Card body content */}
-        <div className="text-foreground/70 leading-relaxed">
+        <div className="text-muted-foreground leading-relaxed">
           {children}
           {disclosures && disclosures.length > 0 && (
-            <div className="mt-3 rounded-xl border border-foreground/10 divide-y divide-foreground/10 overflow-hidden">
+            <div className="mt-3 rounded-xl border border-hairline divide-y divide-hairline overflow-hidden">
               {disclosures.map((disclosure, index) => (
                 <DisclosurePanel key={index} {...disclosure} />
               ))}

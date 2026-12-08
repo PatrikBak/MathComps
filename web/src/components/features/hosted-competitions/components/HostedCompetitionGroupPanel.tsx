@@ -43,9 +43,9 @@ import { MarkingLabel } from './CompetitionResults'
  * How each phase tints its panel. Only the group taking entries and the practice one are tinted.
  */
 const PHASE_PANEL_CLASS: Record<GroupPhase, string> = {
-  practice: 'border-info/25 bg-info/5',
+  practice: 'border-info/edge bg-info/wash',
   upcoming: '',
-  open: 'border-brand/30 bg-brand/5',
+  open: 'border-brand/edge bg-brand/wash',
   closed: '',
 }
 
@@ -251,13 +251,13 @@ export function HostedCompetitionGroupPanel({
         </div>
 
         {/* What its contest is */}
-        {description !== undefined && <p className="text-foreground/70">{description}</p>}
+        {description !== undefined && <p className="text-muted-foreground">{description}</p>}
       </div>
 
       {/* And the competitions themselves, one per category, sharing their columns on a wider screen so
           every standing starts where the widest category ends */}
       {soleCompetition === undefined && (
-        <div className="divide-y divide-foreground/10 border-t border-foreground/10 sm:grid sm:grid-cols-[auto_1fr_auto]">
+        <div className="divide-y divide-hairline border-t border-hairline sm:grid sm:grid-cols-[auto_1fr_auto]">
           {group.competitions.map((competition) => (
             <CompetitionRow
               key={competition.slug[locale]}

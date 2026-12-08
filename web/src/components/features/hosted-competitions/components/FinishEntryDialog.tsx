@@ -64,7 +64,9 @@ export function FinishEntryDialog({
       // Nothing is focused ahead of the reader on a dialog whose primary button cannot be undone
       focusPanelOnOpen
     >
-      <p className="text-sm leading-relaxed text-foreground/80">{t('finishDialog.consequence')}</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        {t('finishDialog.consequence')}
+      </p>
 
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="ghost" onClick={onClose}>

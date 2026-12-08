@@ -77,7 +77,7 @@ export function GradePanel({ standing, notesCloseAt, selfAssessment, onChange }:
       {selfAssessment !== null && (
         <section>
           <h3 className="mb-1.5 text-sm font-semibold text-foreground">{t('selfAssessment')}</h3>
-          <blockquote className="whitespace-pre-line rounded-md bg-foreground/5 px-3 py-2 text-sm text-foreground/90">
+          <blockquote className="whitespace-pre-line rounded-md bg-wash px-3 py-2 text-sm text-muted-foreground">
             {selfAssessment.comment}
           </blockquote>
         </section>
@@ -212,8 +212,8 @@ function ChoiceRow({ label, options, selected, onSelect }: ChoiceRowProps) {
           className={cn(
             'h-9 w-9 rounded-md text-sm font-semibold tabular-nums transition-colors',
             value === selected
-              ? 'bg-brand/40 text-brand-foreground'
-              : 'bg-foreground/5 text-muted hover:bg-foreground/10 hover:text-foreground'
+              ? 'bg-brand/fill text-brand-foreground'
+              : 'bg-wash text-muted hover:bg-wash-strong hover:text-foreground'
           )}
         >
           {value}

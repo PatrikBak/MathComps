@@ -216,8 +216,8 @@ export function HandoutActions({ pdfFilenameStem, hideSolutionsAndProofs }: Hand
           <DropdownMenuTrigger asChild>
             <button
               className="inline-flex h-9 w-9 items-center justify-center rounded-full
-                   bg-foreground/5 border border-foreground/10
-                   text-muted-foreground hover:bg-foreground/5 hover:text-foreground/85
+                   bg-wash border border-hairline
+                   text-muted-foreground hover:bg-hover hover:text-foreground
                    transition-colors duration-150"
               aria-label={tHandouts('moreActions')}
             >

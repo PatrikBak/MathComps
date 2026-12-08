@@ -45,7 +45,7 @@ function DefenseSidePhoto({ photo, number, onEnlarge }: DefenseSidePhotoProps) {
   return (
     <section
       aria-label={t('photo', { number })}
-      className="overflow-hidden rounded-lg border border-foreground/10"
+      className="overflow-hidden rounded-lg border border-hairline"
     >
       <button
         type="button"
@@ -63,7 +63,7 @@ function DefenseSidePhoto({ photo, number, onEnlarge }: DefenseSidePhotoProps) {
           // Its box spans the column, the frame around it rounding the corners
           containerClassName="w-full rounded-none"
           fallback={
-            <div className="flex aspect-[3/4] w-full items-center justify-center bg-foreground/5 text-muted">
+            <div className="flex aspect-[3/4] w-full items-center justify-center bg-wash text-muted">
               <ImageOff className="size-8" strokeWidth={1.5} aria-hidden="true" />
             </div>
           }
@@ -144,7 +144,7 @@ function DefensePageText({
         {/* Why it is shut */}
         {isLocked && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <p className="flex items-center gap-2 rounded-full border border-foreground/10 bg-surface px-3 py-1.5 text-sm">
+            <p className="flex items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-1.5 text-sm">
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               {t('readingPage')}
             </p>
@@ -356,7 +356,7 @@ export function DefensePhotoSideBySide({
       </div>
 
       {/* Into the message, which is where it is sent from */}
-      <div className="mt-3 flex justify-end border-t border-foreground/10 pt-3">
+      <div className="mt-3 flex justify-end border-t border-hairline pt-3">
         <Button
           variant="primary"
           size="sm"

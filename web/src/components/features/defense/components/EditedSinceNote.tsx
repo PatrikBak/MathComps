@@ -12,7 +12,7 @@ export function EditedSinceNote() {
   const t = useTranslations('defense')
 
   return (
-    <p className="flex items-center gap-1.5 border-b border-foreground/10 px-4 py-2 text-xs text-warning sm:px-5">
+    <p className="flex items-center gap-1.5 border-b border-hairline px-4 py-2 text-xs text-warning sm:px-5">
       <History size={12} />
       {t('editedSince')}
     </p>

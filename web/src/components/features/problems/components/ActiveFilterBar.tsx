@@ -271,7 +271,7 @@ export function ActiveFilterBar({
 
                 {/* Divider between groups on mobile */}
                 {groupIndex < filterGroups.length - 1 && (
-                  <div className="mt-3 border-t border-foreground/5 sm:hidden" />
+                  <div className="mt-3 border-t border-hairline-faint sm:hidden" />
                 )}
               </div>
             ))}

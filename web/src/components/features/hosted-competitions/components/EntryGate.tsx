@@ -42,7 +42,7 @@ export function ReaderPrompt({ children, onDismiss, className }: ReaderPromptPro
     // Hugging its own text, with room on the right for the way to be rid of it
     <div
       className={cn(
-        'flex w-fit items-center gap-2 rounded-lg bg-brand/10 py-2 pl-3 pr-2 text-sm text-foreground',
+        'flex w-fit items-center gap-2 rounded-lg bg-brand/tint py-2 pl-3 pr-2 text-sm text-foreground',
         className
       )}
     >

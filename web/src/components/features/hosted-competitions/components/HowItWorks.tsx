@@ -17,7 +17,7 @@ export function HowItWorks() {
 
   return (
     <HeaderDisclosure label={t('title')}>
-      <ol className="list-outside list-decimal space-y-2 pl-5 text-sm text-muted marker:text-muted/60">
+      <ol className="list-outside list-decimal space-y-2 pl-5 text-sm text-muted marker:text-faint">
         {steps.map((step) => (
           <li key={step}>{step}</li>
         ))}

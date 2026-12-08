@@ -137,7 +137,7 @@ export function CommentSection({
       <div
         className={
           {
-            card: 'sm:bg-surface sm:border sm:border-foreground/10 sm:rounded-lg sm:shadow-lg overflow-hidden',
+            card: 'sm:bg-surface sm:border sm:border-hairline sm:rounded-lg sm:shadow-lg overflow-hidden',
             inline: 'pt-0 pb-6',
           }[variant]
         }
@@ -155,7 +155,7 @@ export function CommentSection({
       <div
         className={
           {
-            card: 'sm:bg-surface sm:border sm:border-foreground/10 sm:rounded-lg sm:shadow-lg overflow-hidden',
+            card: 'sm:bg-surface sm:border sm:border-hairline sm:rounded-lg sm:shadow-lg overflow-hidden',
             inline: 'pt-0 pb-6',
           }[variant]
         }
@@ -174,7 +174,7 @@ export function CommentSection({
       <div
         className={
           {
-            card: 'sm:bg-surface sm:border sm:border-foreground/10 sm:rounded-lg sm:shadow-lg overflow-hidden',
+            card: 'sm:bg-surface sm:border sm:border-hairline sm:rounded-lg sm:shadow-lg overflow-hidden',
             inline: '',
           }[variant]
         }
@@ -222,7 +222,7 @@ export function CommentSection({
                 inline: 'pt-4',
               }[variant],
               // A rule between the list and the box
-              showsList && 'border-t border-foreground/10'
+              showsList && 'border-t border-hairline'
             )}
           >
             {!isIdentityLoaded ? (

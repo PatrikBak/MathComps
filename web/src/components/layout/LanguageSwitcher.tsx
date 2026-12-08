@@ -47,7 +47,7 @@ export function LanguageSwitcher() {
           'text-sm font-medium text-foreground',
           'transition-all duration-300',
           'hover:text-foreground',
-          'hover:bg-accent-indigo/15',
+          'hover:bg-accent-indigo/tint',
           'hover:shadow-[0_0_15px_var(--color-accent-indigo-glow)]'
         )}
         aria-label={t('change')}
@@ -83,8 +83,8 @@ export function LanguageSwitcher() {
                 'flex items-center gap-2.5 px-3 py-2 text-sm',
                 'cursor-pointer transition-colors focus:outline-hidden',
                 isActive
-                  ? 'bg-brand/20 text-foreground'
-                  : 'text-muted-foreground data-[highlighted]:bg-surface/60 data-[highlighted]:text-foreground'
+                  ? 'bg-brand/tint text-foreground'
+                  : 'text-muted-foreground data-[highlighted]:bg-hover data-[highlighted]:text-foreground'
               )}
               onSelect={() => {
                 if (locale !== currentLocale) {

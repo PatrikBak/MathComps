@@ -174,7 +174,7 @@ export function ConversationDialog({
           the page turns on globally */}
       <header
         className={cn(
-          'grid shrink-0 grid-cols-1 items-center border-b border-foreground/10 px-4 py-2.5 hyphens-none',
+          'grid shrink-0 grid-cols-1 items-center border-b border-hairline px-4 py-2.5 hyphens-none',
           'sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-4 sm:px-5'
         )}
       >

@@ -140,7 +140,7 @@ export function ProblemCard({
         className={cn(
           'transition-[border-color,opacity] duration-300',
           // Edged in the focus hue while its similar problems are open
-          areSimilarShown && 'border-focus/40',
+          areSimilarShown && 'border-focus/edge',
           // Dimmed once marked as dealt with
           problem.marked && 'opacity-50'
         )}

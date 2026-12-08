@@ -30,7 +30,7 @@ export function CompactPanel({ className, children }: CompactPanelProps) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-2 rounded-lg border border-dashed border-foreground/15 px-4 py-10 text-center',
+        'flex flex-col items-center gap-2 rounded-lg border border-dashed border-hairline-strong px-4 py-10 text-center',
         className
       )}
     >
@@ -47,7 +47,7 @@ export function PagePanel({ className, children }: PagePanelProps) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-xl border border-dashed border-foreground/10 bg-surface/30 py-16 text-center',
+        'flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-panel py-16 text-center',
         className
       )}
     >
@@ -76,7 +76,7 @@ export function NoticePanel({ className, children }: NoticePanelProps) {
     <div
       className={cn(
         'flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted',
-        'rounded-lg border border-dashed border-foreground/10',
+        'rounded-lg border border-dashed border-hairline',
         className
       )}
     >

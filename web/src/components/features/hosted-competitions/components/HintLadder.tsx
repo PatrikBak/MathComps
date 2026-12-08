@@ -51,7 +51,7 @@ export function HintLadder({ hints }: HintLadderProps) {
   return (
     <div className="-mx-4 -my-3 sm:-mx-5">
       {/* Which rung is showing, and the ways onto another */}
-      <div className="flex items-center gap-1 border-b border-foreground/10 px-2 py-1.5 sm:px-3">
+      <div className="flex items-center gap-1 border-b border-hairline px-2 py-1.5 sm:px-3">
         {/* Back a rung */}
         <Button
           variant="ghost"
@@ -77,8 +77,8 @@ export function HintLadder({ hints }: HintLadderProps) {
               className={cn(
                 'inline-flex h-9 min-w-9 items-center justify-center rounded-md text-sm tabular-nums',
                 rung === index
-                  ? 'bg-foreground/10 font-semibold text-foreground'
-                  : 'text-muted hover:bg-foreground/5 hover:text-foreground'
+                  ? 'bg-wash-strong font-semibold text-foreground'
+                  : 'text-muted hover:bg-hover hover:text-foreground'
               )}
             >
               {rung + 1}

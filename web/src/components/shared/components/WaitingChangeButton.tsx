@@ -76,7 +76,7 @@ function StickyButton({ label, icon: Icon, onShow, fallbackRef }: StickyButtonPr
           shape="pill"
           onClick={onShow}
           // Solid over the items passing under it
-          className="pointer-events-auto border-brand/40 bg-background/95 shadow-lg backdrop-blur"
+          className="pointer-events-auto border-brand/edge bg-background shadow-lg backdrop-blur"
         >
           <Icon size={14} />
           {label}

@@ -11,7 +11,7 @@ type KbdProps = {
  */
 export function Kbd({ children }: KbdProps) {
   return (
-    <kbd className="rounded bg-foreground/10 px-1 py-0.5 font-mono text-xs text-muted-foreground">
+    <kbd className="rounded bg-wash-strong px-1 py-0.5 font-mono text-xs text-muted-foreground">
       {children}
     </kbd>
   )

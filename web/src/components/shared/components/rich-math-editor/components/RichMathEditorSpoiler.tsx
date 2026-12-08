@@ -34,7 +34,7 @@ export function RichMathEditorSpoiler({
   return (
     <div
       {...sourceRange}
-      className="my-2 rounded-lg border border-foreground/10 bg-inset overflow-hidden"
+      className="my-2 rounded-lg border border-hairline bg-inset overflow-hidden"
     >
       {/* Clickable header */}
       <button
@@ -42,8 +42,8 @@ export function RichMathEditorSpoiler({
         onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
           'flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-left transition-colors',
-          'text-muted-foreground hover:text-foreground hover:bg-foreground/5',
-          isOpen && 'bg-foreground/5'
+          'text-muted-foreground hover:text-foreground',
+          isOpen ? 'bg-wash-strong' : 'hover:bg-hover'
         )}
         aria-expanded={isOpen}
       >
@@ -58,7 +58,7 @@ export function RichMathEditorSpoiler({
       {/* Border separator - always present, opacity-controlled */}
       <div
         className={cn(
-          'h-px bg-foreground/10 transition-opacity duration-150',
+          'h-px bg-hairline transition-opacity duration-150',
           isOpen ? 'opacity-100' : 'opacity-0'
         )}
       />

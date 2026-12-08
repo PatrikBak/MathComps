@@ -41,7 +41,7 @@ export function PromptTextModal({ title, text, onClose }: PromptTextModalProps) 
         tabIndex={0}
         role="region"
         aria-label={title}
-        className="scrollbar-visible min-h-0 flex-1 overflow-auto overscroll-contain whitespace-pre-wrap hyphens-none rounded-lg bg-background/60 p-4 font-mono text-sm leading-relaxed text-muted-foreground"
+        className="scrollbar-visible min-h-0 flex-1 overflow-auto overscroll-contain whitespace-pre-wrap hyphens-none rounded-lg bg-background p-4 font-mono text-sm leading-relaxed text-muted-foreground"
       >
         {text}
       </pre>

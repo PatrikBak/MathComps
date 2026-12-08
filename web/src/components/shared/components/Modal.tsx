@@ -140,7 +140,7 @@ export function Modal({
       onMouseDownCapture={releaseContainerFocus}
     >
       {/* Backdrop with blur */}
-      <div className={cn('fixed inset-0 bg-background/50 backdrop-blur-sm', ENTER_ANIMATION)} />
+      <div className={cn('fixed inset-0 bg-scrim backdrop-blur-sm', ENTER_ANIMATION)} />
 
       {/* Modal container */}
       <div className="fixed inset-0 overflow-y-auto">
@@ -154,7 +154,7 @@ export function Modal({
             ref={panelRef}
             tabIndex={focusPanelOnOpen ? -1 : undefined}
             className={cn(
-              'w-full max-w-md transform overflow-hidden rounded-none sm:rounded-2xl bg-surface/95 backdrop-blur-sm border border-foreground/10 text-left align-middle shadow-xl',
+              'w-full max-w-md transform overflow-hidden rounded-none sm:rounded-2xl bg-surface backdrop-blur-sm border border-hairline text-left align-middle shadow-xl',
               'zoom-in-95',
               ENTER_ANIMATION,
               padded && 'p-3 sm:p-6',

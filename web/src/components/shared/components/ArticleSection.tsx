@@ -47,7 +47,7 @@ export function ArticleSection({
       <section className={cn('max-w-none', className)}>
         <h2
           id={slug}
-          className="group text-3xl font-bold text-foreground mt-16 mb-6 border-b border-foreground/10 pb-3 flex items-center gap-2"
+          className="group text-3xl font-bold text-foreground mt-16 mb-6 border-b border-hairline pb-3 flex items-center gap-2"
         >
           {icon ? (
             <span className="text-muted">{icon}</span>

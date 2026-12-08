@@ -49,7 +49,7 @@ export function ProblemBand({ statement, height }: ProblemBandProps) {
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <div className="relative shrink-0 border-b border-foreground/10">
+    <div className="relative shrink-0 border-b border-hairline">
       {/* The statement, scrolling once it outgrows what the surface can spare it */}
       {isOpen && (
         <div
@@ -71,7 +71,7 @@ export function ProblemBand({ statement, height }: ProblemBandProps) {
         aria-expanded={isOpen}
         aria-label={isOpen ? tContent('statement') : undefined}
         className={cn(
-          'flex items-center gap-1.5 text-muted/60 hover:text-foreground',
+          'flex items-center gap-1.5 text-faint hover:text-foreground',
           isOpen
             ? 'absolute right-2 top-1.5 size-6 justify-center sm:right-3'
             : 'w-full px-4 py-1.5 text-xs font-semibold text-muted sm:px-5'

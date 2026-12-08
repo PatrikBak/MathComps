@@ -187,7 +187,7 @@ export function RichMathEditorFooter({
               onClick={onCancel}
               className={cn(
                 'flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-200',
-                'text-muted hover:bg-foreground/10 hover:text-foreground'
+                'text-muted hover:bg-hover hover:text-foreground'
               )}
               title={escapeCancels ? tEditor('cancelEsc') : tActions('cancel')}
             >
@@ -205,7 +205,7 @@ export function RichMathEditorFooter({
               'active:scale-95 motion-reduce:active:scale-100',
               // Lit while a send can go, and while one is on its way
               isSendable || isLoading
-                ? 'bg-brand/40 text-brand-foreground border border-brand-light/20 hover:bg-brand/60'
+                ? 'bg-brand/fill text-brand-foreground border border-brand-light/edge hover:bg-brand/fill-strong'
                 : 'text-muted border border-transparent cursor-not-allowed',
               isLoading && !isStoppable && 'cursor-wait opacity-90'
             )}
@@ -224,7 +224,7 @@ export function RichMathEditorFooter({
               <Square size={13} className="fill-current" />
             ) : isLoading ? (
               // In flight with no way to stop it: a spinner
-              <LoadingSpinner className="w-5 h-5 border-foreground/20 border-t-foreground" />
+              <LoadingSpinner className="w-5 h-5 border-hairline-strong border-t-foreground" />
             ) : isMobileOS ? (
               // Mobile OS: action label
               tEditor('submit')

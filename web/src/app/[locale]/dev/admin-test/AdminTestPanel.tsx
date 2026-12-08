@@ -76,7 +76,7 @@ export default function AdminTestPanel() {
         <button
           onClick={callWhoami}
           disabled={api.state !== 'ready' || isCalling}
-          className="rounded-md bg-foreground/10 px-3 py-1.5 text-sm font-medium text-foreground hover:bg-foreground/15 disabled:opacity-50"
+          className="rounded-md bg-wash px-3 py-1.5 text-sm font-medium text-foreground hover:bg-wash-strong disabled:opacity-50"
         >
           {isCalling ? 'Calling…' : 'Call /admin/whoami'}
         </button>
@@ -88,7 +88,7 @@ export default function AdminTestPanel() {
 
         {/* Render the outcome once a call has returned */}
         {result && (
-          <pre className="mt-3 overflow-x-auto rounded bg-foreground/5 p-3 text-xs">
+          <pre className="mt-3 overflow-x-auto rounded bg-wash p-3 text-xs">
             {result.success
               ? JSON.stringify(result.data, null, 2)
               : `${result.error.statusCode ?? ''} ${result.error.errorCode ?? ''} — ${result.error.message}`}

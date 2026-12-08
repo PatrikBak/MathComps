@@ -32,8 +32,8 @@ export type NoteTargetChoiceProps = {
 /** The rail the thumb runs along, drawn on the track each engine gives its own slider. */
 const TRACK_CLASS = cn(
   '[&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full',
-  '[&::-webkit-slider-runnable-track]:bg-foreground/15',
-  '[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-foreground/15'
+  '[&::-webkit-slider-runnable-track]:bg-wash-strong',
+  '[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-wash-strong'
 )
 
 /** The thumb, sized and pulled back onto the middle of the rail. */
@@ -51,9 +51,9 @@ const THUMB_PICKED_CLASS = cn(
 
 /** And while it only marks where it was left, with the note standing against the conversation: hollow. */
 const THUMB_WAITING_CLASS = cn(
-  '[&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-brand/60',
+  '[&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-brand/edge-strong',
   '[&::-webkit-slider-thumb]:bg-background',
-  '[&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-brand/60',
+  '[&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-brand/edge-strong',
   '[&::-moz-range-thumb]:bg-background'
 )
 

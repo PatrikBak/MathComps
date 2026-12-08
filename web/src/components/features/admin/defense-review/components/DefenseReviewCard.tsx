@@ -74,8 +74,8 @@ export const DefenseReviewCard = memo(function DefenseReviewCard({
       // Named so closing the dialog can put focus back on whichever conversation was last open
       {...OPEN_ID_ATTRIBUTE.stamp(conversation.id)}
       className={cn(
-        'w-full rounded-xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3 text-left',
-        'transition-colors hover:border-foreground/25 hover:bg-foreground/[0.07]'
+        'w-full rounded-xl border border-hairline bg-wash px-4 py-3 text-left',
+        'transition-colors hover:border-hairline-strong hover:bg-wash-strong'
       )}
     >
       {/* Which problem it was held against, and when it last moved */}
@@ -112,7 +112,7 @@ export const DefenseReviewCard = memo(function DefenseReviewCard({
         </span>
 
         {isUnread && (
-          <span className="shrink-0 rounded-full bg-foreground/10 px-2 py-0.5 text-[11px] font-medium text-foreground">
+          <span className="shrink-0 rounded-full bg-wash-strong px-2 py-0.5 text-[11px] font-medium text-foreground">
             {conversation.unreadStudentMessageCount > 0
               ? t('newMessages', { count: conversation.unreadStudentMessageCount })
               : t('unreadMark')}

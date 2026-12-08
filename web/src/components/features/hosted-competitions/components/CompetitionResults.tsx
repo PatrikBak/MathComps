@@ -228,11 +228,11 @@ function ResultsGrid({ rows, ownHref }: ResultsGridProps) {
             return (
               <tr
                 key={index}
-                className={cn('border-t border-foreground/5', row.isReader && 'bg-brand/10')}
+                className={cn('border-t border-hairline-faint', row.isReader && 'bg-brand/tint')}
               >
                 {/* Where they stand */}
                 <td className="w-px whitespace-nowrap py-1 pl-2 pr-1 text-right tabular-nums text-muted sm:pl-3 sm:py-1.5">
-                  {row.place ?? <span className="text-muted/50">–</span>}
+                  {row.place ?? <span className="text-faint">–</span>}
                 </td>
 
                 {/* Who */}
@@ -260,7 +260,7 @@ function ResultsGrid({ rows, ownHref }: ResultsGridProps) {
                 {/* The sum */}
                 <td className="w-px whitespace-nowrap py-1 pl-2 pr-3 text-center tabular-nums sm:py-1.5 sm:pl-3 sm:pr-5">
                   {total === null ? (
-                    <span className="text-muted/50">–</span>
+                    <span className="text-faint">–</span>
                   ) : (
                     <span className="font-semibold text-foreground">{formatScore(total)}</span>
                   )}
@@ -347,7 +347,7 @@ function CellValue({ cell }: CellValueProps) {
     // Nothing written, so nothing to mark
     case 'none':
       return (
-        <span className="text-muted/50" title={t('noneCell')}>
+        <span className="text-faint" title={t('noneCell')}>
           –
         </span>
       )
@@ -356,7 +356,7 @@ function CellValue({ cell }: CellValueProps) {
     case 'pending':
       return (
         <span
-          className="inline-flex min-h-6 min-w-7 items-center justify-center rounded px-1 text-muted outline-1 -outline-offset-1 outline-dashed outline-foreground/20 sm:min-w-9"
+          className="inline-flex min-h-6 min-w-7 items-center justify-center rounded px-1 text-muted outline-1 -outline-offset-1 outline-dashed outline-hairline-strong sm:min-w-9"
           title={t('pendingCell')}
         >
           ?
@@ -412,5 +412,5 @@ export function MarkingLabel({ cells }: MarkingLabelProps) {
         : t('resultsView.allMarked')
 
   // Said the same way whichever it is
-  return <span className="tabular-nums text-muted/80">{words}</span>
+  return <span className="tabular-nums text-muted">{words}</span>
 }

@@ -55,7 +55,7 @@ export const NextSection = () => {
           })}
         </p>
       </AboutProse>
-      <p className="mt-8 border-t border-foreground/10 pt-5 text-sm leading-relaxed text-muted hyphens-none">
+      <p className="mt-8 border-t border-hairline pt-5 text-sm leading-relaxed text-muted hyphens-none">
         {t('registration')}
       </p>
     </AnimatedSection>

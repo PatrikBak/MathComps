@@ -32,7 +32,7 @@ export function HueBadge({ label, hue, size = 'regular' }: HueBadgeProps) {
       className={cn(
         'inline-flex rounded-md font-semibold',
         SIZE_CLASS[size],
-        hue === null && 'bg-foreground/[0.06]'
+        hue === null && 'bg-wash'
       )}
       style={
         hue === null ? hueTextStyle(null) : { color: hueColor(hue), backgroundColor: hueTint(hue) }

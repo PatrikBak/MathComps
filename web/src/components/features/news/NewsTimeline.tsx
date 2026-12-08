@@ -28,11 +28,11 @@ import {
 
 /** The colours of the pill naming the category the list is filtered to, a faint fill under its text. */
 const ACTIVE_CATEGORY_CLASS = {
-  archive: 'bg-news-archive/10 text-news-archive-mid',
-  handouts: 'bg-news-handouts/10 text-news-handouts-mid',
-  competitions: 'bg-news-competitions/10 text-news-competitions-mid',
-  development: 'bg-news-development/10 text-news-development-mid',
-  misc: 'bg-news-misc/10 text-news-misc-mid',
+  archive: 'bg-news-archive/tint text-news-archive-mid',
+  handouts: 'bg-news-handouts/tint text-news-handouts-mid',
+  competitions: 'bg-news-competitions/tint text-news-competitions-mid',
+  development: 'bg-news-development/tint text-news-development-mid',
+  misc: 'bg-news-misc/tint text-news-misc-mid',
 } satisfies Record<NewsCategory, string>
 
 /**
@@ -247,13 +247,13 @@ export function NewsTimeline({ items }: NewsTimelineProps) {
 
                     {/* Rail line + dot */}
                     <div className="relative flex justify-center w-3">
-                      {!isLast && <div className="absolute top-2 bottom-0 w-px bg-foreground/10" />}
+                      {!isLast && <div className="absolute top-2 bottom-0 w-px bg-hairline" />}
                       <div
                         className={cn(
                           'relative mt-1 w-3 h-3 rounded-full border-2',
                           isNewest
                             ? 'bg-brand-light border-brand-light'
-                            : 'bg-background border-foreground/25'
+                            : 'bg-background border-hairline-strong'
                         )}
                       />
                     </div>

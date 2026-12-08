@@ -159,7 +159,7 @@ export default function ProfilePageContent() {
   /** The class for the font of the text inside the data fields */
   const commonFontStyle = 'truncate text-base font-medium'
   /** The class for the container of the data fields */
-  const containerClassName = 'py-2 px-3 bg-surface/30 rounded-lg border border-foreground/10'
+  const containerClassName = 'py-2 px-3 bg-panel rounded-lg border border-hairline'
   /** The class for the read-only data fields */
   const readOnlyContainerClassName = cn(
     containerClassName,
@@ -168,7 +168,7 @@ export default function ProfilePageContent() {
 
   return (
     <div className="flex items-center justify-center px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-2xl bg-surface/50 rounded-2xl border border-surface-inset/60 overflow-hidden shadow-xl backdrop-blur-sm">
+      <div className="w-full max-w-2xl bg-card rounded-2xl border border-hairline overflow-hidden shadow-xl backdrop-blur-sm">
         {/* Header with Avatar */}
         <div className="profile-banner relative h-24 sm:h-28 md:h-32">
           {/* Texture Overlay */}
@@ -199,7 +199,7 @@ export default function ProfilePageContent() {
 
                 {/* Spinner over the image while the picker comes up and the new picture saves */}
                 {avatarPicker.isBusy && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-background/60">
+                  <div className="absolute inset-0 flex items-center justify-center bg-scrim">
                     <Loader2 className="size-8 animate-spin text-foreground" aria-hidden="true" />
                   </div>
                 )}

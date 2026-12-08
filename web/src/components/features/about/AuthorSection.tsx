@@ -62,7 +62,7 @@ export const AuthorSection = () => {
             alt={t('alt')}
             width={140}
             height={140}
-            className="rounded-2xl object-cover ring-1 ring-brand/20"
+            className="rounded-2xl object-cover ring-1 ring-brand/edge"
             priority
           />
         </div>

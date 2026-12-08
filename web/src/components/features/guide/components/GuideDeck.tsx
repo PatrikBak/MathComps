@@ -64,12 +64,12 @@ function ArrowButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-foreground/10 bg-surface/40 p-3.5 text-left transition-colors',
-        'hover:border-brand hover:bg-brand/10 disabled:opacity-30 disabled:hover:border-foreground/10 disabled:hover:bg-surface/40',
+        'flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-hairline bg-card p-3.5 text-left transition-colors',
+        'hover:border-brand hover:bg-brand/tint disabled:opacity-30 disabled:hover:border-hairline disabled:hover:bg-card',
         direction === 'next' && 'flex-row-reverse text-right'
       )}
     >
-      <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-foreground/15">
+      <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-hairline-strong">
         <Icon size={18} />
       </span>
       <span className="flex min-w-0 flex-col">
@@ -268,7 +268,7 @@ export function GuideDeck({ initialState, richDescriptions }: GuideDeckProps) {
             onClick={() => goToIndex(index)}
             className={cn(
               'h-2 w-2 rounded-full transition-colors',
-              index === selectedIndex ? 'bg-brand' : 'bg-foreground/20 hover:bg-foreground/40'
+              index === selectedIndex ? 'bg-brand' : 'bg-hairline-strong hover:bg-faint'
             )}
           />
         ))}

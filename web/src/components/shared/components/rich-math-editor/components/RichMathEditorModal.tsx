@@ -104,16 +104,13 @@ export function RichMathEditorExpandedModal({
                 renderNumberReference={renderNumberReference}
                 onExpand={null}
                 // The text under a rule where the preview stands beside it, level with the preview's own
-                textClassName={cn(
-                  'min-h-[200px]',
-                  !isMobile && 'mt-1 border-t border-foreground/10'
-                )}
+                textClassName={cn('min-h-[200px]', !isMobile && 'mt-1 border-t border-hairline')}
               />
             </div>
 
             {/* The preview beside the text, where there is room for both */}
             {!isMobile && (
-              <div className="hidden md:flex md:w-1/2 md:flex-shrink-0 flex-col min-h-0 border-l border-foreground/10">
+              <div className="hidden md:flex md:w-1/2 md:flex-shrink-0 flex-col min-h-0 border-l border-hairline">
                 {/* The preview's heading, level with the toolbar */}
                 <div className="mt-1 flex h-7 shrink-0 items-center gap-1.5 px-3 text-xs text-muted">
                   <Eye size={14} aria-hidden="true" />
@@ -125,7 +122,7 @@ export function RichMathEditorExpandedModal({
                   content={text.state.text}
                   renderNumberReference={renderNumberReference}
                   followedTextarea={text.textareaRef}
-                  className="mt-1 min-h-[200px] flex-1 overflow-y-auto border-t border-foreground/10"
+                  className="mt-1 min-h-[200px] flex-1 overflow-y-auto border-t border-hairline"
                 />
               </div>
             )}
@@ -142,7 +139,7 @@ export function RichMathEditorExpandedModal({
             onStop={onStop}
             isSendable={text.isSendable}
             isLoading={isLoading}
-            className={cn(!isMobile && 'border-t border-foreground/10')}
+            className={cn(!isMobile && 'border-t border-hairline')}
           />
         </RichMathEditorFrame>
       </div>

@@ -32,10 +32,10 @@ export function FacetControl({ shape, isActive, ...buttonProps }: FacetControlPr
       {...buttonProps}
       className={cn(
         'flex items-center gap-2 border text-xs sm:text-sm text-muted-foreground transition-all',
-        'focus-visible:border-focus/60 light-control',
+        'focus-visible:border-focus/edge-strong light-control',
         SHAPE_CLASSES[shape],
         isActive &&
-          'border-focus/70 bg-focus/30 text-foreground hover:border-focus hover:bg-focus/40'
+          'border-focus/edge-strong bg-focus/fill text-foreground hover:border-focus hover:bg-focus/fill-strong'
       )}
     />
   )

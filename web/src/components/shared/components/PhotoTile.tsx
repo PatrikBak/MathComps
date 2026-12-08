@@ -41,12 +41,12 @@ export function PhotoTile({
   return (
     <div
       className={cn(
-        'relative shrink-0 overflow-hidden rounded-lg border border-foreground/10 bg-surface',
+        'relative shrink-0 overflow-hidden rounded-lg border border-hairline bg-surface',
         // A whole photo keeps the tile's height before it loads, and one too wide for the row is scaled down to it
         isWhole ? 'h-20 max-w-full' : 'size-20',
         className,
         // The photo looked at, marked over whatever edge it was given
-        isCurrent && 'border-brand ring-2 ring-brand/40'
+        isCurrent && 'border-brand ring-2 ring-brand/edge'
       )}
     >
       <button

@@ -146,7 +146,7 @@ export function ReviewNoteCard({
                   aria-label={tActions('delete')}
                   title={tActions('delete')}
                   onClick={() => onDelete(note.id)}
-                  className="size-7 hover:bg-error/10 hover:text-error"
+                  className="size-7 hover:bg-error/tint hover:text-error"
                 >
                   <Trash2 size={13} />
                 </Button>

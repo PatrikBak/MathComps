@@ -28,7 +28,7 @@ function ToggleButton({ active, onClick, children }: ToggleButtonProps) {
       onClick={onClick}
       className={cn(
         'px-3 py-1.5 text-sm transition-colors',
-        active ? 'bg-foreground/10 text-foreground font-medium' : 'text-muted hover:text-foreground'
+        active ? 'bg-wash-strong text-foreground font-medium' : 'text-muted hover:text-foreground'
       )}
     >
       {children}
@@ -260,7 +260,7 @@ export default function RendererPreviewPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 math-typography math-prose">
       {/* Segmented toggle for the image source, sticky at the top */}
-      <div className="sticky top-0 z-10 mb-6 inline-flex rounded-md border border-foreground/10 bg-surface overflow-hidden">
+      <div className="sticky top-0 z-10 mb-6 inline-flex rounded-md border border-hairline bg-surface overflow-hidden">
         <ToggleButton
           active={imageContext === undefined}
           onClick={() => setImageContext(undefined)}

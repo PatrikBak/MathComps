@@ -216,7 +216,7 @@ export function RichMathEditorLaTeXSymbolPicker({
       {(close) => (
         <>
           {/* Category tabs */}
-          <div className="flex flex-wrap gap-1 p-2 border-b border-foreground/10">
+          <div className="flex flex-wrap gap-1 p-2 border-b border-hairline">
             {SYMBOL_CATEGORIES.map((category) => (
               <button
                 key={category.key}
@@ -226,8 +226,8 @@ export function RichMathEditorLaTeXSymbolPicker({
                 className={cn(
                   'px-2 py-1 text-xs rounded transition-colors',
                   activeCategory === category
-                    ? 'bg-foreground/10 text-foreground'
-                    : 'text-muted hover:text-foreground hover:bg-foreground/5'
+                    ? 'bg-wash-strong text-foreground'
+                    : 'text-muted hover:text-foreground hover:bg-hover'
                 )}
               >
                 {tCategories(category.key)}
@@ -263,7 +263,7 @@ export function RichMathEditorLaTeXSymbolPicker({
                       }}
                       className={cn(
                         'flex items-center justify-center w-10 h-10 rounded transition-colors',
-                        'text-lg text-foreground hover:bg-foreground/5'
+                        'text-lg text-foreground hover:bg-hover'
                       )}
                     >
                       {symbol.display}

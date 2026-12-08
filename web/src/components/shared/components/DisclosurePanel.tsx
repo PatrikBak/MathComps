@@ -49,7 +49,7 @@ export function DisclosurePanel({ label, accent, badgeContent, children }: Discl
       <summary
         className={cn(
           'ui-text flex cursor-pointer items-center gap-2 px-4 py-3 leading-6 font-medium',
-          'hover:bg-foreground/5 sm:px-5 sm:py-3.5 [&::-webkit-details-marker]:hidden',
+          'hover:bg-hover sm:px-5 sm:py-3.5 [&::-webkit-details-marker]:hidden',
           // A row in a stack that clips round its corners, so the focus outline is drawn inside it
           'focus-ring-inset',
           accent.textColorClass
@@ -73,7 +73,7 @@ export function DisclosurePanel({ label, accent, badgeContent, children }: Discl
         />
       </summary>
 
-      <div className="px-4 pt-3 pb-4 text-foreground/70 sm:px-5 sm:pt-4 sm:pb-5">{children}</div>
+      <div className="px-4 pt-3 pb-4 text-muted-foreground sm:px-5 sm:pt-4 sm:pb-5">{children}</div>
     </details>
   )
 }

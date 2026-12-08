@@ -20,15 +20,15 @@ type ConfirmVariantStyle = {
 /** The icon and confirm-button styling for each variant. */
 const VARIANT_STYLES: Record<ConfirmVariant, ConfirmVariantStyle> = {
   danger: {
-    icon: 'bg-error/20 text-error',
-    confirmButton: 'bg-error hover:bg-error/90 text-error-foreground',
+    icon: 'bg-error/tint text-error',
+    confirmButton: 'bg-error hover:brightness-90 text-error-foreground',
   },
   warning: {
-    icon: 'bg-warning/20 text-warning',
-    confirmButton: 'bg-warning hover:bg-warning/90 text-warning-foreground',
+    icon: 'bg-warning/tint text-warning',
+    confirmButton: 'bg-warning hover:brightness-90 text-warning-foreground',
   },
   default: {
-    icon: 'bg-focus/20 text-focus',
+    icon: 'bg-focus/tint text-focus',
     confirmButton: 'bg-brand hover:bg-brand-hover text-brand-foreground',
   },
 }
@@ -112,17 +112,14 @@ export function ConfirmDialog({
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 text-sm font-medium text-muted-foreground bg-foreground/5 hover:bg-foreground/10 rounded-lg transition-colors"
+          className="px-4 py-2 text-sm font-medium text-muted-foreground bg-wash hover:bg-wash-strong rounded-lg transition-colors"
         >
           {resolvedCancelText}
         </button>
         <button
           type="button"
           onClick={handleConfirm}
-          className={cn(
-            'px-4 py-2 text-sm font-medium rounded-lg transition-colors',
-            style.confirmButton
-          )}
+          className={cn('px-4 py-2 text-sm font-medium rounded-lg transition', style.confirmButton)}
         >
           {resolvedConfirmText}
         </button>

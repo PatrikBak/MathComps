@@ -42,7 +42,7 @@ export function FinalizeCell({ problem, finality, onFinalize }: FinalizeCellProp
           })}
           className={cn(
             'inline-flex min-h-6 min-w-7 items-center justify-center gap-1 rounded px-1 tabular-nums sm:min-h-8 sm:min-w-16 sm:rounded-md sm:px-2',
-            'bg-foreground/5 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground'
+            'bg-wash text-muted-foreground transition-colors hover:bg-wash-strong hover:text-foreground'
           )}
         >
           {finality.userIds.length}
@@ -63,7 +63,7 @@ export function FinalizeCell({ problem, finality, onFinalize }: FinalizeCellProp
 
     // No mark that can be made final yet
     case 'idle':
-      return <span className="text-muted/50">–</span>
+      return <span className="text-faint">–</span>
 
     // Every state is handled above
     default:

@@ -222,7 +222,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm transition-colors focus:outline-hidden focus:bg-foreground/5 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm transition-colors focus:outline-hidden focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       ITEM_VARIANT_CLASS[variant],
       className
     )}
@@ -242,7 +242,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm transition-colors focus:outline-hidden focus:bg-foreground/5 focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm transition-colors focus:outline-hidden focus:bg-hover focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className
     )}
     {...props}
@@ -291,7 +291,7 @@ export const DropdownMenuRadioItem = React.forwardRef<
     className={cn(
       'flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm transition-colors',
       'focus:outline-hidden',
-      'focus:bg-foreground/5 data-[state=checked]:text-brand-light',
+      'focus:bg-hover data-[state=checked]:text-brand-light',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className
     )}
@@ -329,7 +329,7 @@ export const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn('-mx-1 my-1 h-px bg-foreground/10', className)}
+    className={cn('-mx-1 my-1 h-px bg-hairline', className)}
     {...props}
   />
 ))

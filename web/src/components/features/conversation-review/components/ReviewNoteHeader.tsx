@@ -83,8 +83,8 @@ export function ReviewNoteHeader({ note, turnSequence, author, actions }: Review
             className={cn(
               'rounded-full px-1.5 py-0.5',
               isFailureCategory(note.category)
-                ? 'bg-foreground/10 text-muted-foreground'
-                : 'bg-success/10 text-success'
+                ? 'bg-wash-strong text-muted-foreground'
+                : 'bg-success/tint text-success'
             )}
           >
             {t(`categories.${note.category}`)}

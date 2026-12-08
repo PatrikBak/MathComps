@@ -80,7 +80,7 @@ export function RatingsTable({
   const rows = sortByRatings(proposals, sort, aspects)
 
   return (
-    <div className="-mx-4 overflow-x-auto bg-surface/30 sm:mx-0 sm:rounded-lg">
+    <div className="-mx-4 overflow-x-auto bg-panel sm:mx-0 sm:rounded-lg">
       <table
         aria-label={t('tableLabel')}
         className="w-full border-collapse text-xs hyphens-none sm:text-sm"
@@ -230,7 +230,7 @@ function RatingsRow({ proposal, aspects, language, fallbackRef }: RatingsRowProp
     <tr
       {...handOff}
       onClick={openFromRow}
-      className="group cursor-pointer border-t border-foreground/5 transition-colors hover:bg-foreground/[0.04]"
+      className="group cursor-pointer border-t border-hairline-faint transition-colors hover:bg-hover"
     >
       {/* The problem's number */}
       <td className="w-px whitespace-nowrap py-1 pl-5 pr-1 text-right tabular-nums text-foreground sm:py-1.5 sm:pl-6">
@@ -320,7 +320,7 @@ function AspectAverage({ ratings, aspect }: AspectAverageProps) {
         // As tall as a row without one
         className={cn(
           '-my-0.5 rounded-md px-1.5 py-0.5 tabular-nums text-foreground transition-colors',
-          'hover:bg-foreground/10'
+          'hover:bg-hover'
         )}
       >
         <Score score={average} />

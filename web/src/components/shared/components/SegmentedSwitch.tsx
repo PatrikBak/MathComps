@@ -12,7 +12,7 @@ const segmentedSwitchOptionVariants = cva(
     'inline-flex cursor-pointer items-center rounded-md font-semibold',
     'text-muted transition-colors hover:text-foreground',
     'focus-ring-data-focus',
-    'data-checked:bg-foreground/10 data-checked:text-foreground',
+    'data-checked:bg-wash-strong data-checked:text-foreground',
     'data-disabled:cursor-not-allowed data-disabled:opacity-35 data-disabled:hover:text-muted',
   ],
   {
@@ -33,7 +33,7 @@ const segmentedSwitchOptionVariants = cva(
  * making that line taller.
  */
 const segmentedSwitchVariants = cva(
-  'inline-flex shrink-0 rounded-lg border border-foreground/10 p-0.5',
+  'inline-flex shrink-0 rounded-lg border border-hairline p-0.5',
   {
     variants: {
       compactOnPhones: { true: '', false: '' },

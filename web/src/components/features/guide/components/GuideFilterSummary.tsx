@@ -37,7 +37,7 @@ export function GuideFilterSummary({ groups, opened, onToggle }: GuideFilterSumm
         type="button"
         onClick={onToggle}
         aria-expanded={opened}
-        className="inline-flex items-center gap-1.5 rounded-full border border-foreground/30 px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-muted hover:text-foreground"
+        className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-muted hover:text-foreground"
       >
         {filtersLabel}
         {/* Chevron points up when expanded, down when there's more to reveal */}
@@ -51,7 +51,7 @@ export function GuideFilterSummary({ groups, opened, onToggle }: GuideFilterSumm
             key={selection.key}
             type="button"
             onClick={selection.onClear}
-            className="inline-flex items-center gap-1 rounded-full border border-brand bg-brand/20 px-3 py-1 text-sm font-medium text-foreground transition-colors hover:bg-brand/30"
+            className="inline-flex items-center gap-1 rounded-full border border-brand bg-brand/tint px-3 py-1 text-sm font-medium text-foreground transition-colors hover:bg-brand/tint-strong"
           >
             {selection.label}
             <span aria-hidden className="text-muted-foreground">

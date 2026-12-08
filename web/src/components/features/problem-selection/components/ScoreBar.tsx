@@ -15,9 +15,10 @@ import { NoScore, SCORE_FORMAT } from './RatingBreakdown'
 
 /** The fill under each way the bar draws its score: the score itself, under a press, or as a hover's preview. */
 const FILL_LOOK_CLASS: Record<ScoreBarLook, string> = {
-  standing: 'bg-brand/40 transition-[width] duration-120 ease-out motion-reduce:transition-none',
-  pressed: 'bg-brand/40',
-  hovered: 'bg-brand/25 transition-[width] duration-120 ease-out motion-reduce:transition-none',
+  standing: 'bg-brand/fill transition-[width] duration-120 ease-out motion-reduce:transition-none',
+  pressed: 'bg-brand/fill',
+  hovered:
+    'bg-brand/tint-strong transition-[width] duration-120 ease-out motion-reduce:transition-none',
 }
 
 /**
@@ -114,7 +115,7 @@ export function ScoreBar({
           aria-valuenow={score ?? MIN_SCORE}
           aria-valuetext={score === null ? t('noScore') : format.number(score, SCORE_FORMAT)}
           textValue={names.name}
-          className="group h-8 w-44 overflow-hidden rounded-md bg-foreground/5 p-0 touch-none focus:bg-foreground/15 [-webkit-tap-highlight-color:transparent]"
+          className="group h-8 w-44 overflow-hidden rounded-md bg-wash p-0 touch-none focus:bg-wash-strong [-webkit-tap-highlight-color:transparent]"
           onSelect={(event) => {
             // The menu stays open
             event.preventDefault()
@@ -133,7 +134,7 @@ export function ScoreBar({
               <span
                 key={whole}
                 className={cn(
-                  'flex flex-1 items-center justify-center border-l border-foreground/10 text-xs font-semibold tabular-nums first:border-l-0',
+                  'flex flex-1 items-center justify-center border-l border-hairline text-xs font-semibold tabular-nums first:border-l-0',
                   bar.shownScore !== null && bar.shownScore >= whole - BAR_STEP
                     ? 'text-brand-foreground'
                     : 'text-muted group-focus:text-foreground'

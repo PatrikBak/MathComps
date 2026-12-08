@@ -95,13 +95,13 @@ export function ConversationPanes({
       {/* The solution in a column of its own, once there is room for one. The pane inside carries the name,
           so the column around it is layout and nothing else */}
       {panels.hasReferenceColumn && (
-        <div className="flex min-h-0 w-[26rem] shrink-0 flex-col border-l border-foreground/10">
+        <div className="flex min-h-0 w-[26rem] shrink-0 flex-col border-l border-hairline">
           {sidePanels.reference.panel}
         </div>
       )}
 
       {/* Everything else read or written against it, wide enough for every tab's name in every language */}
-      <div className="flex min-h-0 w-[34rem] shrink-0 flex-col border-l border-foreground/10">
+      <div className="flex min-h-0 w-[34rem] shrink-0 flex-col border-l border-hairline">
         <Tabs<SidePanelId>
           ariaLabel={t('tabsLabel')}
           selectedId={panels.sideTabId}

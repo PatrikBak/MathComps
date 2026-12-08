@@ -69,8 +69,8 @@ export function ProblemRow(props: ProblemRowButtonProps): ReactElement
 export function ProblemRow({ label, icon, count, active = false, ...element }: ProblemRowProps) {
   // The row's look, filled while what it opens is showing
   const className = cn(
-    'flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-foreground/5',
-    active && 'bg-foreground/5'
+    'flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm',
+    active ? 'bg-wash-strong' : 'hover:bg-hover'
   )
 
   // Somewhere to go: a link
@@ -110,7 +110,7 @@ function ProblemRowLabel({ label, icon: Icon, count }: ProblemRowLabelProps) {
         <span
           className={cn(
             'rounded-full px-1.5 text-xs font-semibold tabular-nums',
-            count.hasNews ? 'bg-brand text-brand-foreground' : 'bg-brand/15 text-brand-light'
+            count.hasNews ? 'bg-brand text-brand-foreground' : 'bg-brand/tint text-brand-light'
           )}
         >
           {count.value}

@@ -9,7 +9,7 @@ import { type RichMathEditorVariant } from './RichMathEditor'
  * The fill, if any, of an editor's frame under each variant.
  */
 const FRAME_FILL: Record<RichMathEditorVariant, string> = {
-  card: 'bg-surface-inset/50',
+  card: 'bg-wash',
   inline: '',
 }
 
@@ -95,14 +95,14 @@ export function RichMathEditorFrame({
         bottom: (
           // The grip, across the frame's border with most of it on the inside
           <div className="group/resizer flex h-full w-full cursor-ns-resize items-start justify-center pt-0.5">
-            <div className="h-1 w-12 rounded-full bg-foreground/10 transition-colors group-hover/resizer:bg-brand/50" />
+            <div className="h-1 w-12 rounded-full bg-wash-strong transition-colors group-hover/resizer:bg-brand/fill" />
           </div>
         ),
       }}
       // The height the frame came to, which its surface's limit can leave short of where the drag went
       onResizeStop={(_event, _direction, frame) => setDraggedHeightPx(frame.offsetHeight)}
       className={cn(
-        'relative flex flex-col rounded-lg border border-foreground/10 transition-[border-color,box-shadow]',
+        'relative flex flex-col rounded-lg border border-hairline transition-[border-color,box-shadow]',
         'has-[textarea:focus-visible]:field-focus',
         FRAME_FILL[variant],
         className

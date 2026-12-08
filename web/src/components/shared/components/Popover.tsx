@@ -62,7 +62,7 @@ export const PopoverItem = React.forwardRef<
     type={type}
     className={cn(
       'relative flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-left text-sm transition-colors focus:outline-hidden',
-      'hover:bg-foreground/5 hover:text-foreground focus-visible:bg-foreground/5 focus-visible:text-foreground',
+      'hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground',
       'disabled:pointer-events-none disabled:opacity-50',
       className
     )}
@@ -76,6 +76,6 @@ export const PopoverSeparator = React.forwardRef<
   React.ComponentRef<'div'>,
   React.ComponentPropsWithoutRef<'div'>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn('-mx-1 my-1 h-px bg-foreground/10', className)} {...props} />
+  <div ref={ref} className={cn('-mx-1 my-1 h-px bg-hairline', className)} {...props} />
 ))
 PopoverSeparator.displayName = 'PopoverSeparator'

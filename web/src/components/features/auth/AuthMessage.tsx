@@ -15,8 +15,8 @@ type AuthMessageProps = {
  */
 export default function AuthMessage({ type, message }: AuthMessageProps) {
   const styles = {
-    error: 'bg-error/15 border-error/30 text-error',
-    success: 'bg-success/15 border-success/30 text-success',
+    error: 'bg-error/tint border-error/edge text-error',
+    success: 'bg-success/tint border-success/edge text-success',
   }[type]
 
   return <div className={cn('mb-6 p-3 border rounded-lg text-sm', styles)}>{message}</div>

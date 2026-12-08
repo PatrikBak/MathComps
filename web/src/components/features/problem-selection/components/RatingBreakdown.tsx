@@ -109,7 +109,7 @@ export function RatingBreakdown({ ratings, aspects }: RatingBreakdownProps) {
 
       {/* The averages */}
       <tfoot>
-        <tr className="border-t border-foreground/10">
+        <tr className="border-t border-hairline">
           <th scope="row" className="pt-0.5 pr-3 text-left font-medium">
             {t('average')}
           </th>
@@ -156,5 +156,5 @@ export function Score({ score }: ScoreProps) {
  */
 export function NoScore() {
   // A faint dash in the score's place
-  return <span className="text-muted/50">–</span>
+  return <span className="text-faint">–</span>
 }

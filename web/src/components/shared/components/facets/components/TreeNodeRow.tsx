@@ -129,7 +129,7 @@ export const TreeNodeRow = memo(function TreeNodeRow({
       {...FACET_ROW_ATTRIBUTE.stamp(node.id)}
       tabIndex={isTabStop ? 0 : -1}
       className={cn(
-        'flex items-center rounded-md px-3 py-2 transition-colors hover:bg-foreground/5 cursor-pointer',
+        'flex items-center rounded-md px-3 py-2 transition-colors hover:bg-hover cursor-pointer',
         'focus-ring-inset',
         node.count === 0 && 'opacity-50',
         'select-none'
@@ -151,7 +151,7 @@ export const TreeNodeRow = memo(function TreeNodeRow({
             onClick={handleExpanderClick}
             // A press held on the arrow is still a press on the arrow, never the row's long press narrowing to it
             onPointerDown={(event) => event.stopPropagation()}
-            className="w-5 h-5 hover:bg-foreground/10 rounded flex items-center justify-center"
+            className="w-5 h-5 hover:bg-hover rounded flex items-center justify-center"
           >
             <ChevronRight
               className={cn('h-4 w-4 transition-transform text-muted', expanded && 'rotate-90')}

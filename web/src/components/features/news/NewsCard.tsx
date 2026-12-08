@@ -16,7 +16,7 @@ import type { NewsArticle } from './types'
 const cardMdxComponents = {
   // Body text
   p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
-    <p className="text-foreground/70 text-sm leading-relaxed" {...props} />
+    <p className="text-muted-foreground text-sm leading-relaxed" {...props} />
   ),
 
   // Link
@@ -46,7 +46,7 @@ const cardMdxComponents = {
   em: (props: React.HTMLAttributes<HTMLElement>) => <em className="italic" {...props} />,
   // Inline code
   code: (props: React.HTMLAttributes<HTMLElement>) => (
-    <code className="bg-surface-inset/70 px-1 py-0.5 rounded text-xs text-brand-light" {...props} />
+    <code className="bg-wash-strong px-1 py-0.5 rounded text-xs text-brand-light" {...props} />
   ),
 
   // Disallow headings and block elements

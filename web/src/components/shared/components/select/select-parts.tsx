@@ -21,7 +21,7 @@ export function SelectPanelSurface({ className, ...panelProps }: ComponentProps<
       className={cn(
         'scrollbar-visible overflow-y-auto scroll-p-0.5 sm:scroll-p-1 p-0.5 sm:p-1',
         // The house floating panel, on a fill and a shadow of its own
-        'floating-panel bg-surface/95 shadow-2xl backdrop-blur',
+        'floating-panel bg-surface shadow-2xl backdrop-blur',
         className
       )}
     />
@@ -40,8 +40,8 @@ export function SelectOptionRow({ className, ...rowProps }: ComponentProps<'div'
       className={cn(
         'flex items-center justify-between gap-2 sm:gap-3 rounded-md px-2.5 sm:px-3 py-1.5 sm:py-2',
         'cursor-pointer transition-colors',
-        'data-focus:bg-foreground/5',
-        'data-selected:bg-focus/10 data-selected:ring-1 data-selected:ring-inset data-selected:ring-focus/30',
+        'data-focus:bg-hover',
+        'data-selected:bg-focus/tint data-selected:ring-1 data-selected:ring-inset data-selected:ring-focus/edge',
         className
       )}
     />

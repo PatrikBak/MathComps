@@ -23,7 +23,7 @@ export function DifficultyHeading({ columns, className }: DifficultyHeadingProps
   return (
     <th scope="colgroup" colSpan={columns} className={className}>
       {/* The name, over the rule */}
-      <span className="block border-b border-foreground/15 pb-1">{t('difficulty')}</span>
+      <span className="block border-b border-hairline-strong pb-1">{t('difficulty')}</span>
     </th>
   )
 }

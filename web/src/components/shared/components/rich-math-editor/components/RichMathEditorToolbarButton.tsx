@@ -48,13 +48,15 @@ export function ToolbarButton({
         isRow
           ? [
               'w-full gap-2 rounded-md px-3 py-1.5 text-left text-sm text-foreground',
-              'enabled:hover:bg-foreground/5 data-open:bg-foreground/5',
+              'enabled:hover:bg-hover data-open:bg-hover',
             ]
           : [
               'h-7 justify-center gap-1.5 rounded text-xs text-muted',
-              'enabled:hover:bg-foreground/10 enabled:hover:text-foreground',
-              'aria-pressed:bg-brand/10 aria-pressed:text-brand-light',
-              'data-open:bg-brand/10 data-open:text-brand-light',
+              'enabled:hover:bg-hover enabled:hover:text-foreground',
+              'aria-pressed:bg-brand/tint aria-pressed:text-brand-light',
+              'aria-pressed:enabled:hover:bg-brand/tint-strong',
+              'data-open:bg-brand/tint data-open:text-brand-light',
+              'data-open:enabled:hover:bg-brand/tint-strong',
             ],
         !isRow && (children ? 'px-2' : 'w-7')
       )}

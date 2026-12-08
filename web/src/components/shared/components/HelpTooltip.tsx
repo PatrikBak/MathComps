@@ -30,7 +30,7 @@ export function HelpTooltip({ content, label }: HelpTooltipProps) {
 
   return (
     <TooltipIcon
-      icon={<HelpCircle className="h-3.5 w-3.5 text-muted/80" aria-hidden="true" />}
+      icon={<HelpCircle className="h-3.5 w-3.5 text-muted" aria-hidden="true" />}
       label={tActions('moreInformationAbout', { subject: label })}
       content={content}
       className="align-middle"

@@ -39,7 +39,7 @@ export function MobileLanguageSwitcher({ onSelect }: MobileLanguageSwitcherProps
               'flex items-center justify-center gap-2 px-4 py-2 rounded-lg',
               'text-sm transition-all duration-200',
               isActive
-                ? 'bg-foreground/10 text-foreground font-semibold shadow-sm'
+                ? 'bg-wash-strong text-foreground font-semibold shadow-sm'
                 : 'text-muted-foreground font-medium hover:text-foreground'
             )}
             aria-pressed={isActive}

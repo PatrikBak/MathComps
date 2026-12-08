@@ -98,7 +98,7 @@ export function ProblemSurfaceModal({
       align="tallTop"
     >
       {/* Header: the surface's name, the problem it is about, and the way out of it */}
-      <div className="flex shrink-0 items-center gap-3 border-b border-foreground/10 px-4 py-2 sm:px-5">
+      <div className="flex shrink-0 items-center gap-3 border-b border-hairline px-4 py-2 sm:px-5">
         <div className="flex min-w-0 items-baseline gap-2">
           <span className="shrink-0 text-base font-bold text-foreground sm:text-lg">{label}</span>
           <span className="text-xs text-muted">{heading}</span>

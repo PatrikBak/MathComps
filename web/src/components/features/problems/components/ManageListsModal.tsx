@@ -190,7 +190,7 @@ function SortableListRow({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'col-span-full grid grid-cols-subgrid items-center gap-x-2 rounded-lg px-2 py-1.5 hover:bg-foreground/5 transition-colors',
+        'col-span-full grid grid-cols-subgrid items-center gap-x-2 rounded-lg px-2 py-1.5 hover:bg-hover transition-colors',
         isDragging && 'opacity-50 z-10'
       )}
     >
@@ -230,7 +230,7 @@ function SortableListRow({
           <DropdownMenuTrigger asChild>
             <button
               aria-label={t('listActions')}
-              className="w-7 h-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-foreground/5 transition-colors"
+              className="w-7 h-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-hover transition-colors"
             >
               <MoreVertical size={15} />
             </button>
@@ -280,7 +280,7 @@ function SortableListRow({
       {list.isShared ? (
         <Popover className="relative hidden sm:block">
           <PopoverButton
-            className="w-7 h-7 flex items-center justify-center rounded-md text-link hover:text-link-hover hover:bg-foreground/5 transition-colors"
+            className="w-7 h-7 flex items-center justify-center rounded-md text-link hover:text-link-hover hover:bg-hover transition-colors"
             title={t('shareList')}
           >
             <LinkIcon size={15} />
@@ -296,7 +296,7 @@ function SortableListRow({
                     handleCopyLink()
                     close()
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-foreground hover:bg-foreground/5 transition-colors"
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-foreground hover:bg-hover transition-colors"
                 >
                   <LinkIcon size={14} />
                   {t('copyListLink')}
@@ -306,7 +306,7 @@ function SortableListRow({
                     handleStopSharing()
                     close()
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-error hover:bg-foreground/5 transition-colors"
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-error hover:bg-hover transition-colors"
                 >
                   <X size={14} />
                   {t('unshareList')}
@@ -318,7 +318,7 @@ function SortableListRow({
       ) : (
         <button
           onClick={handleEnableSharing}
-          className="hidden sm:flex w-7 h-7 items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-foreground/5 transition-colors"
+          className="hidden sm:flex w-7 h-7 items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-hover transition-colors"
           title={t('shareList')}
         >
           <Share2 size={15} />
@@ -328,7 +328,7 @@ function SortableListRow({
       {/* View button */}
       <button
         onClick={() => onView(list.contentId)}
-        className="hidden sm:flex w-7 h-7 items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-foreground/5 transition-colors"
+        className="hidden sm:flex w-7 h-7 items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-hover transition-colors"
         title={t('viewList')}
       >
         <Eye size={15} />
@@ -337,7 +337,7 @@ function SortableListRow({
       {/* Delete button — opens confirm dialog */}
       <button
         onClick={() => onDelete(list)}
-        className="hidden sm:flex w-7 h-7 items-center justify-center rounded-md text-muted hover:text-error hover:bg-foreground/5 transition-colors"
+        className="hidden sm:flex w-7 h-7 items-center justify-center rounded-md text-muted hover:text-error hover:bg-hover transition-colors"
         title={t('deleteList')}
       >
         <Trash2 size={15} />
@@ -472,7 +472,7 @@ export const ManageListsModal = forwardRef<ManageListsModalRef, ManageListsModal
           </div>
 
           {/* Separator */}
-          <div className="border-t border-foreground/10 mt-3 pt-3">
+          <div className="border-t border-hairline mt-3 pt-3">
             {newListForm.isCreating ? (
               /* Inline input for new list */
               <NewListInput form={newListForm} />
@@ -480,7 +480,7 @@ export const ManageListsModal = forwardRef<ManageListsModalRef, ManageListsModal
               /* Button to start creating a new list */
               <button
                 onClick={newListForm.start}
-                className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted hover:text-foreground transition-colors w-full rounded-md hover:bg-foreground/5"
+                className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted hover:text-foreground transition-colors w-full rounded-md hover:bg-hover"
               >
                 <Plus className="h-4 w-4" />
                 <span>{t('newList')}</span>

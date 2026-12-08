@@ -96,7 +96,7 @@ export function FacetTrigger({
         {showCount && (
           <span
             className={cn(
-              'shrink-0 rounded-full bg-foreground/10 px-1 sm:px-1.5 py-0.5',
+              'shrink-0 rounded-full bg-wash-strong px-1 sm:px-1.5 py-0.5',
               'text-[10px] sm:text-[11px] leading-none'
             )}
             aria-label={tFilters('selectedCount', { count })}

@@ -73,7 +73,7 @@ function Chip({ children, truncate }: { children: React.ReactNode; truncate?: bo
   return (
     <span
       className={cn(
-        'inline-flex items-center px-1.5 py-0.5 rounded text-xs text-muted-foreground bg-foreground/5',
+        'inline-flex items-center px-1.5 py-0.5 rounded text-xs text-muted-foreground bg-wash',
         truncate ? 'truncate' : 'flex-shrink-0'
       )}
     >
@@ -271,7 +271,7 @@ export function CompetitionBrowserModal({
                   className={cn(
                     'w-full text-left px-3 py-1.5 rounded-md text-sm',
                     'flex items-center justify-between gap-3',
-                    'hover:bg-foreground/5 transition-colors'
+                    'hover:bg-hover transition-colors'
                   )}
                 >
                   <span className="flex items-center gap-2 min-w-0">

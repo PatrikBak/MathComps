@@ -23,7 +23,7 @@ export type UserMenuItemVariant = 'dropdown' | 'mobile'
  * The layout and text of a row of the user menu, in each place it is drawn, whether or not it can be picked.
  */
 const USER_MENU_ROW_CLASS: Record<UserMenuItemVariant, string> = {
-  dropdown: 'flex items-center gap-3 px-4 py-2.5 text-sm text-foreground/70',
+  dropdown: 'flex items-center gap-3 px-4 py-2.5 text-sm text-muted-foreground',
   // A drawer row's padding hangs into the drawer's gutter, so its tile starts where the page links' text does
   mobile: 'flex items-center gap-3 -mx-4 px-4 py-3 text-base font-medium text-muted-foreground',
 }
@@ -165,32 +165,32 @@ export const UserMenuItem = (props: UserMenuItemProps) => {
     switch (props.type) {
       case 'mathilda':
         return (
-          <UserMenuTile className="bg-brand/10 text-brand-light">
+          <UserMenuTile className="bg-brand/tint text-brand-light">
             <Bot className="w-5 h-5" />
           </UserMenuTile>
         )
       case 'defenseReview':
         return (
-          <UserMenuTile className="bg-warning/10 text-warning">
+          <UserMenuTile className="bg-warning/tint text-warning">
             <Inbox className="w-5 h-5" />
           </UserMenuTile>
         )
       case 'profile':
         return (
-          <UserMenuTile className="bg-info/10 text-info-light">
+          <UserMenuTile className="bg-info/tint text-info-light">
             <User className="w-5 h-5" />
           </UserMenuTile>
         )
       case 'signOut':
         return (
-          <UserMenuTile className="bg-error/10 text-error">
+          <UserMenuTile className="bg-error/tint text-error">
             <LogOut className="w-5 h-5" />
           </UserMenuTile>
         )
       case 'organization':
         // The organization's initial, kept out of the item's accessible name, which the label beside it already gives
         return (
-          <UserMenuTile className="bg-success/10 text-success">
+          <UserMenuTile className="bg-success/tint text-success">
             <span aria-hidden className="text-sm font-semibold">
               {props.organization.name[0]}
             </span>
@@ -219,7 +219,7 @@ export const UserMenuItem = (props: UserMenuItemProps) => {
         'transition-colors duration-150',
         // Radix focuses an item when the pointer enters it, so a focus ring would double as a hover
         // style. The highlight is the indicator for both routes.
-        'focus:outline-hidden data-[highlighted]:bg-foreground/5 data-[highlighted]:text-foreground',
+        'focus:outline-hidden data-[highlighted]:bg-hover data-[highlighted]:text-foreground',
         disabled ? 'opacity-50 cursor-default pointer-events-none' : 'cursor-pointer'
       )
 
@@ -285,7 +285,7 @@ export const UserMenuItem = (props: UserMenuItemProps) => {
       // How an item looks in the mobile drawer
       const mobileClasses = cn(
         USER_MENU_ROW_CLASS.mobile,
-        'hover:text-foreground hover:bg-foreground/5 rounded-xl transition-all duration-200',
+        'hover:text-foreground hover:bg-hover rounded-xl transition-all duration-200',
         disabled ? 'opacity-50 cursor-default pointer-events-none' : 'cursor-pointer'
       )
 
