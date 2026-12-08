@@ -62,10 +62,17 @@ const COLOUR_UTILITY =
 
 /**
  * A colour utility, named or written out as an arbitrary value such as [#fff] or (--x), with a number, an
- * arbitrary value or a variable for its opacity. A text or shadow size's modifier passes, and so does currentColor,
- * which no role can name.
+ * arbitrary value, a variable or an element's strength for its opacity. A text or shadow size's modifier passes,
+ * and so does currentColor, which no role can name.
  */
-const HAND_PICKED_OPACITY = `/${COLOUR_UTILITY}(?!current\\u002F)(?!(2xs|xs|sm|base|md|lg|xl|[2-9]xl|none|inner)\\u002F)([a-z][a-z0-9-]*|\\[(#|var\\(|rgb|hsl|oklch|oklab|color-mix)[^\\]]*\\]|\\(--[a-z0-9-]+\\))\\u002F[0-9[(]/`
+const HAND_PICKED_OPACITY = `/${COLOUR_UTILITY}(?!current\\u002F)(?!(2xs|xs|sm|base|md|lg|xl|[2-9]xl|none|inner)\\u002F)([a-z][a-z0-9-]*|\\[(#|var\\(|rgb|hsl|oklch|oklab|color-mix)[^\\]]*\\]|\\(--[a-z0-9-]+\\))\\u002F([0-9[(]|dim\\b|disabled\\b)/`
+
+/** What an element is set back with, in place of an opacity picked by hand. */
+const ELEMENT_OPACITY_MESSAGE =
+  'An element is set back with opacity-dim while it is still read, and faded with opacity-disabled while it is out of play. Other opacity goes on an element only as 0 or 100. A colour fades through a role instead, such as bg-wash-strong or text-faint.'
+
+/** An element's opacity utility, behind any variants, that is not 0, 100, the dim or the disabled. */
+const ELEMENT_OPACITY = '/(^|\\s)([^\\s]*:)?!?opacity-(?!(0|100|dim|disabled)(\\s|$))/'
 
 /** A neutral colour with a named step. */
 const STEPPED_NEUTRAL = `/${COLOUR_UTILITY}(foreground|surface(-raised|-inset)?|background|muted(-foreground)?)\\u002F[a-z]/`
@@ -176,6 +183,15 @@ const SYNTAX_BANS = [
   {
     selector: `TemplateElement[value.raw=${STEPPED_NEUTRAL}]`,
     message: NEUTRAL_STEP_MESSAGE,
+  },
+  // Keep a whole element's opacity to the two named strengths, so what is set back looks the same everywhere.
+  {
+    selector: `Literal[value=${ELEMENT_OPACITY}]`,
+    message: ELEMENT_OPACITY_MESSAGE,
+  },
+  {
+    selector: `TemplateElement[value.raw=${ELEMENT_OPACITY}]`,
+    message: ELEMENT_OPACITY_MESSAGE,
   },
   // Keep text in a status hue readable: the contrast test holds each pairing to WCAG AA, and the light steps are
   // the ones that pass.
