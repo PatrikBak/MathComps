@@ -194,14 +194,14 @@ function resolveToken(theme: Theme, token: string): RgbWithAlpha {
 }
 
 /**
- * Reads a class's opacity modifier, a step the theme names, such as `tint`. The lint keeps a number or an
- * arbitrary value off colour classes, so either one reads as an unknown step.
+ * Reads an opacity step the theme names, such as `tint` after a colour class's slash or `dim` after an element's
+ * `opacity-`. The lint keeps a number or an arbitrary value off both, so either one reads as an unknown step.
  *
  * @param theme - The theme declaring the steps.
- * @param modifier - The text after the class's slash.
+ * @param modifier - The step's name.
  * @returns The opacity, between 0 and 1.
  */
-function opacityOf(theme: Theme, modifier: string): number {
+export function opacityOf(theme: Theme, modifier: string): number {
   // The step's declared value
   const step = theme.opacities.get(modifier)
 

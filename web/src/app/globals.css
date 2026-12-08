@@ -28,12 +28,12 @@
   --color-focus-light: var(--color-indigo-400);
   --color-focus-tint: var(--color-indigo-100);
   --color-focus-foreground: white;
-  /* The focus hue as an opaque fill under white text, dark enough to stay readable at 85% opacity */
+  /* The focus hue as an opaque fill under white text, dark enough to stay readable set back with opacity-dim */
   --color-focus-solid: var(--color-indigo-600);
   --color-error: var(--color-red-500);
   --color-error-light: var(--color-red-300);
   --color-error-foreground: white;
-  /* The error hue as an opaque fill under white text, dark enough to stay readable at 85% opacity */
+  /* The error hue as an opaque fill under white text, dark enough to stay readable set back with opacity-dim */
   --color-error-solid: var(--color-red-700);
   --color-success: var(--color-emerald-500);
   --color-success-light: var(--color-emerald-300);
@@ -172,6 +172,14 @@
   --opacity-edge: 25%;
   /* A firm border or ring in the hue: a picked chip, an invalid or a focused field, a pointed-at turn */
   --opacity-edge-strong: 60%;
+
+  /* 11. Element strengths: how far a whole element is set back, written as opacity-dim or opacity-disabled,
+     never as a modifier on a colour */
+  /* Set back while it is still read: a marked card, a set-aside proposal, a facet row with nothing to pick, an
+     icon beside its label, a toast's description */
+  --opacity-dim: 85%;
+  /* Out of play: a disabled control, and a block the keyboard and pointer can't reach */
+  --opacity-disabled: 50%;
 }
 
 /* A viewport with room to spare: at least 640px wide and over 600px tall. A narrow phone falls short of the
@@ -543,7 +551,7 @@ html {
     @apply border-error/edge-strong shadow-[0_0_0_2px_rgba(239,68,68,0.4)];
   }
   .form-input.disabled {
-    @apply bg-panel cursor-not-allowed opacity-60;
+    @apply bg-panel cursor-not-allowed opacity-disabled;
   }
 
   /* Form checkbox and radio, drawn from the palette. Unpicked, a box the surface shows through, its edge in the
@@ -592,7 +600,7 @@ html {
 
   .form-checkbox:disabled,
   .form-radio:disabled {
-    @apply cursor-default opacity-50;
+    @apply cursor-default opacity-disabled;
   }
 
   /* A forced-colors theme paints every fill in its own colours, which leaves a picked box drawn the same as an
@@ -1125,7 +1133,7 @@ html {
 /* Success toast data description */
 [data-sonner-toast][data-type='success'] [data-description] {
   color: var(--toast-success-text) !important;
-  opacity: 0.85 !important;
+  opacity: var(--opacity-dim) !important;
 }
 
 /* Error toast */
@@ -1151,7 +1159,7 @@ html {
 /* Error toast data description */
 [data-sonner-toast][data-type='error'] [data-description] {
   color: var(--toast-error-text) !important;
-  opacity: 0.85 !important;
+  opacity: var(--opacity-dim) !important;
 }
 
 /* Info toast */
@@ -1177,7 +1185,7 @@ html {
 /* Info toast data description */
 [data-sonner-toast][data-type='info'] [data-description] {
   color: var(--toast-info-text) !important;
-  opacity: 0.85 !important;
+  opacity: var(--opacity-dim) !important;
 }
 
 /* Warning toast */
@@ -1204,7 +1212,7 @@ html {
 /* Warning toast data description */
 [data-sonner-toast][data-type='warning'] [data-description] {
   color: var(--toast-warning-text) !important;
-  opacity: 0.75 !important;
+  opacity: var(--opacity-dim) !important;
 }
 
 /* Loading toast */
@@ -1230,7 +1238,7 @@ html {
 /* Loading toast data description */
 [data-sonner-toast][data-type='loading'] [data-description] {
   color: var(--toast-loading-text) !important;
-  opacity: 0.85 !important;
+  opacity: var(--opacity-dim) !important;
   margin-left: 8px !important;
 }
 

@@ -2,13 +2,13 @@ import { CARD, dimmed, on, over, type Pair, PANEL } from './surfaces'
 
 /** Every colour drawn on a panel or a card washed over the page. */
 export const PANEL_PAIRS: readonly Pair[] = [
-  ...dimmed(PANEL, 'text', 0.85, {
+  ...dimmed(PANEL, 'text', {
     'text-foreground': 'ProblemCard, PoolView',
     'text-muted-foreground': 'ProblemCard',
     'text-muted': 'ProblemAuthorCredit, PoolView',
     'text-success-light': 'ProblemCardActions',
   }),
-  ...dimmed(PANEL, 'icon', 0.85, {
+  ...dimmed(PANEL, 'icon', {
     'text-focus-light': 'CountBadge',
     'text-error-light': 'CountBadge',
   }),
@@ -47,14 +47,14 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-brand-foreground': 'ProblemCard',
     'text-foreground': 'ProblemTagLine',
   }),
-  ...dimmed(over(PANEL, 'bg-brand/fill-strong'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-brand/fill-strong'), 'text', {
     'text-foreground': 'ProblemTagLine',
   }),
   ...on(over(PANEL, 'bg-brand/fill'), 'text', {
     'text-brand-foreground': 'ProblemSelfAssessmentNote',
     'text-foreground': 'ProblemTagLine',
   }),
-  ...dimmed(over(PANEL, 'bg-brand/fill'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-brand/fill'), 'text', {
     'text-foreground': 'ProblemTagLine',
   }),
   ...on(over(PANEL, 'bg-brand/tint'), 'text', {
@@ -69,10 +69,10 @@ export const PANEL_PAIRS: readonly Pair[] = [
   ...on(over(PANEL, 'bg-card'), 'text', {
     'text-muted': 'Button, EmptyState',
   }),
-  ...dimmed(over(PANEL, 'bg-error-solid'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-error-solid'), 'text', {
     'text-error-foreground': 'CountBadge',
   }),
-  ...dimmed(over(PANEL, 'bg-focus-solid'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-focus-solid'), 'text', {
     'text-focus-foreground': 'CountBadge',
   }),
   ...on(over(PANEL, 'bg-error/tint'), 'text', {
@@ -85,7 +85,7 @@ export const PANEL_PAIRS: readonly Pair[] = [
   ...on(over(PANEL, 'bg-focus/fill-strong'), 'text', {
     'text-focus-foreground': 'Chip',
   }),
-  ...dimmed(over(PANEL, 'bg-focus/tint'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-focus/tint'), 'text', {
     'text-focus-tint': 'Chip',
   }),
   ...on(over(PANEL, 'bg-focus/tint'), 'text', {
@@ -112,13 +112,13 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-muted': 'UsernameForm',
     'text-muted-foreground': 'Button',
   }),
-  ...dimmed(over(PANEL, 'bg-warning/tint'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-warning/tint'), 'text', {
     'text-warning-light': 'ProposalFiling',
   }),
   ...on(over(PANEL, 'bg-warning/tint'), 'text', {
     'text-warning-light': 'ProposalFiling, BoardPanel',
   }),
-  ...dimmed(over(PANEL, 'bg-wash'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-wash'), 'text', {
     'text-muted-foreground': 'ProposalFiling',
     'text-foreground': 'ProposalFiling',
   }),
@@ -141,13 +141,13 @@ export const PANEL_PAIRS: readonly Pair[] = [
   ...on(over(PANEL, 'bg-brand/fill', 'bg-brand/fill'), 'text', {
     'text-foreground': 'ProblemTagLine',
   }),
-  ...dimmed(over(PANEL, 'bg-brand/fill', 'bg-brand/fill'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-brand/fill', 'bg-brand/fill'), 'text', {
     'text-foreground': 'ProblemTagLine',
   }),
   ...on(over(PANEL, 'bg-brand/fill-strong', 'bg-brand/fill'), 'text', {
     'text-foreground': 'ProblemTagLine',
   }),
-  ...dimmed(over(PANEL, 'bg-brand/fill-strong', 'bg-brand/fill'), 'text', 0.85, {
+  ...dimmed(over(PANEL, 'bg-brand/fill-strong', 'bg-brand/fill'), 'text', {
     'text-foreground': 'ProblemTagLine',
   }),
   ...on(over(PANEL, 'bg-brand/tint', 'bg-brand/fill'), 'text', {
@@ -290,7 +290,7 @@ export const PANEL_PAIRS: readonly Pair[] = [
   ...on(over(CARD, 'bg-hover', 'bg-answer/tint'), 'text', {
     'text-answer-pale': 'DisclosurePanel',
   }),
-  ...dimmed(CARD, 'icon', 0.7, {
+  ...dimmed(CARD, 'icon', {
     'text-theorem-light': 'DisclosurePanel',
     'text-exercise-light': 'DisclosurePanel',
     'text-example-light': 'DisclosurePanel',
@@ -299,7 +299,7 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-hint-light': 'DisclosurePanel',
     'text-answer-light': 'DisclosurePanel',
   }),
-  ...dimmed(over(CARD, 'bg-hover'), 'icon', 0.7, {
+  ...dimmed(over(CARD, 'bg-hover'), 'icon', {
     'text-theorem-light': 'DisclosurePanel',
     'text-exercise-light': 'DisclosurePanel',
     'text-example-light': 'DisclosurePanel',
