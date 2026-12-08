@@ -37,7 +37,7 @@ export function GradeCell({ summary, onOpen }: GradeCellProps) {
 
   // Never discussed, so there is nothing to read and nothing to grade
   if (summary === undefined || summary.conversationCount === 0) {
-    return <span className="text-faint">–</span>
+    return <span className="text-muted">–</span>
   }
 
   // The student and problem, by their pair key
@@ -93,7 +93,7 @@ export function GradeCell({ summary, onOpen }: GradeCellProps) {
 
       {/* Final */}
       {isFinal && (
-        <Check size={14} strokeWidth={3} className="text-success" aria-label={t('final')} />
+        <Check size={14} strokeWidth={3} className="text-success-light" aria-label={t('final')} />
       )}
 
       {/* The holder, read out, since the hand only shows that somebody holds it */}

@@ -131,7 +131,7 @@ export const TreeNodeRow = memo(function TreeNodeRow({
       className={cn(
         'flex items-center rounded-md px-3 py-2 transition-colors hover:bg-hover cursor-pointer',
         'focus-ring-inset',
-        node.count === 0 && 'opacity-50',
+        node.count === 0 && 'opacity-85',
         'select-none'
       )}
       onClick={handleClick}

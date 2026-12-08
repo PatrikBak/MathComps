@@ -110,7 +110,9 @@ function ProblemRowLabel({ label, icon: Icon, count }: ProblemRowLabelProps) {
         <span
           className={cn(
             'rounded-full px-1.5 text-xs font-semibold tabular-nums',
-            count.hasNews ? 'bg-brand text-brand-foreground' : 'bg-brand/tint text-brand-light'
+            count.hasNews
+              ? 'bg-brand/fill-strong text-brand-foreground'
+              : 'bg-brand/tint text-brand-light'
           )}
         >
           {count.value}

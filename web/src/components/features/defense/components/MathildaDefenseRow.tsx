@@ -155,14 +155,22 @@ function DefenseRowShell({
         <span className="flex w-full flex-wrap items-baseline gap-x-2 gap-y-0.5">{label}</span>
 
         {/* A glimpse of the conversation, or that nothing has been said in it yet */}
-        <span className={cn('w-full truncate text-sm text-muted', preview === null && 'italic')}>
+        <span
+          className={cn(
+            'w-full truncate text-sm text-muted group-hover:text-muted-foreground',
+            preview === null && 'italic'
+          )}
+        >
           {preview ?? t('noReplyYet')}
         </span>
       </button>
 
       {/* The stamp and its controls: a footer under the text until the row is wide enough to hold them beside it */}
       <div className="flex shrink-0 items-center justify-between gap-2 min-[400px]:flex-col min-[400px]:items-end min-[400px]:gap-1">
-        <time dateTime={defense.lastActivityAt} className="text-[11px] leading-none text-muted">
+        <time
+          dateTime={defense.lastActivityAt}
+          className="text-[11px] leading-none text-muted group-hover:text-muted-foreground"
+        >
           {lastActivityAt}
         </time>
 
@@ -176,7 +184,7 @@ function DefenseRowShell({
               size="icon"
               aria-label={t('deleteSession')}
               onClick={() => onDelete(defense)}
-              className="size-11 hover:bg-error/tint hover:text-error"
+              className="size-11 hover:bg-error/tint hover:text-error-light"
             >
               <Trash2 size={16} />
             </Button>

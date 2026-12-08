@@ -93,7 +93,7 @@ function ExpandCollapseButton({ isExpanded, hiddenCount, onToggle }: ExpandColla
       onClick={onToggle}
       className={cn(
         'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap',
-        'text-focus-light transition-colors hover:bg-focus/tint hover:text-focus'
+        'text-focus-light transition-colors hover:bg-focus/tint hover:text-focus-tint'
       )}
       aria-label={label}
     >
@@ -160,7 +160,7 @@ function JoinedChips({ chips, logic }: JoinedChipsProps) {
                 className={cn(
                   'mx-1.5 inline-flex items-center justify-center px-1.5 py-0.5',
                   'text-[11px] leading-none font-medium text-focus-light',
-                  'rounded transition-colors hover:bg-focus/tint hover:text-focus'
+                  'rounded transition-colors hover:bg-focus/tint hover:text-focus-tint'
                 )}
               >
                 {LOGIC_SYMBOLS[logic.mode]}

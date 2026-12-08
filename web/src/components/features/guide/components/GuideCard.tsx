@@ -64,7 +64,7 @@ type CornerProps = {
 }
 
 /**
- * The faint corner hint that brightens on hover: ⓘ for a modal, ↗ for an outbound link.
+ * The corner hint that takes a colour on hover: ⓘ for a modal, ↗ for an outbound link.
  */
 function Corner({ affordance }: CornerProps) {
   // The hover color and glyph vary by affordance
@@ -86,11 +86,11 @@ function Corner({ affordance }: CornerProps) {
     default:
       return assertNever(affordance)
   }
-  // The faint glyph, brightening on hover
+  // The muted glyph, taking its colour on hover
   return (
     <span
       className={cn(
-        'pointer-events-none absolute right-3.5 top-3.5 text-muted opacity-50 transition-opacity group-hover:opacity-100 sm:right-4 sm:top-4',
+        'pointer-events-none absolute right-3.5 top-3.5 text-muted transition-colors sm:right-4 sm:top-4',
         hoverClass
       )}
     >
@@ -113,7 +113,7 @@ type TileShellProps = {
 
 /**
  * The uniform tile shell: a hairline card that is whole-card clickable (button or link) or static,
- * with a faint corner affordance that brightens on hover.
+ * with a muted corner affordance that takes a colour on hover.
  */
 function TileShell(props: TileShellProps) {
   // Interactive everywhere except the static variant

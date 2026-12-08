@@ -30,6 +30,9 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
         // Calculate indentation based on level
         const indentPx = (item.level - 1) * 20
 
+        // Whether this entry is the one in view, which fills its row lighter
+        const isActive = activeIndex === index
+
         return (
           <li key={item.id}>
             <AppLink
@@ -43,16 +46,20 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
                 'block rounded-md text-sm transition-all duration-200',
                 'py-1.5 px-3 flex items-start gap-2',
                 {
-                  'bg-wash-strong text-foreground font-medium': activeIndex === index,
-                  'text-muted-foreground hover:bg-hover hover:text-foreground':
-                    activeIndex !== index,
+                  'bg-wash-strong text-foreground font-medium': isActive,
+                  'text-muted-foreground hover:bg-hover hover:text-foreground': !isActive,
                 }
               )}
               style={{
                 marginLeft: `${indentPx}px`,
               }}
             >
-              <span className="text-muted text-xs font-mono shrink-0 min-w-[1.25rem] pt-0.5 text-right flex items-center justify-end">
+              <span
+                className={cn(
+                  'text-xs font-mono shrink-0 min-w-[1.25rem] pt-0.5 text-right flex items-center justify-end',
+                  isActive ? 'text-muted-foreground' : 'text-muted'
+                )}
+              >
                 {item.icon ?? item.label}
               </span>
               <span className="leading-snug">{item.title}</span>

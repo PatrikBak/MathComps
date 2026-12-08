@@ -47,7 +47,7 @@ export function CounterBadge({
       className={cn(
         'flex items-center gap-1 transition-colors',
         tabular && 'tabular-nums',
-        isSpent ? 'text-error font-medium' : isNear ? 'text-warning' : 'text-muted'
+        isSpent ? 'text-error-light font-medium' : isNear ? 'text-warning-light' : 'text-muted'
       )}
       title={title}
     >

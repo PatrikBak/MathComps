@@ -75,7 +75,7 @@ function TipsAndTricks() {
     <Tooltip content={tooltipContent} placement="left">
       <button
         type="button"
-        className="cursor-help rounded p-1 text-muted transition-colors hover:bg-hover hover:text-warning"
+        className="cursor-help rounded p-1 text-muted transition-colors hover:bg-hover hover:text-warning-light"
         aria-label={t('title')}
       >
         <Lightbulb className="h-4 w-4" />
@@ -138,7 +138,7 @@ export function FilterSearchBox({ filters, onFiltersChange }: FilterSearchBoxPro
           value={filters.searchText}
           onChange={(event) => updateFilter('searchText', event.target.value)}
           className={cn(
-            'form-input light-control focus-visible:field-focus',
+            'form-input bg-transparent hover:bg-hover focus-visible:field-focus',
             filters.searchText && 'pr-9'
           )}
           placeholder={t('search.placeholder')}
@@ -168,7 +168,7 @@ export function FilterSearchBox({ filters, onFiltersChange }: FilterSearchBoxPro
           htmlFor={searchScopeId}
           className={cn(
             'ml-2 text-xs sm:text-[14px] leading-none text-foreground transition-colors',
-            !filters.searchText && 'text-faint'
+            !filters.searchText && 'text-muted'
           )}
         >
           {t('search.searchInSolution')}

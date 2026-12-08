@@ -33,7 +33,7 @@ export default function NotFound() {
         <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 justify-center">
           <AppLink
             href={ROUTES.HOME}
-            className="inline-flex items-center justify-center gap-2 w-full sm:w-auto rounded-lg px-6 py-3 text-lg font-semibold bg-brand text-brand-foreground hover:bg-brand-hover transition-all duration-200"
+            className="inline-flex items-center justify-center gap-2 w-full sm:w-auto rounded-lg px-6 py-3 text-lg font-semibold bg-brand/fill text-brand-foreground hover:bg-brand/fill-strong transition-all duration-200"
           >
             <Home size={20} />
             {t('homeButton')}

@@ -92,7 +92,7 @@ function DefensePhotoTile({ photo, number, actions }: DefensePhotoTileProps) {
       case 'failed':
         return (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-scrim">
-            <TriangleAlert className="size-5 text-error" aria-hidden="true" />
+            <TriangleAlert className="size-5 text-error-light" aria-hidden="true" />
           </div>
         )
 

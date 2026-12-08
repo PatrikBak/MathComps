@@ -56,14 +56,14 @@ export function FinalizeCell({ problem, finality, onFinalize }: FinalizeCellProp
         <Check
           size={14}
           strokeWidth={3}
-          className="inline-block text-success"
+          className="inline-block text-success-light"
           aria-label={t('columnFinal', { number: problem.number })}
         />
       )
 
     // No mark that can be made final yet
     case 'idle':
-      return <span className="text-faint">–</span>
+      return <span className="text-muted">–</span>
 
     // Every state is handled above
     default:

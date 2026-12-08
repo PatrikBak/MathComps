@@ -29,8 +29,8 @@ type MarkStatusChoice = MarkStatusFilter | 'all'
  * The colour of each mark status's option while it is the one picked.
  */
 const MARK_STATUS_CHECKED_CLASSES: Record<MarkStatusFilter, string> = {
-  marked: 'data-[state=checked]:text-success',
-  unmarked: 'data-[state=checked]:text-warning',
+  marked: 'data-[state=checked]:text-success-light',
+  unmarked: 'data-[state=checked]:text-warning-light',
 }
 
 /**

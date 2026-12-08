@@ -160,7 +160,7 @@ export function CommentSection({
           }[variant]
         }
       >
-        <div className="py-6 text-center text-error text-sm">{tComments('loadError')}</div>
+        <div className="py-6 text-center text-error-light text-sm">{tComments('loadError')}</div>
       </div>
     )
   }

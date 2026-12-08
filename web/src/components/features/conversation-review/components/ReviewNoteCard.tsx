@@ -72,16 +72,10 @@ export function ReviewNoteCard({
   // Where it hangs
   const anchorLabel = useNoteAnchorLabel()(turnSequence)
 
-  // A revision takes the card over, and takes the fade of a settled note with it: what is being rewritten
-  // has to stay legible
+  // A revision takes the card over
   if (isEditing) {
     return (
-      <ReviewNoteSurface
-        noteId={note.id}
-        isResolved={false}
-        isPointedAt={isPointedAt}
-        padding="tight"
-      >
+      <ReviewNoteSurface noteId={note.id} isPointedAt={isPointedAt} padding="tight">
         {/* Which note the revision is on */}
         <p className="truncate text-xs font-medium text-foreground">{anchorLabel}</p>
 
@@ -92,12 +86,7 @@ export function ReviewNoteCard({
   }
 
   return (
-    <ReviewNoteSurface
-      noteId={note.id}
-      isResolved={isResolved}
-      isPointedAt={isPointedAt}
-      padding="tight"
-    >
+    <ReviewNoteSurface noteId={note.id} isPointedAt={isPointedAt} padding="tight">
       {/* The note's header: where it hangs, and what can be done with it */}
       <ReviewNoteHeader
         note={note}
@@ -146,7 +135,7 @@ export function ReviewNoteCard({
                   aria-label={tActions('delete')}
                   title={tActions('delete')}
                   onClick={() => onDelete(note.id)}
-                  className="size-7 hover:bg-error/tint hover:text-error"
+                  className="size-7 hover:bg-error/tint hover:text-error-light"
                 >
                   <Trash2 size={13} />
                 </Button>

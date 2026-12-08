@@ -106,23 +106,38 @@ export function GradingBoard({ groupSlug }: GradingBoardProps) {
             {/* The levels to pick between, where the group has them, and how many students it has */}
             <div className="flex flex-wrap items-center gap-1 sm:gap-2">
               {/* Each competition at a level, with how many students its board holds */}
-              {board.competitions.map(({ roundId, category, entrants }) =>
+              {board.competitions.map(({ roundId, category, entrants }) => {
                 // A group's sole competition runs at no level, so there is nothing to pick it by
-                category === null ? null : (
+                if (category === null) {
+                  return null
+                }
+
+                // Whether this level is the one the board shows, its button filled and its count read in the brighter grey
+                const isPicked = roundId === board.competition?.roundId
+
+                // The level's button
+                return (
                   <Button
                     key={roundId}
                     size="sm"
                     shape="pill"
                     className="min-h-7 gap-1 px-2.5 text-xs sm:min-h-9 sm:gap-2 sm:px-3 sm:text-sm"
-                    variant={roundId === board.competition?.roundId ? 'primary' : 'secondary'}
-                    aria-pressed={roundId === board.competition?.roundId}
+                    variant={isPicked ? 'primary' : 'secondary'}
+                    aria-pressed={isPicked}
                     onClick={() => board.selectCategory(category)}
                   >
                     {categoryName(category)}
-                    <span className="text-[10px] text-muted sm:text-xs">{entrants.length}</span>
+                    <span
+                      className={cn(
+                        'text-[10px] sm:text-xs',
+                        isPicked ? 'text-muted-foreground' : 'text-muted'
+                      )}
+                    >
+                      {entrants.length}
+                    </span>
                   </Button>
                 )
-              )}
+              })}
 
               {/* Students across every competition, each once */}
               <span className="ml-1 text-xs text-muted first:ml-0 sm:ml-2 sm:text-sm">

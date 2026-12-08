@@ -232,7 +232,7 @@ function ResultsGrid({ rows, ownHref }: ResultsGridProps) {
               >
                 {/* Where they stand */}
                 <td className="w-px whitespace-nowrap py-1 pl-2 pr-1 text-right tabular-nums text-muted sm:pl-3 sm:py-1.5">
-                  {row.place ?? <span className="text-faint">–</span>}
+                  {row.place ?? <span className="text-muted">–</span>}
                 </td>
 
                 {/* Who */}
@@ -260,7 +260,7 @@ function ResultsGrid({ rows, ownHref }: ResultsGridProps) {
                 {/* The sum */}
                 <td className="w-px whitespace-nowrap py-1 pl-2 pr-3 text-center tabular-nums sm:py-1.5 sm:pl-3 sm:pr-5">
                   {total === null ? (
-                    <span className="text-faint">–</span>
+                    <span className="text-muted">–</span>
                   ) : (
                     <span className="font-semibold text-foreground">{formatScore(total)}</span>
                   )}
@@ -347,7 +347,7 @@ function CellValue({ cell }: CellValueProps) {
     // Nothing written, so nothing to mark
     case 'none':
       return (
-        <span className="text-faint" title={t('noneCell')}>
+        <span className="text-muted" title={t('noneCell')}>
           –
         </span>
       )

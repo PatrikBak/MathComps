@@ -84,7 +84,7 @@ export function ReviewNoteHeader({ note, turnSequence, author, actions }: Review
               'rounded-full px-1.5 py-0.5',
               isFailureCategory(note.category)
                 ? 'bg-wash-strong text-muted-foreground'
-                : 'bg-success/tint text-success'
+                : 'bg-success/tint text-success-light'
             )}
           >
             {t(`categories.${note.category}`)}
@@ -92,7 +92,7 @@ export function ReviewNoteHeader({ note, turnSequence, author, actions }: Review
         )}
         {note.resolvedAt !== null && (
           <span
-            className="flex items-center gap-1 text-success"
+            className="flex items-center gap-1 text-success-light"
             title={t('resolvedOn', {
               date: format.dateTime(new Date(note.resolvedAt), { dateStyle: 'short' }),
             })}

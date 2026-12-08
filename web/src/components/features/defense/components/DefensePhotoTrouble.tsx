@@ -22,10 +22,9 @@ export function DefensePhotoTrouble({ heading, why, children }: DefensePhotoTrou
   return (
     <>
       {/* The mark a failed photo's tile carries too */}
-      <TriangleAlert className="size-5 text-error" aria-hidden="true" />
+      <TriangleAlert className="size-5 text-error-light" aria-hidden="true" />
 
-      {/* What went wrong, when the note stands apart from it, and why, heard as it comes, in the foreground since the
-          error red is too faint for small text */}
+      {/* What went wrong, when the note stands apart from it, and why, heard as it comes */}
       <div role="alert" className="min-w-0 text-foreground">
         {heading !== null && <p className="font-medium">{heading}</p>}
         <p className="text-balance">{why}</p>

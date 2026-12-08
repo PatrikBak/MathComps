@@ -200,7 +200,7 @@ type DropdownMenuItemVariant = 'default' | 'danger'
 /** The ink of each {@link DropdownMenuItemVariant}, held under the focus highlight. */
 const ITEM_VARIANT_CLASS: Record<DropdownMenuItemVariant, string> = {
   default: 'focus:text-foreground',
-  danger: 'text-error focus:text-error',
+  danger: 'text-error-light focus:text-error-light',
 }
 
 /**

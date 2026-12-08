@@ -157,7 +157,7 @@ export function ConversationDialogBody({
 
             {/* Outside the window the grade is read from */}
             {!counts(conversation.id) && (
-              <span className="text-xs font-medium text-warning">{t('notCounting')}</span>
+              <span className="text-xs font-medium text-warning-light">{t('notCounting')}</span>
             )}
           </Button>
         )

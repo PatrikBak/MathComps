@@ -355,7 +355,7 @@ export function EditableTextField({
               {/* Save button */}
               <IconButton
                 onClick={handleSave}
-                className="hover:bg-success/tint text-success"
+                className="hover:bg-success/tint text-success-light"
                 label={tActions('save')}
               >
                 <Check size={iconSize} className={iconClassName} />
@@ -364,7 +364,7 @@ export function EditableTextField({
               {/* Cancel button */}
               <IconButton
                 onClick={handleCancel}
-                className="hover:bg-error/tint text-error"
+                className="hover:bg-error/tint text-error-light"
                 label={tActions('cancel')}
               >
                 <X size={iconSize} className={iconClassName} />
@@ -393,7 +393,7 @@ export function EditableTextField({
       {/* Error message below - always reserve space */}
       <div
         className={cn(
-          'absolute mt-1 text-xs text-error text-center px-2 max-w-xs mx-auto transition-opacity duration-200',
+          'absolute mt-1 text-xs text-error-light text-center px-2 max-w-xs mx-auto transition-opacity duration-200',
           error ? 'opacity-100' : 'opacity-0'
         )}
       >

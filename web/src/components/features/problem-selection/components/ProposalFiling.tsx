@@ -135,7 +135,7 @@ export function RatingsMark({ ratings }: RatingsMarkProps) {
         aria-label={t('ratedBy', { count: ratings.length })}
         className={cn(
           'inline-flex items-center gap-1 rounded-md bg-wash px-1.5 py-0.5 text-xs tabular-nums',
-          'text-muted transition-colors hover:text-foreground'
+          'text-muted-foreground transition-colors hover:text-foreground'
         )}
       >
         <Star size={12} aria-hidden />

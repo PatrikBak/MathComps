@@ -146,7 +146,7 @@ export const DefenseReviewCard = memo(function DefenseReviewCard({
         )}
 
         {conversation.hasStudentReport && (
-          <Mark icon={Flag} label={t('studentReportMark')} className="text-warning" />
+          <Mark icon={Flag} label={t('studentReportMark')} className="text-warning-light" />
         )}
 
         {conversation.hasStudentFeedback && (

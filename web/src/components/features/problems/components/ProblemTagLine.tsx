@@ -91,7 +91,7 @@ export function ProblemTagLine({
         {hiddenTechniqueCount > 0 && (
           <Chip
             onClick={() => setIsRevealedHere(true)}
-            className="bg-brand/fill text-muted-foreground hover:bg-brand/fill-strong"
+            className="bg-brand/fill text-foreground hover:bg-brand/fill-strong"
             title={tProblems('showHiddenTechniques')}
           >
             <span className="flex items-center gap-1.5">
@@ -102,7 +102,7 @@ export function ProblemTagLine({
               <span
                 className={cn(
                   'inline-flex h-4 w-4 items-center justify-center rounded-full',
-                  'bg-brand/fill text-xs font-medium text-muted-foreground'
+                  'bg-brand/fill text-xs font-medium'
                 )}
               >
                 {hiddenTechniqueCount}

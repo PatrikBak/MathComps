@@ -61,7 +61,7 @@ export function InputField({
           className={cn('form-input truncate pl-10', className)}
         />
       </div>
-      {error && <p className="mt-1 text-xs text-error">{error.message}</p>}
+      {error && <p className="mt-1 text-xs text-error-light">{error.message}</p>}
     </div>
   )
 }
