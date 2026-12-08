@@ -7,7 +7,7 @@ namespace MathComps.Infrastructure.Services.ResultsMails;
 
 /// <summary>
 /// The mail telling a student that every problem they wrote about in one round is graded: their total, where their
-/// marks and any comments on them are, and an invite to talk the round over on Discord.
+/// marks and any comments on them are, and an invite to Discord.
 /// </summary>
 internal static class ResultsMail
 {
