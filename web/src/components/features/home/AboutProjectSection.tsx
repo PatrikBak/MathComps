@@ -93,6 +93,7 @@ const SPONSOR_LOGOS: SponsorLogo[] = [
     label: 'Wincent',
     logoUrl: '/sponsors/wincent-logo-white.svg',
     aspectRatio: '594.67 / 116.29',
+    // eslint-disable-next-line no-restricted-syntax -- the sponsor's own brand colour, not a theme colour
     linkClassName: 'text-[#B49032] hover:text-[#B49032]/80',
     spanClassName: 'w-[132px] sm:w-[168px] opacity-90',
   },
