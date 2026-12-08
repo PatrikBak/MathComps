@@ -9,7 +9,6 @@
   --color-foreground: var(--color-slate-50);
   --color-surface-raised: var(--color-slate-900);
   --color-surface: var(--color-slate-800);
-  --color-surface-hover: var(--color-slate-700);
   --color-surface-inset: var(--color-slate-700);
   /* The opaque fill of a panel anchored to a trigger. Each panel sets it to suit the surface it opens over, and
      the chrome inside the panel wears it too */
@@ -121,6 +120,50 @@
   /* A review attempt that fell back to another model, and a verdict that flagged a draft */
   --color-attempt-fallback: var(--color-amber-400);
   --color-attempt-flagged: var(--color-red-400);
+
+  /* 9. Neutral roles: each strength a neutral colour is worn at, named by its job. A neutral takes one of these
+     and never an opacity of its own */
+  /* A rule between rows inside a panel or a table */
+  --color-hairline-faint: color-mix(in oklab, var(--color-foreground) 5%, transparent);
+  /* The edge of a panel, a card, a control or a menu, and a separator line */
+  --color-hairline: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  /* An edge that has to be seen: a dashed empty shape, a pill's outline, an edge under the pointer */
+  --color-hairline-strong: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+  /* The fill of a control that is clear at rest, under the pointer or the keyboard's highlight */
+  --color-hover: color-mix(in oklab, var(--color-foreground) 5%, transparent);
+  /* A soft fill at rest: code, a chip, a note, a subtle button */
+  --color-wash: color-mix(in oklab, var(--color-foreground) 5%, transparent);
+  /* A firmer soft fill: a picked option, a washed control under the pointer, a count pill, a key cap, a loading
+     block, a track */
+  --color-wash-strong: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  /* The faintest grey: a dash for nothing, a list marker, a chevron, placeholder text, the edge of a field or a
+     checkbox */
+  --color-faint: color-mix(in oklab, var(--color-muted) 60%, transparent);
+  /* A panel's wash, its loading block, a disabled field */
+  --color-panel: color-mix(in oklab, var(--color-surface) 25%, transparent);
+  /* A card, a secondary button, a sheet */
+  --color-card: color-mix(in oklab, var(--color-surface) 40%, transparent);
+  /* A text field, and a card or a secondary button under the pointer */
+  --color-raised: color-mix(in oklab, var(--color-surface) 60%, transparent);
+  /* The dim behind a dialog or a sheet, and a veil over a photo while it loads */
+  --color-scrim: color-mix(in oklab, var(--color-background) 50%, transparent);
+
+  /* 10. Hue steps: each strength a hue is worn at, named by its job, written as a modifier on any hue, such as
+     bg-error/tint or border-theorem-mid/edge */
+  /* A panel or a callout in the hue */
+  --opacity-wash: 5%;
+  /* The hue's mark: a badge, a tile, a picked or waiting row, and a clear control's hover in the hue */
+  --opacity-tint: 15%;
+  /* A tint under the pointer, and a preview */
+  --opacity-tint-strong: 25%;
+  /* The hue as a fill: a primary button, a picked chip, a score bar */
+  --opacity-fill: 40%;
+  /* A fill under the pointer or the focus */
+  --opacity-fill-strong: 60%;
+  /* The hue's border or ring beside its tint */
+  --opacity-edge: 25%;
+  /* A firm border or ring in the hue: a picked chip, an invalid or a focused field, a pointed-at turn */
+  --opacity-edge-strong: 60%;
 }
 
 /* A viewport with room to spare: at least 640px wide and over 600px tall. A narrow phone falls short of the
@@ -264,7 +307,7 @@
   @supports (scrollbar-width: thin) {
     * {
       scrollbar-width: thin;
-      scrollbar-color: var(--color-surface-hover) transparent;
+      scrollbar-color: var(--color-hairline-strong) transparent;
     }
   }
 }
@@ -326,7 +369,7 @@
   }
   .scrollbar-visible::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background-color: var(--color-surface-hover);
+    background-color: var(--color-hairline-strong);
   }
   .scrollbar-visible::-webkit-scrollbar-track {
     background-color: transparent;
@@ -397,13 +440,13 @@
 
 /* The edge of a light control, filled only under the pointer, so whatever it stands on shows through it */
 @utility light-control {
-  @apply border-foreground/10 bg-transparent hover:border-foreground/25 hover:bg-foreground/[0.04];
+  @apply border-hairline bg-transparent hover:border-hairline-strong hover:bg-hover;
 }
 
 /* What a panel anchored to a trigger is made of: a slab in the floating panel's fill. It stands on the ladder's
    floating rung, so it clears the dialog it may have been opened from */
 @utility floating-panel {
-  @apply z-floating rounded-lg border border-foreground/10 bg-floating-panel text-foreground shadow-lg;
+  @apply z-floating rounded-lg border border-hairline bg-floating-panel text-foreground shadow-lg;
 }
 
 /* A floating panel's fill over the page: a step above the page */
@@ -427,7 +470,7 @@
 
 /* A mark warning about something, in the theme's warning colour */
 @utility warning-mark {
-  @apply rounded-md bg-warning/10 text-warning;
+  @apply rounded-md bg-warning/tint text-warning;
 }
 
 /* Draws the focus outline inside the element's edge, for a control in a box that clips what sits past it, or
@@ -459,7 +502,7 @@
 /* A text field's own focus mark: its edge in the focus colour and a faint halo round it. It goes under a focus
    variant, the field's own focus, or for a frame round a field the focus of the field inside */
 @utility field-focus {
-  @apply border-focus/70 shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-focus)_30%,transparent)];
+  @apply border-focus/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-focus)_var(--opacity-edge),transparent)];
 }
 
 html {
@@ -472,34 +515,34 @@ html {
 @layer components {
   /* Form Inputs & Buttons */
   .form-input {
-    @apply w-full bg-surface/60 border border-muted/50 text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
+    @apply w-full bg-raised border border-faint text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
   }
   .form-input::placeholder {
-    @apply text-muted/40;
+    @apply text-faint;
   }
   .form-input:hover {
-    @apply border-muted/80 bg-surface/70;
+    @apply border-muted;
   }
   /* A field marks focus its own way and hides the shared outline. It hides the outline only under focus, since a
      forced-colors theme shows a hidden outline */
   .form-input:focus-visible {
-    @apply field-focus outline-hidden bg-surface/80;
+    @apply field-focus outline-hidden;
   }
   .form-input[aria-invalid='true'] {
-    @apply border-error/60 shadow-[0_0_0_2px_rgba(239,68,68,0.3)];
+    @apply border-error/edge-strong shadow-[0_0_0_2px_rgba(239,68,68,0.3)];
   }
   .form-input[aria-invalid='true']:focus-visible {
-    @apply border-error/60 shadow-[0_0_0_2px_rgba(239,68,68,0.4)];
+    @apply border-error/edge-strong shadow-[0_0_0_2px_rgba(239,68,68,0.4)];
   }
   .form-input.disabled {
-    @apply bg-surface/30 cursor-not-allowed opacity-60;
+    @apply bg-panel cursor-not-allowed opacity-60;
   }
 
   /* Form checkbox and radio, drawn from the palette. Unpicked, a faint box the surface shows through; picked,
      filled in the focus hue with its mark in white. */
   .form-checkbox,
   .form-radio {
-    @apply h-4 w-4 shrink-0 appearance-none border border-muted/60 bg-foreground/[0.03] transition-colors duration-0;
+    @apply h-4 w-4 shrink-0 appearance-none border border-faint bg-wash transition-colors duration-0;
     background-position: center;
     background-repeat: no-repeat;
     background-size: 100% 100%;
@@ -714,7 +757,7 @@ html {
 .math-typography.math-reference .katex-display {
   margin-block: 0.5rem;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-surface-hover) transparent;
+  scrollbar-color: var(--color-hairline-strong) transparent;
 }
 .math-typography.math-reference .katex-display::-webkit-scrollbar {
   -webkit-appearance: none;
@@ -722,7 +765,7 @@ html {
 }
 .math-typography.math-reference .katex-display::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background-color: var(--color-surface-hover);
+  background-color: var(--color-hairline-strong);
 }
 /* A centred equation inside a lettered part spans the full width: the marker gutter is there to hang
    `a)` in, and an equation has no marker to clear. */
@@ -949,7 +992,8 @@ html {
   padding: 6px 13px;
   text-align: left;
   vertical-align: top;
-  border: 1px solid var(--color-surface-hover);
+  /* Opaque, since a translucent edge shared by two cells is drawn twice in Safari */
+  border: 1px solid var(--color-surface-inset);
 }
 .math-typography thead th {
   font-weight: 600;
@@ -1288,8 +1332,8 @@ html {
   --epr-search-input-text-color: var(--color-foreground) !important;
 
   /* Hover state for emojis */
-  --epr-hover-bg-color: var(--color-surface-hover) !important;
+  --epr-hover-bg-color: var(--color-hover) !important;
 
   /* Border color */
-  --epr-picker-border-color: var(--color-surface-hover) !important;
+  --epr-picker-border-color: var(--color-hairline) !important;
 }
