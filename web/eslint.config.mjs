@@ -70,6 +70,16 @@ const HAND_PICKED_OPACITY = `/${COLOUR_UTILITY}(?!current\\u002F)(?!(2xs|xs|sm|b
 /** A neutral colour with a named step. */
 const STEPPED_NEUTRAL = `/${COLOUR_UTILITY}(foreground|surface(-raised|-inset)?|background|muted(-foreground)?)\\u002F[a-z]/`
 
+/** What to reach for instead of the base status hue as text colour. */
+const STATUS_TEXT_MESSAGE =
+  'Text in a status hue takes its light step: text-error-light, text-warning-light or text-success-light. The base hue is too dim for text on the dark surfaces, and stays for fills, tints and edges such as bg-error/tint.'
+
+/**
+ * A status hue's base colour as text, behind any variants and with any opacity or important mark after it. The
+ * light and foreground steps pass.
+ */
+const STATUS_TEXT = '/(^|[\\s:!])text-(error|warning|success)($|[\\s\\u002F!])/'
+
 /** What to reach for instead of an exported record of class strings. */
 const EXPORTED_CLASS_RECORD_MESSAGE =
   'Keep a record of class strings private to the component that draws it, and let callers pass the kind as a prop. A record exported for callers to put on their own elements is a class string shared by export.'
@@ -166,6 +176,16 @@ const SYNTAX_BANS = [
   {
     selector: `TemplateElement[value.raw=${STEPPED_NEUTRAL}]`,
     message: NEUTRAL_STEP_MESSAGE,
+  },
+  // Keep text in a status hue readable: the contrast test holds each pairing to WCAG AA, and the light steps are
+  // the ones that pass.
+  {
+    selector: `Literal[value=${STATUS_TEXT}]`,
+    message: STATUS_TEXT_MESSAGE,
+  },
+  {
+    selector: `TemplateElement[value.raw=${STATUS_TEXT}]`,
+    message: STATUS_TEXT_MESSAGE,
   },
 ]
 
