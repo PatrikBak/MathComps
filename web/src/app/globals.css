@@ -73,10 +73,10 @@
   --color-definition-mid: var(--color-orange-400);
   --color-definition-light: var(--color-orange-300);
   --color-definition-pale: var(--color-orange-200);
-  --color-hint: var(--color-yellow-500);
-  --color-hint-mid: var(--color-yellow-400);
-  --color-hint-light: var(--color-yellow-300);
-  --color-hint-pale: var(--color-yellow-200);
+  --color-hint: var(--color-exercise);
+  --color-hint-mid: var(--color-exercise-mid);
+  --color-hint-light: var(--color-exercise-light);
+  --color-hint-pale: var(--color-exercise-pale);
   --color-answer: var(--color-teal-500);
   --color-answer-mid: var(--color-teal-400);
   --color-answer-light: var(--color-teal-300);
@@ -285,12 +285,9 @@
 }
 
 @layer base {
+  /* The page paints its own backdrop */
   body {
-    /* Colour first, gradient over it. The shorthand would otherwise leave the colour transparent, and a
-       viewport-fixed gradient is the one paint Safari re-rasterizes on its own schedule: while it does,
-       a transparent page shows the browser's grey canvas instead of the site */
-    background: var(--color-background) var(--page-backdrop);
-    background-attachment: fixed;
+    @apply page-backdrop;
   }
 
   html,
@@ -416,6 +413,9 @@
    one fill that does so without reading as a panel: the gradient is fixed to the viewport, so a copy of
    it lands on exactly the pixels it covers, at any scroll position */
 @utility page-backdrop {
+  /* Colour first, gradient over it. The shorthand would otherwise leave the colour transparent, and a
+     viewport-fixed gradient is the one paint Safari re-rasterizes on its own schedule: while it does, a
+     transparent fill shows whatever lies under it, and under the page that is the browser's grey canvas */
   background: var(--color-background) var(--page-backdrop);
   background-attachment: fixed;
 }
@@ -524,10 +524,10 @@ html {
     @apply field-focus outline-hidden;
   }
   .form-input[aria-invalid='true'] {
-    @apply border-error/edge-strong shadow-[0_0_0_2px_rgba(239,68,68,0.3)];
+    @apply border-error/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-error)_30%,transparent)];
   }
   .form-input[aria-invalid='true']:focus-visible {
-    @apply border-error/edge-strong shadow-[0_0_0_2px_rgba(239,68,68,0.4)];
+    @apply border-error/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-error)_40%,transparent)];
   }
   .form-input.disabled {
     @apply bg-panel cursor-not-allowed opacity-disabled;
@@ -675,7 +675,7 @@ html {
 .math-typography .list-style-upper-roman,
 .math-typography .list-style-lower-alpha-parens,
 .math-typography .list-style-upper-alpha-parens {
-  padding-left: 1.6em;
+  padding-left: var(--math-list-gutter);
 }
 
 /* Pull each marker into that gutter. min-width, so an overlong marker (viii) keeps growing and
@@ -686,8 +686,8 @@ html {
 .math-typography .list-style-lower-alpha-parens > li::before,
 .math-typography .list-style-upper-alpha-parens > li::before {
   display: inline-block;
-  min-width: 1.6em;
-  margin-left: -1.6em;
+  min-width: var(--math-list-gutter);
+  margin-left: calc(-1 * var(--math-list-gutter));
 }
 
 /*
@@ -695,6 +695,8 @@ html {
   into the larger fluid size and prose-width cap for long-form reading.
 */
 .math-typography {
+  /* A gutter wide enough for a two-digit list marker */
+  --math-list-gutter: 1.6em;
   font-family: Georgia, 'Times New Roman', ui-serif, serif;
   font-size: clamp(0.95rem, 0.85rem + 0.3vw, 1.05rem);
   line-height: 1.7;
@@ -751,7 +753,7 @@ html {
 /* A centred equation inside a lettered part spans the full width: the marker gutter is there to hang
    `a)` in, and an equation has no marker to clear. */
 .math-typography.math-reference li > .katex-display {
-  margin-inline-start: -1.6em;
+  margin-inline-start: calc(-1 * var(--math-list-gutter));
 }
 
 /* Conversation density: a notch under the reading size, with the paragraph rhythm pulled in. The outer
@@ -820,12 +822,12 @@ html {
 }
 
 /* A text made of a list sets it at the text's own edge: the indent that sets a list off from the prose around
-   it has no prose to set it off from. The markers hang in a gutter wide enough for a two-digit number, the same
-   for bullets so that two such texts line up. */
+   it has no prose to set it off from. The markers hang in the list gutter, the same for bullets so that two
+   such texts line up. */
 .math-typography.math-flush-lists > ol,
 .math-typography.math-flush-lists > ul {
   margin-left: 0;
-  padding-left: 1.6em;
+  padding-left: var(--math-list-gutter);
 }
 
 /* Inline math runs slightly larger than body text for legibility */
@@ -1231,12 +1233,12 @@ html {
 @keyframes error-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+    box-shadow: 0 0 0 0 transparent;
     outline-color: transparent;
   }
   50% {
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3);
-    outline-color: rgba(239, 68, 68, 0.5);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-error) 30%, transparent);
+    outline-color: color-mix(in oklab, var(--color-error) 50%, transparent);
   }
 }
 
