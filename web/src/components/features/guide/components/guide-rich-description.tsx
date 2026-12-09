@@ -22,8 +22,10 @@ import { descriptionSlotKey, resolveGuideDescriptionText } from './guide-rich-de
  * stripping there.
  */
 const guideMdxComponents = {
-  // Glue a short run onto one line (e.g. so "GeoGebra 📐" can't split before the emoji)
-  NoWrap: ({ children }: PropsWithChildren) => <span className="text-no-break">{children}</span>,
+  // Glue a short run onto one line, so no line break falls inside it
+  NoWrap: ({ children }: PropsWithChildren) => (
+    <span className="whitespace-nowrap">{children}</span>
+  ),
   // Paragraph: margin-free so the surrounding typography owns size, color, and leading
   p: (props: HTMLAttributes<HTMLParagraphElement>) => <p className="m-0" {...props} />,
   // Links: a `#<page>` sentinel drives the deck; anything else is a normal link

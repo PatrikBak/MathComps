@@ -47,7 +47,7 @@ export function PoolTools({ mode, filters, counts }: PoolToolsProps) {
           // See-through until the pointer is over it, and as tall as the facet pills below, since it sits on
           // the page itself
           className={cn(
-            'form-input bg-transparent py-1.5 pl-9 placeholder:text-muted hover:bg-hover focus-visible:field-focus'
+            'form-input bg-transparent py-1.5 pl-9 placeholder:text-muted hover:bg-hover'
           )}
         />
       </label>

@@ -121,7 +121,7 @@ function TileShell(props: TileShellProps) {
   // Shared tile chrome. flex-col (not block) so a stretched <button> tile top-aligns its content
   // like the <a>/<div> variants, instead of the browser's default vertical centering.
   const className = cn(
-    'group relative flex scroll-mt-24 flex-col rounded-xl border border-hairline bg-card p-4 text-left transition-colors sm:p-5',
+    'group relative flex flex-col rounded-xl border border-hairline bg-card p-4 text-left transition-colors sm:p-5',
     interactive && 'hover:border-hairline-strong hover:bg-raised',
     props.revealed && 'ring-2 ring-brand ring-offset-2 ring-offset-background'
   )

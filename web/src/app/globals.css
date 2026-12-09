@@ -19,7 +19,6 @@
   /* 2. The One-True-Brand (Violet, AI's and mine favorite color) */
   --color-brand: var(--color-violet-500);
   --color-brand-foreground: white;
-  --color-brand-hover: var(--color-violet-700);
   --color-brand-mid: var(--color-violet-400);
   --color-brand-light: var(--color-violet-300);
 
@@ -37,13 +36,11 @@
   --color-error-solid: var(--color-red-700);
   --color-success: var(--color-emerald-500);
   --color-success-light: var(--color-emerald-300);
-  --color-success-foreground: white;
   --color-warning: var(--color-orange-500);
   --color-warning-light: var(--color-orange-300);
   --color-warning-foreground: white;
   --color-info: var(--color-sky-500);
   --color-info-light: var(--color-sky-300);
-  --color-info-foreground: white;
 
   /* 4. Accents & Effects */
   --color-link: var(--color-sky-300);
@@ -76,10 +73,10 @@
   --color-definition-mid: var(--color-orange-400);
   --color-definition-light: var(--color-orange-300);
   --color-definition-pale: var(--color-orange-200);
-  --color-hint: var(--color-yellow-500);
-  --color-hint-mid: var(--color-yellow-400);
-  --color-hint-light: var(--color-yellow-300);
-  --color-hint-pale: var(--color-yellow-200);
+  --color-hint: var(--color-exercise);
+  --color-hint-mid: var(--color-exercise-mid);
+  --color-hint-light: var(--color-exercise-light);
+  --color-hint-pale: var(--color-exercise-pale);
   --color-answer: var(--color-teal-500);
   --color-answer-mid: var(--color-teal-400);
   --color-answer-light: var(--color-teal-300);
@@ -288,12 +285,9 @@
 }
 
 @layer base {
+  /* The page paints its own backdrop */
   body {
-    /* Colour first, gradient over it. The shorthand would otherwise leave the colour transparent, and a
-       viewport-fixed gradient is the one paint Safari re-rasterizes on its own schedule: while it does,
-       a transparent page shows the browser's grey canvas instead of the site */
-    background: var(--color-background) var(--page-backdrop);
-    background-attachment: fixed;
+    @apply page-backdrop;
   }
 
   html,
@@ -334,12 +328,6 @@
 }
 
 @layer utilities {
-  /* Prevents word break */
-  .text-no-break {
-    white-space: nowrap;
-    hyphens: none;
-  }
-
   /* Automatically apply cursor pointer to explicitly interactive elements */
   button:not([disabled]),
   [role='button']:not([disabled]),
@@ -351,8 +339,7 @@
   input[type='radio']:not([disabled]),
   label:has(input:not([disabled])),
   label:has(button:not([disabled])),
-  [data-clickable='true'],
-  .clickable {
+  [data-clickable='true'] {
     cursor: pointer;
   }
 
@@ -390,15 +377,6 @@
   .scrollbar-visible::-webkit-scrollbar-track {
     background-color: transparent;
   }
-
-  /* Override cursor for non-interactive content areas */
-  .problem-content,
-  .problem-content
-    *:not(button):not([role='button']):not(a):not(input):not(label):not([data-clickable]):not(
-      .clickable
-    ):not([onclick]) {
-    cursor: default;
-  }
 }
 
 /* One utility per rung of the ladder declared above, so a layer states which one it is on by name */
@@ -435,6 +413,9 @@
    one fill that does so without reading as a panel: the gradient is fixed to the viewport, so a copy of
    it lands on exactly the pixels it covers, at any scroll position */
 @utility page-backdrop {
+  /* Colour first, gradient over it. The shorthand would otherwise leave the colour transparent, and a
+     viewport-fixed gradient is the one paint Safari re-rasterizes on its own schedule: while it does, a
+     transparent fill shows whatever lies under it, and under the page that is the browser's grey canvas */
   background: var(--color-background) var(--page-backdrop);
   background-attachment: fixed;
 }
@@ -523,8 +504,6 @@
 
 html {
   hyphens: auto;
-  word-break: normal;
-  overflow-wrap: normal;
   scrollbar-gutter: stable;
 }
 
@@ -545,10 +524,10 @@ html {
     @apply field-focus outline-hidden;
   }
   .form-input[aria-invalid='true'] {
-    @apply border-error/edge-strong shadow-[0_0_0_2px_rgba(239,68,68,0.3)];
+    @apply border-error/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-error)_30%,transparent)];
   }
   .form-input[aria-invalid='true']:focus-visible {
-    @apply border-error/edge-strong shadow-[0_0_0_2px_rgba(239,68,68,0.4)];
+    @apply border-error/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-error)_40%,transparent)];
   }
   .form-input.disabled {
     @apply bg-panel cursor-not-allowed opacity-disabled;
@@ -559,7 +538,7 @@ html {
      mark in white */
   .form-checkbox,
   .form-radio {
-    @apply h-4 w-4 shrink-0 appearance-none border border-muted bg-wash transition-colors duration-0;
+    @apply h-4 w-4 shrink-0 appearance-none border border-muted bg-wash;
     background-position: center;
     background-repeat: no-repeat;
     background-size: 100% 100%;
@@ -613,21 +592,9 @@ html {
   }
 }
 
-/*
-  Responsive display math:
-  - Allow horizontal scrolling instead of breaking long equations.
-  - Prevent KaTeX content from wrapping mid-equation.
-*/
+/* A display equation's wrapper in a handout: centred, with room above and below */
 .math-display {
-  @apply my-4 text-center max-w-full;
-}
-
-/* Keep each equation on one line and allow horizontal scroll when needed */
-.math-display .katex-display {
-  /* Keep KaTeX display math as block to preserve eqno/tag layout */
-  display: block;
-  /* Allow natural KaTeX wrapping; avoid forcing nowrap which can overlap tags */
-  white-space: normal;
+  @apply my-4 text-center;
 }
 
 /* Slightly reduce size on very small screens to improve fit */
@@ -708,7 +675,7 @@ html {
 .math-typography .list-style-upper-roman,
 .math-typography .list-style-lower-alpha-parens,
 .math-typography .list-style-upper-alpha-parens {
-  padding-left: 1.6em;
+  padding-left: var(--math-list-gutter);
 }
 
 /* Pull each marker into that gutter. min-width, so an overlong marker (viii) keeps growing and
@@ -719,8 +686,8 @@ html {
 .math-typography .list-style-lower-alpha-parens > li::before,
 .math-typography .list-style-upper-alpha-parens > li::before {
   display: inline-block;
-  min-width: 1.6em;
-  margin-left: -1.6em;
+  min-width: var(--math-list-gutter);
+  margin-left: calc(-1 * var(--math-list-gutter));
 }
 
 /*
@@ -728,6 +695,8 @@ html {
   into the larger fluid size and prose-width cap for long-form reading.
 */
 .math-typography {
+  /* A gutter wide enough for a two-digit list marker */
+  --math-list-gutter: 1.6em;
   font-family: Georgia, 'Times New Roman', ui-serif, serif;
   font-size: clamp(0.95rem, 0.85rem + 0.3vw, 1.05rem);
   line-height: 1.7;
@@ -761,9 +730,6 @@ html {
 .math-typography.math-reference ul {
   margin-block: 0.4em;
 }
-.math-typography.math-reference li + li {
-  margin-top: 0.3em;
-}
 /* Display math loses the bump it carries in running prose: at this density the equation is already the
    widest thing on the line, and the extra size is what pushes it into a scroll. */
 .math-typography.math-reference .katex-display > .katex {
@@ -786,9 +752,8 @@ html {
 }
 /* A centred equation inside a lettered part spans the full width: the marker gutter is there to hang
    `a)` in, and an equation has no marker to clear. */
-.math-typography.math-reference li > .math-display,
 .math-typography.math-reference li > .katex-display {
-  margin-inline-start: -1.6em;
+  margin-inline-start: calc(-1 * var(--math-list-gutter));
 }
 
 /* Conversation density: a notch under the reading size, with the paragraph rhythm pulled in. The outer
@@ -811,14 +776,10 @@ html {
   margin-block: 0.8rem;
 }
 
-/* Smaller serif for a quoted excerpt. Each message is its own block, so the paragraph rhythm
-   collapses */
+/* Smaller serif for a quoted excerpt */
 .math-typography.math-compact {
   font-size: 0.9375rem;
   line-height: 1.55;
-}
-.math-typography.math-compact p {
-  margin: 0;
 }
 
 /* Headings reset to the sans-serif UI font with tight spacing and lined nums */
@@ -861,31 +822,23 @@ html {
 }
 
 /* A text made of a list sets it at the text's own edge: the indent that sets a list off from the prose around
-   it has no prose to set it off from. The markers hang in a gutter wide enough for a two-digit number, the same
-   for bullets so that two such texts line up. */
+   it has no prose to set it off from. The markers hang in the list gutter, the same for bullets so that two
+   such texts line up. */
 .math-typography.math-flush-lists > ol,
 .math-typography.math-flush-lists > ul {
   margin-left: 0;
-  padding-left: 1.6em;
+  padding-left: var(--math-list-gutter);
 }
 
 /* Inline math runs slightly larger than body text for legibility */
-.math-typography .katex,
-.math-typography math {
+.math-typography .katex {
   font-size: 1.04em;
   line-height: 1;
 }
 
 /* At the larger prose size, paragraph-context inline math scales back down */
-.math-typography.math-prose p .katex,
-.math-typography.math-prose p math {
+.math-typography.math-prose p .katex {
   font-size: 0.98em;
-}
-
-/* Inline math overflow handling for mobile */
-.math-inline {
-  display: inline;
-  white-space: nowrap;
 }
 
 /* Glues rendered inline math to the punctuation hugging it on either side, so a
@@ -903,14 +856,12 @@ html {
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
     /* This is to prevent some weird random not-needed scrollbars */
     padding-inline: 2px;
   }
 
   /* At the larger prose size, inline math reduces further on small screens */
-  .math-typography.math-prose .katex,
-  .math-typography.math-prose p math {
+  .math-typography.math-prose .katex {
     font-size: 0.96em;
   }
 }
@@ -918,8 +869,6 @@ html {
 /* Compact footnote popovers */
 .math-typography.footnote-popover {
   font-size: 0.92em;
-  line-height: 1.55;
-  max-width: 60ch;
 }
 
 /* Footnotes rarely need full display-math scale/margins */
@@ -931,8 +880,7 @@ html {
 }
 
 /* Keep inline math subtle */
-.footnote-popover p .katex,
-.footnote-popover p math {
+.footnote-popover p .katex {
   font-size: 0.98em;
   line-height: 1;
 }
@@ -943,8 +891,13 @@ html {
   /* This is to prevent some weird random not-needed scrollbars */
   padding-block: 2px;
 }
+/* Display math scrolls rather than clipping. What makes an equation too wide is the column it sits in and
+   not the size of the screen: a narrow pane on a large display is the tighter case. */
 .katex-display {
   margin-block: 1.2rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.25rem;
 }
 
 /* Display-math wrapper adds its own bump on top of the global rule */
@@ -994,9 +947,6 @@ html {
 .math-typography li {
   margin-block: 0.35em;
 }
-.math-typography .card-content p:first-child {
-  margin-top: 0.2em;
-}
 
 /* Tables — math style: full grid, bold header, no row fills */
 .math-typography table {
@@ -1016,38 +966,10 @@ html {
   font-weight: 600;
 }
 
-/* Display math scrolls rather than clipping. What makes an equation too wide is the column it sits in and
-   not the size of the screen: a narrow pane on a large display is the tighter case. */
-.katex-display {
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 0.25rem;
-}
-
 /* Footnote refs don’t stretch line height */
 .math-typography sup,
 .math-typography sub {
   line-height: 0;
-}
-
-/* Exercise / proof labels in Inter look great—align numbers nicely */
-.ui-text.ui-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Set the default color for all footnotes within the article context. */
-.math-typography .footnote-ref {
-  color: var(--color-link);
-}
-
-/*
-  Create a more specific rule that overrides the default for any footnote
-  that is also inside a .ui-text element (like a badge). This rule wins
-  due to higher specificity, and forces the color to be inherited from the parent.
-*/
-.math-typography .ui-text .footnote-ref {
-  color: inherit;
 }
 
 /*  Sonner Toast Customization */
@@ -1311,12 +1233,12 @@ html {
 @keyframes error-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+    box-shadow: 0 0 0 0 transparent;
     outline-color: transparent;
   }
   50% {
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3);
-    outline-color: rgba(239, 68, 68, 0.5);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-error) 30%, transparent);
+    outline-color: color-mix(in oklab, var(--color-error) 50%, transparent);
   }
 }
 
@@ -1343,10 +1265,6 @@ html {
 
   /* Text color */
   --epr-text-color: var(--color-foreground) !important;
-
-  /* Search input background */
-  --epr-search-input-bg-color: var(--color-surface-inset) !important;
-  --epr-search-input-text-color: var(--color-foreground) !important;
 
   /* Hover state for emojis */
   --epr-hover-bg-color: var(--color-hover) !important;
