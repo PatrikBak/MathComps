@@ -28,6 +28,9 @@ const EXPORTED_CONST = 'ExportNamedDeclaration > VariableDeclaration > VariableD
 /** A const named for the classes it holds. */
 const NAMED_FOR_CLASSES = '[id.name=/_CLASS(ES|_NAME)?$/]'
 
+/** An exported const not named for the classes it holds. */
+const EXPORTED_CONST_NAMED_OTHERWISE = `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES})`
+
 /** A const holding one plain class name, the shape of a marker some code reads back. */
 const ONE_CLASS_NAME = "[init.type='Literal'][init.value=/^[a-z][a-z0-9-]*$/]"
 
@@ -138,11 +141,15 @@ const SYNTAX_BANS = [
     message: EXPORTED_CLASS_STRING_MESSAGE,
   },
   {
-    selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > Literal.init[value=${LOWERCASE_WORDS}]`,
+    selector: `${EXPORTED_CONST_NAMED_OTHERWISE} > Literal.init[value=${LOWERCASE_WORDS}]`,
     message: EXPORTED_CLASS_STRING_MESSAGE,
   },
   {
-    selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > CallExpression.init[callee.name=/^(cn|cva)$/]`,
+    selector: `${EXPORTED_CONST_NAMED_OTHERWISE} > TemplateLiteral.init > TemplateElement[value.raw=${LOWERCASE_WORDS}]`,
+    message: EXPORTED_CLASS_STRING_MESSAGE,
+  },
+  {
+    selector: `${EXPORTED_CONST_NAMED_OTHERWISE} > CallExpression.init[callee.name=/^(cn|cva)$/]`,
     message: EXPORTED_CLASS_STRING_MESSAGE,
   },
   {
