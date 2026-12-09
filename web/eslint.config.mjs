@@ -28,6 +28,9 @@ const EXPORTED_CONST = 'ExportNamedDeclaration > VariableDeclaration > VariableD
 /** A const named for the classes it holds. */
 const NAMED_FOR_CLASSES = '[id.name=/_CLASS(ES|_NAME)?$/]'
 
+/** An exported const not named for the classes it holds. */
+const EXPORTED_CONST_NAMED_OTHERWISE = `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES})`
+
 /** A const holding one plain class name, the shape of a marker some code reads back. */
 const ONE_CLASS_NAME = "[init.type='Literal'][init.value=/^[a-z][a-z0-9-]*$/]"
 
@@ -102,41 +105,34 @@ const HOLDS_UTILITY =
 const EXPORTED_OBJECT_PROPERTY = `${EXPORTED_CONST} ObjectExpression > Property`
 
 /**
- * The house's syntax bans, for every file. A class list reaches a ban as a plain string or as a piece of a template
- * literal, hence the pairs.
+ * The ban on class strings a pattern matches, as one entry for a plain string and one for a piece of a template
+ * literal, the two forms a class list takes in the code.
+ *
+ * @param pattern The banned shape, as an esquery regex.
+ * @param message What the lint error says.
+ * @returns The entry for a plain string and the entry for a template piece, both carrying the message.
  */
+const classStringBans = (pattern, message) => [
+  // The pattern in a plain string
+  { selector: `Literal[value=${pattern}]`, message },
+  // The pattern in a piece of a template literal
+  { selector: `TemplateElement[value.raw=${pattern}]`, message },
+]
+
+/** The house's syntax bans, for every file. */
 const SYNTAX_BANS = [
   // Keep the stacking ladder in globals.css the only place that picks a z-index; it says why.
   // Page content stays on z-0 / z-10 / z-20, below the ladder's floor.
-  {
-    selector: 'Literal[value=/\\bz-(?!0\\b|10\\b|20\\b)(\\d|\\[)/]',
-    message: Z_LADDER_MESSAGE,
-  },
-  {
-    selector: 'TemplateElement[value.raw=/\\bz-(?!0\\b|10\\b|20\\b)(\\d|\\[)/]',
-    message: Z_LADDER_MESSAGE,
-  },
+  ...classStringBans('/\\bz-(?!0\\b|10\\b|20\\b)(\\d|\\[)/', Z_LADDER_MESSAGE),
   // Keep keyboard focus on the one outline globals.css draws. A ring or outline on an element's own
   // focus variant is a second mark, and outline-none hides the shared one. An outline is also the only
   // mark a forced-colors theme keeps. A has-[...:focus-visible] variant passes, which is how a field's
   // frame shows the focus of the field inside it.
-  {
-    selector: 'Literal[value=/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/]',
-    message: FOCUS_RING_MESSAGE,
-  },
-  {
-    selector:
-      'TemplateElement[value.raw=/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/]',
-    message: FOCUS_RING_MESSAGE,
-  },
-  {
-    selector: 'Literal[value=/\\boutline-none\\b/]',
-    message: FOCUS_RING_MESSAGE,
-  },
-  {
-    selector: 'TemplateElement[value.raw=/\\boutline-none\\b/]',
-    message: FOCUS_RING_MESSAGE,
-  },
+  ...classStringBans(
+    '/focus(-visible)?(:[a-z-]+)*:-?(ring|outline)(?!-hidden)/',
+    FOCUS_RING_MESSAGE
+  ),
+  ...classStringBans('/\\boutline-none\\b/', FOCUS_RING_MESSAGE),
   // Keep a shared look in a component or a Tailwind @utility, never in an exported class string: a
   // const named for classes, a string shaped like a class list or a cn or cva call under any other
   // name, or a function named for the classes it returns.
@@ -145,11 +141,15 @@ const SYNTAX_BANS = [
     message: EXPORTED_CLASS_STRING_MESSAGE,
   },
   {
-    selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > Literal.init[value=${LOWERCASE_WORDS}]`,
+    selector: `${EXPORTED_CONST_NAMED_OTHERWISE} > Literal.init[value=${LOWERCASE_WORDS}]`,
     message: EXPORTED_CLASS_STRING_MESSAGE,
   },
   {
-    selector: `${EXPORTED_CONST}:not(${NAMED_FOR_CLASSES}) > CallExpression.init[callee.name=/^(cn|cva)$/]`,
+    selector: `${EXPORTED_CONST_NAMED_OTHERWISE} > TemplateLiteral.init > TemplateElement[value.raw=${LOWERCASE_WORDS}]`,
+    message: EXPORTED_CLASS_STRING_MESSAGE,
+  },
+  {
+    selector: `${EXPORTED_CONST_NAMED_OTHERWISE} > CallExpression.init[callee.name=/^(cn|cva)$/]`,
     message: EXPORTED_CLASS_STRING_MESSAGE,
   },
   {
@@ -158,51 +158,16 @@ const SYNTAX_BANS = [
   },
   // Keep every colour in a theme token: a palette colour is written only in globals.css, which this
   // rule never reads.
-  {
-    selector: `Literal[value=${PALETTE_COLOUR}]`,
-    message: PALETTE_COLOUR_MESSAGE,
-  },
-  {
-    selector: `TemplateElement[value.raw=${PALETTE_COLOUR}]`,
-    message: PALETTE_COLOUR_MESSAGE,
-  },
+  ...classStringBans(PALETTE_COLOUR, PALETTE_COLOUR_MESSAGE),
   // Keep every colour's strength on a named role, so one job looks the same everywhere: a neutral takes a role
   // token, a hue a named step, both defined in globals.css.
-  {
-    selector: `Literal[value=${HAND_PICKED_OPACITY}]`,
-    message: OPACITY_STEP_MESSAGE,
-  },
-  {
-    selector: `TemplateElement[value.raw=${HAND_PICKED_OPACITY}]`,
-    message: OPACITY_STEP_MESSAGE,
-  },
-  {
-    selector: `Literal[value=${STEPPED_NEUTRAL}]`,
-    message: NEUTRAL_STEP_MESSAGE,
-  },
-  {
-    selector: `TemplateElement[value.raw=${STEPPED_NEUTRAL}]`,
-    message: NEUTRAL_STEP_MESSAGE,
-  },
+  ...classStringBans(HAND_PICKED_OPACITY, OPACITY_STEP_MESSAGE),
+  ...classStringBans(STEPPED_NEUTRAL, NEUTRAL_STEP_MESSAGE),
   // Keep a whole element's opacity to the two named strengths, so what is set back looks the same everywhere.
-  {
-    selector: `Literal[value=${ELEMENT_OPACITY}]`,
-    message: ELEMENT_OPACITY_MESSAGE,
-  },
-  {
-    selector: `TemplateElement[value.raw=${ELEMENT_OPACITY}]`,
-    message: ELEMENT_OPACITY_MESSAGE,
-  },
+  ...classStringBans(ELEMENT_OPACITY, ELEMENT_OPACITY_MESSAGE),
   // Keep text in a status hue readable: the contrast test holds each pairing to WCAG AA, and the light steps are
   // the ones that pass.
-  {
-    selector: `Literal[value=${STATUS_TEXT}]`,
-    message: STATUS_TEXT_MESSAGE,
-  },
-  {
-    selector: `TemplateElement[value.raw=${STATUS_TEXT}]`,
-    message: STATUS_TEXT_MESSAGE,
-  },
+  ...classStringBans(STATUS_TEXT, STATUS_TEXT_MESSAGE),
 ]
 
 /**
