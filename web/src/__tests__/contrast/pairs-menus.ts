@@ -2,11 +2,11 @@ import { dimmed, MENU, on, over, type Pair, SOLID } from './surfaces'
 
 /** Every colour drawn on a menu, a popover, a tooltip or another solid panel. */
 export const MENU_PAIRS: readonly Pair[] = [
-  ...dimmed(MENU, 'text', 0.85, {
+  ...dimmed(MENU, 'text', {
     'text-foreground': 'OptionItem, TreeNodeRow',
     'text-muted-foreground': 'OptionItem, TreeNodeRow',
   }),
-  ...dimmed(over(MENU, 'bg-hover'), 'text', 0.85, {
+  ...dimmed(over(MENU, 'bg-hover'), 'text', {
     'text-foreground': 'OptionItem, TreeNodeRow',
     'text-muted-foreground': 'OptionItem, TreeNodeRow',
   }),
@@ -44,7 +44,7 @@ export const MENU_PAIRS: readonly Pair[] = [
   ...on(over(MENU, 'bg-wash'), 'edge', {
     'border-muted': 'OptionItem, FilterSearchBox',
   }),
-  ...dimmed(over(MENU, 'bg-hover', 'bg-wash'), 'edge', 0.85, {
+  ...dimmed(over(MENU, 'bg-hover', 'bg-wash'), 'edge', {
     'border-muted': 'OptionItem, TreeNodeRow',
   }),
   ...on(over(MENU, 'bg-info/tint'), 'icon', {
@@ -67,11 +67,11 @@ export const MENU_PAIRS: readonly Pair[] = [
   ...on(over(MENU, 'bg-hover', 'bg-brand/fill'), 'text', {
     'text-brand-foreground': 'ScoreBar',
   }),
-  ...dimmed(SOLID, 'text', 0.85, {
+  ...dimmed(SOLID, 'text', {
     'text-foreground': 'OptionItem, TreeNodeRow',
     'text-muted-foreground': 'OptionItem, TreeNodeRow',
   }),
-  ...dimmed(over(SOLID, 'bg-hover'), 'text', 0.85, {
+  ...dimmed(over(SOLID, 'bg-hover'), 'text', {
     'text-foreground': 'OptionItem, TreeNodeRow',
     'text-muted-foreground': 'OptionItem, TreeNodeRow',
   }),
@@ -116,7 +116,7 @@ export const MENU_PAIRS: readonly Pair[] = [
   ...on(over(SOLID, 'bg-wash'), 'edge', {
     'border-muted': 'OptionItem, FilterSearchBox',
   }),
-  ...dimmed(over(SOLID, 'bg-hover', 'bg-wash'), 'edge', 0.85, {
+  ...dimmed(over(SOLID, 'bg-hover', 'bg-wash'), 'edge', {
     'border-muted': 'OptionItem, TreeNodeRow',
   }),
   ...on(over(SOLID, 'bg-wash-strong'), 'text', {

@@ -35,7 +35,7 @@ type SortHeaderProps<TColumn extends string> = {
 /**
  * A column header cell which orders the rows, lit while it is the one ordering them, and telling assistive tech
  * which way they read. Its direction arrow hangs off the label so the label stays over its column. On a header not
- * ordering the rows the arrow is dimmed and points the way a press would order them.
+ * ordering the rows the arrow is faint and points the way a press would order them.
  */
 export function SortHeader<TColumn extends string>({
   label,
@@ -79,7 +79,7 @@ export function SortHeader<TColumn extends string>({
           className={cn(
             'absolute top-1/2 -translate-y-1/2',
             arrowBefore ? 'right-full mr-0.5' : 'left-full ml-0.5',
-            !isActive && 'opacity-30'
+            !isActive && 'text-faint'
           )}
         >
           {ascending ? (

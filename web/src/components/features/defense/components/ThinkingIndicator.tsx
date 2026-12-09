@@ -33,7 +33,7 @@ export function ThinkingIndicator() {
             key={index}
             className={cn(
               'size-1.5 rounded-full bg-brand',
-              reducedMotion ? 'opacity-70' : 'animate-pulse'
+              reducedMotion ? 'opacity-dim' : 'animate-pulse'
             )}
             style={reducedMotion ? undefined : { animationDelay: `${index * 0.2}s` }}
           />

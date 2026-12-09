@@ -207,7 +207,7 @@ export function RichMathEditorFooter({
               isSendable || isLoading
                 ? 'bg-brand/fill text-brand-foreground border border-brand-light/edge hover:bg-brand/fill-strong'
                 : 'text-muted border border-transparent cursor-not-allowed',
-              isLoading && !isStoppable && 'cursor-wait opacity-90'
+              isLoading && !isStoppable && 'cursor-wait opacity-dim'
             )}
             // The stop while there is one, else the send, naming its shortcut off a mobile OS
             title={

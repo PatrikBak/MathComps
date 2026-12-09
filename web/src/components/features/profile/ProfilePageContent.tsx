@@ -173,9 +173,9 @@ export default function ProfilePageContent() {
         <div className="profile-banner relative h-24 sm:h-28 md:h-32">
           {/* Texture Overlay */}
           <div
-            className="absolute inset-0 opacity-[0.15]"
+            className="absolute inset-0"
             style={{
-              backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)',
+              backgroundImage: 'radial-gradient(var(--color-hairline-strong) 1px, transparent 1px)',
               backgroundSize: '16px 16px',
             }}
           ></div>
@@ -185,7 +185,7 @@ export default function ProfilePageContent() {
             {/* Clickable avatar container */}
             <div className="relative group cursor-pointer" onClick={avatarPicker.open}>
               {/* Avatar gradient */}
-              <div className="avatar-glow absolute -inset-0.5 rounded-full opacity-75 group-hover:opacity-100 transition duration-200 blur"></div>
+              <div className="avatar-glow absolute -inset-0.5 rounded-full opacity-dim group-hover:opacity-100 transition duration-200 blur"></div>
 
               {/* Avatar image */}
               <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full ring-4 ring-background overflow-hidden bg-surface">

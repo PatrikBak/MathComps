@@ -36,15 +36,15 @@ const VIRTUOSO_INCREASE_VIEWPORT_BY = {
 } as const
 
 /**
- * The classes fading the results to half while the ones shown are the previous search's, held until the current search
- * answers.
+ * The classes setting the results back with `opacity-dim` while the ones shown are the previous search's, held
+ * until the current search answers.
  *
  * @param isHeld - Whether the results shown are the previous search's.
  * @returns The classes.
  */
 function heldResultsClass(isHeld: boolean): string {
-  // A short fade either way, to half while held
-  return cn('transition-opacity duration-150', isHeld && 'opacity-50')
+  // A short fade either way, set back while held
+  return cn('transition-opacity duration-150', isHeld && 'opacity-dim')
 }
 
 /**

@@ -1,3 +1,6 @@
+import { opacityOf } from '../theme-colors'
+import { THEME } from './app-theme'
+
 /**
  * What a pairing is held to, by WCAG 2.2 AA: body text, large text (24px, or 18.66px bold), an icon that carries
  * meaning, or the edge that shows a field or a checkbox is there.
@@ -68,23 +71,20 @@ export function on(surfaceUnder: Surface, need: Need, inks: Record<string, strin
   return Object.entries(inks).map(([ink, where]) => ({ ink, surface: surfaceUnder, need, where }))
 }
 
+/** The opacity of an element set back with `opacity-dim`, as the theme declares it. */
+const DIM = opacityOf(THEME, 'dim')
+
 /**
- * The pairings of several colours drawn inside an element dimmed to some opacity.
+ * The pairings of several colours drawn inside an element set back with `opacity-dim`.
  *
  * @param surfaceUnder - What the colours are drawn on.
  * @param need - What they are held to.
- * @param dim - The dimmed element's opacity.
  * @param inks - Each colour's class, keyed to one component where it appears.
  * @returns One pairing per colour.
  */
-export function dimmed(
-  surfaceUnder: Surface,
-  need: Need,
-  dim: number,
-  inks: Record<string, string>
-): Pair[] {
+export function dimmed(surfaceUnder: Surface, need: Need, inks: Record<string, string>): Pair[] {
   // The pairings, each carrying the dim
-  return on(surfaceUnder, need, inks).map((pair) => ({ ...pair, dim }))
+  return on(surfaceUnder, need, inks).map((pair) => ({ ...pair, dim: DIM }))
 }
 
 /** The page itself, its backdrop and nothing over it. */

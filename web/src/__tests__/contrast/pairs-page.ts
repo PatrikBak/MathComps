@@ -29,7 +29,7 @@ export const PAGE_PAIRS: readonly Pair[] = [
     'text-error-light': 'DefensePhotoTrouble, PhotoHandoffPage',
     'text-brand-light': 'BeatLabel, HandoutBrowser',
     'text-muted': 'page, Tabs',
-    'text-faint': 'RulesList',
+    'text-faint': 'RulesList, SortHeader',
   }),
   ...on(PAGE, 'edge', {
     'border-faint': 'PoolTools, RichMathEditorFrame',

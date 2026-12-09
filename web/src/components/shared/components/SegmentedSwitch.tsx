@@ -13,7 +13,7 @@ const segmentedSwitchOptionVariants = cva(
     'text-muted transition-colors hover:text-foreground',
     'focus-ring-data-focus',
     'data-checked:bg-wash-strong data-checked:text-foreground',
-    'data-disabled:cursor-not-allowed data-disabled:opacity-35 data-disabled:hover:text-muted',
+    'data-disabled:cursor-not-allowed data-disabled:opacity-disabled data-disabled:hover:text-muted',
   ],
   {
     variants: {
@@ -58,7 +58,7 @@ type SegmentedSwitchOption<TValue extends string> = {
   value: TValue
   /** What the option reads. */
   label: ReactNode
-  /** Why the option is out of reach, which dims it and shows on hover; undefined while it can be picked. */
+  /** Why the option is out of reach, which fades it and shows on hover; undefined while it can be picked. */
   unavailableReason?: string
 }
 
