@@ -27,7 +27,7 @@ export function useTableOfContentsNavigation({ items }: UseTableOfContentsNaviga
   })
 
   /**
-   * Navigates to a section by ID with smooth scrolling and URL history update.
+   * Navigates to a section by ID, scrolling the way the page scrolls and updating the URL history.
    *
    * @param id - The section ID to navigate to
    */
@@ -44,8 +44,8 @@ export function useTableOfContentsNavigation({ items }: UseTableOfContentsNaviga
       // heading may never reach the top
       selectItem(id)
 
-      // Smooth-scroll; CSS scroll-margin-top handles the header offset
-      element.scrollIntoView({ behavior: 'smooth' })
+      // Scroll there at the page's own scroll-behavior; CSS scroll-margin-top handles the header offset
+      element.scrollIntoView()
     }
   }
 

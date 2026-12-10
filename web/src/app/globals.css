@@ -205,8 +205,6 @@
 }
 
 :root {
-  scroll-behavior: smooth;
-
   /* The fixed width of the problems sidebar */
   --problems-sidebar-width: 335px;
 
@@ -235,6 +233,13 @@
   --z-floating: 60; /* Menus, popovers and selects anchored to a trigger, a dialog's own included */
   --z-notification: 70; /* The offline banner */
   --z-tooltip: 80; /* Tooltips */
+}
+
+/* Scrolling to an anchor glides, except for a reader who asked for less motion */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
 }
 
 /* sm breakpoint */
@@ -298,21 +303,7 @@
     outline-offset: var(--focus-ring-offset);
   }
 
-  @supports (scrollbar-width: thin) {
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: var(--color-hairline-strong) transparent;
-    }
-  }
-}
-
-/* Apply scroll offset to all anchor targets */
-[id] {
-  scroll-margin-top: var(--scroll-offset);
-}
-
-@layer utilities {
-  /* Automatically apply cursor pointer to explicitly interactive elements */
+  /* An element a press reaches shows the pointer. In the base layer, so a cursor utility on one still wins */
   button:not([disabled]),
   [role='button']:not([disabled]),
   a[href],
@@ -327,13 +318,28 @@
     cursor: pointer;
   }
 
-  /* Ensure disabled elements don't show pointer cursor */
+  /* A disabled element shows the not-allowed cursor */
   button:disabled,
   [disabled],
   [aria-disabled='true'] {
     cursor: not-allowed;
   }
 
+  @supports (scrollbar-width: thin) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-hairline-strong) transparent;
+    }
+  }
+}
+
+/* The gap an anchor jump leaves between the header and its target. A list's options scroll inside their own
+   panel, not under the header, so they take none */
+[id]:not([role='option']) {
+  scroll-margin-top: var(--scroll-offset);
+}
+
+@layer utilities {
   /* Keeps a scroll region's bar on screen, since macOS hides overlay scrollbars at rest */
   .scrollbar-visible {
     /* A scrollbar takes no padding, but sits inside the border, so a transparent one insets it */
@@ -513,7 +519,7 @@ html {
   .form-input[aria-invalid='true']:focus-visible {
     @apply border-error/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-error)_40%,transparent)];
   }
-  .form-input.disabled {
+  .form-input:disabled {
     @apply bg-panel cursor-not-allowed opacity-disabled;
   }
 
@@ -563,7 +569,7 @@ html {
 
   .form-checkbox:disabled,
   .form-radio:disabled {
-    @apply cursor-default opacity-disabled;
+    @apply opacity-disabled;
   }
 
   /* A forced-colors theme paints every fill in its own colours, which leaves a picked box drawn the same as an
@@ -1070,11 +1076,11 @@ html {
 
 /* Emoji Picker Customization (emoji-picker-react) */
 .EmojiPickerReact.epr-dark-theme {
-  /* Main Background - Matches editor bg */
-  --epr-bg-color: var(--color-surface) !important;
+  /* The fill of the panel the picker sits in */
+  --epr-bg-color: var(--color-floating-panel) !important;
 
   /* Category labels background (sticky headers) */
-  --epr-category-label-bg-color: var(--color-surface) !important;
+  --epr-category-label-bg-color: var(--color-floating-panel) !important;
 
   /* Text color */
   --epr-text-color: var(--color-foreground) !important;
@@ -1082,6 +1088,6 @@ html {
   /* Hover state for emojis */
   --epr-hover-bg-color: var(--color-hover) !important;
 
-  /* Border color */
-  --epr-picker-border-color: var(--color-hairline) !important;
+  /* The panel draws the edge, so the picker draws none */
+  --epr-picker-border-color: transparent !important;
 }
