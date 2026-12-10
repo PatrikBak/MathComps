@@ -348,9 +348,11 @@
   /* The pseudo-elements below are honoured only while these are left at auto, so an engine that draws
      them gives up the thin bar the page-wide rule asks for. An engine that draws none has no second way
      to dress a scrollbar and falls to the platform's own. The query names the thumb because Firefox
-     answers yes to `selector(::-webkit-scrollbar)` while drawing nothing for it. */
+     answers yes to `selector(::-webkit-scrollbar)` while drawing nothing for it. A formula scrolling in a
+     reference text takes the same reset and thumb. */
   @supports selector(::-webkit-scrollbar-thumb) {
-    .scrollbar-visible {
+    .scrollbar-visible,
+    .math-typography.math-reference .katex-display {
       scrollbar-width: auto;
       scrollbar-color: auto;
     }
@@ -360,7 +362,8 @@
     width: 8px;
     height: 8px;
   }
-  .scrollbar-visible::-webkit-scrollbar-thumb {
+  .scrollbar-visible::-webkit-scrollbar-thumb,
+  .math-typography.math-reference .katex-display::-webkit-scrollbar-thumb {
     border-radius: 999px;
     background-color: var(--color-hairline-strong);
   }
@@ -587,13 +590,6 @@ html {
   @apply my-4 text-center;
 }
 
-/* Slightly reduce size on very small screens to improve fit */
-@media (max-width: 640px) {
-  .math-display .katex-display {
-    font-size: 0.95rem;
-  }
-}
-
 /*
   Custom list marker styles. Class names match the kebab-case AST style
   identifiers verbatim. The marker label is drawn with a ::before counter
@@ -651,7 +647,7 @@ html {
    directive styles — at any nesting depth; the renderer tags every list `list-inside`, which this
    overrides. */
 .math-typography ul.list-disc,
-.math-typography ol.list-decimal,
+.math-typography .list-decimal,
 .math-typography .list-style-bullet,
 .math-typography .list-style-number-dot {
   list-style-position: outside;
@@ -710,12 +706,6 @@ html {
 .math-typography.math-reference p {
   margin-block: 0.4em;
 }
-.math-typography.math-reference > :first-child {
-  margin-top: 0;
-}
-.math-typography.math-reference > :last-child {
-  margin-bottom: 0;
-}
 .math-typography.math-reference ol,
 .math-typography.math-reference ul {
   margin-block: 0.4em;
@@ -726,24 +716,27 @@ html {
   font-size: 1em;
 }
 /* A formula wider than the space it is read in scrolls, and says so: the bar it would otherwise use is
-   the one the global `*` rule hides, which leaves the clip looking like the end of the equation. */
+   the one the global `*` rule hides, which leaves the clip looking like the end of the equation. The
+   `.scrollbar-visible` rules dress the bar. */
 .math-typography.math-reference .katex-display {
   margin-block: 0.5rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-hairline-strong) transparent;
 }
 .math-typography.math-reference .katex-display::-webkit-scrollbar {
   -webkit-appearance: none;
   height: 6px;
 }
-.math-typography.math-reference .katex-display::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background-color: var(--color-hairline-strong);
-}
 /* A centred equation inside a lettered part spans the full width: the marker gutter is there to hang
    `a)` in, and an equation has no marker to clear. */
 .math-typography.math-reference li > .katex-display {
   margin-inline-start: calc(-1 * var(--math-list-gutter));
+}
+/* The first and last blocks drop their outer margins. They stay below the display-math margin, which has the
+   same specificity, so a display equation at either edge loses its margin too. */
+.math-typography.math-reference > :first-child {
+  margin-top: 0;
+}
+.math-typography.math-reference > :last-child {
+  margin-bottom: 0;
 }
 
 /* Conversation density: a notch under the reading size, with the paragraph rhythm pulled in. The outer
@@ -756,14 +749,16 @@ html {
 .math-typography.math-conversation p {
   margin-block: 0.5em;
 }
+.math-typography.math-conversation .katex-display {
+  margin-block: 0.8rem;
+}
+/* These stay below the display-math margin, which has the same specificity, so a display equation at either
+   edge loses its margin too. */
 .math-typography.math-conversation > :first-child {
   margin-top: 0;
 }
 .math-typography.math-conversation > :last-child {
   margin-bottom: 0;
-}
-.math-typography.math-conversation .katex-display {
-  margin-block: 0.8rem;
 }
 
 /* Smaller serif for a quoted excerpt */
@@ -826,8 +821,8 @@ html {
   line-height: 1;
 }
 
-/* At the larger prose size, paragraph-context inline math scales back down */
-.math-typography.math-prose p .katex {
+/* At the larger prose size, inline math scales back down */
+.math-typography.math-prose .math-inline .katex {
   font-size: 0.98em;
 }
 
@@ -851,7 +846,7 @@ html {
   }
 
   /* At the larger prose size, inline math reduces further on small screens */
-  .math-typography.math-prose .katex {
+  .math-typography.math-prose .math-inline .katex {
     font-size: 0.96em;
   }
 }
@@ -956,9 +951,10 @@ html {
   font-weight: 600;
 }
 
-/* Footnote refs don’t stretch line height */
+/* A raised mark, a superscript or a footnote's dagger, doesn't stretch the line it sits on */
 .math-typography sup,
-.math-typography sub {
+.math-typography sub,
+.math-typography .footnote-ref {
   line-height: 0;
 }
 

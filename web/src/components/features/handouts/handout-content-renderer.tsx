@@ -190,7 +190,7 @@ export function renderRawContentBlock(
       // Style class is computed up front; each `<li>` then just renders inline content.
       const listStyleClass = getListStyleClass(block.styleType)
       return (
-        <ul className={cn('mb-4 pl-6 space-y-1 text-muted-foreground', listStyleClass)}>
+        <ul className={cn('pl-6 text-muted-foreground', listStyleClass)}>
           {block.items.map((listItem, listItemIndex) => (
             <li key={listItemIndex}>
               {renderInlineContent(listItem, imagesById, imageMissingText)}

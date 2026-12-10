@@ -17,9 +17,7 @@ export default function FootnoteRef({ children }: { children: React.ReactNode })
       }
       placement="top"
     >
-      <span className="group inline-block align-super footnote-ref font-bold text-link cursor-help">
-        †
-      </span>
+      <span className="group align-super footnote-ref font-bold text-link cursor-help">†</span>
     </Tooltip>
   )
 }
