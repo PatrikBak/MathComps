@@ -1,9 +1,18 @@
 'use client'
 
 import { useAuth } from '@clerk/nextjs'
+import { WifiOff } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react'
 import { toast } from 'sonner'
 
 import { ROUTES } from '@/i18n/i18n'
@@ -420,8 +429,14 @@ export const useProblemSearch = (): UseProblemSearchReturn => {
 
     // A request genuinely is in flight after an earlier attempt failed
     if (searchStateKind === 'retrying') {
-      // Tell the reader the connection is being worked on
-      const toastId = toast.loading(tErrors('connectionProblem'), { duration: Infinity })
+      // Tell the reader the connection is being worked on, until the search stops trying. Sonner draws no
+      // custom icon on a loading toast, so this is a plain one
+      const toastId = toast(tErrors('connectionProblem'), {
+        icon: createElement(WifiOff, { size: 20 }),
+        duration: Infinity,
+        dismissible: false,
+        closeButton: false,
+      })
 
       // Drop the notice the moment the search stops trying
       return () => {

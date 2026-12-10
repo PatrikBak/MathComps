@@ -78,7 +78,7 @@ function TocLinks({ items, activeIndex, onItemClick }: TocLinksProps) {
  * Features:
  * - Scroll-spy tracking of active section
  * - Deep-link support via URL hash
- * - Smooth scroll navigation with header offset
+ * - Scroll navigation with header offset, smooth unless the reader asked for less motion
  * - Automatic highlighting of current section
  */
 export function TableOfContents({ items }: TableOfContentsProps) {

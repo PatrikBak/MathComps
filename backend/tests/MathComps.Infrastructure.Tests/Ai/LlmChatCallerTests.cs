@@ -235,6 +235,58 @@ public class LlmChatCallerTests
     }
 
     /// <summary>
+    /// A structured reply whose commands carry one backslash binds with the backslashes in place. JSON reads <c>\t</c>,
+    /// <c>\b</c>, <c>\f</c> and <c>\r</c> as control characters, so left alone, <c>\times</c> would arrive as a tab and
+    /// the letters after it with no error anywhere.
+    /// </summary>
+    [Fact]
+    public async Task A_structured_reply_with_single_backslash_commands_binds_them_whole()
+    {
+        // An endpoint whose reply writes one command per control escape with a single backslash, as a model does.
+        using var endpoint = FakeChatEndpoint.Answering(
+            /*lang=json,strict*/ """{"work": "\times, \bar{x}, \frac{1}{2} and \rho"}""");
+
+        // Make a call binding the reply.
+        var result = await endpoint.Caller.CompleteAsync<WorkSummary>(Request([], reasoningEffort: "low"));
+
+        // Every command comes back with its backslash.
+        Assert.Equal(@"\times, \bar{x}, \frac{1}{2} and \rho", result.Value.Work);
+    }
+
+    /// <summary>
+    /// A structured reply whose backslashes are already doubled binds unchanged. The second backslash of a doubled
+    /// one is not the start of an escape of its own, whatever letter follows it.
+    /// </summary>
+    [Fact]
+    public async Task A_structured_reply_with_doubled_backslashes_binds_unchanged()
+    {
+        // An endpoint whose reply escapes its backslashes the way JSON asks.
+        using var endpoint = FakeChatEndpoint.Answering(/*lang=json,strict*/ """{"work": "a \\times b"}""");
+
+        // Make a call binding the reply.
+        var result = await endpoint.Caller.CompleteAsync<WorkSummary>(Request([], reasoningEffort: "low"));
+
+        // One backslash reaches the caller, not two and not a tab.
+        Assert.Equal(@"a \times b", result.Value.Work);
+    }
+
+    /// <summary>
+    /// A line break in a structured reply stays one, since a line break is real text.
+    /// </summary>
+    [Fact]
+    public async Task A_structured_reply_keeps_its_line_breaks()
+    {
+        // An endpoint whose reply holds a line break.
+        using var endpoint = FakeChatEndpoint.Answering(/*lang=json,strict*/ """{"work": "one\ntwo"}""");
+
+        // Make a call binding the reply.
+        var result = await endpoint.Caller.CompleteAsync<WorkSummary>(Request([], reasoningEffort: "low"));
+
+        // The line break survives.
+        Assert.Equal("one\ntwo", result.Value.Work);
+    }
+
+    /// <summary>
     /// A call the endpoint never answers ends as a model timeout once the request timeout runs out, after its one
     /// attempt. Left as a bare cancellation, it would reach whoever waited on it as an unexpected fault. Retried, it
     /// would keep them waiting the whole timeout again.
