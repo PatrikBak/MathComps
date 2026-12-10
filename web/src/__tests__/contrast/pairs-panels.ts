@@ -129,9 +129,6 @@ export const PANEL_PAIRS: readonly Pair[] = [
   ...on(over(PANEL, 'bg-wash'), 'icon', {
     'text-muted': 'ProblemCard',
   }),
-  ...on(over(PANEL, 'bg-wash'), 'edge', {
-    'border-muted': 'FilterSearchBox',
-  }),
   ...on(over(PANEL, 'bg-wash-strong'), 'text', {
     'text-foreground': 'FinalizeCell, TableOfContents',
     'text-brand-light': 'NewsCard',

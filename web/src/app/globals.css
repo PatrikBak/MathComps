@@ -533,12 +533,11 @@ html {
     @apply bg-panel cursor-not-allowed opacity-disabled;
   }
 
-  /* Form checkbox and radio, drawn from the palette. Unpicked, a box the surface shows through, its edge in the
-     muted colour so it holds against a hovered row or a dimmed one; picked, filled in the focus hue with its
-     mark in white */
+  /* Form checkbox and radio, drawn from the palette. Unpicked, a box the surface shows through; picked, filled
+     in the focus hue with its mark in white */
   .form-checkbox,
   .form-radio {
-    @apply h-4 w-4 shrink-0 appearance-none border border-muted bg-wash;
+    @apply h-4 w-4 shrink-0 appearance-none border border-hairline-strong bg-wash;
     background-position: center;
     background-repeat: no-repeat;
     background-size: 100% 100%;
@@ -555,7 +554,7 @@ html {
   /* Under the pointer an unpicked box's edge firms up, while a picked one keeps its edge in the focus hue */
   .form-checkbox:hover:not(:disabled, :checked, :indeterminate),
   .form-radio:hover:not(:disabled, :checked) {
-    @apply border-muted-foreground;
+    @apply border-faint;
   }
 
   .form-checkbox:checked,

@@ -40,12 +40,6 @@ export const MENU_PAIRS: readonly Pair[] = [
   ...on(over(MENU, 'bg-hover'), 'text', {
     'text-foreground': 'DropdownMenu, Popover',
   }),
-  ...on(over(MENU, 'bg-wash'), 'edge', {
-    'border-muted': 'OptionItem, FilterSearchBox',
-  }),
-  ...dimmed(over(MENU, 'bg-hover', 'bg-wash'), 'edge', {
-    'border-muted': 'OptionItem, TreeNodeRow',
-  }),
   ...on(over(MENU, 'bg-info/tint'), 'icon', {
     'text-info-light': 'UserMenuItem',
   }),
@@ -110,12 +104,6 @@ export const MENU_PAIRS: readonly Pair[] = [
   }),
   ...on(over(SOLID, 'bg-wash'), 'text', {
     'text-foreground': 'CommentSection',
-  }),
-  ...on(over(SOLID, 'bg-wash'), 'edge', {
-    'border-muted': 'OptionItem, FilterSearchBox',
-  }),
-  ...dimmed(over(SOLID, 'bg-hover', 'bg-wash'), 'edge', {
-    'border-muted': 'OptionItem, TreeNodeRow',
   }),
   ...on(over(SOLID, 'bg-wash-strong'), 'text', {
     'text-foreground': 'SegmentedSwitch',

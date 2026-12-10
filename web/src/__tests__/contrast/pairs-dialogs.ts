@@ -28,9 +28,6 @@ export const DIALOG_PAIRS: readonly Pair[] = [
   ...on(over(SHEET, 'bg-wash'), 'icon', {
     'text-muted': 'UserInfoHeader, TopSheet',
   }),
-  ...on(over(SHEET, 'bg-wash'), 'edge', {
-    'border-muted': 'FilterSearchBox',
-  }),
   ...on(over(SHEET, 'bg-info/tint'), 'icon', {
     'text-info-light': 'UserMenuItem',
   }),
@@ -169,12 +166,6 @@ export const DIALOG_PAIRS: readonly Pair[] = [
   }),
   ...on(over(DIALOG, 'bg-wash'), 'icon', {
     'text-muted': 'DefensePhotoSideBySide',
-  }),
-  ...on(over(DIALOG, 'bg-wash'), 'edge', {
-    'border-muted': 'FeedbackDialog',
-  }),
-  ...on(over(DIALOG, 'bg-hover', 'bg-wash'), 'edge', {
-    'border-muted': 'FeedbackDialog',
   }),
   ...on(over(DIALOG, 'bg-wash-strong'), 'text', {
     'text-foreground': 'HintLadder, GradePanel',

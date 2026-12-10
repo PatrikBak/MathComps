@@ -3,7 +3,7 @@ import { THEME } from './app-theme'
 
 /**
  * What a pairing is held to, by WCAG 2.2 AA: body text, large text (24px, or 18.66px bold), an icon that carries
- * meaning, or the edge that shows a checkbox is there or a field has the focus. The resting edge of a field is
+ * meaning, or the edge that shows a field has the focus. The resting edge of a field, a checkbox or a radio is
  * exempt: it is faint by choice, under the 3:1 AA asks.
  */
 export type Need = 'text' | 'large' | 'icon' | 'edge'
