@@ -142,7 +142,7 @@
   /* A firmer soft fill: a picked option, a washed control under the pointer, a count pill, a key cap, a loading
      block, a track */
   --color-wash-strong: color-mix(in oklab, var(--color-foreground) 10%, transparent);
-  /* The faintest grey, never for text: the edge of a field, a chevron, a bullet */
+  /* The faintest grey, never for text: an edge, a chevron, a bullet */
   --color-faint: color-mix(in oklab, var(--color-muted) 70%, transparent);
   /* A panel's wash, its loading block, a disabled field */
   --color-panel: color-mix(in oklab, var(--color-surface) 25%, transparent);
@@ -435,8 +435,7 @@
   @apply bg-gradient-to-r from-indigo-500 to-purple-600;
 }
 
-/* The edge of a light control, filled only under the pointer, so whatever it stands on shows through it. On a
-   `form-input` it also replaces the focus edge, so that field adds `focus-visible:field-focus` */
+/* The edge of a light control, filled only under the pointer, so whatever it stands on shows through it */
 @utility light-control {
   @apply border-hairline bg-transparent hover:border-hairline-strong hover:bg-hover;
 }
@@ -511,13 +510,13 @@ html {
 @layer components {
   /* Form Inputs & Buttons */
   .form-input {
-    @apply w-full bg-raised border border-faint text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
+    @apply w-full bg-raised border border-hairline text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
   }
   .form-input::placeholder {
     @apply text-muted;
   }
   .form-input:hover {
-    @apply border-muted;
+    @apply border-hairline-strong;
   }
   /* A field marks focus its own way and hides the shared outline. It hides the outline only under focus, since a
      forced-colors theme shows a hidden outline */

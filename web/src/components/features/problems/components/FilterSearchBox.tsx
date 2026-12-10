@@ -137,10 +137,7 @@ export function FilterSearchBox({ filters, onFiltersChange }: FilterSearchBoxPro
           id={searchTextId}
           value={filters.searchText}
           onChange={(event) => updateFilter('searchText', event.target.value)}
-          className={cn(
-            'form-input light-control focus-visible:field-focus',
-            filters.searchText && 'pr-9'
-          )}
+          className={cn('form-input bg-transparent hover:bg-hover', filters.searchText && 'pr-9')}
           placeholder={t('search.placeholder')}
         />
         {filters.searchText && (

@@ -25,7 +25,6 @@ export const MENU_PAIRS: readonly Pair[] = [
     'text-focus-light': 'ProblemCardActions',
   }),
   ...on(MENU, 'edge', {
-    'border-faint': 'FacetSearchRow',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(MENU, 'bg-brand/fill'), 'text', {
@@ -89,7 +88,6 @@ export const MENU_PAIRS: readonly Pair[] = [
     'text-focus': 'CommentItem',
   }),
   ...on(SOLID, 'edge', {
-    'border-faint': 'UsernameForm, RichMathEditorFrame',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(SOLID, 'bg-brand/tint'), 'text', {

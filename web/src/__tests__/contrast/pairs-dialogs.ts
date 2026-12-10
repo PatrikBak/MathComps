@@ -65,7 +65,6 @@ export const DIALOG_PAIRS: readonly Pair[] = [
     'text-focus-light': 'CountBadge, CommentModal',
   }),
   ...on(DIALOG, 'edge', {
-    'border-faint': 'RichMathEditorFrame, FeedbackDialog',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(DIALOG, 'bg-brand/fill'), 'text', {

@@ -37,7 +37,6 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-muted-foreground': 'FacetHeader, FacetControl',
   }),
   ...on(PANEL, 'edge', {
-    'border-faint': 'ProblemSelfAssessmentNote',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(PANEL, 'bg-background'), 'text', {
@@ -184,7 +183,6 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-muted': 'ProfilePageContent, GuideCard',
   }),
   ...on(CARD, 'edge', {
-    'border-faint': 'AuthFormInputField',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(CARD, 'bg-accent-blue/tint'), 'text', {
