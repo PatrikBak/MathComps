@@ -3,7 +3,8 @@ import { THEME } from './app-theme'
 
 /**
  * What a pairing is held to, by WCAG 2.2 AA: body text, large text (24px, or 18.66px bold), an icon that carries
- * meaning, or the edge that shows a field or a checkbox is there.
+ * meaning, or the edge that shows a field has the focus. The resting edge of a field, a checkbox or a radio is
+ * exempt: it is faint by choice, under the 3:1 AA asks.
  */
 export type Need = 'text' | 'large' | 'icon' | 'edge'
 
@@ -22,7 +23,7 @@ export type Surface = {
  * dim too, since a pairing that holds at rest can fail in either.
  */
 export type Pair = {
-  /** The colour's class, such as `text-muted` or `border-faint`, with any variant such as `hover:` left off. */
+  /** The colour's class, such as `text-muted` or `border-focus-light`, with any variant such as `hover:` left off. */
   ink: string
   /** What the colour is drawn on. */
   surface: Surface

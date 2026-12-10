@@ -32,7 +32,6 @@ export const PAGE_PAIRS: readonly Pair[] = [
     'text-faint': 'RulesList, SortHeader',
   }),
   ...on(PAGE, 'edge', {
-    'border-faint': 'PoolTools, RichMathEditorFrame',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(PAGE, 'bg-accent-amber/wash'), 'text', {

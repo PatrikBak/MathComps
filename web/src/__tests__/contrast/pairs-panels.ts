@@ -37,7 +37,6 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-muted-foreground': 'FacetHeader, FacetControl',
   }),
   ...on(PANEL, 'edge', {
-    'border-faint': 'ProblemSelfAssessmentNote',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(PANEL, 'bg-background'), 'text', {
@@ -130,9 +129,6 @@ export const PANEL_PAIRS: readonly Pair[] = [
   ...on(over(PANEL, 'bg-wash'), 'icon', {
     'text-muted': 'ProblemCard',
   }),
-  ...on(over(PANEL, 'bg-wash'), 'edge', {
-    'border-muted': 'FilterSearchBox',
-  }),
   ...on(over(PANEL, 'bg-wash-strong'), 'text', {
     'text-foreground': 'FinalizeCell, TableOfContents',
     'text-brand-light': 'NewsCard',
@@ -184,7 +180,6 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-muted': 'ProfilePageContent, GuideCard',
   }),
   ...on(CARD, 'edge', {
-    'border-faint': 'AuthFormInputField',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(CARD, 'bg-accent-blue/tint'), 'text', {

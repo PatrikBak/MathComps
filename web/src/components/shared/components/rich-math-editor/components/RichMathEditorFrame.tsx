@@ -102,7 +102,7 @@ export function RichMathEditorFrame({
       // The height the frame came to, which its surface's limit can leave short of where the drag went
       onResizeStop={(_event, _direction, frame) => setDraggedHeightPx(frame.offsetHeight)}
       className={cn(
-        'relative flex flex-col rounded-lg border border-faint transition-[border-color,box-shadow]',
+        'relative flex flex-col rounded-lg border border-hairline transition-[border-color,box-shadow]',
         'has-[textarea:focus-visible]:field-focus',
         FRAME_FILL[variant],
         className
