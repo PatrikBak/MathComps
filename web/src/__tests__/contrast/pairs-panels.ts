@@ -37,7 +37,7 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-muted-foreground': 'FacetHeader, FacetControl',
   }),
   ...on(PANEL, 'edge', {
-    'border-faint': 'ProblemSelfAssessmentNote, FilterSearchBox',
+    'border-faint': 'ProblemSelfAssessmentNote',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(PANEL, 'bg-background'), 'text', {

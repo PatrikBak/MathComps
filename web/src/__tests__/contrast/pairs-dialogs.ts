@@ -11,7 +11,6 @@ export const DIALOG_PAIRS: readonly Pair[] = [
     'text-muted': 'SearchFilters',
   }),
   ...on(SHEET, 'edge', {
-    'border-faint': 'FilterSearchBox',
     'border-focus-light': 'field-focus',
   }),
   ...on(over(SHEET, 'bg-brand/fill'), 'text', {
