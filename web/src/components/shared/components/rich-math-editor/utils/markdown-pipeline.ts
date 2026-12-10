@@ -17,6 +17,7 @@ import { remarkImageParams } from '../plugins/remark-image-params'
 import { remarkInlineQuote } from '../plugins/remark-inline-quote'
 import { remarkListStyle } from '../plugins/remark-list-style'
 import { NUMBER_REFERENCE_NUMBER, NUMBER_REFERENCE_TAG } from '../plugins/remark-number-references'
+import { remarkOperandAwareEmphasis } from '../plugins/remark-operand-aware-emphasis'
 import { remarkSpoiler } from '../plugins/remark-spoiler'
 import { remarkUnclaimedTextDirectives } from '../plugins/remark-unclaimed-text-directives'
 import { hasUnbalancedDollars } from './math-delimiters'
@@ -87,7 +88,8 @@ const sanitizeSchema: SanitizeOptions = {
  * directive-consuming plugins (spoiler, figure, list-style, inline-quote) so
  * each `:::name` and `:name[…]` shape has its directive node ready to
  * transform. {@link remarkUnclaimedTextDirectives} runs after them, so it puts
- * back as text only the `:word` none of them claimed.
+ * back as text only the `:word` none of them claimed. {@link remarkOperandAwareEmphasis}
+ * replaces the parser's emphasis, so a `*` between two operands stays a product.
  */
 export const remarkPlugins: PluggableList = [
   remarkGfm,
@@ -99,6 +101,7 @@ export const remarkPlugins: PluggableList = [
   remarkUnclaimedTextDirectives,
   remarkImageParams,
   remarkMath,
+  remarkOperandAwareEmphasis,
   remarkBreaks,
 ]
 

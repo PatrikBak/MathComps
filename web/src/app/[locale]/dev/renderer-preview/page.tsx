@@ -50,6 +50,8 @@ A single document exercising every shape the markdown renderer supports — text
 
 A paragraph with **bold**, *italic*, inline math $x^2 + y^2 = z^2$, and a [link to example](https://example.com).
 
+Marks written as multiplication stay as typed: 2^4*3^2*5^2 = 3600, 3**2*5**3 = 1125, and (a+b)*(c+d), while a *phrase* still gets its italics.
+
 ## Display math
 
 $$
