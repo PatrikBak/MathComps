@@ -428,7 +428,8 @@
   @apply bg-gradient-to-r from-indigo-500 to-purple-600;
 }
 
-/* The edge of a light control, filled only under the pointer, so whatever it stands on shows through it */
+/* The edge of a light control, filled only under the pointer, so whatever it stands on shows through it. On a
+   `form-input` it also replaces the focus edge, so that field adds `focus-visible:field-focus` */
 @utility light-control {
   @apply border-hairline bg-transparent hover:border-hairline-strong hover:bg-hover;
 }
