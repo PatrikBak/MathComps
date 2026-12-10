@@ -4,7 +4,7 @@
 @import 'katex/dist/katex.min.css';
 
 @theme {
-  /* 1. Core & Surfaces */
+  /* 1. The page, its surfaces and its text */
   --color-background: var(--color-slate-950);
   --color-foreground: var(--color-slate-50);
   --color-surface-raised: var(--color-slate-900);
@@ -16,23 +16,26 @@
   --color-muted: var(--color-slate-400);
   --color-muted-foreground: var(--color-slate-300);
 
-  /* 2. The One-True-Brand (Violet, AI's and mine favorite color) */
+  /* 2. The brand, in violet. This is the ladder the handout kinds below follow: the bare name is the 500, -mid the
+     400 and -light the 300. -foreground is the text on the brand's fill */
   --color-brand: var(--color-violet-500);
   --color-brand-foreground: white;
   --color-brand-mid: var(--color-violet-400);
   --color-brand-light: var(--color-violet-300);
 
-  /* 3. Actions & Feedback */
+  /* 3. Focus and status colours */
   --color-focus: var(--color-indigo-500);
   --color-focus-light: var(--color-indigo-400);
   --color-focus-tint: var(--color-indigo-100);
   --color-focus-foreground: white;
-  /* The focus hue as an opaque fill under white text, dark enough to stay readable set back with opacity-dim */
+  /* The focus hue as an opaque fill under white text, dark enough to stay readable when set back with
+     opacity-dim */
   --color-focus-solid: var(--color-indigo-600);
   --color-error: var(--color-red-500);
   --color-error-light: var(--color-red-300);
   --color-error-foreground: white;
-  /* The error hue as an opaque fill under white text, dark enough to stay readable set back with opacity-dim */
+  /* The error hue as an opaque fill under white text, dark enough to stay readable when set back with
+     opacity-dim */
   --color-error-solid: var(--color-red-700);
   --color-success: var(--color-emerald-500);
   --color-success-light: var(--color-emerald-300);
@@ -42,11 +45,11 @@
   --color-info: var(--color-sky-500);
   --color-info-light: var(--color-sky-300);
 
-  /* 4. Accents & Effects */
+  /* 4. Links */
   --color-link: var(--color-sky-300);
   --color-link-hover: var(--color-sky-500);
 
-  /* 5. Ambient glow palette */
+  /* 5. Ambient glows */
   --color-glow: var(--color-violet-400);
   --color-glow-warm: var(--color-rose-400);
   --color-glow-cool: var(--color-green-500);
@@ -132,8 +135,9 @@
   --color-toast-info: var(--color-sky-700);
   --color-toast-warning: var(--color-orange-700);
 
-  /* 9. Neutral roles: each strength a neutral colour is worn at, named by its job. A neutral takes one of these
-     and never an opacity of its own */
+  /* 9. Neutral roles: each strength a neutral colour is worn at, named by its job. A neutral takes one of these and
+     never an opacity of its own. Each is written as a `color-mix`, since `--alpha()` leaves its fallback unexpanded
+     once a utility adds a modifier */
   /* A rule between rows inside a panel or a table */
   --color-hairline-faint: color-mix(in oklab, var(--color-foreground) 5%, transparent);
   /* The edge of a panel, a card, a control or a menu, and a separator line */
@@ -208,24 +212,21 @@
   /* The fixed width of the problems sidebar */
   --problems-sidebar-width: 335px;
 
-  /* Exact sticky header height (no breathing room) - for elements that butt flush under the header */
+  /* The sticky header's height, for an element that sits flush under it. It grows at the breakpoints below */
   --header-height: 56px;
 
-  /* Scroll offset for anchor links - the header height plus breathing room, derived so it can't drift */
+  /* Where a jumped-to element comes to rest below the viewport's top: the header's height plus a gap, derived from
+     it so the two cannot drift */
   --scroll-offset: calc(var(--header-height) + 12px);
 
   /* Keyboard focus's mark, an outline in the light focus colour. A forced-colors theme keeps an outline and drops
      a box-shadow */
   --focus-outline: 2px solid var(--color-focus-light);
 
-  /*
-   * The stacking ladder. Every layer that can cover another one names its rung here, and reaches it
-   * through the utility of the same name below. Two layers left on the same rung are ordered by where
-   * they happen to sit in the document, and Safari has been seen resolving that the other way round
-   * after a tab sits idle.
-   *
-   * Page content stays under the ladder's floor on plain z-0 / z-10 / z-20.
-   */
+  /* The stacking ladder. Every layer that can cover another one names its rung here, and reaches it through the
+     utility of the same name below. Two layers left on the same rung are ordered by where they happen to sit in the
+     document, and Safari has been seen resolving that the other way round after a tab sits idle. Page content stays
+     under the ladder's floor on plain z-0 / z-10 / z-20 */
   --z-sticky: 30; /* Page chrome pinned beneath the header, and the scrim a mobile sheet dims with */
   --z-sheet: 35; /* The mobile sheet that scrim belongs to */
   --z-header: 40; /* The site header */
@@ -242,21 +243,21 @@
   }
 }
 
-/* sm breakpoint */
+/* The header's height from the sm breakpoint up */
 @media (min-width: 640px) {
   :root {
     --header-height: 64px;
   }
 }
 
-/* md breakpoint */
+/* The header's height from the md breakpoint up */
 @media (min-width: 768px) {
   :root {
     --header-height: 72px;
   }
 }
 
-/* xl breakpoint, where the logo and the navigation take their full size */
+/* The header's height from the xl breakpoint up, where the logo and the navigation take their full size */
 @media (min-width: 1280px) {
   :root {
     --header-height: 80px;
@@ -349,7 +350,7 @@
      them gives up the thin bar the page-wide rule asks for. An engine that draws none has no second way
      to dress a scrollbar and falls to the platform's own. The query names the thumb because Firefox
      answers yes to `selector(::-webkit-scrollbar)` while drawing nothing for it. A formula scrolling in a
-     reference text takes the same reset and thumb. */
+     reference text takes the same reset and thumb */
   @supports selector(::-webkit-scrollbar-thumb) {
     .scrollbar-visible,
     .math-typography.math-reference .katex-display {
@@ -501,7 +502,7 @@ html {
 }
 
 @layer components {
-  /* Form Inputs & Buttons */
+  /* The box of a form control: a text field, a text area or a select's trigger */
   .form-input {
     @apply w-full bg-raised border border-hairline text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
   }
@@ -589,15 +590,12 @@ html {
   @apply my-4 text-center;
 }
 
-/*
-  Custom list marker styles. Class names match the kebab-case AST style
-  identifiers verbatim. The marker label is drawn with a ::before counter
-  rather than ::marker content — Safari only partially honors `content` on
-  ::marker, so a generated ::before is the portable way to get the parens.
-  bullet and number-dot use native disc / decimal markers, set explicitly below.
-*/
+/* Custom list marker styles. A class is `list-style-` followed by the kebab-case name a list directive gives its
+   style. The marker label is drawn by a ::before counter and not by ::marker content. Safari honours `content` on
+   ::marker only in part, so a generated ::before is the portable way to draw the parentheses. The bullet and
+   number-dot styles use the native disc and decimal markers, set explicitly below */
 
-/* Drop the native marker and start a list-scoped counter */
+/* A list with a drawn marker has no native marker and starts a counter of its own */
 .list-style-number-parens,
 .list-style-lower-roman-parens,
 .list-style-upper-roman,
@@ -607,7 +605,7 @@ html {
   counter-reset: list-marker;
 }
 
-/* Each item bumps the counter */
+/* Each item of a list with a drawn marker advances the list's counter */
 .list-style-number-parens > li,
 .list-style-lower-roman-parens > li,
 .list-style-upper-roman > li,
@@ -616,7 +614,7 @@ html {
   counter-increment: list-marker;
 }
 
-/* Paint the label as "<value>)  " per style */
+/* Each style's marker: the item's number in that style, a closing parenthesis and two non-breaking spaces */
 .list-style-number-parens > li::before {
   content: counter(list-marker, decimal) ')\00a0\00a0';
 }
@@ -633,7 +631,7 @@ html {
   content: counter(list-marker, upper-alpha) ')\00a0\00a0';
 }
 
-/* Native disc / decimal markers — the type is set explicitly since the global reset clears list-style */
+/* The native disc and decimal markers, set explicitly, since the global reset clears every list's style */
 .list-style-bullet {
   list-style-type: disc;
 }
@@ -641,10 +639,9 @@ html {
   list-style-type: decimal;
 }
 
-/* Hang the marker in a left gutter so wrapped lines align under the text, not under the marker.
-   Covers the native-marker lists — Tailwind list-disc / list-decimal and the bullet / number-dot
-   directive styles — at any nesting depth; the renderer tags every list `list-inside`, which this
-   overrides. */
+/* A native-marker list hangs its marker in a left gutter, so wrapped lines align under the text and not under the
+   marker. It covers Tailwind's list-disc and list-decimal and the bullet and number-dot directive styles, at any
+   nesting depth. The renderer tags every list `list-inside`, which this overrides */
 .math-typography ul.list-disc,
 .math-typography .list-decimal,
 .math-typography .list-style-bullet,
@@ -653,8 +650,8 @@ html {
   padding-left: 1.3em;
 }
 
-/* The same hanging treatment for the ::before markers, which list-style-position can't reach:
-   a generated marker is an ordinary inline box in the flow. Open the gutter on the list itself. */
+/* A drawn marker hangs the same way, though list-style-position cannot reach it: a generated marker is an ordinary
+   inline box in the flow. The gutter opens on the list itself */
 .math-typography .list-style-number-parens,
 .math-typography .list-style-lower-roman-parens,
 .math-typography .list-style-upper-roman,
@@ -663,8 +660,8 @@ html {
   padding-left: var(--math-list-gutter);
 }
 
-/* Pull each marker into that gutter. min-width, so an overlong marker (viii) keeps growing and
-   pushes only its own first line; the trailing spaces in `content` keep it clear of the text. */
+/* A drawn marker is pulled into the gutter the list opens. Its min-width lets an overlong marker such as viii keep
+   growing and push only its own first line, and the trailing spaces in `content` keep it clear of the text */
 .math-typography .list-style-number-parens > li::before,
 .math-typography .list-style-lower-roman-parens > li::before,
 .math-typography .list-style-upper-roman > li::before,
@@ -675,10 +672,8 @@ html {
   margin-left: calc(-1 * var(--math-list-gutter));
 }
 
-/*
-  Math/serif typography. Compact base size; the .math-prose modifier opts
-  into the larger fluid size and prose-width cap for long-form reading.
-*/
+/* Text in the serif reading face. Its base size is compact, and the .math-prose modifier opts into the larger fluid
+   size and the prose-width cap for long-form reading */
 .math-typography {
   /* A gutter wide enough for a two-digit list marker */
   --math-list-gutter: 1.6em;
@@ -689,7 +684,7 @@ html {
   hyphens: none;
 }
 
-/* Larger fluid serif with capped width */
+/* Long-form prose: a larger size that follows the viewport, and a capped line length */
 .math-typography.math-prose {
   font-size: clamp(1.0625rem, 0.95rem + 0.35vw, 1.15625rem);
   max-width: 85ch;
@@ -697,7 +692,7 @@ html {
 
 /* Reference density for a statement read alongside a conversation about it: a notch under the
    conversation's own size, with the display-math gutters pulled in, which is where a multi-part
-   statement spends most of its height. */
+   statement spends most of its height */
 .math-typography.math-reference {
   font-size: 0.9rem;
   line-height: 1.5;
@@ -710,13 +705,12 @@ html {
   margin-block: 0.4em;
 }
 /* Display math loses the bump it carries in running prose: at this density the equation is already the
-   widest thing on the line, and the extra size is what pushes it into a scroll. */
+   widest thing on the line, and the extra size is what pushes it into a scroll */
 .math-typography.math-reference .katex-display > .katex {
   font-size: 1em;
 }
-/* A formula wider than the space it is read in scrolls, and says so: the bar it would otherwise use is
-   the one the global `*` rule hides, which leaves the clip looking like the end of the equation. The
-   `.scrollbar-visible` rules dress the bar. */
+/* A formula wider than the space it is read in scrolls, and its bar stays on screen. macOS hides an overlay bar at
+   rest, which leaves the clip looking like the end of the equation. The `.scrollbar-visible` rules dress the bar */
 .math-typography.math-reference .katex-display {
   margin-block: 0.5rem;
 }
@@ -725,12 +719,12 @@ html {
   height: 6px;
 }
 /* A centred equation inside a lettered part spans the full width: the marker gutter is there to hang
-   `a)` in, and an equation has no marker to clear. */
+   `a)` in, and an equation has no marker to clear */
 .math-typography.math-reference li > .katex-display {
   margin-inline-start: calc(-1 * var(--math-list-gutter));
 }
-/* The first and last blocks drop their outer margins. They stay below the display-math margin, which has the
-   same specificity, so a display equation at either edge loses its margin too. */
+/* The first and last blocks drop their outer margins. They come after the display-math margin, which has the same
+   specificity, so a display equation at either edge loses its margin too */
 .math-typography.math-reference > :first-child {
   margin-top: 0;
 }
@@ -740,7 +734,7 @@ html {
 
 /* Conversation density: a notch under the reading size, with the paragraph rhythm pulled in. The outer
    margins go entirely, since what marks a turn's edges is its own box or label and the gap to the next
-   one. */
+   one */
 .math-typography.math-conversation {
   font-size: clamp(0.875rem, 0.8rem + 0.24vw, 0.975rem);
   line-height: 1.55;
@@ -751,8 +745,8 @@ html {
 .math-typography.math-conversation .katex-display {
   margin-block: 0.8rem;
 }
-/* These stay below the display-math margin, which has the same specificity, so a display equation at either
-   edge loses its margin too. */
+/* The first and last blocks drop their outer margins. They come after the display-math margin, which has the same
+   specificity, so a display equation at either edge loses its margin too */
 .math-typography.math-conversation > :first-child {
   margin-top: 0;
 }
@@ -766,7 +760,7 @@ html {
   line-height: 1.55;
 }
 
-/* Headings reset to the sans-serif UI font with tight spacing and lined nums */
+/* A heading inside the text, in the sans-serif interface face, with tight spacing and lining, tabular figures */
 .math-typography h1,
 .math-typography h2,
 .math-typography h3 {
@@ -788,7 +782,7 @@ html {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Paragraph & list rhythm */
+/* The space around a paragraph and around a list */
 .math-typography p {
   margin: 0.7em 0;
 }
@@ -797,7 +791,7 @@ html {
   margin: 0.8em 0 0.8em 1.25em;
 }
 
-/* A text whose first and last blocks drop their outer margins, so the space around it is its container's alone. */
+/* A text whose first and last blocks drop their outer margins, so the space around it is its container's alone */
 .math-typography.math-trim-edges > :first-child {
   margin-top: 0;
 }
@@ -807,14 +801,14 @@ html {
 
 /* A text made of a list sets it at the text's own edge: the indent that sets a list off from the prose around
    it has no prose to set it off from. The markers hang in the list gutter, the same for bullets so that two
-   such texts line up. */
+   such texts line up */
 .math-typography.math-flush-lists > ol,
 .math-typography.math-flush-lists > ul {
   margin-left: 0;
   padding-left: var(--math-list-gutter);
 }
 
-/* Inline math runs slightly larger than body text for legibility */
+/* Inline math, a little larger than the text around it */
 .math-typography .katex {
   font-size: 1.04em;
   line-height: 1;
@@ -825,37 +819,36 @@ html {
   font-size: 0.98em;
 }
 
-/* Glues rendered inline math to the punctuation hugging it on either side, so a
-   period/comma after a formula — or a bracket before one — can't orphan onto its
-   own line. KaTeX's inline-block base is an atomic inline that otherwise invites
-   a soft-wrap break on both sides of the formula. */
+/* Keeps a rendered inline formula and the punctuation hugging it on either side on one line, so a period or a comma
+   after a formula, or a bracket before one, cannot fall onto a line of its own. KaTeX's inline-block base is an
+   atomic inline, which invites a soft-wrap break on both sides of the formula */
 .math-nowrap {
   white-space: nowrap;
 }
 
-/* On mobile, keep inline math intact but scrollable */
+/* On a screen up to 640px wide, inline math stays in one piece and scrolls sideways when it is too wide */
 @media (max-width: 640px) {
   .math-inline {
     display: inline-flex;
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
-    /* This is to prevent some weird random not-needed scrollbars */
+    /* A sliver of room at each side, so a formula that fits shows no scrollbar */
     padding-inline: 2px;
   }
 
-  /* At the larger prose size, inline math reduces further on small screens */
+  /* Inline math in long-form prose, a little smaller on a screen up to 640px wide */
   .math-typography.math-prose .math-inline .katex {
     font-size: 0.96em;
   }
 }
 
-/* Compact footnote popovers */
+/* A footnote's text in its popover, a little smaller */
 .math-typography.footnote-popover {
   font-size: 0.92em;
 }
 
-/* Footnotes rarely need full display-math scale/margins */
+/* Display math in a footnote, at the text's own size and with tighter margins */
 .footnote-popover .katex-display > .katex {
   font-size: 1em;
 }
@@ -863,20 +856,20 @@ html {
   margin-block: 0.6rem;
 }
 
-/* Keep inline math subtle */
+/* Inline math in a footnote, at about the size of the words around it */
 .footnote-popover p .katex {
   font-size: 0.98em;
   line-height: 1;
 }
 
-/* Display math runs slightly larger than surrounding text */
+/* Display math, a little larger than the text around it */
 .katex-display > .katex {
   font-size: 1.05em;
-  /* This is to prevent some weird random not-needed scrollbars */
+  /* A sliver of room above and below, so an equation that fits shows no scrollbar */
   padding-block: 2px;
 }
 /* Display math scrolls rather than clipping. What makes an equation too wide is the column it sits in and
-   not the size of the screen: a narrow pane on a large display is the tighter case. */
+   not the size of the screen: a narrow pane on a large display is the tighter case */
 .katex-display {
   margin-block: 1.2rem;
   overflow-x: auto;
@@ -884,18 +877,18 @@ html {
   padding-bottom: 0.25rem;
 }
 
-/* Display-math wrapper adds its own bump on top of the global rule */
+/* A display equation's wrapper inside the text adds a size step of its own on top of the equation's */
 .math-typography .math-display {
   font-size: 1.08em;
   padding-block: 2px;
 }
 
-/* At the larger prose size, display math wrapper returns to the base bump */
+/* In long-form prose, a display equation's wrapper takes a smaller size step */
 .math-typography.math-prose .math-display {
   font-size: 1.05em;
 }
 
-/* Class to force the neutral font */
+/* Text in the sans-serif interface face, even inside serif text */
 .ui-text {
   font-family:
     'Inter',
@@ -911,13 +904,14 @@ html {
   letter-spacing: -0.005em;
 }
 
-/* Align numbers in labels (e.g., Cvičenie 1, 2, 3) */
+/* Figures of equal width, so the numbers in labels line up */
 .ui-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Comfier prose wrapping — but not in paragraphs with inline math, where WebKit's pretty mishandles
-   the atomic (nowrap) math spans and orphans the word before an equation onto its own line. */
+/* A paragraph wraps so that its last line is not a lone word. A paragraph holding inline math wraps the plain way,
+   since WebKit's pretty wrapping mishandles the atomic (nowrap) math spans and leaves the word before an equation
+   alone on a line */
 @supports (text-wrap: pretty) {
   .math-typography p {
     text-wrap: pretty;
@@ -927,12 +921,12 @@ html {
   }
 }
 
-/* Nicer lists */
+/* The space around a list item */
 .math-typography li {
   margin-block: 0.35em;
 }
 
-/* Tables — math style: full grid, bold header, no row fills */
+/* A table, ruled round every cell, with a bold header row */
 .math-typography table {
   margin: 0.9em 0;
   border-collapse: collapse;
@@ -969,37 +963,37 @@ html {
   box-shadow:
     0 10px 25px -5px rgba(0, 0, 0, 0.5),
     0 8px 10px -6px rgba(0, 0, 0, 0.4) !important;
-  /* Prevent glitchy animations */
+  /* A compositing layer of its own while the toast moves and fades */
   will-change: transform, opacity;
 }
 
-/* Success toast */
+/* A success toast */
 [data-sonner-toast][data-type='success'] {
   @apply bg-toast-success! text-white!;
 }
 
-/* Error toast */
+/* An error toast */
 [data-sonner-toast][data-type='error'] {
   @apply bg-toast-error! text-white!;
 }
 
-/* Info toast */
+/* An info toast */
 [data-sonner-toast][data-type='info'] {
   @apply bg-toast-info! text-white!;
 }
 
-/* Warning toast */
+/* A warning toast */
 [data-sonner-toast][data-type='warning'] {
   @apply bg-toast-warning! text-white!;
 }
 
-/* Toast content */
+/* A toast's text */
 [data-sonner-toast] [data-content] {
   font-size: 0.875rem !important;
   text-wrap: balance;
 }
 
-/* Toast title */
+/* A toast's title, at regular weight */
 [data-sonner-toast] [data-title] {
   font-weight: 400 !important;
 }
@@ -1018,32 +1012,31 @@ html {
   font-weight: 500 !important;
 }
 
-/* Toast button hover */
+/* An action takes a fill and a full edge and grows a little under the pointer, and shrinks a little while
+   pressed */
 [data-sonner-toast] [data-button]:hover {
   @apply bg-wash-strong!;
   border-color: currentColor !important;
   transform: scale(1.05);
 }
 
-/* Toast button active */
 [data-sonner-toast] [data-button]:active {
   transform: scale(0.95);
 }
 
-/* Toast close button (X) */
+/* A toast's close button: black on near-white, with a grey fill and a darker edge under the pointer */
 [data-sonner-toast] > [data-close-button='true'] {
   color: #000000 !important;
   background: rgba(255, 255, 255, 0.9) !important;
   border: 1px solid rgba(0, 0, 0, 0.1) !important;
 }
 
-/* Toast close button (X) hover */
 [data-sonner-toast] > [data-close-button='true']:hover {
   background: #f0f0f0 !important;
   border-color: rgba(0, 0, 0, 0.4) !important;
 }
 
-/* Error pulse animation - subtle red glow */
+/* A red glow that swells and fades, for an element in error */
 @keyframes error-pulse {
   0%,
   100% {
@@ -1069,18 +1062,18 @@ html {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Emoji Picker Customization (emoji-picker-react) */
+/* emoji-picker-react's dark theme, in the site's colours */
 .EmojiPickerReact.epr-dark-theme {
   /* The fill of the panel the picker sits in */
   --epr-bg-color: var(--color-floating-panel) !important;
 
-  /* Category labels background (sticky headers) */
+  /* A category's sticky label */
   --epr-category-label-bg-color: var(--color-floating-panel) !important;
 
-  /* Text color */
+  /* The picker's text */
   --epr-text-color: var(--color-foreground) !important;
 
-  /* Hover state for emojis */
+  /* An emoji under the pointer */
   --epr-hover-bg-color: var(--color-hover) !important;
 
   /* The panel draws the edge, so the picker draws none */
