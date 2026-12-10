@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace MathComps.Shared.Serialization;
 
@@ -45,6 +46,12 @@ public static class JsonExtensions
     private static readonly JsonSerializerOptions _indentedOptions = CreateOptions(writeIndented: true);
 
     /// <summary>
+    /// Matches one escape of a JSON string: a backslash with the character after it. Taking the pair whole is what
+    /// keeps the second backslash of <c>\\</c> from starting an escape of its own.
+    /// </summary>
+    private static readonly Regex _escapePattern = new(@"\\.", RegexOptions.Compiled | RegexOptions.Singleline);
+
+    /// <summary>
     /// Serializes an object to a JSON string using consistent options across the application.
     /// </summary>
     /// <typeparam name="T">The type of object to serialize.</typeparam>
@@ -64,6 +71,18 @@ public static class JsonExtensions
     public static T FromJson<T>(this string json)
         => JsonSerializer.Deserialize<T>(json, _compactOptions)
             ?? throw new InvalidOperationException($"Failed to deserialize JSON to type {typeof(T).Name}");
+
+    /// <summary>
+    /// Doubles the backslash of every <c>\t</c>, <c>\b</c>, <c>\f</c> and <c>\r</c> escape in a JSON text, so each
+    /// decodes to a backslash and a letter instead of a control character. That is what a writer meant who left the
+    /// backslash of a command single. Every other escape, <c>\\</c> and <c>\n</c> included, stays as it is.
+    /// </summary>
+    /// <param name="json">The JSON text.</param>
+    /// <returns>The text with those escapes doubled.</returns>
+    public static string DoubleControlEscapes(this string json)
+        // Each escape read as a pair, the ones naming a control character doubled
+        => _escapePattern.Replace(
+            json, escape => escape.Value[1] is 't' or 'b' or 'f' or 'r' ? @"\" + escape.Value : escape.Value);
 
     /// <summary>
     /// Reads a JSON document of objects nested to any depth, with text at every leaf, as each text under its path:

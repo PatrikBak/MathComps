@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using MathComps.Infrastructure.Options;
+using MathComps.Shared.Serialization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -17,10 +18,11 @@ namespace MathComps.Infrastructure.Services.Ai;
 /// OpenAI-compatible endpoint. Derives a model-bound client per call, sets the reasoning level on the request, patches
 /// the fallback chain onto its raw body, and retries a configured number of times because the endpoint occasionally
 /// hands back an unusable response, so a retry draws a fresh one. A reply that hit the output-token cap is retried the
-/// same way, and so is a reply holding a NUL character, which is never real text. A call that outlasts
-/// <see cref="LlmSettings.RequestTimeout"/> comes out as a <see cref="ModelTimeoutException"/>. Each reply's billed
-/// cost is folded into the spend tally as it lands, retries included, and each attempt is logged with its step, its
-/// model and how long it took.
+/// same way, and so is a reply holding a NUL character, which is never real text. A structured reply is bound only
+/// after <see cref="JsonExtensions.DoubleControlEscapes"/> restores the commands the model wrote with one backslash
+/// before a letter JSON reads as a control character. A call that outlasts <see cref="LlmSettings.RequestTimeout"/>
+/// comes out as a <see cref="ModelTimeoutException"/>. Each reply's billed cost is folded into the spend tally as it
+/// lands, retries included, and each attempt is logged with its step, its model and how long it took.
 /// </summary>
 /// <remarks>
 /// The retry and the fallback chain cover different failures: a retry re-draws when a reply came back unusable,
@@ -64,24 +66,31 @@ public class LlmChatCaller(
     public Task<ChatCallResult<TResponse>> CompleteAsync<TResponse>(
         ChatCallRequest request, CancellationToken cancellationToken = default)
     {
-        // Issues the schema-constrained request, so the library binds the reply for us.
+        // Issues the schema-constrained request, its schema derived from the same options the reply is bound with.
         static async Task<ChatResponse> SendAsync(
             IChatClient chatClient, ChatMessage[] messages, ChatOptions? options, CancellationToken retryToken) =>
             await chatClient.GetResponseAsync<TResponse>(
-                messages, options, useJsonSchemaResponseFormat: true, cancellationToken: retryToken);
+                messages,
+                AIJsonUtilities.DefaultOptions,
+                options,
+                useJsonSchemaResponseFormat: true,
+                cancellationToken: retryToken);
 
         // The JSON escape for a NUL character, the one form a NUL can take in a body that binds.
         const string escapedNul = @"\u0000";
 
-        // Reads the bound reply off the typed response that send always produces, throwing when it is unusable.
+        // Reads the bound reply off the response that send produces, throwing when it is unusable.
         static TResponse ReadResult(ChatResponse response)
         {
             // A body escaping a NUL into one of its strings is unusable.
             if (response.Text.Contains(escapedNul, StringComparison.Ordinal))
                 throw new InvalidOperationException("The reply carried a NUL character.");
 
-            // The bound reply, whose read throws when the body won't bind.
-            return ((ChatResponse<TResponse>)response).Result;
+            // The same reply, with each control escape turned back into the command the model started with it.
+            var restored = new ChatResponse(new ChatMessage(ChatRole.Assistant, response.Text.DoubleControlEscapes()));
+
+            // Bind the reply with the options its schema came from; the read throws when the body won't bind.
+            return new ChatResponse<TResponse>(restored, AIJsonUtilities.DefaultOptions).Result;
         }
 
         // Hand the pair to the shared request/accounting/retry core.
