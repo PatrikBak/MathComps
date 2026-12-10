@@ -15,6 +15,11 @@ public interface ILlmChatCaller
     /// Sends one completion and binds the reply to <typeparamref name="TResponse"/>, retrying a few times on a
     /// transient failure — a reply that comes back malformed or holding a NUL character counts as one — before
     /// surfacing it. The bound reply comes back paired with the call's billed cost and token usage.
+    /// <para>
+    /// A command in the reply's text that the model wrote with one backslash before <c>t</c>, <c>b</c>, <c>f</c> or
+    /// <c>r</c>, such as <c>\times</c>, comes back whole instead of as a control character. A <c>\n</c> stays a
+    /// line break, so <c>\neq</c> loses its command.
+    /// </para>
     /// </summary>
     /// <typeparam name="TResponse">The structured shape the reply is bound into.</typeparam>
     /// <param name="request">The call's messages, the model it routes to, and its limits.</param>
@@ -30,9 +35,10 @@ public interface ILlmChatCaller
     /// back trimmed and paired with the call's billed cost and token usage.
     /// <para>
     /// This is the path for content the model writes backslashes in — LaTeX above all. A structured reply carries its
-    /// text as a JSON string, where the model must double every backslash and reliably doesn't: <c>\text</c> and
-    /// <c>\frac</c> are legal JSON escapes, so they decode to control characters and the command is gone with no error
-    /// anywhere. Plain text has no second escape layer, so what the model wrote is what the caller gets.
+    /// text as a JSON string, where the model must double every backslash and reliably doesn't: <c>\neq</c> is a legal
+    /// JSON escape followed by letters, so it decodes to a newline and the command is gone with no error anywhere.
+    /// <see cref="CompleteAsync{TResponse}"/> restores the commands other legal escapes start, never this one, since a
+    /// line break is real text. Plain text has no second escape layer, so what the model wrote is what the caller gets.
     /// </para>
     /// </summary>
     /// <param name="request">The call's messages, the model it routes to, and its limits.</param>
