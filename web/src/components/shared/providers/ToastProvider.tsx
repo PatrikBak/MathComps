@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, Check, Info, WifiOff, XCircle } from 'lucide-react'
+import { AlertTriangle, Check, Info, Loader2, XCircle } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
 import { toast, Toaster } from 'sonner'
 
@@ -38,7 +38,7 @@ export function ToastProvider() {
         error: <XCircle className="h-5 w-5" />,
         info: <Info className="h-5 w-5" />,
         warning: <AlertTriangle className="h-5 w-5" />,
-        loading: <WifiOff className="h-5 w-5 animate-pulse" />,
+        loading: <Loader2 className="h-5 w-5 animate-spin" />,
       }}
       gap={8}
     />

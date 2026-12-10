@@ -294,9 +294,10 @@ export function ProposalSurfaces({ proposal, language }: ProposalSurfacesProps) 
       : {
           id: 'hints',
           body: (
-            // Numbered as a list written in a text is, at the text's edge like the note's list
+            // Numbered as a list written in a text is, at the text's edge like the note's list. The gap between
+            // hints is forced with `!`, since the maths typography sets its own item margin, which beats a utility
             <div className="math-typography math-reference math-flush-lists">
-              <ol className="list-decimal space-y-3">
+              <ol className="list-decimal space-y-3!">
                 {hints.map((hint, index) => (
                   <li key={index}>
                     <RichMathEditorRenderer content={hint} imageContext="problems" />

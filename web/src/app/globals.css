@@ -126,6 +126,11 @@
   /* A review attempt that fell back to another model, and a verdict that flagged a draft */
   --color-attempt-fallback: var(--color-amber-400);
   --color-attempt-flagged: var(--color-red-400);
+  /* Each toast type's fill, the type's hue at the lightest step that holds white text at 4.5:1 */
+  --color-toast-success: var(--color-emerald-700);
+  --color-toast-error: var(--color-red-600);
+  --color-toast-info: var(--color-sky-700);
+  --color-toast-warning: var(--color-orange-700);
 
   /* 9. Neutral roles: each strength a neutral colour is worn at, named by its job. A neutral takes one of these
      and never an opacity of its own */
@@ -200,8 +205,6 @@
 }
 
 :root {
-  scroll-behavior: smooth;
-
   /* The fixed width of the problems sidebar */
   --problems-sidebar-width: 335px;
 
@@ -230,27 +233,13 @@
   --z-floating: 60; /* Menus, popovers and selects anchored to a trigger, a dialog's own included */
   --z-notification: 70; /* The offline banner */
   --z-tooltip: 80; /* Tooltips */
+}
 
-  /* Toast base colors */
-  --toast-success-bg: rgb(22 163 74 / 0.9);
-  --toast-success-border: rgb(34 197 94 / 0.3);
-  --toast-success-text: rgb(220 252 231);
-
-  --toast-error-bg: rgb(220 38 38 / 0.9);
-  --toast-error-border: rgb(239 68 68 / 0.3);
-  --toast-error-text: rgb(254 226 226);
-
-  --toast-info-bg: rgb(37 99 235 / 0.9);
-  --toast-info-border: rgb(59 130 246 / 0.3);
-  --toast-info-text: rgb(219 234 254);
-
-  --toast-warning-bg: rgb(234 179 8 / 0.95);
-  --toast-warning-border: rgb(250 204 21 / 0.4);
-  --toast-warning-text: rgb(20 20 20);
-
-  --toast-loading-bg: rgb(249 115 22 / 0.9);
-  --toast-loading-border: rgb(251 146 60 / 0.3);
-  --toast-loading-text: rgb(254 237 227);
+/* Scrolling to an anchor glides, except for a reader who asked for less motion */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
 }
 
 /* sm breakpoint */
@@ -314,21 +303,7 @@
     outline-offset: var(--focus-ring-offset);
   }
 
-  @supports (scrollbar-width: thin) {
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: var(--color-hairline-strong) transparent;
-    }
-  }
-}
-
-/* Apply scroll offset to all anchor targets */
-[id] {
-  scroll-margin-top: var(--scroll-offset);
-}
-
-@layer utilities {
-  /* Automatically apply cursor pointer to explicitly interactive elements */
+  /* An element a press reaches shows the pointer. In the base layer, so a cursor utility on one still wins */
   button:not([disabled]),
   [role='button']:not([disabled]),
   a[href],
@@ -343,13 +318,28 @@
     cursor: pointer;
   }
 
-  /* Ensure disabled elements don't show pointer cursor */
+  /* A disabled element shows the not-allowed cursor */
   button:disabled,
   [disabled],
   [aria-disabled='true'] {
     cursor: not-allowed;
   }
 
+  @supports (scrollbar-width: thin) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-hairline-strong) transparent;
+    }
+  }
+}
+
+/* The gap an anchor jump leaves between the header and its target. A list's options scroll inside their own
+   panel, not under the header, so they take none */
+[id]:not([role='option']) {
+  scroll-margin-top: var(--scroll-offset);
+}
+
+@layer utilities {
   /* Keeps a scroll region's bar on screen, since macOS hides overlay scrollbars at rest */
   .scrollbar-visible {
     /* A scrollbar takes no padding, but sits inside the border, so a transparent one insets it */
@@ -358,9 +348,11 @@
   /* The pseudo-elements below are honoured only while these are left at auto, so an engine that draws
      them gives up the thin bar the page-wide rule asks for. An engine that draws none has no second way
      to dress a scrollbar and falls to the platform's own. The query names the thumb because Firefox
-     answers yes to `selector(::-webkit-scrollbar)` while drawing nothing for it. */
+     answers yes to `selector(::-webkit-scrollbar)` while drawing nothing for it. A formula scrolling in a
+     reference text takes the same reset and thumb. */
   @supports selector(::-webkit-scrollbar-thumb) {
-    .scrollbar-visible {
+    .scrollbar-visible,
+    .math-typography.math-reference .katex-display {
       scrollbar-width: auto;
       scrollbar-color: auto;
     }
@@ -370,7 +362,8 @@
     width: 8px;
     height: 8px;
   }
-  .scrollbar-visible::-webkit-scrollbar-thumb {
+  .scrollbar-visible::-webkit-scrollbar-thumb,
+  .math-typography.math-reference .katex-display::-webkit-scrollbar-thumb {
     border-radius: 999px;
     background-color: var(--color-hairline-strong);
   }
@@ -530,7 +523,7 @@ html {
   .form-input[aria-invalid='true']:focus-visible {
     @apply border-error/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-error)_40%,transparent)];
   }
-  .form-input.disabled {
+  .form-input:disabled {
     @apply bg-panel cursor-not-allowed opacity-disabled;
   }
 
@@ -580,7 +573,7 @@ html {
 
   .form-checkbox:disabled,
   .form-radio:disabled {
-    @apply cursor-default opacity-disabled;
+    @apply opacity-disabled;
   }
 
   /* A forced-colors theme paints every fill in its own colours, which leaves a picked box drawn the same as an
@@ -596,13 +589,6 @@ html {
 /* A display equation's wrapper in a handout: centred, with room above and below */
 .math-display {
   @apply my-4 text-center;
-}
-
-/* Slightly reduce size on very small screens to improve fit */
-@media (max-width: 640px) {
-  .math-display .katex-display {
-    font-size: 0.95rem;
-  }
 }
 
 /*
@@ -662,7 +648,7 @@ html {
    directive styles — at any nesting depth; the renderer tags every list `list-inside`, which this
    overrides. */
 .math-typography ul.list-disc,
-.math-typography ol.list-decimal,
+.math-typography .list-decimal,
 .math-typography .list-style-bullet,
 .math-typography .list-style-number-dot {
   list-style-position: outside;
@@ -721,12 +707,6 @@ html {
 .math-typography.math-reference p {
   margin-block: 0.4em;
 }
-.math-typography.math-reference > :first-child {
-  margin-top: 0;
-}
-.math-typography.math-reference > :last-child {
-  margin-bottom: 0;
-}
 .math-typography.math-reference ol,
 .math-typography.math-reference ul {
   margin-block: 0.4em;
@@ -737,24 +717,27 @@ html {
   font-size: 1em;
 }
 /* A formula wider than the space it is read in scrolls, and says so: the bar it would otherwise use is
-   the one the global `*` rule hides, which leaves the clip looking like the end of the equation. */
+   the one the global `*` rule hides, which leaves the clip looking like the end of the equation. The
+   `.scrollbar-visible` rules dress the bar. */
 .math-typography.math-reference .katex-display {
   margin-block: 0.5rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-hairline-strong) transparent;
 }
 .math-typography.math-reference .katex-display::-webkit-scrollbar {
   -webkit-appearance: none;
   height: 6px;
 }
-.math-typography.math-reference .katex-display::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background-color: var(--color-hairline-strong);
-}
 /* A centred equation inside a lettered part spans the full width: the marker gutter is there to hang
    `a)` in, and an equation has no marker to clear. */
 .math-typography.math-reference li > .katex-display {
   margin-inline-start: calc(-1 * var(--math-list-gutter));
+}
+/* The first and last blocks drop their outer margins. They stay below the display-math margin, which has the
+   same specificity, so a display equation at either edge loses its margin too. */
+.math-typography.math-reference > :first-child {
+  margin-top: 0;
+}
+.math-typography.math-reference > :last-child {
+  margin-bottom: 0;
 }
 
 /* Conversation density: a notch under the reading size, with the paragraph rhythm pulled in. The outer
@@ -767,14 +750,16 @@ html {
 .math-typography.math-conversation p {
   margin-block: 0.5em;
 }
+.math-typography.math-conversation .katex-display {
+  margin-block: 0.8rem;
+}
+/* These stay below the display-math margin, which has the same specificity, so a display equation at either
+   edge loses its margin too. */
 .math-typography.math-conversation > :first-child {
   margin-top: 0;
 }
 .math-typography.math-conversation > :last-child {
   margin-bottom: 0;
-}
-.math-typography.math-conversation .katex-display {
-  margin-block: 0.8rem;
 }
 
 /* Smaller serif for a quoted excerpt */
@@ -837,8 +822,8 @@ html {
   line-height: 1;
 }
 
-/* At the larger prose size, paragraph-context inline math scales back down */
-.math-typography.math-prose p .katex {
+/* At the larger prose size, inline math scales back down */
+.math-typography.math-prose .math-inline .katex {
   font-size: 0.98em;
 }
 
@@ -862,7 +847,7 @@ html {
   }
 
   /* At the larger prose size, inline math reduces further on small screens */
-  .math-typography.math-prose .katex {
+  .math-typography.math-prose .math-inline .katex {
     font-size: 0.96em;
   }
 }
@@ -967,20 +952,20 @@ html {
   font-weight: 600;
 }
 
-/* Footnote refs don’t stretch line height */
+/* A raised mark, a superscript or a footnote's dagger, doesn't stretch the line it sits on */
 .math-typography sup,
-.math-typography sub {
+.math-typography sub,
+.math-typography .footnote-ref {
   line-height: 0;
 }
 
-/*  Sonner Toast Customization */
+/* Sonner toasts. Neutral until the toast's type gives it a fill and an ink of its own */
 [data-sonner-toaster] {
   --width: 480px !important;
 }
 [data-sonner-toast] {
-  backdrop-filter: blur(12px) saturate(180%) !important;
+  @apply border-hairline-strong! bg-surface-raised! text-foreground!;
   border-radius: 12px !important;
-  border-width: 1px !important;
   padding: 12px 16px !important;
   hyphens: none !important;
   box-shadow:
@@ -988,30 +973,57 @@ html {
     0 8px 10px -6px rgba(0, 0, 0, 0.4) !important;
   /* Prevent glitchy animations */
   will-change: transform, opacity;
-  transform: translateZ(0);
-  break-inside: avoid;
 }
 
-/* Toast icon styling */
-[data-sonner-toast] [data-icon] {
-  margin-right: 12px;
+/* Success toast */
+[data-sonner-toast][data-type='success'] {
+  @apply bg-toast-success! text-white!;
+}
+
+/* Error toast */
+[data-sonner-toast][data-type='error'] {
+  @apply bg-toast-error! text-white!;
+}
+
+/* Info toast */
+[data-sonner-toast][data-type='info'] {
+  @apply bg-toast-info! text-white!;
+}
+
+/* Warning toast */
+[data-sonner-toast][data-type='warning'] {
+  @apply bg-toast-warning! text-white!;
 }
 
 /* Toast content */
 [data-sonner-toast] [data-content] {
   font-size: 0.875rem !important;
-  font-weight: 500 !important;
-  line-height: 1.25rem !important;
   text-wrap: balance;
 }
 
-/* Toast title/description */
+/* Toast title */
 [data-sonner-toast] [data-title] {
   font-weight: 400 !important;
 }
 
+/* A description sits back from the title, in the toast's own ink */
+[data-sonner-toast] [data-description] {
+  color: inherit !important;
+  opacity: var(--opacity-dim) !important;
+}
+
+/* An action has no fill and an edge in the toast's ink, which firms up under the pointer */
+[data-sonner-toast] [data-button] {
+  background: transparent !important;
+  border: 1px solid color-mix(in oklab, currentColor var(--opacity-edge-strong), transparent) !important;
+  color: inherit !important;
+  font-weight: 500 !important;
+}
+
 /* Toast button hover */
 [data-sonner-toast] [data-button]:hover {
+  @apply bg-wash-strong!;
+  border-color: currentColor !important;
   transform: scale(1.05);
 }
 
@@ -1031,203 +1043,6 @@ html {
 [data-sonner-toast] > [data-close-button='true']:hover {
   background: #f0f0f0 !important;
   border-color: rgba(0, 0, 0, 0.4) !important;
-}
-
-/* Success toast */
-[data-sonner-toast][data-type='success'] {
-  background: var(--toast-success-bg) !important;
-  border-color: var(--toast-success-border) !important;
-  color: var(--toast-success-text) !important;
-}
-
-/* Success toast button */
-[data-sonner-toast][data-type='success'] [data-button='true'] {
-  background: color-mix(in srgb, var(--toast-success-text) 20%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--toast-success-text) 30%, transparent) !important;
-  color: var(--toast-success-text) !important;
-}
-
-/* Success toast button hover */
-[data-sonner-toast][data-type='success'] [data-button='true']:hover {
-  background: color-mix(in srgb, var(--toast-success-text) 30%, transparent) !important;
-  border-color: color-mix(in srgb, var(--toast-success-text) 40%, transparent) !important;
-}
-
-/* Success toast data description */
-[data-sonner-toast][data-type='success'] [data-description] {
-  color: var(--toast-success-text) !important;
-  opacity: var(--opacity-dim) !important;
-}
-
-/* Error toast */
-[data-sonner-toast][data-type='error'] {
-  background: var(--toast-error-bg) !important;
-  border-color: var(--toast-error-border) !important;
-  color: var(--toast-error-text) !important;
-}
-
-/* Error toast button */
-[data-sonner-toast][data-type='error'] [data-button='true'] {
-  background: color-mix(in srgb, var(--toast-error-text) 20%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--toast-error-text) 30%, transparent) !important;
-  color: var(--toast-error-text) !important;
-}
-
-/* Error toast button hover */
-[data-sonner-toast][data-type='error'] [data-button='true']:hover {
-  background: color-mix(in srgb, var(--toast-error-text) 30%, transparent) !important;
-  border-color: color-mix(in srgb, var(--toast-error-text) 40%, transparent) !important;
-}
-
-/* Error toast data description */
-[data-sonner-toast][data-type='error'] [data-description] {
-  color: var(--toast-error-text) !important;
-  opacity: var(--opacity-dim) !important;
-}
-
-/* Info toast */
-[data-sonner-toast][data-type='info'] {
-  background: var(--toast-info-bg) !important;
-  border-color: var(--toast-info-border) !important;
-  color: var(--toast-info-text) !important;
-}
-
-/* Info toast button */
-[data-sonner-toast][data-type='info'] [data-button='true'] {
-  background: color-mix(in srgb, var(--toast-info-text) 20%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--toast-info-text) 30%, transparent) !important;
-  color: var(--toast-info-text) !important;
-}
-
-/* Info toast button hover */
-[data-sonner-toast][data-type='info'] [data-button='true']:hover {
-  background: color-mix(in srgb, var(--toast-info-text) 30%, transparent) !important;
-  border-color: color-mix(in srgb, var(--toast-info-text) 40%, transparent) !important;
-}
-
-/* Info toast data description */
-[data-sonner-toast][data-type='info'] [data-description] {
-  color: var(--toast-info-text) !important;
-  opacity: var(--opacity-dim) !important;
-}
-
-/* Warning toast */
-[data-sonner-toast][data-type='warning'] {
-  background: var(--toast-warning-bg) !important;
-  border-color: var(--toast-warning-border) !important;
-  color: var(--toast-warning-text) !important;
-}
-
-/* Warning toast button */
-[data-sonner-toast][data-type='warning'] [data-button='true'] {
-  background: transparent !important;
-  border: 1px solid color-mix(in srgb, var(--toast-warning-text) 60%, transparent) !important;
-  color: var(--toast-warning-text) !important;
-  font-weight: 500 !important;
-}
-
-/* Warning toast button hover */
-[data-sonner-toast][data-type='warning'] [data-button='true']:hover {
-  background: color-mix(in srgb, var(--toast-warning-text) 10%, transparent) !important;
-  border-color: var(--toast-warning-text) !important;
-}
-
-/* Warning toast data description */
-[data-sonner-toast][data-type='warning'] [data-description] {
-  color: var(--toast-warning-text) !important;
-  opacity: var(--opacity-dim) !important;
-}
-
-/* Loading toast */
-[data-sonner-toast][data-type='loading'] {
-  background: var(--toast-loading-bg) !important;
-  border-color: var(--toast-loading-border) !important;
-  color: var(--toast-loading-text) !important;
-}
-
-/* Loading toast button */
-[data-sonner-toast][data-type='loading'] [data-button='true'] {
-  background: color-mix(in srgb, var(--toast-loading-text) 20%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--toast-loading-text) 30%, transparent) !important;
-  color: var(--toast-loading-text) !important;
-}
-
-/* Loading toast button hover */
-[data-sonner-toast][data-type='loading'] [data-button='true']:hover {
-  background: color-mix(in srgb, var(--toast-loading-text) 30%, transparent) !important;
-  border-color: color-mix(in srgb, var(--toast-loading-text) 40%, transparent) !important;
-}
-
-/* Loading toast data description */
-[data-sonner-toast][data-type='loading'] [data-description] {
-  color: var(--toast-loading-text) !important;
-  opacity: var(--opacity-dim) !important;
-  margin-left: 8px !important;
-}
-
-/* Animated dots for loading toast - appear inline at the end of text */
-[data-sonner-toast][data-type='loading'] [data-title],
-[data-sonner-toast][data-type='loading'] [data-description],
-[data-sonner-toast][data-type='loading'] [data-content],
-[data-sonner-toast][data-type='loading'] > div {
-  display: inline !important;
-}
-
-[data-sonner-toast][data-type='loading'] [data-title]::after {
-  content: '';
-  display: inline-block;
-  vertical-align: baseline;
-  margin-left: 4px;
-  width: 18px;
-  height: 6px;
-  position: relative;
-  top: -1px;
-  background-image:
-    radial-gradient(circle, currentColor 1.5px, transparent 1.5px),
-    radial-gradient(circle, currentColor 1.5px, transparent 1.5px),
-    radial-gradient(circle, currentColor 1.5px, transparent 1.5px);
-  background-size: 4px 4px;
-  background-position:
-    0 center,
-    6px center,
-    12px center;
-  background-repeat: no-repeat;
-  animation: loading-dots 1.4s infinite ease-in-out;
-}
-
-@keyframes loading-dots {
-  0% {
-    opacity: 0.4;
-  }
-  20% {
-    opacity: 1;
-    background-image:
-      radial-gradient(circle, currentColor 2px, transparent 2px),
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px),
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px);
-  }
-  40% {
-    opacity: 0.4;
-    background-image:
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px),
-      radial-gradient(circle, currentColor 2px, transparent 2px),
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px);
-  }
-  60% {
-    opacity: 1;
-    background-image:
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px),
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px),
-      radial-gradient(circle, currentColor 2px, transparent 2px);
-  }
-  80%,
-  100% {
-    opacity: 0.4;
-    background-image:
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px),
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px),
-      radial-gradient(circle, currentColor 1.5px, transparent 1.5px);
-  }
 }
 
 /* Error pulse animation - subtle red glow */
@@ -1258,11 +1073,11 @@ html {
 
 /* Emoji Picker Customization (emoji-picker-react) */
 .EmojiPickerReact.epr-dark-theme {
-  /* Main Background - Matches editor bg */
-  --epr-bg-color: var(--color-surface) !important;
+  /* The fill of the panel the picker sits in */
+  --epr-bg-color: var(--color-floating-panel) !important;
 
   /* Category labels background (sticky headers) */
-  --epr-category-label-bg-color: var(--color-surface) !important;
+  --epr-category-label-bg-color: var(--color-floating-panel) !important;
 
   /* Text color */
   --epr-text-color: var(--color-foreground) !important;
@@ -1270,6 +1085,6 @@ html {
   /* Hover state for emojis */
   --epr-hover-bg-color: var(--color-hover) !important;
 
-  /* Border color */
-  --epr-picker-border-color: var(--color-hairline) !important;
+  /* The panel draws the edge, so the picker draws none */
+  --epr-picker-border-color: transparent !important;
 }
