@@ -66,8 +66,8 @@ export function Select({ options, value, onChange, placeholder, className }: Sel
               className
             )}
           >
-            {/* Selected label, or the placeholder, dimmed here since `.form-input::placeholder`
-                only reaches a real input */}
+            {/* Selected label, or the placeholder, dimmed here since the placeholder style of
+                `form-input` only reaches a real input */}
             <span className="min-w-0 flex items-center gap-2 truncate">
               <TruncatedText
                 className={selectedOption === undefined ? 'text-muted' : 'text-foreground'}
@@ -121,7 +121,7 @@ function SelectPanel({ open, triggerElement, options }: SelectPanelProps) {
         return (
           <ListboxOption key={option.value} value={option.value} as={SelectOptionRow}>
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              {Icon && <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" />}
+              {Icon && <Icon className="h-4 w-4 text-muted-foreground shrink-0" />}
               <SelectOptionLabel>{option.label}</SelectOptionLabel>
             </div>
           </ListboxOption>

@@ -58,7 +58,7 @@ const guideMdxComponents = {
   em: (props: HTMLAttributes<HTMLElement>) => <em className="italic" {...props} />,
   // Inline code, lightly styled
   code: (props: HTMLAttributes<HTMLElement>) => (
-    <code className="rounded bg-wash-strong px-1 py-0.5 text-xs text-brand-light" {...props} />
+    <code className="rounded-sm bg-wash-strong px-1 py-0.5 text-xs text-brand-light" {...props} />
   ),
   // Block-level tags aren't allowed in a one-line description
   ...disallowedBlockComponents('guide card content'),

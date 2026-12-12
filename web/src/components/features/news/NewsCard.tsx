@@ -46,7 +46,7 @@ const cardMdxComponents = {
   em: (props: React.HTMLAttributes<HTMLElement>) => <em className="italic" {...props} />,
   // Inline code
   code: (props: React.HTMLAttributes<HTMLElement>) => (
-    <code className="bg-wash-strong px-1 py-0.5 rounded text-xs text-brand-light" {...props} />
+    <code className="bg-wash-strong px-1 py-0.5 rounded-sm text-xs text-brand-light" {...props} />
   ),
 
   // Disallow headings and block elements
@@ -73,7 +73,7 @@ export function NewsCard({ article }: NewsCardProps) {
       </div>
 
       {/* Body */}
-      <div className="flex flex-col flex-grow p-4 sm:p-5 min-w-0">
+      <div className="flex flex-col grow p-4 sm:p-5 min-w-0">
         {/* Eyebrow: category kicker, plus the date on mobile (timeline shows it on desktop) */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1.5">
           <NewsCategoryBadge category={article.category} />
@@ -88,7 +88,7 @@ export function NewsCard({ article }: NewsCardProps) {
         </h2>
 
         {/* MDX body */}
-        <div className="flex-grow">
+        <div className="grow">
           <MDXRemote source={article.content} components={cardMdxComponents} />
         </div>
       </div>

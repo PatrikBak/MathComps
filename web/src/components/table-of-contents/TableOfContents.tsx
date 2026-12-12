@@ -96,7 +96,7 @@ export function TableOfContents({ items }: TableOfContentsProps) {
         <div
           className={cn(
             'rounded-xl bg-panel border border-hairline',
-            'p-5 font-variant-numeric-tabular-nums hyphens-none leading-relaxed text-[0.95rem] max-h-[80vh] overflow-y-auto'
+            'p-5 hyphens-none leading-relaxed text-[0.95rem] max-h-[80vh] overflow-y-auto'
           )}
         >
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-4">

@@ -25,7 +25,7 @@ export function HeaderDisclosure({ label, children }: HeaderDisclosureProps) {
     <details className="group open:pb-3">
       <summary
         className={cn(
-          'inline-flex items-center gap-1 rounded text-sm text-link hover:text-link-hover hover:underline',
+          'inline-flex items-center gap-1 rounded-sm text-sm text-link hover:text-link-hover hover:underline',
           'cursor-pointer list-none [&::-webkit-details-marker]:hidden'
         )}
       >

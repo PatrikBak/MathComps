@@ -237,7 +237,7 @@ function Attempt({ attempt, status, isAddressChecked }: AttemptProps) {
       {/* What it was told to fix, on every draft after the first. It quotes a guard back at the generator,
           so it carries whatever math that guard wrote */}
       {attempt.revisionNote !== '' && (
-        <div className="mb-3 border-l-2 border-border pl-3 text-sm italic text-muted">
+        <div className="mb-3 border-l-2 pl-3 text-sm italic text-muted">
           <RichMathEditorRenderer content={attempt.revisionNote} />
         </div>
       )}

@@ -179,7 +179,7 @@ export function Modal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="text-muted hover:text-foreground transition-colors duration-200 ml-auto flex-shrink-0 rounded-md"
+                    className="text-muted hover:text-foreground transition-colors duration-200 ml-auto shrink-0 rounded-md"
                     aria-label={tModal('close')}
                   >
                     <X size={24} />

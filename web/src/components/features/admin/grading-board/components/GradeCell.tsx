@@ -68,7 +68,7 @@ export function GradeCell({ summary, onOpen }: GradeCellProps) {
       // Who holds it, on hover
       title={holderLabel ?? undefined}
       className={cn(
-        'inline-flex min-h-6 min-w-7 items-center justify-center gap-1 rounded px-1 tabular-nums sm:min-h-8 sm:min-w-16 sm:rounded-md sm:px-2',
+        'inline-flex min-h-6 min-w-7 items-center justify-center gap-1 rounded-sm px-1 tabular-nums sm:min-h-8 sm:min-w-16 sm:rounded-md sm:px-2',
         'transition-colors hover:bg-wash-strong',
         score === null && 'text-muted border border-dashed border-hairline-strong',
         score !== null && !isFinal && 'text-muted-foreground',

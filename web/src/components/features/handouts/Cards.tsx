@@ -83,7 +83,7 @@ export function CollapsibleCard({
             )}
             {/* Label and the author's name for the environment, run together as one phrase, the
                 way the printed handout sets it */}
-            <span className={cn('ui-text ui-nums leading-snug', card.title)}>
+            <span className={cn('ui-text tabular-nums leading-snug', card.title)}>
               {title && (
                 <span
                   className={cn(

@@ -151,7 +151,7 @@ export function FilterBarActions({
           onMouseEnter={onPrefetchCompetitionBrowser}
           title={tFilters('competitionsOverview')}
         >
-          <Grid3X3 className="h-3.5 w-3.5 flex-shrink-0" />
+          <Grid3X3 className="h-3.5 w-3.5 shrink-0" />
           <span>{tFilters('competitions')}</span>
         </Button>
       ),
@@ -179,7 +179,7 @@ export function FilterBarActions({
           aria-label={tActions('share')}
           title={tActions('share')}
         >
-          <Link className="h-3.5 w-3.5 flex-shrink-0" />
+          <Link className="h-3.5 w-3.5 shrink-0" />
           <span>{tActions('share')}</span>
         </Button>
       ),
@@ -222,7 +222,7 @@ export function FilterBarActions({
           aria-label={tFilters('resetFilters')}
           title={tFilters('resetFilters')}
         >
-          <FilterX className="h-3.5 w-3.5 flex-shrink-0" />
+          <FilterX className="h-3.5 w-3.5 shrink-0" />
           <span>{tFilters('reset')}</span>
         </Button>
       </div>

@@ -8,9 +8,9 @@ import { ProblemCardFrame, ProblemCardSlot, ProblemCardStatement } from './Probl
 export function FilterSkeleton() {
   return (
     <div className="flex flex-col space-y-4 animate-pulse">
-      <div className="h-8 w-32 bg-wash-strong rounded" />
+      <div className="h-8 w-32 bg-wash-strong rounded-sm" />
       {Array.from({ length: 3 }, (_unused, index) => (
-        <div key={index} className="h-6 w-64 bg-wash-strong rounded" />
+        <div key={index} className="h-6 w-64 bg-wash-strong rounded-sm" />
       ))}
     </div>
   )
@@ -47,15 +47,15 @@ function ProblemCardSkeleton({ view }: ProblemCardSkeletonProps) {
     <ProblemCardFrame view={view} className="animate-pulse">
       {/* Header: the number and the name, then the actions where the card has them */}
       <div className="flex items-center justify-between">
-        <div className="h-4 w-36 rounded bg-wash-strong" />
-        {hasDetails && <div className="h-4 w-32 rounded bg-wash-strong" />}
+        <div className="h-4 w-36 rounded-sm bg-wash-strong" />
+        {hasDetails && <div className="h-4 w-32 rounded-sm bg-wash-strong" />}
       </div>
 
       {/* Statement */}
       <ProblemCardStatement view={view} className="space-y-2.5">
-        <div className="h-3.5 w-full rounded bg-wash-strong" />
-        <div className="h-3.5 w-5/6 rounded bg-wash-strong" />
-        <div className="h-3.5 w-2/3 rounded bg-wash-strong" />
+        <div className="h-3.5 w-full rounded-sm bg-wash-strong" />
+        <div className="h-3.5 w-5/6 rounded-sm bg-wash-strong" />
+        <div className="h-3.5 w-2/3 rounded-sm bg-wash-strong" />
       </ProblemCardStatement>
 
       {/* Footer: the tags and the rows, where the card has them */}
@@ -65,7 +65,7 @@ function ProblemCardSkeleton({ view }: ProblemCardSkeletonProps) {
             <div className="h-5 w-24 rounded-full bg-wash-strong" />
             <div className="h-5 w-20 rounded-full bg-wash-strong" />
           </div>
-          <div className="h-4 w-20 rounded bg-wash-strong" />
+          <div className="h-4 w-20 rounded-sm bg-wash-strong" />
         </div>
       )}
     </ProblemCardFrame>

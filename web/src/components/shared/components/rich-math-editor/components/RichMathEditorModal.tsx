@@ -110,7 +110,7 @@ export function RichMathEditorExpandedModal({
 
             {/* The preview beside the text, where there is room for both */}
             {!isMobile && (
-              <div className="hidden md:flex md:w-1/2 md:flex-shrink-0 flex-col min-h-0 border-l border-hairline">
+              <div className="hidden md:flex md:w-1/2 md:shrink-0 flex-col min-h-0 border-l border-hairline">
                 {/* The preview's heading, level with the toolbar */}
                 <div className="mt-1 flex h-7 shrink-0 items-center gap-1.5 px-3 text-xs text-muted">
                   <Eye size={14} aria-hidden="true" />

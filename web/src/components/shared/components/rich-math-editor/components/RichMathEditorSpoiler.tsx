@@ -34,7 +34,7 @@ export function RichMathEditorSpoiler({
   return (
     <div
       {...sourceRange}
-      className="my-2 rounded-lg border border-hairline bg-inset overflow-hidden"
+      className="my-2 rounded-lg border border-hairline bg-panel overflow-hidden"
     >
       {/* Clickable header */}
       <button
@@ -48,9 +48,9 @@ export function RichMathEditorSpoiler({
         aria-expanded={isOpen}
       >
         {isOpen ? (
-          <ChevronDown size={16} className="text-brand-light flex-shrink-0" />
+          <ChevronDown size={16} className="text-brand-light shrink-0" />
         ) : (
-          <ChevronRight size={16} className="text-muted flex-shrink-0" />
+          <ChevronRight size={16} className="text-muted shrink-0" />
         )}
         <span>{label}</span>
       </button>

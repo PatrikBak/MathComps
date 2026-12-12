@@ -77,7 +77,7 @@ function OrganizationLink({ href, country, name, accent }: OrganizationLinkProps
         <div className="text-sm font-semibold text-foreground sm:text-base">{name}</div>
         <div className="text-xs text-muted">{domain}</div>
       </div>
-      <ExternalLink size={14} className="flex-shrink-0 text-muted" />
+      <ExternalLink size={14} className="shrink-0 text-muted" />
     </AppLink>
   )
 }

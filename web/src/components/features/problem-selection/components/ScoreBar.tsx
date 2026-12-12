@@ -178,7 +178,7 @@ function ScoreButton({ icon: Icon, label, disabled, onPress, className }: ScoreB
       tabIndex={-1}
       aria-label={label}
       disabled={disabled}
-      className={cn('size-6 rounded', className)}
+      className={cn('size-6 rounded-sm', className)}
       onMouseDown={preventFocusLoss}
       onClick={onPress}
     >

@@ -21,7 +21,7 @@ export function SelectPanelSurface({ className, ...panelProps }: ComponentProps<
       className={cn(
         'scrollbar-visible overflow-y-auto scroll-p-0.5 sm:scroll-p-1 p-0.5 sm:p-1',
         // The house floating panel, on a fill and a shadow of its own
-        'floating-panel bg-surface shadow-2xl backdrop-blur',
+        'floating-panel bg-surface shadow-2xl backdrop-blur-sm',
         className
       )}
     />

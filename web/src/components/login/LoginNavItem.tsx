@@ -110,11 +110,11 @@ export const LoginNavItem = (props: LoginNavItemProps) => {
             aria-busy="true"
           >
             {/* The skeleton for the icon */}
-            <div className="w-5 h-5 rounded bg-wash-strong" />
+            <div className="w-5 h-5 rounded-sm bg-wash-strong" />
             {/* The skeleton for the text */}
             <span className="relative">
               <span className="invisible">{t('signIn')}</span>
-              <span className="absolute inset-0 rounded bg-wash-strong" />
+              <span className="absolute inset-0 rounded-sm bg-wash-strong" />
             </span>
           </div>
         )

@@ -193,7 +193,7 @@ export function ActiveFilterBar({
         <div className="flex shrink-0 items-center gap-0.5 min-[400px]:gap-1.5 min-[650px]:gap-2 text-sm">
           {/* The filters' mark and how many are set, or the drawer trigger where there is no sidebar */}
           {isSidebarVisible ? (
-            <h2 className="flex flex-shrink-0 items-center">
+            <h2 className="flex shrink-0 items-center">
               <FilterMark count={activeChipCount} />
               <span className="sr-only">{tFilters('activeFilters')}</span>
             </h2>
@@ -203,7 +203,7 @@ export function ActiveFilterBar({
 
           {/* The count, hidden under a spinner while the search runs and keeping its room, since the actions beside
               it fill whatever room it leaves */}
-          <div className="relative ml-2 flex-shrink-0 whitespace-nowrap text-xs text-muted">
+          <div className="relative ml-2 shrink-0 whitespace-nowrap text-xs text-muted">
             <span
               className={cn(isSearching && 'invisible')}
               {...PROBLEM_COUNT_ATTRIBUTE.stamp(isSearching ? null : String(problemCount))}

@@ -224,7 +224,7 @@ export function RichMathEditorLaTeXSymbolPicker({
                 onClick={() => setActiveCategory(category)}
                 onMouseDown={preventFocusLoss}
                 className={cn(
-                  'px-2 py-1 text-xs rounded transition-colors',
+                  'px-2 py-1 text-xs rounded-sm transition-colors',
                   activeCategory === category
                     ? 'bg-wash-strong text-foreground'
                     : 'text-muted hover:text-foreground hover:bg-hover'
@@ -262,7 +262,7 @@ export function RichMathEditorLaTeXSymbolPicker({
                         onSymbolClick(symbol.latex, symbol.args ?? 0)
                       }}
                       className={cn(
-                        'flex items-center justify-center w-10 h-10 rounded transition-colors',
+                        'flex items-center justify-center w-10 h-10 rounded-sm transition-colors',
                         'text-lg text-foreground hover:bg-hover'
                       )}
                     >

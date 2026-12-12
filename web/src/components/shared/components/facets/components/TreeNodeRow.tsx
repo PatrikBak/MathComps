@@ -151,7 +151,7 @@ export const TreeNodeRow = memo(function TreeNodeRow({
             onClick={handleExpanderClick}
             // A press held on the arrow is still a press on the arrow, never the row's long press narrowing to it
             onPointerDown={(event) => event.stopPropagation()}
-            className="w-5 h-5 hover:bg-hover rounded flex items-center justify-center"
+            className="w-5 h-5 hover:bg-hover rounded-sm flex items-center justify-center"
           >
             <ChevronRight
               className={cn('h-4 w-4 transition-transform text-muted', expanded && 'rotate-90')}
@@ -181,7 +181,7 @@ export const TreeNodeRow = memo(function TreeNodeRow({
       </div>
 
       {/* The node's name, taking whatever width the row has left */}
-      <div className="flex flex-grow min-w-0 items-center">
+      <div className="flex grow min-w-0 items-center">
         <FacetItemLabel>{node.displayName}</FacetItemLabel>
       </div>
 

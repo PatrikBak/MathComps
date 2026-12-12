@@ -101,7 +101,7 @@ export const SearchFilters = ({
 
   // The scrolling body, holding every facet
   const body = (
-    <div className="flex-grow overflow-y-auto p-3 sm:p-4 lg:min-h-0">
+    <div className="grow overflow-y-auto p-3 sm:p-4 lg:min-h-0">
       <div className="space-y-5 sm:space-y-6">
         {/* List picker */}
         <div>

@@ -105,9 +105,9 @@ export function ChoiceMenu<TValue extends string>({
       {/* Trigger, reading the choice's name */}
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="xs" className="gap-1">
-          <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+          <Icon className="h-3.5 w-3.5 shrink-0" />
           <span>{choice.name}</span>
-          <ChevronDown className="h-3 w-3 flex-shrink-0" />
+          <ChevronDown className="h-3 w-3 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
 

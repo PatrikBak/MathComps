@@ -55,7 +55,7 @@ export function WaitingBanner({ countRef }: WaitingBannerProps) {
       className={cn(
         'sticky-below-header top-[calc(var(--header-height)+8px)] mt-4',
         'flex items-center gap-3 px-3 py-2 text-sm',
-        'rounded-lg border border-brand/edge bg-background shadow-lg backdrop-blur'
+        'rounded-lg border border-brand/edge bg-background shadow-lg backdrop-blur-sm'
       )}
     >
       {/* The slot's short label */}
