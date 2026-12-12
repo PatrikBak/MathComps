@@ -243,6 +243,7 @@ function Attempt({ attempt, status, isAddressChecked }: AttemptProps) {
       )}
 
       {/* The draft itself, read as the conversation's author would have */}
+      {/* eslint-disable-next-line jsx-a11y/aria-role -- TurnBody's own prop, naming who wrote the message */}
       <TurnBody role="examiner">
         <RichMathEditorRenderer content={attempt.reply} />
       </TurnBody>

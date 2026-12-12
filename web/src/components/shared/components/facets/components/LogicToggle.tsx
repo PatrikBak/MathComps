@@ -53,6 +53,7 @@ export function LogicToggle({ value, onChange, labels, searchRef }: LogicToggleP
   }
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the press handler only keeps focus where it is
     <div
       className={cn(
         'flex items-center justify-between gap-2 border-b border-hairline px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-muted',

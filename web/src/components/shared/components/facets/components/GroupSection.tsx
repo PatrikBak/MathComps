@@ -138,6 +138,8 @@ export function GroupSection({
   return (
     <div>
       {/* Section heading */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions
+          -- the press handler only keeps focus where it is */}
       <div
         // The bleed is one-sided: the list pads its left only, so pulling the heading out on both would push
         // it past the right edge and leave the whole list with a horizontal scrollbar for those few pixels

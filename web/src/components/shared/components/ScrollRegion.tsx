@@ -19,6 +19,7 @@ type ScrollRegionProps = {
 export function ScrollRegion({ label, className, children }: ScrollRegionProps) {
   return (
     <div
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focus is how the keys reach a box that only scrolls
       tabIndex={0}
       role="region"
       aria-label={label}

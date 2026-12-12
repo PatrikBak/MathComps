@@ -1,6 +1,7 @@
 import tsParser from '@typescript-eslint/parser'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
 import importPlugin from 'eslint-plugin-import'
+import jsxA11yPlugin from 'eslint-plugin-jsx-a11y'
 import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import globals from 'globals'
 import nextPlugin from '@next/eslint-plugin-next'
@@ -248,6 +249,7 @@ const config = [
       react: reactPlugin,
       'react-hooks': reactHooksPlugin,
       '@next/next': nextPlugin,
+      'jsx-a11y': jsxA11yPlugin,
     },
     rules: {
       ...reactPlugin.configs.recommended.rules,
@@ -257,6 +259,10 @@ const config = [
       'react-hooks/exhaustive-deps': 'warn',
       ...nextPlugin.configs.recommended.rules,
       ...nextPlugin.configs['core-web-vitals'].rules,
+      ...jsxA11yPlugin.flatConfigs.recommended.rules,
+      // A list may say role="list", beside the rule's own allowance for a nav: Tailwind's base styles take a list's
+      // markers away, and without them VoiceOver stops announcing it as a list
+      'jsx-a11y/no-redundant-roles': ['error', { nav: ['navigation'], ul: ['list'], ol: ['list'] }],
       // Disable prop-types - TypeScript handles this
       'react/prop-types': 'off',
       // Allow display name to be inferred
