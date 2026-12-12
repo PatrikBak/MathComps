@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ProblemBand } from '@/components/domain/problem/ProblemBand'
 import { Button } from '@/components/shared/components/Button'
 import { Modal } from '@/components/shared/components/Modal'
+import { ScrollRegion } from '@/components/shared/components/ScrollRegion'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
@@ -118,17 +119,15 @@ export function ProblemSurfaceModal({
       {/* The problem, re-readable above what is said about it, at its own height */}
       <ProblemBand statement={statement} height="own" />
 
-      {/* What is read on the surface: one column that scrolls once it outgrows the screen, or parts that scroll on
-          their own */}
-      <div
-        className={
-          scrollsInParts
-            ? 'flex min-h-0 flex-1 flex-col'
-            : 'scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5'
-        }
-      >
-        {children}
-      </div>
+      {/* What is read on the surface: parts that scroll on their own, or one column named after the surface that
+          scrolls once it outgrows the screen */}
+      {scrollsInParts ? (
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      ) : (
+        <ScrollRegion label={label} className="scrollbar-visible flex-1 px-4 py-3 sm:px-5">
+          {children}
+        </ScrollRegion>
+      )}
     </Modal>
   )
 }
