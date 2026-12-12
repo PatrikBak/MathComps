@@ -13,6 +13,7 @@ export const BACKEND_ERROR_CODES = [
   'DefenseFeedbackCommentTooLong',
   'DefenseFeedbackValue',
   'DefenseGradedSessionImmutable',
+  'DefenseHintClickCarriesContent',
   'DefenseMessageEmpty',
   'DefenseMessageLimit',
   'DefenseMessageTooLong',

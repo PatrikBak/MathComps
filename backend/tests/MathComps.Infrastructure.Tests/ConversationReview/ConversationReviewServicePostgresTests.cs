@@ -50,6 +50,25 @@ public class ConversationReviewServicePostgresTests(PostgresContainerFixture fix
     });
 
     /// <summary>
+    /// A turn the student sent by asking for a hint reads back marked as one, so a reviewer can tell it from a
+    /// message they typed.
+    /// </summary>
+    [Fact]
+    public Task The_detail_marks_a_turn_sent_as_a_hint_click() => RunTestAsync(async service =>
+    {
+        // The student's answer was a hint click
+        await QueryAsync(context => context.DefenseTurns
+            .Where(turn => turn.SessionId == OldestSessionId && turn.Role == TranscriptRole.Candidate)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(turn => turn.IsHintClick, true)));
+
+        // Read the conversation
+        var detail = await service.GetDetailAsync(ReviewerId, OldestSessionId, Language.EN);
+
+        // Only the student's answer is marked
+        Assert.Equal([false, true], detail.Turns.Select(turn => turn.IsHintClick));
+    });
+
+    /// <summary>
     /// A message reads back with links to the photos it went out with, in page order, and to the drawings cut out of
     /// them, so a reviewer sees the pages the student sent.
     /// </summary>

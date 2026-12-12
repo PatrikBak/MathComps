@@ -59,8 +59,11 @@ public static class DefenseEndpoints
             // Fetch the user's sessions against it
             var sessions = await defenseService.ListAsync(userId, target, context.RequestAborted);
 
+            // Whether a hint asked for in a conversation yet to be started would cost the student points
+            var hintCostsPoints = await defenseService.HintCostsPointsAsync(userId, target, context.RequestAborted);
+
             // Return them with the caps a further turn is held to
-            return Results.Ok(new DefenseSessionListDto(sessions, limitsProvider.Limits));
+            return Results.Ok(new DefenseSessionListDto(sessions, limitsProvider.Limits, hintCostsPoints));
         })
         .RequireAuthorization()
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
@@ -83,8 +86,11 @@ public static class DefenseEndpoints
             // nobody it has not already reached
             var sessions = await defenseService.ListAsync(userId, target, context.RequestAborted);
 
+            // Whether a hint asked for in a conversation yet to be started would cost the student points
+            var hintCostsPoints = await defenseService.HintCostsPointsAsync(userId, target, context.RequestAborted);
+
             // Return them with the caps a further turn is held to
-            return Results.Ok(new DefenseSessionListDto(sessions, limitsProvider.Limits));
+            return Results.Ok(new DefenseSessionListDto(sessions, limitsProvider.Limits, hintCostsPoints));
         })
         .RequireAuthorization()
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
@@ -141,8 +147,9 @@ public static class DefenseEndpoints
             // Resolve the calling user
             var userId = await userManager.RequireUserIdAsync(context);
 
-            // Run the next turn
-            var session = await defenseService.ContinueAsync(userId, id, request, context.RequestAborted);
+            // Run the next turn, in the language the whole call is already localized to
+            var session = await defenseService.ContinueAsync(
+                userId, id, request, EndpointHelpers.GetRequestLanguage(), context.RequestAborted);
 
             // Return the updated session
             return Results.Ok(session);

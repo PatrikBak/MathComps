@@ -147,6 +147,7 @@
     "DefenseFeedbackCommentTooLong": "Tvůj komentář je příliš dlouhý.",
     "DefenseFeedbackValue": "Tato zpětná vazba nic neříká.",
     "DefenseGradedSessionImmutable": "Konverzace, která se ti hodnotí, se nedá vrátit ani smazat.",
+    "DefenseHintClickCarriesContent": "S nápovědou nejde poslat zprávu ani fotky.",
     "DefenseMessageEmpty": "Tvoje zpráva je prázdná.",
     "DefenseMessageLimit": "Tato konverzace dosáhla limitu počtu zpráv.",
     "DefenseMessageTooLong": "Tvoje zpráva je příliš dlouhá.",

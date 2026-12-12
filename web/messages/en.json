@@ -147,6 +147,7 @@
     "DefenseFeedbackCommentTooLong": "Your comment is too long.",
     "DefenseFeedbackValue": "That feedback doesn't say anything.",
     "DefenseGradedSessionImmutable": "A conversation you're being graded on can't be rewound or deleted.",
+    "DefenseHintClickCarriesContent": "A hint can't be sent along with a message or photos.",
     "DefenseMessageEmpty": "Your message is empty.",
     "DefenseMessageLimit": "This conversation has reached its message limit.",
     "DefenseMessageTooLong": "Your message is too long.",
