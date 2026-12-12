@@ -623,8 +623,8 @@ function turnOf(
   content: string,
   createdAt: string
 ): StoredTurn {
-  // The turn as the backend stores it, sent with no photos
-  return { id, role, content, createdAt, photos: [] }
+  // The turn as the backend stores it, typed and sent with no photos
+  return { id, role, content, createdAt, photos: [], isHintClick: false }
 }
 
 /**

@@ -27,12 +27,14 @@ import {
   resolveOpening,
 } from '../model/defense-opening'
 import type {
+  DefenseHint,
   DefenseLimits,
   DefenseOpening,
   DefenseProblem,
   DefenseSession,
   DefenseTurnPhoto,
 } from '../model/defense-types'
+import { shownHint } from '../model/shown-hint'
 import { deleteSession, listSessions, rewindTurns, submitTurn } from '../services/session-service'
 import { defenseSessionsQueryKey, invalidateDefenseLists } from './defense-cache'
 
@@ -58,19 +60,38 @@ type HistoryQueryState = {
 }
 
 /**
+ * The problem a defense conversation is about, and which conversation it opens on.
+ */
+type UseDefenseConversationOptions = {
+  /** The problem being defended. */
+  problem: DefenseProblem
+  /** Which conversation to open on; a named one this problem's history never turns up opens none. */
+  opening: DefenseOpening
+}
+
+/**
  * The live defense conversation and the controls that drive it: the model's observable state and
  * actions, each documented at its home on {@link DefenseConversationState} and
  * {@link DefenseConversationModel}, plus this problem's session history.
  */
-type UseDefenseConversationResult = DefenseConversationState &
+type UseDefenseConversationResult = Omit<DefenseConversationState, 'openSession'> &
   Pick<
     DefenseConversationModel,
     'stop' | 'startNew' | 'resume' | 'setFeedback' | 'setReport' | 'clearReport'
   > & {
+    /** The id of the saved session on screen, or null while a fresh one is unsaved. */
+    currentSessionId: string | null
+    /** Whether the student is graded on the session on screen, which nobody is on one still unsaved. */
+    isGraded: boolean
     /** This problem's persisted sessions, most recently active first. */
     sessions: DefenseSession[]
     /** The caps a defense here is held to, or null until the history has been read. */
     limits: DefenseLimits | null
+    /**
+     * Whether the student can ask for a hint in the conversation on screen now and what one costs, or null while
+     * that is not known yet.
+     */
+    hint: DefenseHint | null
     /** What is known of this problem's saved conversations. */
     history: DefenseHistoryRead
     /** Where the conversation the chat opens on stands, held from the moment it is decided. */
@@ -79,6 +100,8 @@ type UseDefenseConversationResult = DefenseConversationState &
     retrySessions: () => void
     /** Sends a student turn and its photos, and folds in the examiner's reply. */
     send: (content: string, photos: readonly DefenseTurnPhoto[]) => Promise<SendOutcome>
+    /** Sends a press of the hint button as a student turn, and folds in the examiner's reply. */
+    sendHint: () => Promise<SendOutcome>
     /** Deletes a session, dropping back to a fresh conversation when it was the open one. */
     deleteSession: (sessionId: string) => Promise<DeleteOutcome>
     /** Rewinds the open conversation to a chosen point, dropping every later turn. */
@@ -95,17 +118,15 @@ type UseDefenseConversationResult = DefenseConversationState &
  * mount and keeps writing under the problem it was built with, which holds because `DefenseConversation`
  * keys itself on that target.
  *
- * @param problem - The problem being defended.
- * @param opening - Which conversation to open on; a named one this problem's history never turns up opens
- *   none.
+ * @param options - The problem being defended, and which conversation to open on.
  *
  * @returns The live conversation, its send flow, what the student says about it, and this problem's
  *   session history.
  */
-export function useDefenseConversation(
-  problem: DefenseProblem,
-  opening: DefenseOpening
-): UseDefenseConversationResult {
+export function useDefenseConversation({
+  problem,
+  opening,
+}: UseDefenseConversationOptions): UseDefenseConversationResult {
   // The query cache
   const queryClient = useQueryClient()
 
@@ -229,11 +250,11 @@ export function useDefenseConversation(
     setDecidedOpening(openingStatus)
 
     // The live conversation state
-    const { currentSessionId, isThinking } = model.getSnapshot()
+    const { openSession: liveSession, isThinking } = model.getSnapshot()
 
     // Resume the decided conversation only over an untouched fresh one: an open session or an in-flight
     // turn means the student is mid-interaction and must not be pulled away
-    if (currentSessionId === null && !isThinking && openingStatus.conversation !== null) {
+    if (liveSession === null && !isThinking && openingStatus.conversation !== null) {
       model.resume(openingStatus.conversation)
     }
   }, [decidedOpening, openingStatus, model])
@@ -264,6 +285,12 @@ export function useDefenseConversation(
     [model, runWithServices]
   )
 
+  // Sends a press of the hint button as a student turn, and folds in the examiner's reply.
+  const sendHint = useCallback(
+    (): Promise<SendOutcome> => runWithServices((services) => model.sendHint(services)),
+    [model, runWithServices]
+  )
+
   // Deletes a session, dropping back to a fresh conversation when it was the open one.
   const removeSession = useCallback(
     (sessionId: string): Promise<DeleteOutcome> =>
@@ -278,15 +305,31 @@ export function useDefenseConversation(
     [model, runWithServices]
   )
 
+  // The saved session on screen, split off from the rest of the conversation state
+  const { openSession, ...conversation } = state
+
+  // Whether a hint can be asked in the conversation on screen, and what it costs
+  const hint = shownHint({ openSession, turns: state.turns, history: sessionsData })
+
+  // The saved session's id, or null while the conversation is unsaved
+  const currentSessionId = openSession?.id ?? null
+
+  // Whether the student is graded on the saved session, which nobody is on an unsaved one
+  const isGraded = openSession?.isGraded ?? false
+
   // The conversation state, this problem's history, and the controls that drive it
   return {
-    ...state,
+    ...conversation,
+    currentSessionId,
+    isGraded,
     sessions: sessionsData?.sessions ?? [],
     limits: sessionsData?.limits ?? null,
+    hint,
     history,
     openingStatus,
     retrySessions,
     send,
+    sendHint,
     stop: model.stop,
     startNew: model.startNew,
     resume: model.resume,

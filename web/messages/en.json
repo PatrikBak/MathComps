@@ -676,6 +676,13 @@
     "feedbackTitle": "How's it going?",
     "feedbackWithdrawn": "Removed.",
     "freshStartNote": "Mathilda starts from scratch here. Earlier conversations stay in History.",
+    "hint": {
+      "label": "I would like a hint",
+      "labelCostsPoints": "I would like a hint (could cost points)",
+      "mark": "Hint button",
+      "title": "Ask Mathilda for a hint",
+      "titleCostsPoints": "A point Mathilda helps you with counts half"
+    },
     "history": "History",
     "historyError": "Couldn't load your past conversations.",
     "jumpToLatest": "Jump to latest",

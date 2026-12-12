@@ -18,7 +18,13 @@ import { SUPPORTED_LOCALES } from '@/i18n/i18n'
 import type { AppErrorCode } from '@/lib/api/api-error-codes'
 
 import { BACKEND_ORIGIN, fileLinkTo } from './backend-routes'
-import { HANDOUT_SESSION, LIMITS, OPENER, SCRIPTED_REPLIES } from './hosted-backend-content'
+import {
+  HANDOUT_SESSION,
+  HINT_LINE,
+  LIMITS,
+  OPENER,
+  SCRIPTED_REPLIES,
+} from './hosted-backend-content'
 import {
   areProblemsReadable,
   buildLibrary,
@@ -29,6 +35,7 @@ import {
   groupOf,
   type HeldSession,
   heldSessionOf,
+  isGradedRunCountingAt,
   isGroupTakingEntries,
   isSolutionOpen,
   namedProblemOf,
@@ -292,14 +299,34 @@ async function think(page: Page): Promise<void> {
 }
 
 /**
- * What every turn the chat sends carries, opening a conversation or continuing one.
+ * A turn the student typed.
  */
-type SentTurnBody = {
+type TypedTurnBody = {
+  /** The discriminant: this turn is not a press of the hint button. */
+  isHintClick: false
   /** What the turn says. */
   content: string
   /** The photos the turn was written from, in page order. */
   photoIds: string[]
 }
+
+/**
+ * A press of the hint button. It should carry nothing else, and the backend refuses one that carries words or
+ * photos.
+ */
+type HintClickBody = {
+  /** The discriminant: this turn is a press of the hint button. */
+  isHintClick: true
+  /** Words the press should not carry. */
+  content?: string
+  /** Photos the press should not carry. */
+  photoIds?: string[]
+}
+
+/**
+ * What every turn the chat sends carries, opening a conversation or continuing one.
+ */
+type SentTurnBody = TypedTurnBody | HintClickBody
 
 /**
  * Waits for the next turn the chat sends the backend, opening a conversation or continuing one.
@@ -326,7 +353,75 @@ export function nextTurnSent(page: Page): Promise<Request> {
  */
 export function photoIdsOf(request: Request): string[] {
   // Read off the request's body
-  return (request.postDataJSON() as SentTurnBody).photoIds
+  return photoIdsIn(request.postDataJSON() as SentTurnBody)
+}
+
+/**
+ * The photos a sent turn was written from.
+ *
+ * @param body - What the turn sent.
+ *
+ * @returns The photos' ids, in the order sent; none for a press of the hint button.
+ */
+function photoIdsIn(body: SentTurnBody): string[] {
+  // A press carries no photos
+  return body.isHintClick ? [] : body.photoIds
+}
+
+/**
+ * Whether a turn went out as a press of the hint button, as the request carrying it says.
+ *
+ * @param request - The request.
+ *
+ * @returns Whether it was a press.
+ */
+export function isHintClickSent(request: Request): boolean {
+  // Read off the request's body
+  return (request.postDataJSON() as SentTurnBody).isHintClick
+}
+
+/**
+ * Whether a sent turn is a press of the hint button carrying words or photos, which the backend refuses.
+ *
+ * @param body - What the turn sent.
+ *
+ * @returns Whether the press carries anything of its own.
+ */
+function isHintClickCarryingContent(body: SentTurnBody): boolean {
+  // A typed turn carries words by nature
+  if (!body.isHintClick) {
+    return false
+  }
+
+  // Blank words and an empty list count as nothing, as the backend counts them
+  return (body.content ?? '').trim() !== '' || (body.photoIds ?? []).length > 0
+}
+
+/**
+ * Answers a press of the hint button that carries words or photos, as the backend refuses it.
+ *
+ * @param route - The route the press came in on.
+ */
+async function refuseHintClickCarryingContent(route: Route): Promise<void> {
+  // The backend's refusal of a press carrying content
+  await route.fulfill({
+    status: 400,
+    contentType: 'application/json',
+    body: JSON.stringify({ errorCode: 'DefenseHintClickCarriesContent' }),
+  })
+}
+
+/**
+ * The text the backend stores for a student's turn: the line it writes for a press of the hint button, or what the
+ * student typed.
+ *
+ * @param body - What the turn sent.
+ *
+ * @returns The turn's text.
+ */
+function contentOf(body: SentTurnBody): string {
+  // The backend's line for a press of the hint button, otherwise the student's own words
+  return body.isHintClick ? HINT_LINE : body.content
 }
 
 /**
@@ -727,14 +822,20 @@ export async function installHostedBackend(
   )
 
   // The conversations held against one problem, and the caps a further one is held to
-  await page.route(SESSION_LIST_ADDRESS, (route) => {
+  await page.route(SESSION_LIST_ADDRESS, async (route) => {
     // Which problem's conversations
     const problemId = new URL(route.request().url()).pathname.split('/').pop() ?? ''
 
+    // The instant the read is answered at, on the page's clock
+    const readAt = await pageNow(page)
+
     // Answered from memory, opening an empty transcript for a problem nobody has argued about
-    return answer(page, route, {
-      sessions: transcriptsOf(state, problemId).map((session) => servedSession(state, session)),
+    await answer(page, route, {
+      sessions: transcriptsOf(state, problemId).map((session) =>
+        servedSession(state, session, readAt)
+      ),
       limits: LIMITS,
+      newConversationHintCostsPoints: isGradedRunCountingAt(state, problemId, readAt),
     } satisfies DefenseSessionList)
   })
 
@@ -849,6 +950,15 @@ export async function installHostedBackend(
     // What is being argued, and the turn opening the argument
     const body = route.request().postDataJSON() as StartRequestBody
 
+    // A press carrying words or photos is refused before the problem is looked at
+    if (isHintClickCarryingContent(body)) {
+      // Answered as the backend answers it
+      await refuseHintClickCarryingContent(route)
+
+      // Nothing was opened
+      return
+    }
+
     // The language the call is localized to, which the conversation is argued in
     const language = SUPPORTED_LOCALES.find(
       (locale) => locale === route.request().headers()['accept-language']
@@ -888,7 +998,14 @@ export async function installHostedBackend(
       statement,
       turns: [
         storedTurn(state, 'examiner', OPENER, receivedAt),
-        storedTurn(state, 'candidate', body.content, receivedAt + 1, linkedPhotos(body.photoIds)),
+        storedTurn(
+          state,
+          'candidate',
+          contentOf(body),
+          receivedAt + 1,
+          linkedPhotos(photoIdsIn(body)),
+          body.isHintClick
+        ),
         // Stamped where it was actually said, which is once there is a reply to say
         storedTurn(state, 'examiner', SCRIPTED_REPLIES[0]!, await pageNow(page)),
       ],
@@ -903,7 +1020,7 @@ export async function installHostedBackend(
     await route.fulfill({
       status: 201,
       contentType: 'application/json',
-      body: JSON.stringify(servedSession(state, session)),
+      body: JSON.stringify(servedSession(state, session, await pageNow(page))),
     })
   })
 
@@ -912,8 +1029,17 @@ export async function installHostedBackend(
     // Which conversation the turn belongs to
     const sessionId = new URL(route.request().url()).pathname.split('/').at(-2) ?? ''
 
-    // What the student just said, and the photos it was written from
-    const { content, photoIds } = route.request().postDataJSON() as SentTurnBody
+    // What the student just sent: their words and photos, or a press of the hint button
+    const body = route.request().postDataJSON() as SentTurnBody
+
+    // A press carrying words or photos is refused before the conversation is looked up
+    if (isHintClickCarryingContent(body)) {
+      // Answered as the backend answers it
+      await refuseHintClickCarryingContent(route)
+
+      // Nothing was added
+      return
+    }
 
     // Wherever it is being held
     const session = heldSessionOf(state, sessionId)
@@ -942,7 +1068,14 @@ export async function installHostedBackend(
 
     // The turn where it landed, and the reply where it was actually said
     session.turns.push(
-      storedTurn(state, 'candidate', content, receivedAt, linkedPhotos(photoIds)),
+      storedTurn(
+        state,
+        'candidate',
+        contentOf(body),
+        receivedAt,
+        linkedPhotos(photoIdsIn(body)),
+        body.isHintClick
+      ),
       storedTurn(
         state,
         'examiner',
@@ -955,7 +1088,7 @@ export async function installHostedBackend(
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify(servedSession(state, session)),
+      body: JSON.stringify(servedSession(state, session, await pageNow(page))),
     })
   })
 

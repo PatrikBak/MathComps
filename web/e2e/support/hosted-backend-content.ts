@@ -88,6 +88,15 @@ export const HINTS: LocalizedHints[] = [
 export const OPENER =
   'Tell me how you approached this one. Start wherever your argument starts, not where the problem does.'
 
+/** The line the backend writes for a student who pressed the hint button, in every language. */
+export const HINT_LINE = 'I would like a hint.'
+
+/**
+ * The message whose reply from the examiner the fake reads as ending the conversation, as she does once she has no
+ * more questions.
+ */
+export const ENDING_MESSAGE = 'That is my whole solution.'
+
 /**
  * What the examiner says next, cycled by how many turns the student has spent.
  *

@@ -67,7 +67,7 @@ export function resolveTurnDurationsMs(
 
         // A role outside the union, which the type system rules out
         default:
-          return assertNever(turn.role)
+          return assertNever(turn)
       }
     })
   )

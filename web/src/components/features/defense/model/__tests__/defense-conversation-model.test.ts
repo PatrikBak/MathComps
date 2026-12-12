@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { assertNever } from '@/components/shared/utils/assert-never'
 import { delay } from '@/components/shared/utils/async-utils'
 import { ApiRequestError } from '@/lib/api/api-error'
 
@@ -10,10 +11,12 @@ import {
   findReadPassBefore,
 } from '../defense-conversation-model'
 import { toWireTarget } from '../defense-target'
+import type { DefenseTurnRequest, SubmittedMessage } from '../defense-turn-request'
 import type {
+  CandidateTurn,
+  DefenseHint,
   DefenseProblem,
   DefenseSession,
-  DefenseTurnRequest,
   StoredTurn,
   Turn,
 } from '../defense-types'
@@ -26,6 +29,9 @@ const SAMPLE_PROBLEM: DefenseProblem = {
 
 /** The examiner's opening line. */
 const OPENER = 'Walk me through your argument.'
+
+/** The line the backend writes for a student who pressed the hint button. */
+const HINT_LINE = 'I would like a hint.'
 
 /**
  * Drains every pending microtask so the model's async chains settle up to their next suspension point.
@@ -69,6 +75,9 @@ class FakeBackend implements DefenseConversationServices {
   /** Whether the student is graded on every session this backend mints. */
   gradesNewSessions = false
 
+  /** Whether a hint can be asked for, and what one costs, in the session each reply carries. */
+  hintInReplies: DefenseHint = 'free'
+
   /** How many replies have been handed out, for distinct reply bodies. */
   private replyCount = 0
 
@@ -102,13 +111,7 @@ class FakeBackend implements DefenseConversationServices {
     }
 
     // The student's turn
-    const studentTurn: Turn = {
-      id: null,
-      createdAt: null,
-      role: 'candidate',
-      content: request.content,
-      photos: request.photoIds.map((id) => ({ id, link: `stored/${id}`, crops: [] })),
-    }
+    const storedStudentTurn = studentTurnOf(request.message)
 
     // A distinct examiner reply
     const replyTurn: Turn = {
@@ -116,11 +119,10 @@ class FakeBackend implements DefenseConversationServices {
       createdAt: null,
       role: 'examiner',
       content: `probe ${(this.replyCount += 1)}`,
-      photos: [],
     }
 
     // Both new turns, stamped as the backend would
-    const newTurns = this.stampTurns([studentTurn, replyTurn])
+    const newTurns = this.stampTurns([storedStudentTurn, replyTurn])
 
     // A first turn creates the session, opening on the examiner's greeting — which the backend owns, so the
     // fake seeds its own rather than echoing anything the request carried
@@ -134,13 +136,19 @@ class FakeBackend implements DefenseConversationServices {
         hasOlderStatement: false,
         turns: [
           ...this.stampTurns([
-            { id: null, createdAt: null, role: 'examiner', content: OPENER, photos: [] },
+            {
+              id: null,
+              createdAt: null,
+              role: 'examiner',
+              content: OPENER,
+            },
           ]),
           ...newTurns,
         ],
         feedback: null,
         reports: [],
         isGraded: this.gradesNewSessions,
+        hint: this.hintInReplies,
       }
 
       // Store it
@@ -158,8 +166,12 @@ class FakeBackend implements DefenseConversationServices {
       throw new Error(`session ${request.sessionId} not found`)
     }
 
-    // Fold the new turns into it
-    const updated: DefenseSession = { ...target, turns: [...target.turns, ...newTurns] }
+    // Fold the new turns into it, with what the reply says of a hint now
+    const updated: DefenseSession = {
+      ...target,
+      turns: [...target.turns, ...newTurns],
+      hint: this.hintInReplies,
+    }
 
     // Write the session back
     this.store = this.store.map((session) => (session.id === request.sessionId ? updated : session))
@@ -218,6 +230,84 @@ class FakeBackend implements DefenseConversationServices {
   private stampTurns(turns: Turn[]): StoredTurn[] {
     // Every turn gets its own id and the same placeholder date
     return turns.map((turn) => ({ ...turn, id: `turn-${(this.turnCount += 1)}`, createdAt: 'ts' }))
+  }
+}
+
+/**
+ * Builds the student's turn as the backend stores it for a message: what they typed, with its photos, or the line the
+ * backend writes for a press of the hint button.
+ *
+ * @param message - What the student said.
+ *
+ * @returns The turn, not yet stamped.
+ */
+function studentTurnOf(message: SubmittedMessage): Turn {
+  // What the student did, which settles what the stored turn holds
+  switch (message.kind) {
+    // Words the student wrote, each photo kept under a link of its own
+    case 'typed':
+      return {
+        id: null,
+        createdAt: null,
+        role: 'candidate',
+        content: message.content,
+        photos: message.photoIds.map((id) => ({ id, link: `stored/${id}`, crops: [] })),
+        isHintClick: false,
+      }
+    // A press of the hint button, its line written by the backend
+    case 'hintClick':
+      return {
+        id: null,
+        createdAt: null,
+        role: 'candidate',
+        content: HINT_LINE,
+        photos: [],
+        isHintClick: true,
+      }
+
+    // Every kind of message is handled above
+    default:
+      return assertNever(message)
+  }
+}
+
+/**
+ * Reads a turn the test expects to be the student's.
+ *
+ * @param turn - The turn.
+ *
+ * @returns The turn, as the student's.
+ */
+function studentTurn(turn: Turn | undefined): CandidateTurn {
+  // The student's, as the test reads it
+  if (turn?.role === 'candidate') {
+    return turn
+  }
+
+  // Anyone else's turn, or none, fails the test here
+  throw new Error(`Expected the student's turn, got ${turn?.role ?? 'none'}`)
+}
+
+/**
+ * Reads the photo ids a request names.
+ *
+ * @param request - The request the model sent.
+ *
+ * @returns The photo ids, in page order; none for a press of the hint button.
+ */
+function photoIdsOf(request: DefenseTurnRequest): readonly string[] {
+  // What the student said, which settles what photos ride along
+  switch (request.message.kind) {
+    // Words the student wrote, with the photos they sent
+    case 'typed':
+      return request.message.photoIds
+    // A press of the hint button, which carries none
+    case 'hintClick':
+      return []
+
+    // Every kind of message is handled above
+    default:
+      return assertNever(request.message)
   }
 }
 
@@ -294,7 +384,7 @@ describe('DefenseConversationModel', () => {
     const state = model.getSnapshot()
     expect(roles(state.turns)).toEqual(['examiner', 'candidate', 'examiner'])
     expect(state.isThinking).toBe(false)
-    expect(state.currentSessionId).not.toBeNull()
+    expect(state.openSession).not.toBeNull()
     expect(backend.store).toHaveLength(1)
   })
 
@@ -306,8 +396,8 @@ describe('DefenseConversationModel', () => {
     backend.submitCalls[0].gate.resolve()
     await first
 
-    // The open session, noted before the second turn
-    const sessionId = model.getSnapshot().currentSessionId
+    // The open session's id, noted before the second turn
+    const sessionId = model.getSnapshot().openSession?.id
 
     // Send a second turn and let it land
     const second = model.send('second', [], backend)
@@ -316,7 +406,7 @@ describe('DefenseConversationModel', () => {
     await second
 
     // The same session grew by the second exchange
-    expect(model.getSnapshot().currentSessionId).toBe(sessionId)
+    expect(model.getSnapshot().openSession?.id).toBe(sessionId)
     expect(backend.store).toHaveLength(1)
     expect(roles(model.getSnapshot().turns)).toEqual([
       'examiner',
@@ -336,7 +426,7 @@ describe('DefenseConversationModel', () => {
     await flush()
 
     // The opening request names the photo
-    expect(backend.submitCalls[0].request.photoIds).toEqual(['p1'])
+    expect(photoIdsOf(backend.submitCalls[0].request)).toEqual(['p1'])
 
     // Let the first turn land
     backend.submitCalls[0].gate.resolve()
@@ -353,19 +443,19 @@ describe('DefenseConversationModel', () => {
     await flush()
 
     // The request growing the session names them in that order
-    expect(backend.submitCalls[1].request.photoIds).toEqual(['p3', 'p2'])
+    expect(photoIdsOf(backend.submitCalls[1].request)).toEqual(['p3', 'p2'])
 
     // While the second turn is out, it shows the pages as they preview
-    const draftPages = model.getSnapshot().turns.at(-1)?.photos
-    expect(draftPages?.map((photo) => photo.link)).toEqual(['blob:p3', 'blob:p2'])
+    const draftPages = studentTurn(model.getSnapshot().turns.at(-1)).photos
+    expect(draftPages.map((photo) => photo.link)).toEqual(['blob:p3', 'blob:p2'])
 
     // Let the second turn land
     backend.submitCalls[1].gate.resolve()
     await second
 
     // The stored turn, just before the reply, shows the stored pages instead
-    const storedPages = model.getSnapshot().turns.at(-2)?.photos
-    expect(storedPages?.map((photo) => photo.link)).toEqual(['stored/p3', 'stored/p2'])
+    const storedPages = studentTurn(model.getSnapshot().turns.at(-2)).photos
+    expect(storedPages.map((photo) => photo.link)).toEqual(['stored/p3', 'stored/p2'])
   })
 
   it('refuses a second send while a turn is in flight and mints a single session', async () => {
@@ -412,6 +502,41 @@ describe('DefenseConversationModel', () => {
     expect(backend.store).toHaveLength(0)
   })
 
+  it('sends a press of the hint button as a turn with no words of its own', async () => {
+    // A fresh model
+    const { model, backend } = makeModel()
+
+    // Press the hint button, leaving the round-trip unresolved
+    void model.sendHint(backend)
+
+    // Let the request go out
+    await flush()
+
+    // The request names the press and nothing else
+    expect(backend.submitCalls[0].request.message).toEqual({ kind: 'hintClick' })
+
+    // Until the stored turn comes back, the transcript shows a marked turn with nothing in it
+    const draft = studentTurn(model.getSnapshot().turns[0])
+    expect(draft.isHintClick).toBe(true)
+    expect(draft.content).toBe('')
+  })
+
+  it('has nothing to hand back when a press of the hint button is stopped', async () => {
+    // A model with a hint request in flight
+    const { model, backend } = makeModel()
+    const sent = model.sendHint(backend)
+    await flush()
+
+    // Stopping the hint press reclaims no text, since the student wrote none
+    expect(model.stop()).toBeNull()
+
+    // The press is reported stopped
+    expect(await sent).toEqual({ kind: 'stopped' })
+
+    // And the transcript is as it was
+    expect(model.getSnapshot().turns).toEqual([])
+  })
+
   it('ignores a stop once the turn has settled', async () => {
     // A model whose turn has landed
     const { model, backend } = makeModel()
@@ -443,7 +568,7 @@ describe('DefenseConversationModel', () => {
     expect(await sent).toEqual({ kind: 'stopped' })
     const state = model.getSnapshot()
     expect(state.turns).toEqual([])
-    expect(state.currentSessionId).toBeNull()
+    expect(state.openSession).toBeNull()
   })
 
   it('treats a stopped turn as stopped even when the abandoned round-trip then fails outright', async () => {
@@ -479,7 +604,7 @@ describe('DefenseConversationModel', () => {
 
     // The fresh view is empty and unsaved
     expect(model.getSnapshot().turns).toEqual([])
-    expect(model.getSnapshot().currentSessionId).toBeNull()
+    expect(model.getSnapshot().openSession).toBeNull()
 
     // The abandoned round-trip resolves to superseded and never repaints the fresh view
     expect(await sent).toEqual({ kind: 'superseded' })
@@ -543,14 +668,15 @@ describe('DefenseConversationModel', () => {
 
     // Its transcript and id are shown
     const state = model.getSnapshot()
-    expect(state.currentSessionId).toBe(stored.id)
+    expect(state.openSession?.id).toBe(stored.id)
     expect(state.turns).toEqual(stored.turns)
   })
 
-  it('carries whether the open conversation is graded, which a fresh one never is', async () => {
-    // A model over a backend grading every conversation it mints
+  it("carries the open session's grading and hint, which a fresh conversation has none of", async () => {
+    // A model over a backend grading every conversation it mints, where a hint costs points
     const { model, backend } = makeModel()
     backend.gradesNewSessions = true
+    backend.hintInReplies = 'costsPoints'
 
     // A first turn, which mints one
     const sent = model.send('answer', [], backend)
@@ -558,16 +684,55 @@ describe('DefenseConversationModel', () => {
     backend.submitCalls[0].gate.resolve()
     await sent
 
-    // Graded from the moment the reply opens it
-    expect(model.getSnapshot().isGraded).toBe(true)
+    // The session the first turn minted
+    const minted = backend.store[0]
 
-    // Step away to a fresh conversation, which nobody grades
+    // Graded, with a hint costing points, from the moment the reply opens it
+    expect(model.getSnapshot().openSession).toEqual({
+      id: minted.id,
+      isGraded: true,
+      hint: 'costsPoints',
+    })
+
+    // Step away to a fresh conversation
     model.startNew()
-    expect(model.getSnapshot().isGraded).toBe(false)
 
-    // And back to the graded one
-    model.resume(backend.store[0])
-    expect(model.getSnapshot().isGraded).toBe(true)
+    // A fresh conversation has no session yet
+    expect(model.getSnapshot().openSession).toBeNull()
+
+    // Back to the graded one
+    model.resume(minted)
+
+    // It reopens graded, with a hint costing points
+    expect(model.getSnapshot().openSession).toEqual({
+      id: minted.id,
+      isGraded: true,
+      hint: 'costsPoints',
+    })
+  })
+
+  it("goes by each reply's word on a hint, which a later reply in the same conversation can change", async () => {
+    // A model over a backend where a hint costs points
+    const { model, backend } = makeModel()
+    backend.hintInReplies = 'costsPoints'
+
+    // A first turn, which opens the conversation
+    const first = model.send('first', [], backend)
+    await flush()
+    backend.submitCalls[0].gate.resolve()
+    await first
+
+    // The next reply ends the conversation, so a hint can no longer be asked for
+    backend.hintInReplies = 'unavailable'
+
+    // A second turn, which the ending reply answers
+    const second = model.send('second', [], backend)
+    await flush()
+    backend.submitCalls[1].gate.resolve()
+    await second
+
+    // The open session says what the latest reply did
+    expect(model.getSnapshot().openSession?.hint).toBe('unavailable')
   })
 
   it('abandons an in-flight turn when another session is resumed', async () => {
@@ -588,7 +753,7 @@ describe('DefenseConversationModel', () => {
     model.resume(firstSession)
 
     // The resumed session is on screen
-    expect(model.getSnapshot().currentSessionId).toBe(firstSession.id)
+    expect(model.getSnapshot().openSession?.id).toBe(firstSession.id)
 
     // The abandoned turn resolves to superseded and never repaints the resumed session
     expect(await second).toEqual({ kind: 'superseded' })
@@ -634,7 +799,7 @@ describe('DefenseConversationModel', () => {
 
     // The conversation resets and the session is gone
     const state = model.getSnapshot()
-    expect(state.currentSessionId).toBeNull()
+    expect(state.openSession).toBeNull()
     expect(state.turns).toEqual([])
     expect(backend.store).toHaveLength(0)
   })
@@ -660,7 +825,7 @@ describe('DefenseConversationModel', () => {
     await model.deleteSession(firstId, backend)
 
     // The open conversation stays, only the deleted session leaves the store
-    expect(model.getSnapshot().currentSessionId).toBe(secondId)
+    expect(model.getSnapshot().openSession?.id).toBe(secondId)
     expect(backend.store.map((session) => session.id)).toEqual([secondId])
   })
 
@@ -681,7 +846,7 @@ describe('DefenseConversationModel', () => {
 
     // The delete reports failure and the open transcript is left exactly as it was
     expect(outcome).toEqual({ kind: 'failed', errorCode: undefined })
-    expect(model.getSnapshot().currentSessionId).toBe(sessionId)
+    expect(model.getSnapshot().openSession?.id).toBe(sessionId)
     expect(roles(model.getSnapshot().turns)).toEqual(['examiner', 'candidate', 'examiner'])
   })
 
@@ -706,7 +871,7 @@ describe('DefenseConversationModel', () => {
 
     // The end state matches intent, so it resolves as done and drops back to a fresh conversation
     expect(outcome).toEqual({ kind: 'done' })
-    expect(model.getSnapshot().currentSessionId).toBeNull()
+    expect(model.getSnapshot().openSession).toBeNull()
     expect(model.getSnapshot().turns).toEqual([])
   })
 
@@ -1237,7 +1402,6 @@ describe('findFirstTurnAfter', () => {
       role: 'examiner',
       content: 'Hello.',
       createdAt: '2026-08-01T10:00:00.000Z',
-      photos: [],
     },
     {
       id: 't2',
@@ -1245,13 +1409,13 @@ describe('findFirstTurnAfter', () => {
       content: 'My proof.',
       createdAt: '2026-08-01T10:01:00.000Z',
       photos: [],
+      isHintClick: false,
     },
     {
       id: 't3',
       role: 'examiner',
       content: 'Go on.',
       createdAt: '2026-08-01T10:02:00.000Z',
-      photos: [],
     },
   ]
 
@@ -1290,7 +1454,6 @@ describe('findReadPassBefore', () => {
       role: 'examiner',
       content: 'Hello.',
       createdAt: '2026-08-01T10:00:00.000Z',
-      photos: [],
     },
     {
       id: 't2',
@@ -1298,13 +1461,13 @@ describe('findReadPassBefore', () => {
       content: 'My proof.',
       createdAt: '2026-08-01T10:00:00.000Z',
       photos: [],
+      isHintClick: false,
     },
     {
       id: 't3',
       role: 'examiner',
       content: 'Go on.',
       createdAt: '2026-08-01T10:01:00.000Z',
-      photos: [],
     },
     {
       id: 't4',
@@ -1312,6 +1475,7 @@ describe('findReadPassBefore', () => {
       content: 'Then k is even.',
       createdAt: '2026-08-01T10:02:00.000Z',
       photos: [],
+      isHintClick: false,
     },
   ]
 
@@ -1353,7 +1517,6 @@ describe('findReadPassBefore', () => {
           role: 'examiner',
           content: 'Go on.',
           createdAt: '2026-08-01T10:03:00.000Z',
-          photos: [],
         },
       ],
       't5'

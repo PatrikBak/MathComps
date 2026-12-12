@@ -16,8 +16,8 @@ import { resolveTurnDurationsMs } from '../turn-durations'
  * @returns The turn.
  */
 function turn(id: string, role: TurnRole, createdAt: string): StoredTurn {
-  // The body and photos stay empty, since no timing reads them
-  return { id, role, createdAt, content: '', photos: [] }
+  // The body and photos stay empty and no turn is a hint press, since no timing reads them
+  return { id, role, createdAt, content: '', photos: [], isHintClick: false }
 }
 
 /**
