@@ -7,6 +7,8 @@ import nextPlugin from '@next/eslint-plugin-next'
 import reactPlugin from 'eslint-plugin-react'
 import reactHooksPlugin from 'eslint-plugin-react-hooks'
 import prettierConfig from 'eslint-config-prettier'
+import betterTailwindPlugin from 'eslint-plugin-better-tailwindcss'
+import { getDefaultSelectors } from 'eslint-plugin-better-tailwindcss/api/defaults'
 import jsoncPlugin from 'eslint-plugin-jsonc'
 import * as jsoncParser from 'jsonc-eslint-parser'
 
@@ -185,6 +187,47 @@ const EXPORTED_CLASS_RECORD_BANS = [
   },
 ]
 
+/** The values read from a variable named for classes: a class list, or a record of class lists. */
+const CLASS_VALUES = [{ type: 'strings' }, { type: 'objectValues' }]
+
+/**
+ * Places classes are written that the plugin's defaults miss: a prop, a variable or a record's property named for
+ * the classes it holds. The defaults already read className, cn and cva. A name pattern has to match the whole name.
+ */
+const CLASS_HOLDERS = [
+  // A prop such as buttonClassName
+  { kind: 'attribute', name: '^[a-zA-Z]*ClassName$' },
+  // A constant such as ACTION_CLASS
+  { kind: 'variable', name: '^[A-Z0-9_]+_CLASS(ES|_NAME)?$', match: CLASS_VALUES },
+  // A local such as rowClass
+  { kind: 'variable', name: '^[a-zA-Z]*(Class|ClassName|Classes)$', match: CLASS_VALUES },
+  // A property such as controlClass in a constant record. Constants only, since the plugin reads every value under
+  // a key computed by a call, whatever the path pattern says
+  {
+    kind: 'variable',
+    name: '^[A-Z][A-Z0-9_]*$',
+    match: [{ type: 'objectValues', path: '(Class|ClassName|Classes)$' }],
+  },
+]
+
+/**
+ * Classes styled by plain CSS, which the unknown-class rule skips. Each pattern matches a whole name, so a misspelled
+ * one still fails.
+ */
+const PLAIN_CSS_CLASSES = [
+  // The stylesheet in globals.css for typeset text and its math. Like Tailwind Typography's prose, it styles the HTML
+  // inside the element
+  '^math-(typography|prose|reference|conversation|compact|trim-edges|flush-lists|display|inline|nowrap)$',
+  // A footnote's popover, styled in the math-typography stylesheet
+  '^footnote-popover$',
+  // The class of the flag-icons package
+  '^fi$',
+  // FloatingMath's own styles, written in the component
+  '^(floating-math|floating-math-container|magnetic)$',
+  // The hero figure's own style, written in the component
+  '^hero-fig-dot$',
+]
+
 const config = [
   {
     ignores: [
@@ -284,6 +327,25 @@ const config = [
     files: ['e2e/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...SYNTAX_BANS],
+    },
+  },
+  // Tailwind classes. A class fails when neither Tailwind nor globals.css defines it, or when its name is deprecated.
+  // Two classes in one list fail when they repeat or override each other
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { 'better-tailwindcss': betterTailwindPlugin },
+    settings: {
+      'better-tailwindcss': {
+        cwd: import.meta.dirname,
+        entryPoint: 'src/app/globals.css',
+        selectors: [...getDefaultSelectors(), ...CLASS_HOLDERS],
+      },
+    },
+    rules: {
+      'better-tailwindcss/no-unknown-classes': ['error', { ignore: PLAIN_CSS_CLASSES }],
+      'better-tailwindcss/no-deprecated-classes': 'error',
+      'better-tailwindcss/no-conflicting-classes': 'error',
+      'better-tailwindcss/no-duplicate-classes': 'error',
     },
   },
   // App dir tweak - prefer default exports (except API routes)
