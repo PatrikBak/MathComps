@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 
 import { Button } from '@/components/shared/components/Button'
 import { SurfacePanel } from '@/components/shared/components/SurfacePanel'
@@ -134,6 +134,9 @@ export function ActiveFilterBar({
     applyOrPrompt({ ...filters, markStatus: status }, tFilters('markStatusAuthReason'))
   }
 
+  // The bar's header row
+  const chipFocusFallbackRef = useRef<HTMLDivElement>(null)
+
   // The filters applied, as groups of removable chips
   const filterGroups = useActiveFilterGroups({
     filters,
@@ -182,10 +185,12 @@ export function ActiveFilterBar({
 
   return (
     <SurfacePanel radius="xl" className="mr-2 px-3 py-2.5 sm:px-4 sm:py-3">
-      {/* Header row */}
+      {/* Header row, where the focus can rest without an outline */}
       <div
+        ref={chipFocusFallbackRef}
+        tabIndex={-1}
         className={cn(
-          'flex min-w-0 flex-nowrap items-center justify-between',
+          'flex min-w-0 flex-nowrap items-center justify-between focus:outline-hidden',
           'gap-x-0.5 min-[400px]:gap-x-1.5 min-[650px]:gap-2'
         )}
       >
@@ -266,7 +271,11 @@ export function ActiveFilterBar({
                   </span>
 
                   {/* Chips */}
-                  <CollapsibleChipGroup chips={group.chips} logic={group.logic} />
+                  <CollapsibleChipGroup
+                    chips={group.chips}
+                    logic={group.logic}
+                    focusFallbackRef={chipFocusFallbackRef}
+                  />
                 </div>
 
                 {/* Divider between groups on mobile */}

@@ -43,7 +43,7 @@ type CommentSectionProps = {
   /** Whether a thread with no comments says so, and offers a visitor the sign-in button. */
   showEmptyText?: boolean
   /** Whether the box for a new comment takes the cursor as it appears. */
-  autoFocus?: boolean
+  takesCursor?: boolean
   /** How far the reader has seen the thread. */
   newness?: CommentNewness
   /** What a `#N` in a comment is drawn as. */
@@ -59,7 +59,7 @@ export function CommentSection({
   showReactions = true,
   newCommentPlaceholder,
   showEmptyText = true,
-  autoFocus = false,
+  takesCursor = false,
   newness = { kind: 'untracked' },
   renderNumberReference,
 }: CommentSectionProps) {
@@ -247,7 +247,7 @@ export function CommentSection({
                 onChange={setCommentInputText}
                 onSend={handleSubmitComment}
                 placeholder={newCommentPlaceholder ?? tComments('writePlaceholder')}
-                autoFocus={autoFocus}
+                takesCursor={takesCursor}
                 isLoading={isCreatingRootComment}
                 renderNumberReference={renderNumberReference}
               />

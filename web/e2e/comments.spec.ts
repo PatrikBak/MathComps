@@ -21,6 +21,48 @@ const pluralText = createTranslator({ locale: 'en', messages, namespace: 'plural
 const LANDING_WINDOW_MS = 1_000
 
 test.describe('a comment thread, read by a visitor', () => {
+  test('hands the focus across folding the replies away and opening them again from the keyboard', async ({
+    page,
+  }) => {
+    // A comment with a reply under it
+    await stubPageThread(page, [
+      {
+        ...commentFrom('user_zuzana', 'Zuzana', 'The third problem falls to induction.'),
+        replies: [commentFrom('user_martin', 'Martin', 'A parity argument is shorter.')],
+      },
+    ])
+
+    // The page holding it
+    await page.goto(threadPage())
+
+    // Once the reply shows
+    await expect(page.getByText('A parity argument is shorter.')).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // The control folding the replies away
+    const hideReplies = page.getByRole('button', { name: commentsCopy.hideReplies })
+
+    // Focused, where a key would reach it
+    await hideReplies.focus()
+
+    // Folded from the keyboard
+    await page.keyboard.press('Enter')
+
+    // The control opening them again, holding the focus the pressed one had
+    await expect(
+      page.getByRole('button', {
+        name: `${commentsCopy.show} ${pluralText('replies', { count: 1 })}`,
+      })
+    ).toBeFocused()
+
+    // Opened from the keyboard
+    await page.keyboard.press('Enter')
+
+    // The folding control back, holding the focus in turn
+    await expect(hideReplies).toBeFocused()
+  })
+
   test('shows each reply under the comment it answers, folds replies away and back, and keeps a deleted comment only while replies hang off it', async ({
     page,
   }) => {

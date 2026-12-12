@@ -16,7 +16,7 @@ export const PAGE_PAIRS: readonly Pair[] = [
     'text-accent-blue-mid': 'OlympiadPage',
     'text-accent-amber-mid': 'OlympiadPage',
     'text-error-light': 'CommentSection, UsernameForm',
-    'text-focus-light': 'CommentItem',
+    'text-focus-light': 'ReactionControl',
     'text-toc': 'MobileTableOfContents',
     'text-link-hover': 'ProseLink, Button',
   }),

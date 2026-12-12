@@ -1,7 +1,8 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
 
 import { cn } from '@/components/shared/utils/css-utils'
 import { EXCLUSIVE_LONG_PRESS } from '@/components/shared/utils/event-utils'
+import { OPEN_ID_ATTRIBUTE } from '@/hooks/use-focus-return'
 import { useSmartLongPress } from '@/hooks/use-smart-long-press'
 
 /**
@@ -47,24 +48,33 @@ type ChipProps = {
    * plain label.
    */
   onClick?: (event: MouseEvent) => void
-  /** Whether the chip stands for something already filtered on. */
+  /**
+   * Whether the chip stands for something already filtered on. When given, a clickable chip is a toggle and says
+   * whether it is on.
+   */
   isSelected?: boolean
   /** The chip's tooltip; a chip reading plain text shows that text without one. */
   title?: string
   /** Classes for the chip on top of its own. */
   className?: string
+  /** The clickable chip's element. */
+  ref?: Ref<HTMLButtonElement>
+  /** The list item the clickable chip stands for, marking the chip as where the focus lands in that item. */
+  openId?: string
 }
 
 /**
- * A small rounded label for one value, such as a tag or a filter. Given a click handler it acts as a control,
+ * A small rounded label for one value, such as a tag or a filter. Given a click handler it is a button,
  * and a long press asks for that value alone.
  */
 export default function Chip({
   children,
   onClick,
-  isSelected = false,
+  isSelected,
   title,
   className,
+  ref,
+  openId,
 }: ChipProps) {
   // The handlers answering a long press, which a touchscreen offers in place of the modifier
   const longPressHandlers = useSmartLongPress(() => onClick?.(EXCLUSIVE_LONG_PRESS))
@@ -75,22 +85,43 @@ export default function Chip({
   // How the chip reads in its state
   const tint = isSelected ? SELECTED_TINT : UNSELECTED_TINT
 
+  // The chip's classes, the caller's own last so they win
+  const classes = cn(
+    CHIP_CLASS,
+    tint.restClass,
+    isClickable && tint.hoverClass,
+    isClickable && 'select-none',
+    className
+  )
+
+  // The chip's tooltip
+  const tooltip = title ?? (typeof children === 'string' ? children : undefined)
+
+  // The value, kept on one line and cut short where the room runs out
+  const value = <span className="truncate">{children}</span>
+
+  // A chip with nothing to do is a plain label
+  if (!isClickable) {
+    return (
+      <span className={classes} title={tooltip}>
+        {value}
+      </span>
+    )
+  }
+
+  // A chip that acts is a button
   return (
-    <span
-      className={cn(
-        CHIP_CLASS,
-        tint.restClass,
-        isClickable && tint.hoverClass,
-        isClickable && 'select-none',
-        className
-      )}
+    <button
+      ref={ref}
+      type="button"
+      className={classes}
       onClick={onClick}
-      {...(isClickable ? longPressHandlers : {})}
-      data-clickable={isClickable ? 'true' : undefined}
-      title={title ?? (typeof children === 'string' ? children : undefined)}
+      {...longPressHandlers}
+      {...OPEN_ID_ATTRIBUTE.stamp(openId ?? null)}
+      aria-pressed={isSelected}
+      title={tooltip}
     >
-      {/* The value, kept on one line and cut short where the room runs out */}
-      <span className="truncate">{children}</span>
-    </span>
+      {value}
+    </button>
   )
 }

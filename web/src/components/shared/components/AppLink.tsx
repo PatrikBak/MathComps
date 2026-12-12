@@ -78,7 +78,7 @@ type AppLinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> 
  * Provides consistent styling and security defaults (`rel="noopener noreferrer"` for new tabs).
  */
 export const AppLink = forwardRef<HTMLAnchorElement, AppLinkProps>(
-  ({ href, className, prefetch, onNavigate, newTab, external, plain, ...rest }, ref) => {
+  ({ href, className, children, prefetch, onNavigate, newTab, external, plain, ...rest }, ref) => {
     // Apply the default link styling, unless the caller opts out to control appearance itself
     const classes = plain
       ? cn(className)
@@ -101,7 +101,11 @@ export const AppLink = forwardRef<HTMLAnchorElement, AppLinkProps>(
     // - Pure hash anchors ("#section") — Next.js Link would add locale prefix and break scrolling
     // - Root hash anchors ("/#section") — same reason
     if (!isRoute && (isExternal || href.startsWith('#') || href.startsWith('/#'))) {
-      return <a ref={ref} href={href} className={classes} target={target} rel={rel} {...rest} />
+      return (
+        <a ref={ref} href={href} className={classes} target={target} rel={rel} {...rest}>
+          {children}
+        </a>
+      )
     }
 
     // Internal links use Next.js Link for:
@@ -119,7 +123,9 @@ export const AppLink = forwardRef<HTMLAnchorElement, AppLinkProps>(
         target={target}
         rel={rel}
         {...rest}
-      />
+      >
+        {children}
+      </Link>
     )
   }
 )

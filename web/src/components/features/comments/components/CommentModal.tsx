@@ -83,7 +83,7 @@ export function CommentModal({ isOpen, onClose, title, target }: CommentModalPro
       }
     >
       {/* The thread, opened to be written in */}
-      <CommentSection target={target} autoFocus />
+      <CommentSection target={target} takesCursor />
     </Modal>
   )
 }

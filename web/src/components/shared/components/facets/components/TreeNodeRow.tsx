@@ -115,6 +115,9 @@ export const TreeNodeRow = memo(function TreeNodeRow({
     <div
       ref={rowRef}
       {...longPressHandlers}
+      /* eslint-disable-next-line jsx-a11y/role-has-required-aria-props
+         -- ARIA 1.2 requires nothing on a treeitem; aria-checked carries the state, and the ARIA tree view
+         pattern says not to add aria-selected beside it */
       role="treeitem"
       // The hierarchy is drawn as one flat run of rows, so where a row sits in it is said here or nowhere
       aria-level={level + 1}

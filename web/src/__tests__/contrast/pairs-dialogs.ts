@@ -50,7 +50,7 @@ export const DIALOG_PAIRS: readonly Pair[] = [
     'text-definition-light': 'ConversationDialog',
     'text-attempt-fallback': 'TurnAttemptsModal',
     'text-attempt-flagged': 'TurnAttemptsModal',
-    'text-focus-light': 'CommentItem',
+    'text-focus-light': 'ReactionControl',
   }),
   ...on(DIALOG, 'large', {
     'text-foreground': 'Modal',

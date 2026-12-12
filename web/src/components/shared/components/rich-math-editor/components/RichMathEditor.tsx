@@ -97,8 +97,8 @@ type RichMathEditorProps = {
   id?: string
   /** Placeholder text */
   placeholder?: string
-  /** Whether to auto-focus */
-  autoFocus?: boolean
+  /** Whether the text takes the cursor as the editor appears */
+  takesCursor?: boolean
   /** Additional className for the wrapper */
   className?: string
   /** Sends the draft, from the send button or ⌘/Ctrl+Enter; the button shows only where this is given */
@@ -141,7 +141,7 @@ export function RichMathEditor({
   onBlur,
   id,
   placeholder = '',
-  autoFocus = false,
+  takesCursor = false,
   className,
   onSend,
   canSend = true,
@@ -173,7 +173,7 @@ export function RichMathEditor({
   // The expanded view
   const expanded = useExpandedEditor({ text, expandedOnly, onSend, onCancel })
 
-  // Hand the caller the cursor on demand, autoFocus only offering it at mount, and the expanded view's closing
+  // Hand the caller the cursor on demand, takesCursor only offering it at mount, and the expanded view's closing
   useImperativeHandle(
     ref,
     () => ({ focus: () => text.textareaRef.current?.focus(), collapse: expanded.close }),
@@ -214,7 +214,7 @@ export function RichMathEditor({
               toolbarConfig={toolbar}
               id={id}
               placeholder={placeholder}
-              autoFocus={autoFocus}
+              takesCursor={takesCursor}
               onKeyDown={handleKeyDown}
               canPreview
               renderNumberReference={renderNumberReference}

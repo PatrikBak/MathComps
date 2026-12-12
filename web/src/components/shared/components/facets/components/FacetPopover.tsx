@@ -136,6 +136,7 @@ export function FacetPopoverHeader({ title, titleId, onClear, count }: FacetPopo
   const resetLabel = count > 1 ? `${tFilters('reset')} (${count})` : tFilters('reset')
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the press handler only keeps focus where it is
     <div
       className={cn(
         'sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-hairline px-2.5 sm:px-3 py-1.5 sm:py-2',

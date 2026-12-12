@@ -170,6 +170,8 @@ export const OptionItem = memo(function OptionItem({
       )}
     >
       {/* The row, which a click anywhere along means the same thing for */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+          -- the keys act on the input inside */}
       <label
         className="flex items-center gap-2 flex-1 min-w-0 px-2.5 sm:px-3 py-1.5 sm:py-2 cursor-pointer"
         onClick={handleClick}

@@ -43,8 +43,20 @@ export function focusForReader(
 }
 
 /**
- * Puts focus on an element on the reader's behalf as it appears, only when the focus was dropped: the control that
- * held it went away, leaving it on the page's body. Passed as a ref.
+ * Puts the cursor in a text field as it appears, as `autoFocus` does. Passed as a ref. A text field marks its focus
+ * however it got it, so there is no ring to decide.
+ *
+ * @param target - The field; null for none, which leaves focus where it is.
+ */
+export function focusTextField(target: HTMLInputElement | HTMLTextAreaElement | null): void {
+  // Focused, as the browser focuses a field by itself
+  target?.focus()
+}
+
+/**
+ * Puts focus on an element on the reader's behalf as it appears, whenever focus rests on the page's body: after the
+ * control holding it went away, and also on a page where the reader has focused nothing. Passed as a ref, it suits an
+ * element only a press brings onto the page, since one appearing by itself takes the focus from an idle reader.
  *
  * @param target - The element; null for none, which leaves focus where it is.
  */

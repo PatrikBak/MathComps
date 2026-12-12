@@ -1,6 +1,7 @@
 'use client'
 
 import { Modal } from '@/components/shared/components/Modal'
+import { ScrollRegion } from '@/components/shared/components/ScrollRegion'
 
 /**
  * Props for the {@link PromptTextModal} component.
@@ -22,9 +23,8 @@ type PromptTextModalProps = {
  * line breaks, because they carry placeholder syntax and dollar signs that markdown and maths rendering would
  * mangle rather than show, but at a size and a measure meant for reading rather than for glancing at.
  *
- * The text is focusable and named, since a region that only scrolls is otherwise out of reach from the
- * keyboard. Hyphenation is off: the page turns it on for prose, and on a template it would break words that
- * have to be read exactly as they were written.
+ * The text scrolls in a {@link ScrollRegion}. Hyphenation is off: the page turns it on for prose, and on a
+ * template it would break words that have to be read exactly as they were written.
  */
 export function PromptTextModal({ title, text, onClose }: PromptTextModalProps) {
   return (
@@ -37,14 +37,11 @@ export function PromptTextModal({ title, text, onClose }: PromptTextModalProps) 
       className="flex max-w-4xl flex-col sm:max-h-[85vh]"
     >
       {/* The template itself */}
-      <pre
-        tabIndex={0}
-        role="region"
-        aria-label={title}
-        className="scrollbar-visible min-h-0 flex-1 overflow-auto overscroll-contain whitespace-pre-wrap hyphens-none rounded-lg bg-background p-4 font-mono text-sm leading-relaxed text-muted-foreground"
-      >
-        {text}
-      </pre>
+      <ScrollRegion label={title} className="scrollbar-visible flex-1 rounded-lg bg-background p-4">
+        <pre className="whitespace-pre-wrap hyphens-none font-mono text-sm leading-relaxed text-muted-foreground">
+          {text}
+        </pre>
+      </ScrollRegion>
     </Modal>
   )
 }

@@ -426,6 +426,9 @@ test.describe('the conversation inside a competition', () => {
     // And a composer to write it in
     await expect(page.locator('textarea')).toBeEditable({ timeout: SETTLE_TIMEOUT_MS })
 
+    // The composer holding the cursor, so the first key lands in it
+    await expect(page.locator('textarea')).toBeFocused()
+
     // Stop time with the entry still running
     await holdClock(page)
 

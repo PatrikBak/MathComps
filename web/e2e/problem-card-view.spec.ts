@@ -7,6 +7,8 @@ import {
   openArchive,
   WIDE_BAR_WINDOW,
 } from './support/archive-filters'
+import { PROBLEMS_PATH } from './support/backend-routes'
+import { searchAnswerWith, stubSearchAnswer } from './support/problem-actions'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** The copy the archive's cards and its bar read under, taken from the app's own English messages. */
@@ -85,5 +87,37 @@ test.describe('problem card views', () => {
 
     // The card drops what can be done to it
     await expect(cardMenu).toHaveCount(0)
+  })
+
+  test('hands the focus to the first technique a card reveals from the keyboard', async ({
+    page,
+  }) => {
+    // A problem whose techniques are hidden
+    await stubSearchAnswer(
+      page,
+      searchAnswerWith({
+        'first-problem': {
+          tags: [
+            { slug: 'algebra', displayName: 'Algebra', tagType: 'area' },
+            { slug: 'induction', displayName: 'Induction', tagType: 'technique' },
+            { slug: 'invariants', displayName: 'Invariants', tagType: 'technique' },
+          ],
+        },
+      })
+    )
+
+    // The archive, its card drawn
+    await page.goto(PROBLEMS_PATH)
+
+    // The chip revealing the card's techniques, where a key would reach it
+    await page
+      .getByRole('button', { name: new RegExp(problemsCopy.showTechniques) })
+      .focus({ timeout: SETTLE_TIMEOUT_MS })
+
+    // Pressed from the keyboard
+    await page.keyboard.press('Enter')
+
+    // The first technique it revealed, holding the focus
+    await expect(page.getByRole('button', { name: 'Induction', exact: true })).toBeFocused()
   })
 })

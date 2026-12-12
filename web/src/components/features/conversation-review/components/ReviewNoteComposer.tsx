@@ -92,6 +92,8 @@ export function ReviewNoteComposer({
   }
 
   return (
+    /* eslint-disable-next-line jsx-a11y/no-static-element-interactions
+       -- only catches the Escape bubbling up from the fields inside */
     <div className="flex flex-col gap-2" onKeyDown={swallowEscape}>
       {/* The category chips: how the note marks its reply */}
       <NoteChoiceRow label={t('category')}>

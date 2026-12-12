@@ -1,15 +1,6 @@
 'use client'
 
-import {
-  ChevronDown,
-  type LucideIcon,
-  Minus,
-  Pencil,
-  Reply,
-  ThumbsDown,
-  ThumbsUp,
-  Trash2,
-} from 'lucide-react'
+import { ChevronDown, Minus, Pencil, Reply, Trash2 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import React, { useCallback, useState } from 'react'
 
@@ -27,17 +18,13 @@ import {
 import { Tooltip } from '@/components/shared/components/Tooltip'
 import { cn } from '@/components/shared/utils/css-utils'
 import type { FileLinks } from '@/components/shared/utils/media-utils'
+import { useFocusAfterPress } from '@/hooks/use-focus-after-press'
 
 import type { CommentReactionDto, CommentReactionKind } from '../services/comment-api-types'
+import { ReactionControl } from './ReactionControl'
 
 /** Size of comment avatars in pixels */
 const AVATAR_SIZE = 28
-
-/** Each reaction's icon. */
-const REACTION_ICONS: Record<CommentReactionKind, LucideIcon> = {
-  thumbsUp: ThumbsUp,
-  thumbsDown: ThumbsDown,
-}
 
 /**
  * Data representing a single comment.
@@ -145,9 +132,6 @@ export function CommentItem({
   // Whether the delete confirmation dialog is open
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
-  // Whether the line connecting the comment to its replies is hovered over
-  const [isLineHovered, setIsLineHovered] = useState(false)
-
   // Plural copy
   const tPlurals = useTranslations('plurals')
 
@@ -169,6 +153,18 @@ export function CommentItem({
   // Whether the comment's replies are showing
   const areRepliesShown = replyCount > 0 && !isCollapsed
 
+  // The focus handed from the control folding the replies to the one opening them, and back
+  const foldFocus = useFocusAfterPress()
+
+  // A function which folds the replies away or opens them back up
+  const handleToggleCollapse = () => {
+    // The control taking the pressed one's place takes the focus
+    foldFocus.notePress()
+
+    // Folded or opened
+    onToggleCollapse()
+  }
+
   // A function which formats a comment time, giving the year only outside the current one
   const formatCommentTime = (date: Date) =>
     format.dateTime(date, {
@@ -178,15 +174,6 @@ export function CommentItem({
       hour: '2-digit',
       minute: '2-digit',
     })
-
-  // A function which collapses or expands the comment's replies
-  const handleToggleCollapse = () => {
-    // Clear the line's hover, which the line can't clear itself once it unmounts under the pointer
-    setIsLineHovered(false)
-
-    // Collapse or expand the replies
-    onToggleCollapse()
-  }
 
   // A function which saves the edited text
   const handleEditSubmit = useCallback(async () => {
@@ -228,13 +215,13 @@ export function CommentItem({
 
   return (
     <div className="relative">
-      {/* Line spanning the comment thread */}
+      {/* Line spanning the comment thread, a button folding the replies away, its mark showing on hover or keyboard
+          focus */}
       {areRepliesShown && (
-        <div
-          className={cn(
-            'absolute transition-colors cursor-pointer',
-            isLineHovered ? 'bg-focus' : 'bg-hairline'
-          )}
+        <button
+          ref={foldFocus.focusRef}
+          type="button"
+          className="group absolute rounded-sm bg-hairline transition-colors hover:bg-focus focus-visible:bg-focus"
           style={{
             left: `${AVATAR_SIZE / 2 - 8}px`,
             top: `${AVATAR_SIZE + 10}px`,
@@ -245,30 +232,18 @@ export function CommentItem({
             backgroundClip: 'content-box',
           }}
           onClick={handleToggleCollapse}
-          onMouseEnter={() => setIsLineHovered(true)}
-          onMouseLeave={() => setIsLineHovered(false)}
-        />
-      )}
-
-      {/* Collapse button on the line, hidden until hover */}
-      {areRepliesShown && (
-        <button
-          className={cn(
-            'absolute flex items-center justify-center w-5 h-5 rounded-full border-2 z-20 transition-all duration-150',
-            isLineHovered
-              ? 'opacity-100 bg-focus border-focus text-focus-foreground'
-              : 'opacity-0 bg-surface border-hairline text-muted hover:opacity-100 hover:border-focus hover:text-focus'
-          )}
-          style={{
-            left: `${AVATAR_SIZE / 2 - 10}px`,
-            top: `calc(50% + 10px)`,
-          }}
-          onClick={handleToggleCollapse}
-          onMouseEnter={() => setIsLineHovered(true)}
-          onMouseLeave={() => setIsLineHovered(false)}
           title={tComments('hideReplies')}
         >
-          <Minus size={10} strokeWidth={3} />
+          {/* The mark, wider than the line and centered on it */}
+          <span
+            className={cn(
+              'absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center',
+              'w-5 h-5 rounded-full border-2 border-focus bg-focus text-focus-foreground',
+              'opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100'
+            )}
+          >
+            <Minus size={10} strokeWidth={3} />
+          </span>
         </button>
       )}
 
@@ -386,7 +361,7 @@ export function CommentItem({
                 value={editText}
                 onChange={setEditText}
                 placeholder={tComments('editPlaceholder')}
-                autoFocus
+                takesCursor
                 onSend={handleEditSubmit}
                 onCancel={handleEditCancel}
                 isLoading={isSaving}
@@ -424,6 +399,7 @@ export function CommentItem({
           {/* While collapsed, a button saying how many replies are hidden */}
           {replyCount > 0 && isCollapsed ? (
             <button
+              ref={foldFocus.focusRef}
               onClick={handleToggleCollapse}
               className="flex items-center gap-1.5 py-2 text-xs text-link hover:text-link-hover transition-colors"
             >
@@ -457,115 +433,6 @@ export function CommentItem({
           cancelText={tComments('cancelDelete')}
           variant="danger"
         />
-      )}
-    </div>
-  )
-}
-
-/**
- * Props for the {@link ReactionControl} component.
- */
-type ReactionControlProps = {
-  /** Which reaction the control stands for. */
-  kind: CommentReactionKind
-  /** Every reaction on the comment, oldest first. */
-  reactions: CommentReactionDto[]
-  /** Whether the reader holds this reaction. */
-  isPressed: boolean
-  /** A function which presses one of the reactions, absent when the comment can't be reacted to. */
-  onPress: ((kind: CommentReactionKind) => void) | undefined
-}
-
-/**
- * The control for one kind of reaction on a comment: its icon presses it, and its count lists who gave it, on hover or
- * on a tap. The icon is inert where the comment can't be reacted to.
- */
-function ReactionControl({ kind, reactions, isPressed, onPress }: ReactionControlProps) {
-  // Comment copy
-  const tComments = useTranslations('comments')
-
-  // Plural copy
-  const tPlurals = useTranslations('plurals')
-
-  // The reactions of this kind, oldest first
-  const givers = reactions.filter((reaction) => reaction.kind === kind)
-
-  // The names of who gave this reaction, oldest first, leaving out anybody with no name to show
-  const names = givers.flatMap((reaction) => (reaction.name === null ? [] : [reaction.name]))
-
-  // How many gave this reaction with no name to show
-  const unnamedCount = givers.length - names.length
-
-  // The reaction's icon
-  const Icon = REACTION_ICONS[kind]
-
-  // The reaction's name
-  const label = tComments(kind)
-
-  // The icon, filled while the reader holds the reaction
-  const icon = <Icon size={14} className={cn(isPressed && 'fill-current')} />
-
-  // The count, named after its reaction for a screen reader
-  const count = (
-    <>
-      <span className="sr-only">{label} </span>
-      {givers.length}
-    </>
-  )
-
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-2 text-xs tabular-nums',
-        isPressed ? 'text-focus-light' : 'text-muted'
-      )}
-    >
-      {/* Icon */}
-      {onPress ? (
-        // A button pressing the reaction, where the comment can be reacted to, its tap area padded out to the
-        // count's
-        <button
-          type="button"
-          aria-label={label}
-          aria-pressed={isPressed}
-          title={label}
-          onClick={() => onPress(kind)}
-          className={cn('p-1 -m-1 transition-colors', !isPressed && 'hover:text-foreground')}
-        >
-          {icon}
-        </button>
-      ) : (
-        // The bare icon otherwise
-        icon
-      )}
-
-      {/* Count */}
-      {givers.length > 0 ? (
-        // A button listing who gave the reaction, one per line, the nameless ones counted at the end, its tap area
-        // padded out to the icon's
-        <Tooltip
-          placement="top"
-          content={
-            <ul>
-              {names.map((name) => (
-                <li key={name}>{name}</li>
-              ))}
-              {unnamedCount > 0 && (
-                <li className="text-muted">{tPlurals('unnamedUsers', { count: unnamedCount })}</li>
-              )}
-            </ul>
-          }
-        >
-          <button
-            type="button"
-            className={cn('p-1 -m-1 transition-colors', !isPressed && 'hover:text-foreground')}
-          >
-            {count}
-          </button>
-        </Tooltip>
-      ) : (
-        // A plain zero when nobody has given this reaction
-        <span>{count}</span>
       )}
     </div>
   )

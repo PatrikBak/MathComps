@@ -77,6 +77,7 @@ export function FacetNoResults() {
   const tFilters = useTranslations('ui.filters')
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the press handler only keeps focus where it is
     <div
       className="px-3 py-3 text-sm text-muted"
       // A press on the words leaves focus where it was

@@ -182,13 +182,19 @@ export default function ProfilePageContent() {
 
           {/* Avatar container */}
           <div className="absolute left-1/2 -translate-x-1/2 -bottom-12 sm:-bottom-14 md:-bottom-16 z-10 flex flex-col items-center">
-            {/* Clickable avatar container */}
-            <div className="relative group cursor-pointer" onClick={avatarPicker.open}>
+            {/* The avatar, a button picking a new one, its focus outline standing clear of the ring around the
+                picture */}
+            <button
+              type="button"
+              className="relative group block rounded-full outline-offset-4"
+              onClick={avatarPicker.open}
+              aria-label={tProfile('changeAvatar')}
+            >
               {/* Avatar gradient */}
-              <div className="avatar-glow absolute -inset-0.5 rounded-full opacity-dim group-hover:opacity-100 transition duration-200 blur-sm"></div>
+              <span className="avatar-glow absolute -inset-0.5 rounded-full opacity-dim group-hover:opacity-100 transition duration-200 blur-sm"></span>
 
               {/* Avatar image */}
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full ring-4 ring-background overflow-hidden bg-surface">
+              <span className="relative block w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full ring-4 ring-background overflow-hidden bg-surface">
                 {/* The picture itself */}
                 <UserAvatarImage
                   imageUrl={user.imageUrl}
@@ -199,12 +205,12 @@ export default function ProfilePageContent() {
 
                 {/* Spinner over the image while the picker comes up and the new picture saves */}
                 {avatarPicker.isBusy && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-scrim">
+                  <span className="absolute inset-0 flex items-center justify-center bg-scrim">
                     <Loader2 className="size-8 animate-spin text-foreground" aria-hidden="true" />
-                  </div>
+                  </span>
                 )}
-              </div>
-            </div>
+              </span>
+            </button>
           </div>
         </div>
 
