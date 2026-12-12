@@ -506,6 +506,7 @@
     "attempts": {
       "attempt": "Návrh {index}",
       "cost": "Cena",
+      "drafts": "Návrhy",
       "fallback": "náhrada",
       "open": "Zobrazit návrhy, ze kterých tato odpověď vzešla ({draftCount})",
       "rejected": "vráceno",

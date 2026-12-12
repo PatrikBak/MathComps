@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
+import { ScrollRegion } from '@/components/shared/components/ScrollRegion'
+import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
@@ -15,14 +17,6 @@ type ProblemBandHeight =
   | 'shared'
   /** The statement is the only thing on the surface wanting height, so it stands at its own. */
   | 'own'
-
-/**
- * What each height lets the statement reach.
- */
-const HEIGHT_CLASS: Record<ProblemBandHeight, string> = {
-  shared: 'max-h-[18dvh]',
-  own: 'max-h-none',
-}
 
 /**
  * Props for the {@link ProblemBand}.
@@ -52,16 +46,11 @@ export function ProblemBand({ statement, height }: ProblemBandProps) {
     <div className="relative shrink-0 border-b border-hairline">
       {/* The statement, scrolling once it outgrows what the surface can spare it */}
       {isOpen && (
-        <div
-          className={cn(
-            'scrollbar-visible overflow-y-auto overscroll-contain py-2.5 pr-10 pl-4 sm:pl-5',
-            HEIGHT_CLASS[height]
-          )}
-        >
+        <StatementFrame height={height}>
           <div className="math-typography math-reference">
             <RichMathEditorRenderer content={statement} imageContext="problems" />
           </div>
-        </div>
+        </StatementFrame>
       )}
 
       {/* The fold toggle */}
@@ -82,4 +71,46 @@ export function ProblemBand({ statement, height }: ProblemBandProps) {
       </button>
     </div>
   )
+}
+
+/**
+ * Props for the {@link StatementFrame} component.
+ */
+type StatementFrameProps = {
+  /** The room the surface can spare the statement. */
+  height: ProblemBandHeight
+  /** The statement. */
+  children: React.ReactNode
+}
+
+/**
+ * The box holding the statement. Held to a share of the surface, it is a {@link ScrollRegion}, so a statement too
+ * long for it scrolls from the keyboard too. At its own height it never scrolls down, so it takes no keyboard stop.
+ * It still scrolls sideways, since an inline formula never wraps and a long one can be wider than a phone.
+ */
+function StatementFrame({ height, children }: StatementFrameProps) {
+  // Shared content copy
+  const tContent = useTranslations('ui.content')
+
+  // The statement's box: a scrollbar that stays on screen, and padding whose right side clears the fold toggle
+  const box = 'scrollbar-visible py-2.5 pr-10 pl-4 sm:pl-5'
+
+  // How much room the statement has
+  switch (height) {
+    // A share of the surface, which a longer statement outgrows
+    case 'shared':
+      return (
+        <ScrollRegion label={tContent('statement')} className={cn('max-h-[18dvh]', box)}>
+          {children}
+        </ScrollRegion>
+      )
+
+    // As much as it needs, so only a formula too wide for it scrolls
+    case 'own':
+      return <div className={cn('overflow-x-auto overscroll-contain', box)}>{children}</div>
+
+    // Every height is handled above
+    default:
+      return assertNever(height)
+  }
 }
