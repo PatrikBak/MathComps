@@ -8,6 +8,7 @@ import {
   openArchive,
   WIDE_BAR_WINDOW,
 } from './support/archive-filters'
+import { PROBLEMS_PATH, stubProblemSearch } from './support/backend-routes'
 import { isWhollyInside } from './support/interaction'
 import { expect, test } from './support/test'
 
@@ -185,5 +186,41 @@ test.describe('filter bar', () => {
 
     // Every action back on the bar
     await expect.poll(() => actionsOnBar(page)).toEqual(ACTIONS)
+  })
+
+  test('hands the focus to the chip taking the place of one removed from the keyboard', async ({
+    page,
+  }) => {
+    // Every search answered with the fixture's page of problems
+    await stubProblemSearch(page, () => null)
+
+    // The archive, filtered by two tags
+    await page.goto(`${PROBLEMS_PATH}?tags=geometry,algebra`)
+
+    // The bar's row of tag chips
+    const tagRow = page.getByText(`${filtersCopy.facets.tags}:`, { exact: true }).locator('..')
+
+    // The first chip, where a key would reach it
+    await tagRow.getByRole('button', { name: 'Geometry', exact: true }).focus()
+
+    // Removed from the keyboard
+    await page.keyboard.press('Enter')
+
+    // The chip taking its place
+    const algebra = tagRow.getByRole('button', { name: 'Algebra', exact: true })
+
+    // Holding the focus
+    await expect(algebra).toBeFocused()
+
+    // The last chip, removed in turn
+    await page.keyboard.press('Enter')
+
+    // That chip gone, with no chip left to take its place
+    await expect(algebra).toHaveCount(0)
+
+    // The focus still held, not dropped to the page's body
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement === document.body))
+      .toBe(false)
   })
 })

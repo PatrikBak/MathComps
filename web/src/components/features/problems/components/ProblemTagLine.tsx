@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { ReactElement } from 'react'
 
 import { cn } from '@/components/shared/utils/css-utils'
+import { useFocusAfterPress } from '@/hooks/use-focus-after-press'
 import { useKeyedState } from '@/hooks/use-keyed-state'
 
 import type { TagDto } from '../types/problem-api-types'
@@ -55,6 +56,18 @@ export function ProblemTagLine({
   // Whether every technique tag shows
   const areTechniquesShown = areTechniquesGloballyVisible || isRevealedHere
 
+  // The focus handed from the chip revealing the techniques to the first technique it reveals
+  const revealFocus = useFocusAfterPress()
+
+  // A function which reveals this card's techniques
+  const revealTechniques = () => {
+    // The first technique to appear takes the focus
+    revealFocus.notePress()
+
+    // Revealed until techniques are shown or hidden for every card
+    setIsRevealedHere(true)
+  }
+
   // The tags that show: every tag but a technique, and the techniques once shown or filtered on
   const shownTags = sortTagsByCategory(tags, locale).filter(
     (tag) =>
@@ -80,6 +93,8 @@ export function ProblemTagLine({
         {shownTags.map((tag) => (
           <Chip
             key={tag.slug}
+            // A technique appearing on the reveal takes the focus from the chip that revealed it
+            ref={tag.tagType === 'technique' ? revealFocus.focusRef : undefined}
             onClick={(event) => onTagClick(tag, event)}
             isSelected={selectedTagSlugs.has(tag.slug)}
           >
@@ -90,7 +105,7 @@ export function ProblemTagLine({
         {/* The way to reveal the hidden techniques, counting them */}
         {hiddenTechniqueCount > 0 && (
           <Chip
-            onClick={() => setIsRevealedHere(true)}
+            onClick={revealTechniques}
             className="bg-brand/fill text-foreground hover:bg-brand/fill-strong"
             title={tProblems('showHiddenTechniques')}
           >

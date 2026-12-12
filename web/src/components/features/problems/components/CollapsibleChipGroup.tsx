@@ -1,7 +1,8 @@
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { type ReactNode, type RefObject, useState } from 'react'
 
 import { cn } from '@/components/shared/utils/css-utils'
+import { useFocusHandOff } from '@/hooks/use-focus-hand-off'
 
 import { CHIP_CONSTANTS, OPPOSITE_LOGIC } from '../constants/filter-constants'
 import type { ChipData, ChipGroupLogic } from '../types/filter-chip-types'
@@ -24,13 +25,19 @@ type CollapsibleChipGroupProps = {
   chips: ChipData[]
   /** How the group's values combine, drawn as a toggle between each two chips; null for a group with no choice. */
   logic: ChipGroupLogic | null
+  /** Where the focus goes when a chip holding it leaves and no chip of the group takes its place. */
+  focusFallbackRef: RefObject<HTMLElement | null>
 }
 
 /**
  * A group of chips folding itself up past {@link CHIP_CONSTANTS.collapseThreshold} chips, showing the first few and
  * the way to see the rest.
  */
-export function CollapsibleChipGroup({ chips, logic }: CollapsibleChipGroupProps) {
+export function CollapsibleChipGroup({
+  chips,
+  logic,
+  focusFallbackRef,
+}: CollapsibleChipGroupProps) {
   // Whether the reader asked to see every chip
   const [isExpanded, setIsExpanded] = useState(false)
 
@@ -48,7 +55,7 @@ export function CollapsibleChipGroup({ chips, logic }: CollapsibleChipGroupProps
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
         {/* The chips, joined by the way the group combines them */}
-        <JoinedChips chips={visibleChips} logic={logic} />
+        <JoinedChips chips={visibleChips} logic={logic} focusFallbackRef={focusFallbackRef} />
 
         {/* The way to see the rest, or to fold them back */}
         {shouldCollapse && (
@@ -111,13 +118,15 @@ type JoinedChipsProps = {
   chips: ChipData[]
   /** How the chips' values combine; null for a group with no choice. */
   logic: ChipGroupLogic | null
+  /** Where the focus goes when a chip holding it leaves and no chip of the group takes its place. */
+  focusFallbackRef: RefObject<HTMLElement | null>
 }
 
 /**
  * Chips side by side, each two joined by the mark of how their values combine (∧ for every one, ∨ for any) where the
  * group has that choice. Each mark is a button flipping it.
  */
-function JoinedChips({ chips, logic }: JoinedChipsProps) {
+function JoinedChips({ chips, logic, focusFallbackRef }: JoinedChipsProps) {
   // Translations for the logic modes
   const tLogic = useTranslations('problems.filters.facets.logic')
 
@@ -136,11 +145,13 @@ function JoinedChips({ chips, logic }: JoinedChipsProps) {
   return (
     <>
       {chips.map((chip, index) => (
-        <span key={chip.id} className="inline-flex min-w-0 max-w-full items-center">
+        <HandingOnChip key={chip.id} focusFallbackRef={focusFallbackRef}>
           {/* The chip, offering its full name where that says more than the chip does, and cut short where its
               row runs out of room */}
           <Chip
-            className="min-w-0"
+            // The focus ring drawn inside the chip, since the box the filter rows scroll in clips what sits past it
+            className="min-w-0 focus-ring-inset"
+            openId={chip.id}
             onClick={chip.onClick}
             title={chip.fullName && chip.fullName !== chip.displayName ? chip.fullName : undefined}
           >
@@ -167,8 +178,33 @@ function JoinedChips({ chips, logic }: JoinedChipsProps) {
               </span>
             </button>
           )}
-        </span>
+        </HandingOnChip>
       ))}
     </>
+  )
+}
+
+/**
+ * Props for the {@link HandingOnChip} component.
+ */
+type HandingOnChipProps = {
+  /** Where the focus goes when the chip holding it leaves and no chip of its group takes its place. */
+  focusFallbackRef: RefObject<HTMLElement | null>
+  /** The chip, and the mark joining it to the next. */
+  children: ReactNode
+}
+
+/**
+ * One chip of a group, with the mark after it. When it leaves the page holding the focus, as a removed filter's chip
+ * does, it hands the focus to the chip taking its place, or to the fallback when no chip does.
+ */
+function HandingOnChip({ focusFallbackRef, children }: HandingOnChipProps) {
+  // The element and focus handlers handing the focus on as the chip leaves
+  const handOff = useFocusHandOff<HTMLSpanElement>(focusFallbackRef)
+
+  return (
+    <span {...handOff} className="inline-flex min-w-0 max-w-full items-center">
+      {children}
+    </span>
   )
 }
