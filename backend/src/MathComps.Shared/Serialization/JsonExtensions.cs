@@ -46,6 +46,17 @@ public static class JsonExtensions
     private static readonly JsonSerializerOptions _indentedOptions = CreateOptions(writeIndented: true);
 
     /// <summary>
+    /// Cached JSON serializer options for reading JSON whose property names are lower snake case, holding it to the
+    /// shape the target type declares.
+    /// </summary>
+    private static readonly JsonSerializerOptions _snakeCaseOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+    };
+
+    /// <summary>
     /// Matches one escape of a JSON string: a backslash with the character after it. Taking the pair whole is what
     /// keeps the second backslash of <c>\\</c> from starting an escape of its own.
     /// </summary>
@@ -70,6 +81,20 @@ public static class JsonExtensions
     /// <returns>The deserialized object.</returns>
     public static T FromJson<T>(this string json)
         => JsonSerializer.Deserialize<T>(json, _compactOptions)
+            ?? throw new InvalidOperationException($"Failed to deserialize JSON to type {typeof(T).Name}");
+
+    /// <summary>
+    /// Deserializes a stream of JSON whose property names are lower snake case, the way many outside services write
+    /// them. Every constructor parameter without a default has to be present, and only a nullable one may be null, so
+    /// JSON whose shape changed fails here.
+    /// </summary>
+    /// <typeparam name="T">The type of object to deserialize.</typeparam>
+    /// <param name="json">The stream of JSON.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The deserialized object.</returns>
+    public static async Task<T> FromSnakeCaseJsonAsync<T>(this Stream json, CancellationToken cancellationToken)
+        // The JSON read against the target type's shape, a null document refused
+        => await JsonSerializer.DeserializeAsync<T>(json, _snakeCaseOptions, cancellationToken)
             ?? throw new InvalidOperationException($"Failed to deserialize JSON to type {typeof(T).Name}");
 
     /// <summary>

@@ -45,6 +45,14 @@
         </Content>
     </ItemGroup>
 
+    <!-- Link the model lists trimmed from the real ones -->
+    <ItemGroup>
+        <Content Include="..\Fixtures\ModelCatalogues\**\*">
+            <Link>Fixtures\ModelCatalogues\%(RecursiveDir)%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+
     <!-- Snapshots are output to review, not source to inspect: the mail's HTML is written for mail clients -->
     <ItemGroup>
         <None Remove="**\*.verified.*;**\*.received.*" />

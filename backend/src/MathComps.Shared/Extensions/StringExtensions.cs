@@ -140,4 +140,15 @@ public static class StringExtensions
         var match = Regex.Match(text, pattern);
         return match.Success ? match.Value : null;
     }
+
+    /// <summary>
+    /// Reads a calendar date written the ISO way, <c>2026-12-31</c>.
+    /// </summary>
+    /// <param name="text">The text, or null.</param>
+    /// <returns>The date, or null when the text is missing or holds no such date.</returns>
+    public static DateOnly? ToIsoDateOrNull(this string? text)
+        // Only the exact form, whatever the culture
+        => DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : null;
 }
