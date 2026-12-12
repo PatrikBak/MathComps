@@ -66,8 +66,8 @@ export function Select({ options, value, onChange, placeholder, className }: Sel
               className
             )}
           >
-            {/* Selected label, or the placeholder, dimmed here since `.form-input::placeholder`
-                only reaches a real input */}
+            {/* Selected label, or the placeholder, dimmed here since the placeholder style of
+                `form-input` only reaches a real input */}
             <span className="min-w-0 flex items-center gap-2 truncate">
               <TruncatedText
                 className={selectedOption === undefined ? 'text-muted' : 'text-foreground'}

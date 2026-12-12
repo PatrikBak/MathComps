@@ -223,6 +223,11 @@
      a box-shadow */
   --focus-outline: 2px solid var(--color-focus-light);
 
+  /* The sans-serif face of the interface */
+  --font-interface:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+
   /* The stacking ladder. Every layer that can cover another one names its rung here, and reaches it through the
      utility of the same name below. Two layers left on the same rung are ordered by where they happen to sit in the
      document, and Safari has been seen resolving that the other way round after a tab sits idle. Page content stays
@@ -340,35 +345,33 @@
   scroll-margin-top: var(--scroll-offset);
 }
 
-@layer utilities {
-  /* Keeps a scroll region's bar on screen, since macOS hides overlay scrollbars at rest */
-  .scrollbar-visible {
-    /* A scrollbar takes no padding, but sits inside the border, so a transparent one insets it */
-    border-right: 6px solid transparent;
-  }
-  /* The pseudo-elements below are honoured only while these are left at auto, so an engine that draws
-     them gives up the thin bar the page-wide rule asks for. An engine that draws none has no second way
-     to dress a scrollbar and falls to the platform's own. The query names the thumb because Firefox
-     answers yes to `selector(::-webkit-scrollbar)` while drawing nothing for it. A formula scrolling in a
-     reference text takes the same reset and thumb */
+/* A scrollbar with a rounded thumb. The thumb's pseudo-element is honoured only while the width and the colour
+   are left at auto, so an engine that draws it gives up the thin bar the page-wide rule asks for. An engine that
+   draws none has no second way to dress a scrollbar and falls to the platform's own. The query names the thumb
+   because Firefox answers yes to `selector(::-webkit-scrollbar)` while drawing nothing for it */
+@utility scrollbar-pill {
   @supports selector(::-webkit-scrollbar-thumb) {
-    .scrollbar-visible,
-    .math-typography.math-reference .katex-display {
-      scrollbar-width: auto;
-      scrollbar-color: auto;
-    }
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
-  .scrollbar-visible::-webkit-scrollbar {
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background-color: var(--color-hairline-strong);
+  }
+}
+
+/* Keeps a scroll region's bar on screen, since macOS hides overlay scrollbars at rest */
+@utility scrollbar-visible {
+  @apply scrollbar-pill;
+  /* A scrollbar takes no padding, but sits inside the border, so a transparent one insets it. Important, so a
+     border colour or width on the element can't undo the inset */
+  border-right: 6px solid transparent !important;
+  &::-webkit-scrollbar {
     -webkit-appearance: none;
     width: 8px;
     height: 8px;
   }
-  .scrollbar-visible::-webkit-scrollbar-thumb,
-  .math-typography.math-reference .katex-display::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background-color: var(--color-hairline-strong);
-  }
-  .scrollbar-visible::-webkit-scrollbar-track {
+  &::-webkit-scrollbar-track {
     background-color: transparent;
   }
 }
@@ -501,87 +504,80 @@ html {
   scrollbar-gutter: stable;
 }
 
-@layer components {
-  /* The box of a form control: a text field, a text area or a select's trigger */
-  .form-input {
-    @apply w-full bg-raised border border-hairline text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
-  }
-  .form-input::placeholder {
+/* The box of a form control: a text field, a text area or a select's trigger. Each state sits inside :where(),
+   which adds no specificity. A utility on the element then weighs the same as a state, and Tailwind sorts it after
+   this one, so it wins. Among themselves the states win by their order here */
+@utility form-input {
+  @apply w-full bg-raised border border-hairline text-foreground rounded-lg text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 transition-all duration-200 ease-in-out;
+  &::placeholder {
     @apply text-muted;
   }
-  .form-input:hover {
+  &:where(:hover) {
     @apply border-hairline-strong;
   }
   /* A field marks focus its own way and hides the shared outline. It hides the outline only under focus, since a
      forced-colors theme shows a hidden outline */
-  .form-input:focus-visible {
+  &:where(:focus-visible) {
     @apply field-focus outline-hidden;
   }
-  .form-input[aria-invalid='true'] {
+  &:where([aria-invalid='true']) {
     @apply border-error/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-error)_30%,transparent)];
   }
-  .form-input[aria-invalid='true']:focus-visible {
+  &:where([aria-invalid='true']:focus-visible) {
     @apply border-error/edge-strong shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-error)_40%,transparent)];
   }
-  .form-input:disabled {
+  &:where(:disabled) {
     @apply bg-panel cursor-not-allowed opacity-disabled;
   }
+}
 
-  /* Form checkbox and radio, drawn from the palette. Unpicked, a box the surface shows through; picked, filled
-     in the focus hue with its mark in white */
-  .form-checkbox,
-  .form-radio {
-    @apply h-4 w-4 shrink-0 appearance-none border border-hairline-strong bg-wash;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-  }
-
-  .form-checkbox {
-    @apply rounded;
-  }
-
-  .form-radio {
-    @apply rounded-full;
-  }
-
-  /* Under the pointer an unpicked box's edge firms up, while a picked one keeps its edge in the focus hue */
-  .form-checkbox:hover:not(:disabled, :checked, :indeterminate),
-  .form-radio:hover:not(:disabled, :checked) {
-    @apply border-faint;
-  }
-
-  .form-checkbox:checked,
-  .form-checkbox:indeterminate,
-  .form-radio:checked {
+/* What a checkbox and a radio share, drawn from the palette. Unpicked, a box the surface shows through; picked,
+   filled in the focus hue. Its states sit inside :where(), as in `form-input` */
+@utility form-choice {
+  @apply h-4 w-4 shrink-0 appearance-none border border-hairline-strong bg-wash;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  &:where(:checked) {
     @apply border-focus bg-focus;
   }
-
-  .form-checkbox:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5'/%3E%3C/svg%3E");
-  }
-
-  /* A tree node with only part of its branch picked */
-  .form-checkbox:indeterminate {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
-  }
-
-  .form-radio:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='white'/%3E%3C/svg%3E");
-  }
-
-  .form-checkbox:disabled,
-  .form-radio:disabled {
+  &:where(:disabled) {
     @apply opacity-disabled;
   }
-
   /* A forced-colors theme paints every fill in its own colours, which leaves a picked box drawn the same as an
      unpicked one, so there the system draws the boxes itself */
   @media (forced-colors: active) {
-    .form-checkbox,
-    .form-radio {
-      appearance: auto;
-    }
+    appearance: auto;
+  }
+}
+
+/* A checkbox, with its tick in white */
+@utility form-checkbox {
+  @apply form-choice rounded-sm;
+  /* Under the pointer an unpicked box's edge firms up, while a picked one keeps its edge in the focus hue */
+  &:where(:hover:not(:disabled, :checked, :indeterminate)) {
+    @apply border-faint;
+  }
+  &:where(:checked) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5'/%3E%3C/svg%3E");
+  }
+  /* A tree node with only part of its branch picked */
+  &:where(:indeterminate) {
+    @apply border-focus bg-focus;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
+  }
+}
+
+/* A radio, with its dot in white */
+@utility form-radio {
+  @apply form-choice rounded-full;
+  /* Under the pointer an unpicked radio's edge firms up. A group with nothing picked counts as indeterminate,
+     and each radio in it still firms up under the pointer */
+  &:where(:hover:not(:disabled, :checked)) {
+    @apply border-faint;
+  }
+  &:where(:checked) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='white'/%3E%3C/svg%3E");
   }
 }
 
@@ -710,8 +706,9 @@ html {
   font-size: 1em;
 }
 /* A formula wider than the space it is read in scrolls, and its bar stays on screen. macOS hides an overlay bar at
-   rest, which leaves the clip looking like the end of the equation. The `.scrollbar-visible` rules dress the bar */
+   rest, which leaves the clip looking like the end of the equation */
 .math-typography.math-reference .katex-display {
+  @apply scrollbar-pill;
   margin-block: 0.5rem;
 }
 .math-typography.math-reference .katex-display::-webkit-scrollbar {
@@ -764,17 +761,7 @@ html {
 .math-typography h1,
 .math-typography h2,
 .math-typography h3 {
-  font-family:
-    'Inter',
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    'Noto Sans',
-    sans-serif;
+  font-family: var(--font-interface);
   letter-spacing: -0.012em;
   line-height: 1.2;
   margin-top: 1.6em;
@@ -889,24 +876,9 @@ html {
 }
 
 /* Text in the sans-serif interface face, even inside serif text */
-.ui-text {
-  font-family:
-    'Inter',
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    'Noto Sans',
-    sans-serif;
+@utility ui-text {
+  font-family: var(--font-interface);
   letter-spacing: -0.005em;
-}
-
-/* Figures of equal width, so the numbers in labels line up */
-.ui-nums {
-  font-variant-numeric: tabular-nums;
 }
 
 /* A paragraph wraps so that its last line is not a lone word. A paragraph holding inline math wraps the plain way,
@@ -944,10 +916,9 @@ html {
   font-weight: 600;
 }
 
-/* A raised mark, a superscript or a footnote's dagger, doesn't stretch the line it sits on */
+/* A raised or lowered mark doesn't stretch the line it sits on */
 .math-typography sup,
-.math-typography sub,
-.math-typography .footnote-ref {
+.math-typography sub {
   line-height: 0;
 }
 
@@ -1049,7 +1020,8 @@ html {
   }
 }
 
-.animate-error-pulse {
+/* Plays the red glow once. A transparent outline at rest gives the glow an outline to colour */
+@utility animate-error-pulse {
   animation: error-pulse 0.6s ease-out;
   outline: 1px solid transparent;
   outline-offset: 2px;
