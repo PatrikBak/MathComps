@@ -1,0 +1,64 @@
+{
+  "sample_spec": {
+    "litellm_provider": "one of https://docs.litellm.ai/docs/providers",
+    "mode": "one of: chat, embedding, completion, image_generation, audio_transcription, audio_speech, image_generation, moderation, rerank, search",
+    "max_input_tokens": "max input tokens, if the provider specifies it",
+    "max_output_tokens": "max output tokens, if the provider specifies it",
+    "input_cost_per_token": 0.0,
+    "output_cost_per_token": 0.0,
+    "deprecation_date": "date when the model becomes deprecated in the format YYYY-MM-DD"
+  },
+  "gemini/gemini-4-argon": {
+    "litellm_provider": "gemini",
+    "mode": "chat",
+    "max_input_tokens": 1048576,
+    "max_output_tokens": 1048576,
+    "input_cost_per_token": 4e-06,
+    "output_cost_per_token": 2e-05,
+    "deprecation_date": "2026-12-15"
+  },
+  "vertex_ai/gemini-4-argon": {
+    "litellm_provider": "vertex_ai",
+    "mode": "chat",
+    "max_input_tokens": 1048576,
+    "max_output_tokens": 1048576,
+    "input_cost_per_token": 4e-06,
+    "output_cost_per_token": 2e-05
+  },
+  "gpt-5-mini": {
+    "litellm_provider": "openai",
+    "mode": "chat",
+    "max_input_tokens": 272000,
+    "max_output_tokens": 128000,
+    "input_cost_per_token": 2.5e-07,
+    "output_cost_per_token": 2e-06,
+    "deprecation_date": "2026-12-11"
+  },
+  "azure/gpt-5-mini": {
+    "litellm_provider": "azure",
+    "mode": "chat",
+    "max_input_tokens": 272000,
+    "max_output_tokens": 128000,
+    "input_cost_per_token": 2.5e-07,
+    "output_cost_per_token": 2e-06,
+    "deprecation_date": "2027-07-13"
+  },
+  "databricks/databricks-gpt-5-mini": {
+    "litellm_provider": "databricks",
+    "mode": "chat",
+    "max_input_tokens": 272000,
+    "max_output_tokens": 128000,
+    "input_cost_per_token": 2.4997e-07,
+    "output_cost_per_token": 1.99997e-06,
+    "deprecation_date": "2026-12-11"
+  },
+  "vertex_ai/claude-haiku-4-5": {
+    "litellm_provider": "vertex_ai-anthropic_models",
+    "mode": "chat",
+    "max_input_tokens": 200000,
+    "max_output_tokens": 64000,
+    "input_cost_per_token": 1e-06,
+    "output_cost_per_token": 5e-06,
+    "deprecation_date": "2027-02-28"
+  }
+}

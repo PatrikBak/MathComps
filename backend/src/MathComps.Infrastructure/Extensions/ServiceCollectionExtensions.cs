@@ -11,6 +11,7 @@ using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.BulkImport;
 using MathComps.Infrastructure.Services.Admin;
 using MathComps.Infrastructure.Services.Ai;
+using MathComps.Infrastructure.Services.Ai.Retirement;
 using MathComps.Infrastructure.Services.Clerk;
 using MathComps.Infrastructure.Services.Comments;
 using MathComps.Infrastructure.Services.Comments.Kinds;
@@ -524,6 +525,38 @@ public static class ServiceCollectionExtensions
 
         // The reader, which keeps no state of its own between photos.
         services.TryAddSingleton<IPhotoReader, PhotoReader>();
+
+        // Builder pattern
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the check of model ids against the lists of what is still served: its settings, the client reaching
+    /// the lists, the reader of every list and the check over them. Assumes the chat stack is registered (see
+    /// <see cref="AddLlmChat"/>), since its settings name the endpoint whose list is read.
+    /// </summary>
+    /// <param name="services">The service collection to add the check to.</param>
+    /// <param name="configuration">The application configuration carrying the <c>ModelRetirement</c> section.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddModelRetirementCheck(
+        this IServiceCollection services, IConfiguration configuration)
+    {
+        // The check's settings, validated at startup
+        services.AddOptions<ModelRetirementSettings>()
+            .Bind(configuration.GetSection(ModelRetirementSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        // The client reaching the lists, which names who is asking
+        services.AddHttpClient(
+            ModelCatalogues.HttpClientName,
+            client => client.DefaultRequestHeaders.UserAgent.ParseAdd("MathComps"));
+
+        // The reader of the lists
+        services.TryAddSingleton<IModelCatalogues, ModelCatalogues>();
+
+        // The check over them
+        services.TryAddSingleton<IModelRetirementCheck, ModelRetirementCheck>();
 
         // Builder pattern
         return services;

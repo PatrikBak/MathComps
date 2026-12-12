@@ -45,6 +45,20 @@ public class ExaminerSettings
     [Required]
     public required ChatStepSettings RouteCheck { get; set; }
 
+    /// <summary>
+    /// Every chat step this class holds, by its path in the configuration.
+    /// </summary>
+    public IReadOnlyDictionary<string, ChatStepSettings> ChatSteps =>
+        // Each step under the path it binds from
+        new Dictionary<string, ChatStepSettings>
+        {
+            [$"{SectionName}:{nameof(Generate)}"] = Generate,
+            [$"{SectionName}:{nameof(MathCheck)}"] = MathCheck,
+            [$"{SectionName}:{nameof(LeakCheck)}"] = LeakCheck,
+            [$"{SectionName}:{nameof(LanguageCheck)}"] = LanguageCheck,
+            [$"{SectionName}:{nameof(RouteCheck)}"] = RouteCheck,
+        };
+
     /// <inheritdoc cref="ExaminerNotesSettings" path="/summary"/>
     [Required]
     public required ExaminerNotesSettings Notes { get; set; }
