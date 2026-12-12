@@ -25,7 +25,7 @@ type RichMathEditorPaneProps = {
   /** Placeholder text shown while the text is empty */
   placeholder: string
   /** Whether the text takes the cursor as the pane mounts */
-  autoFocus: boolean
+  takesCursor: boolean
   /** Handler for keys pressed in the text */
   onKeyDown: KeyboardEventHandler<HTMLTextAreaElement>
   /** Whether the pane offers a preview in place of its text */
@@ -47,7 +47,7 @@ export function RichMathEditorPane({
   toolbarConfig,
   id,
   placeholder,
-  autoFocus,
+  takesCursor,
   onKeyDown,
   canPreview,
   renderNumberReference,
@@ -82,7 +82,7 @@ export function RichMathEditorPane({
         onKeyDown={onKeyDown}
         id={id}
         placeholder={placeholder}
-        autoFocus={autoFocus}
+        takesCursor={takesCursor}
         showsPreview={preview.isShown}
         renderNumberReference={renderNumberReference}
         containerClassName={cn('flex-1 min-h-0', textClassName)}

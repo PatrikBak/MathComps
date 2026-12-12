@@ -386,7 +386,7 @@ export function CommentItem({
                 value={editText}
                 onChange={setEditText}
                 placeholder={tComments('editPlaceholder')}
-                autoFocus
+                takesCursor
                 onSend={handleEditSubmit}
                 onCancel={handleEditCancel}
                 isLoading={isSaving}

@@ -5,6 +5,7 @@ import { Modal } from '@/components/shared/components/Modal'
 import { TruncatedText } from '@/components/shared/components/TruncatedText'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
+import { focusTextField } from '@/components/shared/utils/focus-utils'
 
 import { useGuideLabels } from '../content/guide-labels'
 import { useGuideSearch } from '../hooks/use-guide-search'
@@ -96,12 +97,12 @@ export function GuideSearch({ isOpen, onOpenChange }: GuideSearchProps) {
         <div className="flex items-center gap-3 border-b border-hairline px-4 py-3">
           <Search size={18} className="shrink-0 text-muted" />
           <input
+            ref={focusTextField}
             type="text"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
             onKeyDown={onInputKeyDown}
             placeholder={t('placeholder')}
-            autoFocus
             className="w-full bg-transparent text-foreground placeholder:text-muted focus:outline-hidden"
           />
         </div>

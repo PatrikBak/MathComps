@@ -98,7 +98,7 @@ export function RichMathEditorExpandedModal({
                 uploads={uploads}
                 toolbarConfig={toolbarConfig}
                 placeholder={placeholder}
-                autoFocus
+                takesCursor
                 onKeyDown={expanded.handleKeyDown}
                 canPreview={isMobile}
                 renderNumberReference={renderNumberReference}

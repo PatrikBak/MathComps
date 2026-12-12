@@ -34,6 +34,9 @@ test.describe('the notes a student leaves', () => {
     // Which does not promise them a reader, the practice run being the one nobody grades
     await expect(page.getByText(areaCopy.selfAssessmentPracticeNote)).toBeVisible()
 
+    // The box for the note, holding the cursor
+    await expect(page.getByRole('textbox')).toBeFocused()
+
     // What the student says about it in this run
     await page.getByRole('textbox').fill(NOTE)
 

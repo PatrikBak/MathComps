@@ -230,7 +230,7 @@ export function DefenseComposer({
             onChange={onDraftChange}
             onSend={onSend}
             onStop={onStop}
-            autoFocus
+            takesCursor
             ref={editorRef}
             isLoading={isThinking}
             minHeightPx={editorMinHeightPx}

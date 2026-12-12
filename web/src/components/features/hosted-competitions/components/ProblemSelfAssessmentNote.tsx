@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 
 import { Button } from '@/components/shared/components/Button'
+import { focusTextField } from '@/components/shared/utils/focus-utils'
 
 import type { HostedCompetitionsReaderKey } from '../hooks/hosted-competition-cache'
 import { useProblemSelfAssessment } from '../hooks/use-problem-self-assessment'
@@ -77,13 +78,13 @@ export function ProblemSelfAssessmentNote({
         {/* Capped where the server caps it, so a note is stopped as it is written and not once it is
             finished. Not resizable: dragging it taller would push the rest of the set around */}
         <textarea
+          ref={focusTextField}
           id={fieldId}
           value={note.draft}
           onChange={(event) => note.setDraft(event.target.value)}
           maxLength={maxCommentChars}
           rows={3}
           className="form-input resize-none"
-          autoFocus
         />
 
         {/* Who ends up reading it, which a run nobody grades answers differently */}

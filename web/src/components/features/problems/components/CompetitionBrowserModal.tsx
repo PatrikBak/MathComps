@@ -7,6 +7,7 @@ import { GroupedVirtuoso } from 'react-virtuoso'
 
 import { Modal } from '@/components/shared/components/Modal'
 import { cn } from '@/components/shared/utils/css-utils'
+import { focusTextField } from '@/components/shared/utils/focus-utils'
 import { hueColor } from '@/components/shared/utils/hue-colors'
 
 import { useCompetitionBrowser } from '../hooks/use-competition-browser'
@@ -218,12 +219,12 @@ export function CompetitionBrowserModal({
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
         <input
+          ref={focusTextField}
           type="text"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder={tProblems('searchCompetitions')}
           className="form-input pl-9 w-full text-sm"
-          autoFocus
         />
       </div>
 

@@ -498,6 +498,9 @@ test.describe('a comment thread, read by a signed-in reader', () => {
     // Holding what it says
     await expect(box).toHaveValue(OWN_TEXT)
 
+    // The box holding the cursor, ready to rewrite with no click first
+    await expect(box).toBeFocused()
+
     // Rewritten
     await box.fill(EDITED_TEXT)
 

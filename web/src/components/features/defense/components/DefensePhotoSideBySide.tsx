@@ -88,7 +88,7 @@ type DefensePageTextProps = {
   /** How tall the text stands, in px, or 0 before its column is measured. */
   heightPx: number
   /** Whether the text takes the cursor as it comes up. */
-  autoFocus: boolean
+  takesCursor: boolean
 }
 
 /**
@@ -102,7 +102,7 @@ function DefensePageText({
   maxCharacters,
   toolbar,
   heightPx,
-  autoFocus,
+  takesCursor,
 }: DefensePageTextProps) {
   // Copy for the composer's photos
   const t = useTranslations('defense.photos')
@@ -134,7 +134,7 @@ function DefensePageText({
             maxCharacters={maxCharacters}
             value={text}
             onChange={(next) => photos.editText(photo.id, next)}
-            autoFocus={autoFocus}
+            takesCursor={takesCursor}
             heightPx={heightPx}
             placeholder={t('messagePlaceholder')}
           />
@@ -348,7 +348,7 @@ export function DefensePhotoSideBySide({
               heightPx={Math.floor(textColumnHeight)}
               // A page swiped to while the pages are large comes up behind them, where taking the cursor would
               // send the keys meant for the large page into its text
-              autoFocus={!isTouchOnly && !viewer.isOpen}
+              takesCursor={!isTouchOnly && !viewer.isOpen}
             />
           </div>
         </div>
