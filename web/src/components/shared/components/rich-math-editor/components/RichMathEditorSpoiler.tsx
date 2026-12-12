@@ -34,7 +34,7 @@ export function RichMathEditorSpoiler({
   return (
     <div
       {...sourceRange}
-      className="my-2 rounded-lg border border-hairline bg-inset overflow-hidden"
+      className="my-2 rounded-lg border border-hairline bg-panel overflow-hidden"
     >
       {/* Clickable header */}
       <button

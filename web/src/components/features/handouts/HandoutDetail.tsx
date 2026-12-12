@@ -423,10 +423,7 @@ export default function HandoutDetail({
                   {authors.length > 1 ? t('labels.authors') : t('labels.author')}{' '}
                 </span>
               </div>
-              <span className="text-muted-foreground font-semi-bold text-sm">
-                {' '}
-                {authors.join(', ')}{' '}
-              </span>
+              <span className="text-muted-foreground text-sm"> {authors.join(', ')} </span>
             </div>
           )}
 
