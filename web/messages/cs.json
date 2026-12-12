@@ -451,7 +451,9 @@
         "Jeden člověk by měl soutěžit jen s jedním účtem, prosíme o férovost.",
         "Časomíra pokrývá řešení i psaní si s Mathildou. Počítej s tím, že se snaží o přesnost na úkor rychlosti.",
         "S Mathildou se můžeš bavit dlouho, ale počet zpráv i délka jedné zprávy jsou z pochopitelných důvodů omezené.",
-        "Body udělujeme za všechny tvoje konverzace k dané úloze dohromady. Hodnotí člověk, který vidí celou konverzaci.",
+        "Body udělujeme za všechny tvoje konverzace k dané úloze dohromady. Poslání řešení Mathildě se počítá jako odevzdání. Celou konverzaci si přečte člověk a podle ní hodnotí.",
+        "Pokud už máš řešení, pošli ho Mathildě celé v jedné zprávě. Posílání po částech ti samo o sobě body neubere, ale za bod, ke kterému tě dovedou až její otázky, dostaneš půl bodu.",
+        "Když Mathilda napíše, že už nemá další otázky, není to hodnocení. Hodnotí jen člověk.",
         "Mathilda má tvoje řešení zkontrolovat a pomoct ti, ne ho vyřešit za tebe. Pokusy vymámit z ní celé řešení bez práce hodnocené nebudou.",
         "Úlohy prosím nesdílej, dokud se soutěž neuzavře, ať tím nezkazíš zážitek ostatním.",
         "Nesnaž se Mathildu hacknout ani ji přimět, aby ti něco naprogramovala nebo dala recept na polévku. Takové pokusy končí diskvalifikací."
@@ -465,7 +467,7 @@
     "selfAssessmentNote": "Čte to člověk, který bude úlohu hodnotit. Upravovat jde, dokud ti běží čas, a ještě půl hodiny po jeho skončení.",
     "selfAssessmentPracticeNote": "Ve skutečné soutěži tohle bude číst hodnotitel. Takové poznámky jde upravovat, dokud ti běží čas, a ještě půl hodiny po jeho skončení.",
     "selfAssessmentPrompt": "Když chceš, nech nám komentář ke svému řešení 😀",
-    "solutionInput": "Řešení můžeš napsat sem, nebo ho i s obrázky vyfotit. Na počítači si fotky pošleš z mobilu přes QR kód. Text přečtený z fotky si před odesláním zkontroluj.",
+    "solutionInput": "Řešení můžeš napsat sem, nebo ho i s obrázky vyfotit. Napsání řešení sem se počítá jako odevzdání. Na počítači si fotky pošleš z mobilu přes QR kód. Text přečtený z fotky si před odesláním zkontroluj.",
     "standing": {
       "running": "soutěžíš, zbývá {clock}"
     },
