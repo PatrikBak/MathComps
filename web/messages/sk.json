@@ -676,6 +676,13 @@
     "feedbackTitle": "Ako to ide?",
     "feedbackWithdrawn": "Odstránené.",
     "freshStartNote": "Mathilda tu začína od nuly. Doterajšie konverzácie nájdeš v Histórii.",
+    "hint": {
+      "label": "Chcem nápovedu",
+      "labelCostsPoints": "Chcem nápovedu (môže stáť body)",
+      "mark": "Tlačidlo nápovedy",
+      "title": "Požiadaj Mathildu o nápovedu",
+      "titleCostsPoints": "Bod, ku ktorému ti Mathilda pomôže, sa počíta za polovicu"
+    },
     "history": "História",
     "historyError": "Nepodarilo sa načítať tvoje predchádzajúce konverzácie.",
     "jumpToLatest": "Skočiť na najnovšie",

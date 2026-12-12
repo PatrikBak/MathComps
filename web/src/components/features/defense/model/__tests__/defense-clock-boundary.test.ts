@@ -17,7 +17,7 @@ describe('findFirstUncountedTurnId', () => {
    */
   function saved(id: string, createdAt: string): Turn {
     // A student turn saved at that moment
-    return { id, createdAt, role: 'candidate', content: 'x', photos: [] }
+    return { id, createdAt, role: 'candidate', content: 'x', photos: [], isHintClick: false }
   }
 
   /**
@@ -27,7 +27,14 @@ describe('findFirstUncountedTurnId', () => {
    */
   function draft(): Turn {
     // A student turn with neither an id nor a timestamp yet
-    return { id: null, createdAt: null, role: 'candidate', content: 'x', photos: [] }
+    return {
+      id: null,
+      createdAt: null,
+      role: 'candidate',
+      content: 'x',
+      photos: [],
+      isHintClick: false,
+    }
   }
 
   it('marks nothing in a conversation nobody has held', () => {
@@ -86,6 +93,7 @@ describe('findFirstUncountedTurnId', () => {
         role: 'candidate',
         content: 'x',
         photos: [],
+        isHintClick: false,
       },
     ]
 

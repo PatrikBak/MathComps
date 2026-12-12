@@ -25,6 +25,7 @@ const NEWER: DefenseSession = {
   feedback: null,
   reports: [],
   isGraded: false,
+  hint: 'free',
 }
 
 /** An older conversation saved against the problem. */
@@ -37,6 +38,7 @@ const OLDER: DefenseSession = {
   feedback: null,
   reports: [],
   isGraded: false,
+  hint: 'free',
 }
 
 /**

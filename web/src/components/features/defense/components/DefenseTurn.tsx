@@ -1,17 +1,18 @@
 'use client'
 
 import { useReducedMotion } from '@mantine/hooks'
-import { Layers, Mail, StickyNote, Undo2 } from 'lucide-react'
+import { Layers, Lightbulb, Mail, StickyNote, Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { TurnCard } from '@/components/domain/defense/TurnCard'
 import { Button } from '@/components/shared/components/Button'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
+import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 
 import { TURN_ID_ATTRIBUTE } from '../hooks/use-reveal-pointed-turn'
-import type { Turn, TurnReportKind } from '../model/defense-types'
+import type { DefenseTurnPhoto, Turn, TurnReportKind } from '../model/defense-types'
 import { DefenseTurnPhotos } from './DefenseTurnPhotos'
 import { TURN_REPORT_ICONS } from './turn-report-icons'
 
@@ -112,6 +113,53 @@ function ReportMark({ kind }: ReportMarkProps) {
       <Icon size={14} className="fill-current" aria-hidden="true" />
     </span>
   )
+}
+
+/**
+ * The mark on a turn the student sent by pressing the hint button, so it reads as that and not as words they typed.
+ */
+function HintClickMark() {
+  // Hint button copy
+  const t = useTranslations('defense.hint')
+
+  // The mark, a line above the text of the turn it stands on
+  return (
+    <p className="mb-0.5 flex items-center gap-1 text-[11px] font-medium text-muted">
+      <Lightbulb size={12} aria-hidden="true" />
+      {t('mark')}
+    </p>
+  )
+}
+
+/**
+ * What a turn shows beside its words, which only a message of the student's has.
+ */
+type CandidateParts = {
+  /** The photos of handwritten pages it was sent with, in page order. */
+  photos: readonly DefenseTurnPhoto[]
+  /** Whether the student sent it by pressing the hint button. */
+  isHintClick: boolean
+}
+
+/**
+ * Reads what a turn shows beside its words.
+ *
+ * @param turn - The turn.
+ *
+ * @returns Its photos and whether it was a press of the hint button; neither on the examiner's.
+ */
+function candidatePartsOf(turn: Turn): CandidateParts {
+  // Who said it, which settles whether it has photos or a hint press
+  switch (turn.role) {
+    case 'candidate':
+      return { photos: turn.photos, isHintClick: turn.isHintClick }
+    case 'examiner':
+      return { photos: [], isHintClick: false }
+
+    // Every author is handled above
+    default:
+      return assertNever(turn)
+  }
 }
 
 /**
@@ -302,7 +350,11 @@ export function DefenseTurn({
     </>
   ) : null
 
-  // The turn, its body as read-only rich math and the photos it was sent with under it
+  // What the turn shows beside its words
+  const candidateParts = candidatePartsOf(turn)
+
+  // The turn: the hint-press mark where it has one, its body as read-only rich math, and the photos it was sent with
+  // under it
   return (
     <TurnCard
       role={turn.role}
@@ -318,11 +370,13 @@ export function DefenseTurn({
           'animate-in fade-in slide-in-from-bottom-2 duration-300 transition-none'
       )}
       attachments={
-        turn.photos.length > 0 && (
-          <DefenseTurnPhotos photos={turn.photos} showsDrawings={showsDrawings} />
+        candidateParts.photos.length > 0 && (
+          <DefenseTurnPhotos photos={candidateParts.photos} showsDrawings={showsDrawings} />
         )
       }
     >
+      {candidateParts.isHintClick && <HintClickMark />}
+
       <RichMathEditorRenderer content={turn.content} />
     </TurnCard>
   )

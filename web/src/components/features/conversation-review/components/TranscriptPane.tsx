@@ -105,6 +105,8 @@ export function TranscriptPane({
         turnDurationsMs={turnDurationsMs}
         // The drawings Mathilda was handed in place of each page, so a reviewer sees what she read
         showsDrawings
+        // A reviewer takes no turn in the conversation, so nothing stands under the newest one
+        afterTurns={null}
         footer={
           <AuthorVerdict
             feedback={conversation.feedback}

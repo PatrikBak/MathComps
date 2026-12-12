@@ -22,12 +22,12 @@ import { useDefensePraise } from '../hooks/use-defense-praise'
 import { useDefenseTurnControls } from '../hooks/use-defense-turn-controls'
 import { useMathildaConsent } from '../hooks/use-mathilda-consent'
 import { resolveComposerState } from '../model/defense-composer-state'
-import { draftTurn } from '../model/defense-conversation-model'
 import { defenseTargetKey, isSubjectReachable, toWireTarget } from '../model/defense-target'
-import type { DefenseOpening, DefenseProblem } from '../model/defense-types'
+import type { DefenseOpening, DefenseProblem, Turn } from '../model/defense-types'
 import { DefenseComposer } from './DefenseComposer'
 import { DefenseFeedbackDialogs } from './DefenseFeedbackDialogs'
 import { DefenseFeedbackPrompt } from './DefenseFeedbackPrompt'
+import { DefenseHintSlot } from './DefenseHintSlot'
 import { DefenseHistoryMenu } from './DefenseHistoryMenu'
 import { DefenseTranscript } from './DefenseTranscript'
 import { EditedSinceNote } from './EditedSinceNote'
@@ -53,8 +53,8 @@ type DefenseConversationProps = {
 }
 
 /**
- * The shortest conversation there is an outcome to answer for: the examiner's opener, the student arguing
- * something, and the reply to it. Anything shorter has not been a defense yet.
+ * The shortest conversation there is an outcome to answer for: the examiner's opener, a first turn of the student's,
+ * and the reply to it. Anything shorter has not been a defense yet.
  */
 const TURNS_WORTH_ANSWERING_FOR = 3
 
@@ -120,6 +120,7 @@ function DefenseConversationForTarget({
     isThinking,
     sessions,
     limits,
+    hint,
     history,
     openingStatus,
     retrySessions,
@@ -129,6 +130,7 @@ function DefenseConversationForTarget({
     reports,
     conversationEpoch,
     send,
+    sendHint,
     stop,
     startNew,
     resume,
@@ -137,7 +139,7 @@ function DefenseConversationForTarget({
     clearReport,
     deleteSession,
     rewind,
-  } = useDefenseConversation(problem, opening)
+  } = useDefenseConversation({ problem, opening })
 
   // The examiner's greeting
   const { opener } = useDefenseCopy()
@@ -145,9 +147,10 @@ function DefenseConversationForTarget({
   // What the transcript shows. A conversation the backend has not saved yet gets the greeting put in front
   // of it; a saved one already carries its own as turn 0, and the two swap in the same state write
   const shownTurns = useMemo(
-    () =>
+    (): readonly Turn[] =>
+      // An unsaved conversation, with the greeting known
       currentSessionId === null && opener !== null
-        ? [draftTurn('examiner', opener, []), ...turns]
+        ? [{ id: null, createdAt: null, role: 'examiner', content: opener }, ...turns]
         : turns,
     [currentSessionId, opener, turns]
   )
@@ -172,6 +175,7 @@ function DefenseConversationForTarget({
     isThinking,
     conversationEpoch,
     send,
+    sendHint,
     stop,
     rewind,
     deleteSession,
@@ -181,7 +185,7 @@ function DefenseConversationForTarget({
   })
 
   // Where this conversation stands against the entry's clock
-  const competitionMode = useDefenseCompetitionMode(entry, shownTurns)
+  const competitionMode = useDefenseCompetitionMode({ competition: entry, turns: shownTurns })
 
   // Feedback, on one reply or on the whole conversation, is offered only on a saved one and never mid-turn;
   // a session id only ever names one the signed-in viewer owns, so there's no one else's to speak about.
@@ -219,6 +223,23 @@ function DefenseConversationForTarget({
   // The open conversation as the history holds it. Absent while a fresh one is unsaved, and until the history
   // read after its first turn lands, when the problem's own statement is the one it was started on anyway
   const openSession = sessions.find((session) => session.id === currentSessionId)
+
+  // What the composer area currently is
+  const composerState = resolveComposerState({
+    isAuthSettled: isAuthLoaded,
+    // Undefined until the account settles, which isAuthSettled answers
+    isSignedIn: isSignedIn === true,
+    history: history.kind,
+    opening: openingStatus.kind,
+    consentStatus: consent.status,
+    isThinking,
+    messagesLeft,
+    competition: entry === null ? null : { isGraded },
+  })
+
+  // Whether the hint slot stands under Mathilda's latest reply: the student could write a turn now, Mathilda is not
+  // answering one, and whether a hint can be asked is known
+  const isHintOffered = composerState.kind === 'open' && !isThinking && hint !== null
 
   // The localized label for each turn's author
   const roleLabels: Record<TurnRole, string> = {
@@ -319,6 +340,12 @@ function DefenseConversationForTarget({
         // The student sent their pages whole, so their chat shows only those; the drawings cut out of them are
         // what Mathilda is handed
         showsDrawings={false}
+        // The way to ask for a hint, standing where the student's next turn goes
+        afterTurns={
+          isHintOffered ? (
+            <DefenseHintSlot hint={hint} onAsk={() => void turn.askForHint()} />
+          ) : null
+        }
         footer={
           canAnswer || isFreshBesideSaved ? (
             <div className="flex flex-col items-center gap-2">
@@ -366,17 +393,7 @@ function DefenseConversationForTarget({
         )}
 
         <DefenseComposer
-          state={resolveComposerState({
-            isAuthSettled: isAuthLoaded,
-            // Undefined until the account settles, which `isAuthSettled` is the answer to
-            isSignedIn: isSignedIn === true,
-            history: history.kind,
-            opening: openingStatus.kind,
-            consentStatus: consent.status,
-            isThinking,
-            messagesLeft,
-            competition: entry === null ? null : { isGraded },
-          })}
+          state={composerState}
           draft={turn.draft}
           onDraftChange={turn.setDraft}
           photos={turn.photos}

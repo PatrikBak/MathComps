@@ -1,4 +1,3 @@
-import type { TurnRole } from '@/components/domain/defense/turn-role'
 import type { HandoutEnvironmentTarget } from '@/components/features/handouts/handout-metadata-types'
 import type { ProblemSource } from '@/components/features/problems/types/problem-api-types'
 
@@ -27,20 +26,41 @@ export type DefenseTurnPhoto = {
 }
 
 /**
- * A single message in a defense conversation: who authored it, its body, and the photos it was sent with.
+ * What every message in a defense conversation carries, whoever authored it.
  */
-export type Turn = {
+type TurnBody = {
   /** Stable identifier; null while the message is a draft the backend hasn't taken yet. */
   id: string | null
   /** When the message was authored, as an ISO-8601 string; null while it is a draft. */
   createdAt: string | null
-  /** Who authored the message. */
-  role: TurnRole
   /** The message body as markdown/math source. */
   content: string
-  /** The photos of handwritten pages whose text the message carries, in page order; none on the examiner's. */
-  photos: readonly DefenseTurnPhoto[]
 }
+
+/**
+ * A message the student sent: words they wrote, with the photos of their pages, or a press of the hint button.
+ */
+export type CandidateTurn = TurnBody & {
+  /** The discriminant. */
+  role: 'candidate'
+  /** The photos of handwritten pages whose text the message carries, in page order. */
+  photos: readonly DefenseTurnPhoto[]
+  /** Whether the student sent it by pressing the hint button rather than typing it. */
+  isHintClick: boolean
+}
+
+/**
+ * A message the examiner said.
+ */
+type ExaminerTurn = TurnBody & {
+  /** The discriminant. */
+  role: 'examiner'
+}
+
+/**
+ * A single message in a defense conversation, by who authored it.
+ */
+export type Turn = CandidateTurn | ExaminerTurn
 
 /**
  * A {@link Turn} the backend has persisted: identified for good, and stamped with its authored time.
@@ -189,7 +209,16 @@ export type DefenseSession = {
    * counting. That makes it the record of what they argued under the entry, so nothing may rewind or delete it.
    */
   isGraded: boolean
+  /** Whether the student can ask for a hint in it now, and what one costs. */
+  hint: DefenseHint
 }
+
+/**
+ * Whether the student can ask Mathilda for a hint in a conversation now, and what one costs: nothing to ask once her
+ * last reply ended the conversation, a free hint, or one costing points while a graded entry still counts what they
+ * send.
+ */
+export type DefenseHint = 'unavailable' | 'free' | 'costsPoints'
 
 /**
  * The caps a defense is held to: what a student may type, how many photos a message may carry and how large each
@@ -219,14 +248,19 @@ export type DefenseCopy = {
 }
 
 /**
- * What a problem's defense surface opens on: the conversations held against it, and the caps a further one
- * is held to.
+ * What a problem's defense surface opens on: the conversations held against it, the caps a further one is held to,
+ * and what a first hint in a new one costs.
  */
 export type DefenseSessionList = {
   /** The conversations, most recently active first. */
   sessions: DefenseSession[]
   /** The caps they are held to. */
   limits: DefenseLimits
+  /**
+   * Whether the first hint in a conversation started now would cost the student points: they would be graded on
+   * it, and their entry still counts what they send.
+   */
+  newConversationHintCostsPoints: boolean
 }
 
 /**
@@ -416,48 +450,6 @@ export type DefenseProblem = {
   /** The problem statement as markdown/math source. */
   statement: string
 }
-
-/**
- * The student's turn as every turn request carries it, and the way to stop it.
- */
-type SubmittedTurn = {
-  /** The student's turn as markdown/math source. */
-  content: string
-  /** The photos whose text the turn carries, in page order. */
-  photoIds: readonly string[]
-  /** Aborts the in-flight round-trip when the student stops the turn, or the conversation moves on without it. */
-  signal: AbortSignal
-}
-
-/**
- * A request to open a brand-new defense session with the student's first turn: the backend mints the
- * session (its id comes back on the response), seeds it with the examiner's greeting, saves the turn,
- * and answers it in one round-trip. Only the target rides along — the backend looks the problem itself
- * up from it.
- */
-type StartDefenseTurnRequest = SubmittedTurn & {
-  /** Marks the request that opens a new session. */
-  kind: 'start'
-  /** What the new session is about. */
-  target: DefenseTarget
-}
-
-/**
- * A request to advance an open defense session by one turn: the backend saves the student's turn,
- * answers it, and returns the grown session in one round-trip.
- */
-type ContinueDefenseTurnRequest = SubmittedTurn & {
-  /** Marks a request against an existing session. */
-  kind: 'continue'
-  /** The open session's id. */
-  sessionId: string
-}
-
-/**
- * A request to advance a defense conversation by one turn: {@link StartDefenseTurnRequest} to open a
- * new session, or {@link ContinueDefenseTurnRequest} to grow an open one.
- */
-export type DefenseTurnRequest = StartDefenseTurnRequest | ContinueDefenseTurnRequest
 
 /**
  * Frontend mirror of AiConsentDto from the backend: where the student stands on acknowledging that

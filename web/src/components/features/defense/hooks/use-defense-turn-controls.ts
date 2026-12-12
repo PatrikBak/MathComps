@@ -14,7 +14,7 @@ import { resolveErrorMessage } from '@/lib/api/api-error-utils'
 import type { DeleteOutcome, RewindOutcome, SendOutcome } from '../model/defense-conversation-model'
 import type { DefenseTarget } from '../model/defense-target'
 import { defenseDraftStorageKey } from '../model/defense-target'
-import type { DefenseTurnPhoto, Turn } from '../model/defense-types'
+import type { CandidateTurn, DefenseTurnPhoto, Turn } from '../model/defense-types'
 import type { UseComposerPhotosResult } from './use-composer-photos'
 import { useComposerPhotos } from './use-composer-photos'
 import { useDefensePhotoHandoffPages } from './use-defense-photo-handoff-pages'
@@ -26,8 +26,11 @@ import { useDefensePhotoHandoffPages } from './use-defense-photo-handoff-pages'
 type RewindTarget = {
   /** The sequence of the last turn to keep; every later turn is dropped. */
   keepThroughSequence: number
-  /** The student's turn the rewind drops, its text and photos to redo; null when rewinding to an examiner turn. */
-  droppedTurn: Turn | null
+  /**
+   * The student's turn the rewind drops, its text and photos to redo; null when rewinding to an examiner turn or to
+   * a press of the hint button, which the student wrote nothing in.
+   */
+  droppedTurn: CandidateTurn | null
 }
 
 /**
@@ -43,7 +46,12 @@ type DefenseTurnControlsInput = {
   conversationEpoch: number
   /** Sends a student turn and its photos, and folds in the examiner's reply. */
   send: (content: string, photos: readonly DefenseTurnPhoto[]) => Promise<SendOutcome>
-  /** Aborts the in-flight reply, handing back the student turn that triggered it. */
+  /** Sends a press of the hint button as a student turn, and folds in the examiner's reply. */
+  sendHint: () => Promise<SendOutcome>
+  /**
+   * Aborts the in-flight reply, handing back what the student wrote in the turn that triggered it, or null when
+   * they wrote nothing.
+   */
   stop: () => string | null
   /** Rewinds the conversation to a chosen point, dropping every later turn. */
   rewind: (keepThroughSequence: number) => Promise<RewindOutcome>
@@ -73,6 +81,8 @@ type UseDefenseTurnControlsResult = {
   editorRef: React.RefObject<RichMathEditorRef | null>
   /** Sends the composed reply. */
   sendDraft: () => Promise<void>
+  /** Asks the examiner for a hint, leaving what is composed where it is. */
+  askForHint: () => Promise<void>
   /** Stops the in-flight reply. */
   stopReply: () => void
   /** Removes a session from history. */
@@ -89,8 +99,8 @@ type UseDefenseTurnControlsResult = {
 
 /**
  * Drives a defense conversation from the composer's side: what is typed, what sending or stopping does with
- * it, and the two conversation-wide actions that report their own failures. The conversation itself belongs
- * to the caller; this is everything the chat would otherwise hold to work it.
+ * it, asking for a hint, and the conversation-wide actions that report their own failures. The conversation itself
+ * belongs to the caller; this is everything the chat would otherwise hold to work it.
  *
  * @param conversation - The conversation being worked, and the actions that change it.
  *
@@ -237,6 +247,33 @@ export function useDefenseTurnControls(
     }
   }
 
+  // Asks the examiner for a hint, unless a turn is in flight or a rewind is cutting the conversation
+  const askForHint = async () => {
+    // The examiner is still working, or the conversation is being cut
+    if (conversation.isThinking || isRewinding) {
+      return
+    }
+
+    // Drive the hint turn
+    const outcome = await conversation.sendHint()
+
+    // Recover per outcome
+    switch (outcome.kind) {
+      // Sent, stopped, superseded or refused as a double-tap: the transcript already shows how the press ended
+      case 'sent':
+      case 'stopped':
+      case 'superseded':
+      case 'busy':
+        break
+      // The round-trip failed: tell the student why
+      case 'failed':
+        showActionError(outcome.errorCode, 'sendError')
+        break
+      default:
+        assertNever(outcome)
+    }
+  }
+
   // Removes a session from history, telling the student why a failed delete left it in place
   const removeSession = async (sessionId: string) => {
     // Drop the session
@@ -258,7 +295,7 @@ export function useDefenseTurnControls(
 
   // Stops the in-flight reply and drops the reclaimed turn back into the composer
   const stopReply = () => {
-    // Abort the reply and take back the student turn that triggered it
+    // Abort the reply, taking back what the student wrote in the turn that triggered it, if anything
     const reclaimed = conversation.stop()
 
     // Restore the reclaimed turn
@@ -269,8 +306,9 @@ export function useDefenseTurnControls(
 
   // Arms the rewind confirmation for the turn at the given index, working out the cut point and what comes back
   // into the composer: rewinding to an examiner turn keeps it and restores nothing, while rewinding to a student
-  // turn drops it and lifts its text and photos back into the composer to redo. The transcript is the contiguous
-  // 0..N turns the server stores, so a turn's index is its server sequence.
+  // turn drops it and lifts its text and photos back into the composer to redo, unless it was a press of the hint
+  // button, whose text the API wrote. The transcript is the contiguous 0..N turns the server stores, so a turn's
+  // index is its server sequence.
   const requestRewind = (index: number) => {
     // The confirmation hands the cursor back to whatever held it when it opened, and the rewind can
     // drop the very button that did, so send the cursor to the composer before arming it
@@ -285,12 +323,15 @@ export function useDefenseTurnControls(
       case 'examiner':
         setRewindTarget({ keepThroughSequence: index, droppedTurn: null })
         break
-      // Drop the student turn, keeping the examiner turn before it, and restore what it carried
+      // Drop the student turn, keeping the examiner turn before it, and restore what they wrote in it
       case 'candidate':
-        setRewindTarget({ keepThroughSequence: index - 1, droppedTurn: turn })
+        setRewindTarget({
+          keepThroughSequence: index - 1,
+          droppedTurn: turn.isHintClick ? null : turn,
+        })
         break
       default:
-        assertNever(turn.role)
+        assertNever(turn)
     }
   }
 
@@ -303,7 +344,7 @@ export function useDefenseTurnControls(
    *
    * @param dropped - The dropped turn.
    */
-  const restoreTurn = (dropped: Turn) => {
+  const restoreTurn = (dropped: CandidateTurn) => {
     // The turn's text
     reclaimText(dropped.content)
 
@@ -356,6 +397,7 @@ export function useDefenseTurnControls(
     latestArrival,
     editorRef,
     sendDraft,
+    askForHint,
     stopReply,
     removeSession,
     rewindTarget,
