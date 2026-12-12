@@ -2,13 +2,15 @@ using System.Net.Mime;
 using System.Text.Json;
 using MathComps.Infrastructure.Services.Ai;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
+using Microsoft.Extensions.Logging;
 
 namespace MathComps.Infrastructure.Tests.Ai;
 
 /// <summary>
 /// Tests the parts of <see cref="LlmChatCaller"/> that fail silently when dropped or misnamed: the messages and request
 /// fields the endpoint reads (the instructions, an image's part, the order of the user message's parts, the reasoning
-/// level and the fallback chain), the model read back off the reply, and how a call the endpoint never answers ends.
+/// level and the fallback chain), the model read back off the reply, the chain entry its log line names, and how a call
+/// the endpoint never answers ends.
 /// A fake HTTP transport stands in for the endpoint, so the body is inspected as sent and the reply is canned. A
 /// loopback port that never answers stands in for a hung endpoint, behind the caller as the hosts register it.
 /// </summary>
@@ -16,14 +18,15 @@ public class LlmChatCallerTests
 {
     /// <summary>
     /// A reply from a model other than the one asked for, priced and counted the way the endpoint prices and counts
-    /// one — cost at the body's top level, beside the standard usage block.
+    /// one: cost at the body's top level, beside the standard usage block. It carries the endpoint's request
+    /// metadata, whose third attempt served it after the first two failed.
     /// </summary>
     private const string CompletionJson = /*lang=json,strict*/ """
         {
           "id": "chatcmpl-test",
           "object": "chat.completion",
           "created": 1750000000,
-          "model": "anthropic/claude-haiku-4-5",
+          "model": "claude-haiku-4-5",
           "choices": [
             {
               "index": 0,
@@ -32,7 +35,15 @@ public class LlmChatCallerTests
             }
           ],
           "usage": { "prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150 },
-          "cost": 0.0042
+          "cost": 0.0042,
+          "edenai_metadata": {
+            "attempt": 3,
+            "attempts": [
+              { "provider": "google", "model": "google/gemini-3.6-flash", "status": 429 },
+              { "provider": "openai", "model": "openai/gpt-5-mini", "status": 502 },
+              { "provider": "anthropic", "model": "anthropic/claude-haiku-4-5", "status": 200 }
+            ]
+          }
         }
         """;
 
@@ -93,13 +104,81 @@ public class LlmChatCallerTests
         var (_, result) = await SendAsync(request);
 
         // The reply's own model is what came back, not the request's.
-        Assert.Equal("anthropic/claude-haiku-4-5", result.ServedModel);
+        Assert.Equal("claude-haiku-4-5", result.ServedModel);
         Assert.NotEqual(request.Model, result.ServedModel);
 
         // The endpoint's price and token counts came off the same reply.
         Assert.Equal(0.0042m, result.Usage.Cost);
         Assert.Equal(120, result.Usage.PromptTokens);
         Assert.Equal(30, result.Usage.CompletionTokens);
+    }
+
+    /// <summary>
+    /// A usable reply's line names the chain entry the endpoint reports serving it, in its <c>ServedBy</c> value, and
+    /// is a warning when that isn't the primary. Alerts read the log for that property and that text. Renaming
+    /// either silences them or floods them, and the code still builds. The canned reply's serving route sits at a
+    /// different place in each chain.
+    /// </summary>
+    /// <param name="chain">The model the call routes to, then its fallbacks.</param>
+    /// <param name="expected">The text the line names the entry by.</param>
+    /// <param name="level">The level the line is logged at.</param>
+    [Theory]
+    [InlineData(new[] { "anthropic/claude-haiku-4-5" }, "Primary", LogLevel.Information)]
+    [InlineData(new[] { "google/gemini-3.6-flash", "anthropic/claude-haiku-4-5", "openai/gpt-5-mini" }, "Fallback",
+        LogLevel.Warning)]
+    [InlineData(new[] { "google/gemini-3.6-flash", "openai/gpt-5-mini", "anthropic/claude-haiku-4-5" }, "LastFallback",
+        LogLevel.Warning)]
+    [InlineData(new[] { "google/gemini-3.6-flash", "openai/gpt-5-mini" }, "Unlisted", LogLevel.Warning)]
+    public async Task The_answered_line_names_the_chain_entry_that_served(
+        string[] chain, string expected, LogLevel level)
+    {
+        // A logger keeping every line the caller writes.
+        var logger = new RecordingLogger<LlmChatCaller>();
+
+        // An endpoint whose reply reports which route served it.
+        using var endpoint = new FakeChatEndpoint(CompletionJson, logger);
+
+        // Make a call routed down the chain.
+        await endpoint.Caller.CompleteTextAsync(Request(chain[1..], reasoningEffort: "low") with { Model = chain[0] });
+
+        // The line saying which entry answered.
+        var answered = Assert.Single(logger.Entries, entry => entry.Values.ContainsKey("ServedBy"));
+
+        // It names the entry by the text the alerts read.
+        Assert.Equal(expected, answered.Values["ServedBy"]?.ToString());
+
+        // It is logged at that entry's level.
+        Assert.Equal(level, answered.Level);
+    }
+
+    /// <summary>
+    /// Every request the chat stack sends, as the hosts register it, asks the endpoint to report the route that served
+    /// it. A request that doesn't ask gets replies that name no route, so every call logs as unreported and the alert
+    /// on the last fallback never fires.
+    /// </summary>
+    [Fact]
+    public async Task A_request_asks_the_endpoint_to_report_its_route()
+    {
+        // An endpoint that never answers, behind a request timeout far longer than the test.
+        await using var endpoint = new SilentChatEndpoint(requestTimeout: TimeSpan.FromMinutes(5));
+
+        // The caller's token, called off once the request is read.
+        using var cancellation = new CancellationTokenSource();
+
+        // Make the call under that token.
+        var call = endpoint.Caller.CompleteTextAsync(Request([], reasoningEffort: "low"), cancellation.Token);
+
+        // The head of the request as it reached the endpoint.
+        var head = await endpoint.FirstRequestHead.WaitAsync(TimeSpan.FromSeconds(10), cancellation.Token);
+
+        // Cancel the call.
+        await cancellation.CancelAsync();
+
+        // The call ends as that cancellation.
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+
+        // The request asked for the report.
+        Assert.Contains("x-edenai-metadata: enabled", head, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using MathComps.Infrastructure.Options;
 using MathComps.Infrastructure.Services.Ai;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenAI;
 using MsOptions = Microsoft.Extensions.Options.Options;
@@ -31,7 +32,8 @@ public sealed class FakeChatEndpoint : IDisposable
     /// Builds the endpoint answering every request with the given reply body.
     /// </summary>
     /// <param name="responseJson">The whole chat-completion body to answer with.</param>
-    public FakeChatEndpoint(string responseJson)
+    /// <param name="logger">The logger the caller writes each attempt to, or null to drop the lines.</param>
+    public FakeChatEndpoint(string responseJson, ILogger<LlmChatCaller>? logger = null)
     {
         // The client over a handler keeping each request and answering with the reply.
         _httpClient = new HttpClient(new RecordingHandler(responseJson, _requests));
@@ -57,7 +59,10 @@ public sealed class FakeChatEndpoint : IDisposable
 
         // The real caller over the OpenAI client.
         Caller = new LlmChatCaller(
-            openAIClient, new LlmSpendTracker(), NullLogger<LlmChatCaller>.Instance, MsOptions.Create(settings));
+            openAIClient,
+            new LlmSpendTracker(),
+            logger ?? NullLogger<LlmChatCaller>.Instance,
+            MsOptions.Create(settings));
     }
 
     /// <summary>
