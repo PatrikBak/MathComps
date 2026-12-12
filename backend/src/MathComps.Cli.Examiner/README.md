@@ -24,7 +24,7 @@ Each step sets its own `Model`, `FallbackModels`, `ReasoningEffort` and `MaxOutp
 
 Every step runs at `medium` effort except the math check, which runs a stronger model at `low`. A higher effort makes a step slower, and a turn waits for its slowest check.
 
-`FallbackModels` is the chain the provider walks when the primary never answers, which is the one failure the retry cannot cover. Make every hop a different vendor that takes a JSON schema and a system message. A sibling model shares the primary's outage, and a model the provider will not carry a system message to answers with the persona missing and calls it a success.
+`FallbackModels` is the chain the provider walks when the primary never answers, which is the one failure the retry cannot cover. Make every hop a different host that takes a JSON schema and a system message. Google's own API and Vertex count as one host, since both are Google's. Two hops on one host go down together, and a model the provider will not carry a system message to answers with the persona missing and calls it a success.
 
 ### Output
 
