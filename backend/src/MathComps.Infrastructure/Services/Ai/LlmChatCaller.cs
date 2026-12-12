@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using MathComps.Infrastructure.Options;
 using MathComps.Shared.Serialization;
@@ -22,7 +23,9 @@ namespace MathComps.Infrastructure.Services.Ai;
 /// after <see cref="JsonExtensions.DoubleControlEscapes"/> restores the commands the model wrote with one backslash
 /// before a letter JSON reads as a control character. A call that outlasts <see cref="LlmSettings.RequestTimeout"/>
 /// comes out as a <see cref="ModelTimeoutException"/>. Each reply's billed cost is folded into the spend tally as it
-/// lands, retries included, and each attempt is logged with its step, its model and how long it took.
+/// lands, retries included, and each attempt is logged with its step, its model and how long it took. A usable reply's
+/// line also says which <see cref="ChainLink"/> answered, read off the route the endpoint's request metadata reports
+/// serving it, and is a warning when that is anything but the primary.
 /// </summary>
 /// <remarks>
 /// The retry and the fallback chain cover different failures: a retry re-draws when a reply came back unusable,
@@ -218,10 +221,15 @@ public class LlmChatCaller(
                     // Read the result out of the reply, which throws when the reply is unusable.
                     var result = read(response);
 
+                    // Which entry of the chain answered, by the route the endpoint reports serving it.
+                    var servedBy = request.ServedBy(ReadServedRoute(response));
+
                     // The attempt that came back usable.
-                    logger.LogInformation(
-                        "Model step {Step} attempt {Attempt} on {Model} answered by {ServedModel} in {ElapsedMs} ms",
-                        request.StepName, attempt, request.Model, servedModel, stopwatch.ElapsedMilliseconds);
+                    logger.Log(
+                        AnsweredLevel(servedBy),
+                        "Model step {Step} attempt {Attempt} on {Model} answered by {ServedModel} ({ServedBy}) "
+                        + "in {ElapsedMs} ms",
+                        request.StepName, attempt, request.Model, servedModel, servedBy, stopwatch.ElapsedMilliseconds);
 
                     // Pair the result with what answered and everything this call billed, retries included.
                     return new ChatCallResult<TResult>(result, servedModel, accumulatedUsage);
@@ -314,6 +322,46 @@ public class LlmChatCaller(
         // Hand back what this attempt cost and consumed.
         return new ModelUsage(cost, promptTokens, completionTokens, reasoningTokens, cachedPromptTokens);
     }
+
+    /// <summary>
+    /// Reads the route that served a reply off the endpoint's request metadata. The metadata lists every attempt with
+    /// its route, and numbers the one that served from one. A reply the endpoint answers from its cache carries no
+    /// metadata.
+    /// </summary>
+    /// <param name="response">The reply whose raw body may carry the metadata.</param>
+    /// <returns>The route, in <c>vendor/model</c> form, or null when the reply reports none.</returns>
+    private static string? ReadServedRoute(ChatResponse response)
+    {
+        // The metadata is read through Patch, the SDK's sanctioned hook for fields it doesn't model; SCME0001 marks it
+        // experimental, so the suppression is scoped to this method.
+#pragma warning disable SCME0001
+
+        // A reply naming no serving attempt reports no route.
+        if (response.RawRepresentation is not ChatCompletion completion
+            || !completion.Patch.TryGetValue("$.edenai_metadata.attempt"u8, out int attempt)
+            || attempt < 1)
+            return null;
+
+        // Where the serving attempt's route sits in the reply.
+        var routePath = Encoding.UTF8.GetBytes($"$.edenai_metadata.attempts[{attempt - 1}].model");
+
+        // The route, when the reply names one there.
+        return completion.Patch.TryGetValue(routePath, out string? route) ? route : null;
+#pragma warning restore SCME0001
+    }
+
+    /// <summary>
+    /// The level a usable reply is logged at: a warning when anything but the primary answered, or when the reply
+    /// doesn't say, since a model other than the one the call was routed to may then have answered it.
+    /// </summary>
+    /// <param name="servedBy">The entry of the chain that answered.</param>
+    /// <returns>The level.</returns>
+    private static LogLevel AnsweredLevel(ChainLink servedBy) => servedBy switch
+    {
+        ChainLink.Primary => LogLevel.Information,
+        ChainLink.Fallback or ChainLink.LastFallback or ChainLink.Unlisted or ChainLink.Unreported => LogLevel.Warning,
+        _ => throw new ArgumentOutOfRangeException(nameof(servedBy), servedBy, "Unknown chain link."),
+    };
 
     /// <summary>
     /// Builds the OpenAI request options carrying the call's reasoning level and its fallback chain. The level rides in

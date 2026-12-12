@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using MathComps.Infrastructure.Extensions;
 using MathComps.Infrastructure.Options;
 using MathComps.Infrastructure.Services.Ai;
@@ -12,7 +13,8 @@ namespace MathComps.Infrastructure.Tests.TestInfrastructure;
 /// <summary>
 /// A stand-in for a chat endpoint that takes every connection on a loopback port and never answers on it. The chat
 /// caller is registered against it the way the hosts register theirs, so its SDK client is configured as production's
-/// is. The caller retries failures, and each attempt opens a connection of its own.
+/// is. The caller retries failures, and each attempt opens a connection of its own. The endpoint reads the head of
+/// the first request it is sent: its request line and headers.
 /// </summary>
 public sealed class SilentChatEndpoint : IAsyncDisposable
 {
@@ -37,6 +39,13 @@ public sealed class SilentChatEndpoint : IAsyncDisposable
     private readonly TaskCompletionSource _firstConnection = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
+    /// Completes with the head of the caller's first request, its request line and headers as sent, or fails when the
+    /// connection breaks before the head is in.
+    /// </summary>
+    private readonly TaskCompletionSource<string> _firstRequestHead =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
     /// The endpoint's shutdown signal, cancelled as its disposal begins.
     /// </summary>
     private readonly CancellationTokenSource _shutdown = new();
@@ -50,6 +59,11 @@ public sealed class SilentChatEndpoint : IAsyncDisposable
     /// The registration the caller comes from.
     /// </summary>
     private readonly ServiceProvider _provider;
+
+    /// <summary>
+    /// The read of the first request's head, running until the head is in or the endpoint's disposal begins.
+    /// </summary>
+    private Task _readingFirstHead = Task.CompletedTask;
 
     /// <summary>
     /// Opens the port and registers the chat caller against it, with retries on.
@@ -109,6 +123,9 @@ public sealed class SilentChatEndpoint : IAsyncDisposable
     /// </summary>
     public Task FirstConnection => _firstConnection.Task;
 
+    /// <inheritdoc cref="_firstRequestHead" path="/summary"/>
+    public Task<string> FirstRequestHead => _firstRequestHead.Task;
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
@@ -117,6 +134,9 @@ public sealed class SilentChatEndpoint : IAsyncDisposable
 
         // Wait for the loop to end, since the loop may ask the port for a connection until then.
         await _accepting;
+
+        // Wait for the read of the first request's head to end, since the connection it reads is dropped below.
+        await _readingFirstHead;
 
         // Close the port.
         _listener.Stop();
@@ -147,17 +167,66 @@ public sealed class SilentChatEndpoint : IAsyncDisposable
                 // The next connection the caller opens.
                 var connection = await _listener.AcceptTcpClientAsync(_shutdown.Token);
 
-                // Hold it, never reading or answering.
+                // Hold it, never answering.
                 lock (_gate)
                     _connections.Add(connection);
 
                 // Mark the first connection as taken.
-                _firstConnection.TrySetResult();
+                var isFirst = _firstConnection.TrySetResult();
+
+                // Read the head of the request the first connection carries.
+                if (isFirst)
+                    _readingFirstHead = ReadHeadAsync(connection);
             }
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
             // The endpoint is being disposed.
+        }
+    }
+
+    /// <summary>
+    /// Reads the head of the request a connection carries, up to the blank line ending it, never answering it.
+    /// </summary>
+    /// <param name="connection">The connection the request arrives on.</param>
+    /// <returns>A task that completes once the head is in, the connection ends or the endpoint is disposed.</returns>
+    private async Task ReadHeadAsync(TcpClient connection)
+    {
+        // The request text read so far.
+        var head = new StringBuilder();
+
+        // Room for one read off the connection.
+        var buffer = new byte[1024];
+
+        // Read the head, handing it over however the read ends.
+        try
+        {
+            // One read at a time, until the blank line ending the head.
+            while (!head.ToString().Contains("\r\n\r\n", StringComparison.Ordinal))
+            {
+                // The next bytes the caller sent.
+                var read = await connection.GetStream().ReadAsync(buffer, _shutdown.Token);
+
+                // A connection the caller closed carries no more of the head.
+                if (read == 0)
+                    break;
+
+                // Add the bytes to the head, which HTTP writes in ASCII.
+                head.Append(Encoding.ASCII.GetString(buffer, 0, read));
+            }
+
+            // Hand the head over.
+            _firstRequestHead.TrySetResult(head.ToString());
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+            // The endpoint is disposed before the head is in.
+            _firstRequestHead.TrySetCanceled();
+        }
+        catch (IOException exception)
+        {
+            // The connection breaks before the head is in.
+            _firstRequestHead.TrySetException(exception);
         }
     }
 }
