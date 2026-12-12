@@ -451,7 +451,9 @@
         "Jeden človek by mal súťažiť len s jedným účtom, prosíme o férovosť.",
         "Časomiera pokrýva aj riešenie, aj písanie si s Mathildou. Rátaj s tým, že sa snaží o presnosť na úkor rýchlosti.",
         "S Mathildou sa môžeš rozprávať dlho, ale počet správ aj dĺžka jednej správy sú z pochopiteľných dôvodov obmedzené.",
-        "Body udeľujeme za všetky tvoje konverzácie k danej úlohe dokopy. Hodnotí človek, ktorý vidí celú konverzáciu.",
+        "Body udeľujeme za všetky tvoje konverzácie k danej úlohe dokopy. Poslanie riešenia Mathilde sa počíta ako odovzdanie. Celú konverzáciu si prečíta človek a podľa nej hodnotí.",
+        "Ak už máš riešenie, pošli ho Mathilde celé v jednej správe. Posielanie po častiach ti samo osebe body neuberie, ale za bod, ku ktorému ťa dovedú až jej otázky, dostaneš pol boda.",
+        "Keď Mathilda napíše, že už nemá ďalšie otázky, nie je to hodnotenie. Hodnotí len človek.",
         "Mathilda má tvoje riešenie skontrolovať a pomôcť ti, nie ho vyriešiť za teba. Pokusy vymámiť z nej celé riešenie bez práce hodnotené nebudú.",
         "Úlohy prosím nezdieľaj, kým sa súťaž neuzavrie, nech tým nepokazíš zážitok ostatným.",
         "Nesnaž sa Mathildu hacknúť ani ju prinútiť, aby ti niečo naprogramovala alebo dala recept na polievku. Takéto pokusy končia diskvalifikáciou."
@@ -465,7 +467,7 @@
     "selfAssessmentNote": "Číta to človek, ktorý bude úlohu hodnotiť. Upravovať sa dá, kým ti beží čas, a ešte pol hodiny po jeho skončení.",
     "selfAssessmentPracticeNote": "V skutočnej súťaži toto bude čítať hodnotiteľ. Takéto poznámky sa dajú upravovať, kým ti beží čas, a ešte pol hodiny po jeho skončení.",
     "selfAssessmentPrompt": "Ak chceš, nechaj nám komentár k svojmu riešeniu 😀",
-    "solutionInput": "Riešenie môžeš napísať sem, alebo ho aj s obrázkami odfotiť. Na počítači si fotky pošleš z mobilu cez QR kód. Text prečítaný z fotky si pred odoslaním skontroluj.",
+    "solutionInput": "Riešenie môžeš napísať sem, alebo ho aj s obrázkami odfotiť. Napísanie riešenia sem sa počíta ako odovzdanie. Na počítači si fotky pošleš z mobilu cez QR kód. Text prečítaný z fotky si pred odoslaním skontroluj.",
     "standing": {
       "running": "súťažíš, ostáva {clock}"
     },
