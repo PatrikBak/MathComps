@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { TurnBody } from '@/components/domain/defense/TurnBody'
 import { Modal } from '@/components/shared/components/Modal'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
+import { ScrollRegion } from '@/components/shared/components/ScrollRegion'
 import { cn } from '@/components/shared/utils/css-utils'
 import { formatDurationMs } from '@/components/shared/utils/duration-utils'
 
@@ -55,7 +56,9 @@ export function TurnAttemptsModal({ attempts, isAddressChecked, onClose }: TurnA
       align="top"
       className="flex max-w-4xl flex-col sm:max-h-[85vh]"
     >
-      <div className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {/* The drafts. The box reaches into the panel's padding and pads back the same, which keeps the focus ring
+          off the text and the text in line with the title */}
+      <ScrollRegion label={t('drafts')} className="scrollbar-visible -ml-2 flex-1 pl-2">
         {/* What the reply took and cost altogether, on a run that had to be redrafted. A lone draft is the
             whole run, so its own line already says this */}
         {drafts.length > 1 && (
@@ -80,7 +83,7 @@ export function TurnAttemptsModal({ attempts, isAddressChecked, onClose }: TurnA
             />
           ))}
         </div>
-      </div>
+      </ScrollRegion>
     </Modal>
   )
 }

@@ -506,6 +506,7 @@
     "attempts": {
       "attempt": "Draft {index}",
       "cost": "Cost",
+      "drafts": "Drafts",
       "fallback": "fallback",
       "open": "Read the drafts behind this reply ({draftCount})",
       "rejected": "sent back",
