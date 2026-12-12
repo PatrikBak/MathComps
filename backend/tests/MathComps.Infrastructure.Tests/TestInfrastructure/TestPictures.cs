@@ -13,7 +13,7 @@ public static class TestPictures
     /// <param name="relativePath">The fixture's path under <c>Fixtures/Images</c>.</param>
     /// <returns>The fixture's absolute path.</returns>
     public static string Fixture(string relativePath) =>
-        Path.Combine(AppContext.BaseDirectory, "Fixtures", "Images", relativePath);
+        TestFixtures.PathOf("Images", relativePath);
 
     /// <summary>
     /// Builds an image file of one colour.
