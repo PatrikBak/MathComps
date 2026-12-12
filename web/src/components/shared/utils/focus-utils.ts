@@ -54,8 +54,9 @@ export function focusTextField(target: HTMLInputElement | HTMLTextAreaElement | 
 }
 
 /**
- * Puts focus on an element on the reader's behalf as it appears, only when the focus was dropped: the control that
- * held it went away, leaving it on the page's body. Passed as a ref.
+ * Puts focus on an element on the reader's behalf as it appears, whenever focus rests on the page's body: after the
+ * control holding it went away, and also on a page where the reader has focused nothing. Passed as a ref, it suits an
+ * element only a press brings onto the page, since one appearing by itself takes the focus from an idle reader.
  *
  * @param target - The element; null for none, which leaves focus where it is.
  */
