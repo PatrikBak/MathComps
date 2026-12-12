@@ -74,7 +74,7 @@ export const MENU_PAIRS: readonly Pair[] = [
     'text-muted-foreground': 'CommentItem',
     'text-brand-light': 'CommentItem, CommentSection',
     'text-link': 'CommentItem',
-    'text-focus-light': 'CommentItem',
+    'text-focus-light': 'ReactionControl',
     'text-error-light': 'CommentSection',
   }),
   ...on(SOLID, 'icon', {
