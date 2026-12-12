@@ -73,8 +73,8 @@ function Chip({ children, truncate }: { children: React.ReactNode; truncate?: bo
   return (
     <span
       className={cn(
-        'inline-flex items-center px-1.5 py-0.5 rounded text-xs text-muted-foreground bg-wash',
-        truncate ? 'truncate' : 'flex-shrink-0'
+        'inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs text-muted-foreground bg-wash',
+        truncate ? 'truncate' : 'shrink-0'
       )}
     >
       {children}
@@ -277,7 +277,7 @@ export function CompetitionBrowserModal({
                   <span className="flex items-center gap-2 min-w-0">
                     {/* Color dot for visual grouping */}
                     <span
-                      className="inline-block h-2 w-2 rounded-full flex-shrink-0"
+                      className="inline-block h-2 w-2 rounded-full shrink-0"
                       style={{ backgroundColor: hueColor(hue) }}
                     />
 
@@ -291,7 +291,7 @@ export function CompetitionBrowserModal({
                       </Chip>
                     ))}
                   </span>
-                  <span className="text-xs text-muted tabular-nums flex-shrink-0">
+                  <span className="text-xs text-muted tabular-nums shrink-0">
                     {competition.problemCount}
                   </span>
                 </button>

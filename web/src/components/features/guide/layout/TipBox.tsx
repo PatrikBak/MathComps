@@ -83,7 +83,7 @@ export default function TipBox({ children, variant, label }: TipBoxProps) {
   return (
     <div className={tipBoxVariants({ variant })}>
       <div className="flex items-start gap-3">
-        <div className={cn(scheme.accentColor, 'mt-0.5 flex-shrink-0')}>{scheme.iconNode}</div>
+        <div className={cn(scheme.accentColor, 'mt-0.5 shrink-0')}>{scheme.iconNode}</div>
         <div className="flex-1 min-w-0">
           <GuideHeading level="h4" className={cn('mb-1 text-sm sm:text-base', scheme.accentColor)}>
             {label ?? scheme.label}

@@ -32,7 +32,7 @@ export function BulletList({ items, className, itemClassName }: BulletListProps)
         >
           {/* Disc marker */}
           <Circle
-            className="mt-[6px] flex-shrink-0 text-muted sm:mt-[8px]"
+            className="mt-[6px] shrink-0 text-muted sm:mt-[8px]"
             size={8}
             fill="currentColor"
           />

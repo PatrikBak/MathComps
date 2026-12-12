@@ -51,7 +51,7 @@ export function ToolbarButton({
               'enabled:hover:bg-hover data-open:bg-hover',
             ]
           : [
-              'h-7 justify-center gap-1.5 rounded text-xs text-muted',
+              'h-7 justify-center gap-1.5 rounded-sm text-xs text-muted',
               'enabled:hover:bg-hover enabled:hover:text-foreground',
               'aria-pressed:bg-brand/tint aria-pressed:text-brand-light',
               'aria-pressed:enabled:hover:bg-brand/tint-strong',

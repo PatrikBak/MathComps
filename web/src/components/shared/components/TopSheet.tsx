@@ -87,7 +87,7 @@ export function TopSheet({
             )}
           >
             {/* Header */}
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-hairline px-6 py-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-hairline px-6 py-4">
               <DialogTitle as="div">{title}</DialogTitle>
               <Button
                 variant="ghost"
@@ -104,7 +104,7 @@ export function TopSheet({
 
             {/* Footer */}
             {footer !== null && (
-              <div className="flex-shrink-0 border-t border-hairline px-6 py-4">{footer}</div>
+              <div className="shrink-0 border-t border-hairline px-6 py-4">{footer}</div>
             )}
           </DialogPanel>
         </TransitionChild>

@@ -11,7 +11,7 @@ import { CompetitionClock } from './CompetitionClock'
  * How each press sits: quiet words beside the reading they act on, since none of them is pressed more than
  * once in an entry and the clock is the only part worth a glance while it runs.
  */
-const ACTION_CLASS = 'rounded text-sm text-muted transition-colors hover:text-foreground'
+const ACTION_CLASS = 'rounded-sm text-sm text-muted transition-colors hover:text-foreground'
 
 /**
  * Props for the {@link CompetitionStandingStrip}.

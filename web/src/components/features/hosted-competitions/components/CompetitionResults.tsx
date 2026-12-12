@@ -356,7 +356,7 @@ function CellValue({ cell }: CellValueProps) {
     case 'pending':
       return (
         <span
-          className="inline-flex min-h-6 min-w-7 items-center justify-center rounded px-1 text-muted outline-1 -outline-offset-1 outline-dashed outline-hairline-strong sm:min-w-9"
+          className="inline-flex min-h-6 min-w-7 items-center justify-center rounded-sm px-1 text-muted outline-1 -outline-offset-1 outline-dashed outline-hairline-strong sm:min-w-9"
           title={t('pendingCell')}
         >
           ?

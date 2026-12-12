@@ -283,7 +283,7 @@ export function CommentItem({
         )}
 
         {/* Avatar */}
-        <div className="flex-shrink-0 z-10">
+        <div className="shrink-0 z-10">
           <UserAvatarImage
             imageUrl={avatarUrl}
             altText={tComments('avatarAlt', { author: authorName })}

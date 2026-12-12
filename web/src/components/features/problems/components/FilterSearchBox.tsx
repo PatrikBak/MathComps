@@ -75,7 +75,7 @@ function TipsAndTricks() {
     <Tooltip content={tooltipContent} placement="left">
       <button
         type="button"
-        className="cursor-help rounded p-1 text-muted transition-colors hover:bg-hover hover:text-warning-light"
+        className="cursor-help rounded-sm p-1 text-muted transition-colors hover:bg-hover hover:text-warning-light"
         aria-label={t('title')}
       >
         <Lightbulb className="h-4 w-4" />
@@ -144,7 +144,7 @@ export function FilterSearchBox({ filters, onFiltersChange }: FilterSearchBoxPro
           <button
             type="button"
             onClick={handleClearSearch}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded text-muted hover:text-foreground"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm text-muted hover:text-foreground"
             aria-label={t('search.clear')}
             title={t('search.clear')}
           >

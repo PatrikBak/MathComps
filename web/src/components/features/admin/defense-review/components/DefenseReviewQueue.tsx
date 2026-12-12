@@ -142,7 +142,7 @@ export function DefenseReviewQueue() {
       </div>
 
       {/* The filter bar, stuck under the site header */}
-      <div className="sticky-below-header -mx-1 px-1 py-2 backdrop-blur">
+      <div className="sticky-below-header -mx-1 px-1 py-2 backdrop-blur-sm">
         <DefenseReviewFilterBar
           filter={filter}
           onFieldChange={setField}

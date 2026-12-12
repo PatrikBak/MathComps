@@ -23,7 +23,7 @@ export function LibraryFrame({ children }: LibraryFrameProps) {
     <div className="fixed inset-0 text-muted-foreground">
       <div className="flex h-full flex-col">
         {/* Room for the site's header */}
-        <div className="h-14 sm:h-16 lg:h-20 flex-shrink-0" />
+        <div className="h-14 sm:h-16 lg:h-20 shrink-0" />
 
         {/* The library */}
         <main className="mx-auto w-full max-w-7xl flex-1 overflow-hidden p-2 sm:p-3 lg:p-8">
@@ -59,13 +59,13 @@ export function LibraryColumns({ sidebar, bar, list }: LibraryColumnsProps) {
       {/* Problems */}
       <div className="flex flex-col overflow-hidden">
         {/* The bar */}
-        <div className="mb-2 sm:mb-4 lg:mb-6 flex-shrink-0">{bar}</div>
+        <div className="mb-2 sm:mb-4 lg:mb-6 shrink-0">{bar}</div>
 
         {/* The list */}
         <div className="relative flex-1 overflow-hidden">{list}</div>
 
         {/* The mark closing the list */}
-        <div className="flex h-3 sm:h-4 lg:h-6 flex-shrink-0 items-end justify-center">
+        <div className="flex h-3 sm:h-4 lg:h-6 shrink-0 items-end justify-center">
           <div className="h-1 w-8 rounded-full bg-wash-strong" />
         </div>
       </div>

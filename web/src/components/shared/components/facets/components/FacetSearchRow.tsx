@@ -89,7 +89,7 @@ export function FacetSearchRow({
             type="button"
             onClick={handleClear}
             className={cn(
-              'absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 rounded text-muted hover:text-foreground',
+              'absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 rounded-sm text-muted hover:text-foreground',
               'transition-colors'
             )}
             aria-label={tFilters('clearSearch', { name: title.toLowerCase() })}

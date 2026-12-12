@@ -52,7 +52,7 @@ export function CollapsibleChipGroup({ chips, logic }: CollapsibleChipGroupProps
 
         {/* The way to see the rest, or to fold them back */}
         {shouldCollapse && (
-          <span className="inline-flex flex-shrink-0 items-center">
+          <span className="inline-flex shrink-0 items-center">
             <ExpandCollapseButton
               isExpanded={isExpanded}
               hiddenCount={hiddenCount}
@@ -160,7 +160,7 @@ function JoinedChips({ chips, logic }: JoinedChipsProps) {
                 className={cn(
                   'mx-1.5 inline-flex items-center justify-center px-1.5 py-0.5',
                   'text-[11px] leading-none font-medium text-focus-light',
-                  'rounded transition-colors hover:bg-focus/tint hover:text-focus-tint'
+                  'rounded-sm transition-colors hover:bg-focus/tint hover:text-focus-tint'
                 )}
               >
                 {LOGIC_SYMBOLS[logic.mode]}

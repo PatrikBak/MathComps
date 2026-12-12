@@ -65,7 +65,7 @@ function GroupSortButton({ sortMode, onCycle }: GroupSortButtonProps) {
       onClick={onCycle}
       // Out of the tab order, the same ordering being cycled from the keyboard on the heading itself
       tabIndex={-1}
-      className="shrink-0 p-1 rounded hover:bg-hover text-muted hover:text-foreground transition-colors"
+      className="shrink-0 p-1 rounded-sm hover:bg-hover text-muted hover:text-foreground transition-colors"
       title={label}
       aria-label={label}
     >

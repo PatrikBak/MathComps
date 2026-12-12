@@ -382,7 +382,7 @@ export const RichMathEditorRenderer = memo(function RichMathEditorRenderer({
           </pre>
         ),
         code: ({ children }) => (
-          <code className="bg-wash px-1 py-0.5 rounded text-xs text-brand-light font-mono">
+          <code className="bg-wash px-1 py-0.5 rounded-sm text-xs text-brand-light font-mono">
             {/* The newline that closed the fence would render as a blank last line; inline
                 code has none to lose. */}
             {typeof children === 'string' ? children.replace(/\n$/, '') : children}
@@ -483,7 +483,7 @@ export const RichMathEditorRenderer = memo(function RichMathEditorRenderer({
           // Bail to a labelled error placeholder when there is no address to load
           if (!parsedSrc || !resolvedSrc) {
             return (
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-wash rounded text-xs text-muted italic">
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-wash rounded-sm text-xs text-muted italic">
                 🖼️ {alt || t('imageAlt')}
               </span>
             )

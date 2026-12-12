@@ -121,7 +121,7 @@ function SelectPanel({ open, triggerElement, options }: SelectPanelProps) {
         return (
           <ListboxOption key={option.value} value={option.value} as={SelectOptionRow}>
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              {Icon && <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" />}
+              {Icon && <Icon className="h-4 w-4 text-muted-foreground shrink-0" />}
               <SelectOptionLabel>{option.label}</SelectOptionLabel>
             </div>
           </ListboxOption>

@@ -88,7 +88,7 @@ export default function AdminTestPanel() {
 
         {/* Render the outcome once a call has returned */}
         {result && (
-          <pre className="mt-3 overflow-x-auto rounded bg-wash p-3 text-xs">
+          <pre className="mt-3 overflow-x-auto rounded-sm bg-wash p-3 text-xs">
             {result.success
               ? JSON.stringify(result.data, null, 2)
               : `${result.error.statusCode ?? ''} ${result.error.errorCode ?? ''} — ${result.error.message}`}

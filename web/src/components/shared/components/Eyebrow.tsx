@@ -50,7 +50,7 @@ export function Eyebrow({ children, href, size, className }: EyebrowProps) {
       href={href}
       className={cn(
         eyebrowVariants({ size }),
-        'rounded px-1 py-1 -mx-1 -my-1 hover:opacity-dim transition-opacity',
+        'rounded-sm px-1 py-1 -mx-1 -my-1 hover:opacity-dim transition-opacity',
         className
       )}
     >

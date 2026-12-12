@@ -185,7 +185,7 @@ export default function ProfilePageContent() {
             {/* Clickable avatar container */}
             <div className="relative group cursor-pointer" onClick={avatarPicker.open}>
               {/* Avatar gradient */}
-              <div className="avatar-glow absolute -inset-0.5 rounded-full opacity-dim group-hover:opacity-100 transition duration-200 blur"></div>
+              <div className="avatar-glow absolute -inset-0.5 rounded-full opacity-dim group-hover:opacity-100 transition duration-200 blur-sm"></div>
 
               {/* Avatar image */}
               <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full ring-4 ring-background overflow-hidden bg-surface">

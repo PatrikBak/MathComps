@@ -31,7 +31,7 @@ function FixedControl({ name, width }: FixedControlProps) {
     <button
       type="button"
       style={{ width }}
-      className="h-8 shrink-0 overflow-hidden whitespace-nowrap rounded bg-wash-strong text-xs"
+      className="h-8 shrink-0 overflow-hidden whitespace-nowrap rounded-sm bg-wash-strong text-xs"
     >
       {name}
     </button>
@@ -88,7 +88,7 @@ function FittedRowSection({ row, isWide }: FittedRowSectionProps) {
           type="number"
           value={width}
           onChange={(event) => setWidth(Number(event.target.value))}
-          className="w-24 rounded bg-wash px-2 py-1"
+          className="w-24 rounded-sm bg-wash px-2 py-1"
         />
       </div>
       <div
@@ -96,7 +96,7 @@ function FittedRowSection({ row, isWide }: FittedRowSectionProps) {
         role="group"
         aria-label={HARNESS_COPY.row}
         style={{ width, padding: ROW_PADDING_PX, columnGap: ROW_GAP_PX }}
-        className="flex overflow-hidden rounded bg-wash"
+        className="flex overflow-hidden rounded-sm bg-wash"
       >
         {standing.map((control) => (
           <FixedControl key={control.name} name={control.name} width={widthOf(control)} />

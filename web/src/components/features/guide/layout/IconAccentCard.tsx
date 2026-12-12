@@ -57,7 +57,7 @@ export function IconAccentCard({ id, meta, iconSize, title, children }: IconAcce
     <div id={id} className="rounded-xl border border-hairline bg-card p-4 sm:p-5">
       {/* Icon + title row */}
       <div className="mb-3 flex items-center gap-3">
-        <div className={cn('flex-shrink-0 p-2 sm:p-2.5 rounded-lg', ICON_TILE_CLASS[meta.accent])}>
+        <div className={cn('shrink-0 p-2 sm:p-2.5 rounded-lg', ICON_TILE_CLASS[meta.accent])}>
           <Icon size={iconSize} />
         </div>
         <GuideHeading level="h4">{title}</GuideHeading>
