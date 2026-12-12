@@ -584,10 +584,10 @@ internal static class HostedGrading
     public sealed record EntryWindow(DateTimeOffset StartedAt, DateTimeOffset EndedAt)
     {
         /// <summary>
-        /// Whether a conversation started at an instant is one the entry counts.
+        /// Whether an instant falls inside the window, which is what makes it count for the entry.
         /// </summary>
-        /// <param name="startedAt">When the conversation started.</param>
-        /// <returns>Whether it started inside the window.</returns>
-        public bool Holds(DateTimeOffset startedAt) => startedAt >= StartedAt && startedAt < EndedAt;
+        /// <param name="at">The instant asked about.</param>
+        /// <returns>Whether it is inside the window.</returns>
+        public bool Holds(DateTimeOffset at) => at >= StartedAt && at < EndedAt;
     }
 }

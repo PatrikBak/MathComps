@@ -1,5 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
 using MathComps.Domain.Contracts.Defense;
 using MathComps.Domain.EfCoreEntities;
+using MathComps.Domain.Localization;
+using MathComps.Infrastructure.Services.Localization;
 
 namespace MathComps.Infrastructure.Services.Defense;
 
@@ -10,14 +13,35 @@ namespace MathComps.Infrastructure.Services.Defense;
 internal static class DefenseInputs
 {
     /// <summary>
-    /// Throws when a required input is missing or blank.
+    /// Settles the text of a student's message: the site's own line when they asked for a hint, and what they typed
+    /// otherwise.
     /// </summary>
-    /// <param name="value">The required input to check.</param>
-    public static void EnsureNotBlank(string value)
+    /// <param name="content">What the student typed, null when they typed nothing.</param>
+    /// <param name="photoIds">The photos the message carries, null when it carries none.</param>
+    /// <param name="isHintClick">Whether they sent the message by asking for a hint.</param>
+    /// <param name="language">The language the student works in, which the hint line is written in.</param>
+    /// <returns>The message's text.</returns>
+    /// <exception cref="DefenseHintClickCarriesContentException">Thrown when a hint click carries text or photos.</exception>
+    /// <exception cref="DefenseMessageEmptyException">Thrown when a typed message is missing or blank.</exception>
+    public static string ResolveMessageText(
+        string? content, IReadOnlyList<Guid>? photoIds, bool isHintClick, Language language)
     {
-        // Null (a missing JSON field), empty, or whitespace-only is a bad request, not a server fault.
-        if (string.IsNullOrWhiteSpace(value))
-            throw new DefenseMessageEmptyException();
+        // A hint click has nothing of its own to say or show
+        if (isHintClick)
+        {
+            // A blank text and an empty list count as nothing
+            if (!string.IsNullOrWhiteSpace(content) || photoIds is { Count: > 0 })
+                throw new DefenseHintClickCarriesContentException();
+
+            // The site words the click itself
+            return new LocalizedCopy(language, "defense").Format("hintRequest");
+        }
+
+        // A typed message has to hold something
+        EnsureNotBlank(content);
+
+        // What the student typed
+        return content;
     }
 
     /// <summary>
@@ -73,5 +97,16 @@ internal static class DefenseInputs
             default:
                 throw new DefenseMessageEmptyException();
         }
+    }
+
+    /// <summary>
+    /// Throws when a required input is missing or blank.
+    /// </summary>
+    /// <param name="value">The required input to check.</param>
+    private static void EnsureNotBlank([NotNull] string? value)
+    {
+        // A value left out, empty, or whitespace-only is a bad request, not a server fault.
+        if (string.IsNullOrWhiteSpace(value))
+            throw new DefenseMessageEmptyException();
     }
 }

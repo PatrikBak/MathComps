@@ -72,7 +72,12 @@ public class ConversationReviewService(
                 Turns = session.Turns
                     .OrderBy(turn => turn.Sequence)
                     .Select(turn => new DefenseTurnDto(
-                        turn.Id, turn.Role, turn.Content, turn.CreatedAt, photoFiles.LinksFor(turn.Photos)))
+                        turn.Id,
+                        turn.Role,
+                        turn.Content,
+                        turn.CreatedAt,
+                        photoFiles.LinksFor(turn.Photos),
+                        turn.IsHintClick))
                     .ToList(),
                 Attempts = session.Turns
                     .SelectMany(turn => turn.Attempts)

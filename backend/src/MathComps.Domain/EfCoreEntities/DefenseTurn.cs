@@ -38,6 +38,12 @@ public class DefenseTurn
     public required int Sequence { get; set; }
 
     /// <summary>
+    /// Whether the student sent the turn by asking for a hint rather than typing a message, so its content is the
+    /// site's own line for that request. Only a student's turn can be one, and only while a hint was on offer.
+    /// </summary>
+    public bool IsHintClick { get; set; }
+
+    /// <summary>
     /// Every reply the examiner drafted on its way to this turn; empty on a candidate's turn, and on an examiner turn
     /// recorded before the drafts were kept.
     /// </summary>

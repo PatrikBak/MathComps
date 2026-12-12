@@ -1837,6 +1837,10 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
             e.HasIndex(turn => new { turn.SessionId, turn.Sequence })
              .IsUnique()
              .HasDatabaseName("ix_defense_turn_session_id_sequence");
+
+            // Only a student can ask for a hint, so the examiner's turns are never hint clicks
+            e.ToTable(t => t.HasCheckConstraint(
+                "ck_defense_turn_hint_click_is_candidate", "\"is_hint_click\" = false OR \"role\" = 'candidate'"));
         });
 
         #endregion DefenseTurn

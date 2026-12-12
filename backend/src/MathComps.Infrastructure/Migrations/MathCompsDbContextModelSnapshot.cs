@@ -691,6 +691,10 @@ namespace MathComps.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("IsHintClick")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hint_click");
+
                     b.Property<TranscriptRole>("Role")
                         .HasColumnType("transcript_role")
                         .HasColumnName("role");
@@ -713,7 +717,10 @@ namespace MathComps.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_defense_turn_session_id_sequence");
 
-                    b.ToTable("defense_turns", (string)null);
+                    b.ToTable("defense_turns", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_defense_turn_hint_click_is_candidate", "\"is_hint_click\" = false OR \"role\" = 'candidate'");
+                        });
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.DefenseTurnAttempt", b =>

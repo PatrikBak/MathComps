@@ -36,14 +36,21 @@ public interface IDefenseSessionService
 
     /// <summary>
     /// Continues a session with the student's next message, with the photos it carries, and the examiner's reply to it.
+    /// A message sent as a hint click has no text of its own: the site writes it, in the student's language. Where
+    /// the examiner's last reply ended the conversation no hint is on offer, so the click goes in as a plain message.
     /// </summary>
     /// <param name="userId">The user the session must belong to.</param>
     /// <param name="sessionId">The session to continue.</param>
-    /// <param name="request">The student's next message and the photos it carries.</param>
+    /// <param name="request">The student's next message, the photos it carries and whether it is a hint click.</param>
+    /// <param name="language">The language the student works in, which a hint click's line is written in.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The session with the two appended turns.</returns>
     Task<DefenseSessionDto> ContinueAsync(
-        Guid userId, Guid sessionId, ContinueDefenseRequest request, CancellationToken cancellationToken = default);
+        Guid userId,
+        Guid sessionId,
+        ContinueDefenseRequest request,
+        Language language,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists a user's sessions against one target, most recently active first, each with its turns.
@@ -53,6 +60,17 @@ public interface IDefenseSessionService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The user's sessions against that target.</returns>
     Task<IReadOnlyList<DefenseSessionDto>> ListAsync(
+        Guid userId, DefenseTarget target, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says whether a hint the student asks for now would cost them points, which it does while they are graded on
+    /// what the target names and their entry still counts what they send.
+    /// </summary>
+    /// <param name="userId">The student.</param>
+    /// <param name="target">What the conversation defends.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Whether a hint costs points right now.</returns>
+    Task<bool> HintCostsPointsAsync(
         Guid userId, DefenseTarget target, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -126,6 +144,15 @@ public sealed class DefenseMessageTooLongException()
 public sealed class DefenseMessageEmptyException()
     : MathCompsException(
         "The message is empty",
+        RefusalKind.Invalid,
+        LogLevel.Error);
+
+/// <summary>
+/// Thrown when a hint click carries text or photos, which <see cref="StartDefenseRequest.IsHintClick"/> rules out.
+/// </summary>
+public sealed class DefenseHintClickCarriesContentException()
+    : MathCompsException(
+        "A hint click carries nothing of its own",
         RefusalKind.Invalid,
         LogLevel.Error);
 

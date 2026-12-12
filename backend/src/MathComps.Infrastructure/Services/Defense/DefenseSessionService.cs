@@ -68,13 +68,16 @@ public class DefenseSessionService(
         // timestamp for the session and its seed turns.
         var seededAt = DateTimeOffset.UtcNow;
 
-        // Every field a start needs must be present and non-blank; a missing one (null through JSON) or a blank one
-        // is a bad request, not a server fault.
+        // What the student defends must be named; a start that names nothing is a bad request, not a server fault.
         DefenseInputs.EnsureTargetPresent(start.Request.Target);
-        DefenseInputs.EnsureNotBlank(start.Request.Content);
+
+        // What the student's first message says, the site's own line when they asked for a hint. A click carrying text
+        // or photos, and a typed message that is blank, are refused.
+        var content = DefenseInputs.ResolveMessageText(
+            start.Request.Content, start.Request.PhotoIds, start.Request.IsHintClick, start.Language);
 
         // Bound the student's message before doing anything with it.
-        DefenseInputs.EnsureWithinLength(start.Request.Content, _limits.MaxCandidateChars);
+        DefenseInputs.EnsureWithinLength(content, _limits.MaxCandidateChars);
 
         // Cap the photos the message carries.
         DefenseInputs.EnsureWithinPhotoCap(start.Request.PhotoIds, _limits.MaxPhotosPerMessage);
@@ -132,8 +135,9 @@ public class DefenseSessionService(
         // The photos the first message carries, refused before the engine spends anything on it.
         var photos = await LoadUnsentPhotosAsync(dbContext, userId, start.Request.PhotoIds, cancellationToken);
 
-        // Seed the student's first message.
-        var opening = AppendTurn(session, TranscriptRole.Candidate, start.Request.Content, seededAt);
+        // Seed the student's first message, marked when it is a hint click.
+        var opening = AppendTurn(
+            session, TranscriptRole.Candidate, content, seededAt, isHintClick: start.Request.IsHintClick);
 
         // Attach the photos to the student's message.
         AttachPhotos(opening, photos);
@@ -150,19 +154,28 @@ public class DefenseSessionService(
         // Persist the session, its turns, its target, and the spend row in one write, past any client abort.
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
+        // Whether her reply already ended the conversation, read past any client abort like the write it follows.
+        var endedByExaminer = await IsEndedByExaminerAsync(dbContext, session.Id, CancellationToken.None);
+
         // Hand back the full conversation, argued against the statement the problem has this instant.
-        return ToSessionDto(session, start.Request.Target, hasOlderStatement: false, gradedEntry);
+        return ToSessionDto(session, start.Request.Target, hasOlderStatement: false, gradedEntry, endedByExaminer);
     }
 
     /// <inheritdoc/>
     public async Task<DefenseSessionDto> ContinueAsync(
-        Guid userId, Guid sessionId, ContinueDefenseRequest request, CancellationToken cancellationToken = default)
+        Guid userId,
+        Guid sessionId,
+        ContinueDefenseRequest request,
+        Language language,
+        CancellationToken cancellationToken = default)
     {
-        // Reject a blank message before anything else; there's nothing to defend.
-        DefenseInputs.EnsureNotBlank(request.Content);
+        // What the message says, the site's own line when the student asked for a hint. A click carrying text or
+        // photos, and a typed message that is blank, are refused before anything else.
+        var content = DefenseInputs.ResolveMessageText(
+            request.Content, request.PhotoIds, request.IsHintClick, language);
 
         // Bound the message before doing anything with it.
-        DefenseInputs.EnsureWithinLength(request.Content, _limits.MaxCandidateChars);
+        DefenseInputs.EnsureWithinLength(content, _limits.MaxCandidateChars);
 
         // Cap the photos the message carries.
         DefenseInputs.EnsureWithinPhotoCap(request.PhotoIds, _limits.MaxPhotosPerMessage);
@@ -241,8 +254,13 @@ public class DefenseSessionService(
         // waited, if that is later: the message goes in below that reply, and the stamps keep to turn order.
         var stampedAt = session.Turns.Select(turn => turn.CreatedAt).Append(sentAt).Max();
 
-        // Append the student's message.
-        var message = AppendTurn(session, TranscriptRole.Candidate, request.Content, stampedAt);
+        // Whether the message asks for a hint that was on offer. Once her last reply has ended the conversation no
+        // hint is on offer, so a click then goes in as the plain message its text says.
+        var asksForHint = request.IsHintClick
+            && !await IsEndedByExaminerAsync(dbContext, sessionId, cancellationToken);
+
+        // Append the student's message, marked when it asks for a hint.
+        var message = AppendTurn(session, TranscriptRole.Candidate, content, stampedAt, isHintClick: asksForHint);
 
         // Attach the photos to the student's message.
         AttachPhotos(message, photos);
@@ -253,9 +271,12 @@ public class DefenseSessionService(
         // Persist the appended turns and the spend row in one write, past any client abort.
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
+        // Whether her reply ended the conversation, read past any client abort like the write it follows.
+        var endedByExaminer = await IsEndedByExaminerAsync(dbContext, session.Id, CancellationToken.None);
+
         // Hand back the grown conversation, flagged when no language still has its statement.
         return ToSessionDto(
-            session, target, !statements.Values.Contains(session.ProblemStatement), gradedEntry);
+            session, target, !statements.Values.Contains(session.ProblemStatement), gradedEntry, endedByExaminer);
     }
 
     /// <inheritdoc/>
@@ -291,7 +312,12 @@ public class DefenseSessionService(
                 Turns = session.Turns
                     .OrderBy(turn => turn.Sequence)
                     .Select(turn => new DefenseTurnDto(
-                        turn.Id, turn.Role, turn.Content, turn.CreatedAt, photoFiles.LinksFor(turn.Photos)))
+                        turn.Id,
+                        turn.Role,
+                        turn.Content,
+                        turn.CreatedAt,
+                        photoFiles.LinksFor(turn.Photos),
+                        turn.IsHintClick))
                     .ToList(),
                 Feedback = session.Feedback == null
                     ? null
@@ -305,8 +331,19 @@ public class DefenseSessionService(
         // The entry the student is graded on for the target, if anybody grades them on it.
         var gradedEntry = await FindGradedEntryAsync(dbContext, userId, target, cancellationToken);
 
-        // Each session against the target the caller named, flagged when no language still has its statement, and
-        // graded when it started while the student's graded entry was counting.
+        // The ids of the sessions listed.
+        var sessionIds = rows.Select(row => row.Id).ToList();
+
+        // The listed sessions the examiner's last reply ended.
+        var endedIds = await dbContext.DefenseSessions
+            .AsNoTracking()
+            .Where(session => sessionIds.Contains(session.Id))
+            .Where(DefenseSession.IsEndedByExaminer)
+            .Select(session => session.Id)
+            .ToListAsync(cancellationToken);
+
+        // Each session against the target the caller named, flagged when no language still has its statement, graded
+        // when it started while the student's graded entry was counting, and each with what a hint does there now.
         return
         [
             .. rows.Select(row => new DefenseSessionDto(
@@ -317,8 +354,23 @@ public class DefenseSessionService(
                 row.Turns,
                 row.Feedback,
                 row.Reports,
-                gradedEntry?.Window.Holds(row.CreatedAt) == true)),
+                gradedEntry?.Window.Holds(row.CreatedAt) == true,
+                HintFor(endedIds.Contains(row.Id), gradedEntry))),
         ];
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> HintCostsPointsAsync(
+        Guid userId, DefenseTarget target, CancellationToken cancellationToken = default)
+    {
+        // A fresh context for this operation.
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        // The entry the student is graded on for the target, if anybody grades them on it.
+        var gradedEntry = await FindGradedEntryAsync(dbContext, userId, target, cancellationToken);
+
+        // Whether what the student sends is graded right now.
+        return CostsPointsNow(gradedEntry);
     }
 
     /// <inheritdoc/>
@@ -564,6 +616,22 @@ public class DefenseSessionService(
         };
 
     /// <summary>
+    /// Says whether the examiner's last reply ended a session's conversation. Only the attempts stored for its turns
+    /// record whether a reply closed it.
+    /// </summary>
+    /// <param name="dbContext">The operation's database context.</param>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Whether the conversation ends on a reply of hers that closed it.</returns>
+    private static Task<bool> IsEndedByExaminerAsync(
+        MathCompsDbContext dbContext, Guid sessionId, CancellationToken cancellationToken) =>
+        // Whether this session is one her last reply ended
+        dbContext.DefenseSessions
+            .Where(session => session.Id == sessionId)
+            .Where(DefenseSession.IsEndedByExaminer)
+            .AnyAsync(cancellationToken);
+
+    /// <summary>
     /// Throws when the student is graded on the session, which may then be neither rewound nor deleted
     /// (<see cref="DefenseGradedSessionImmutableException"/>).
     /// </summary>
@@ -719,9 +787,14 @@ public class DefenseSessionService(
     /// <param name="role">Who authored the turn.</param>
     /// <param name="content">The turn's text.</param>
     /// <param name="createdAt">When the turn was recorded.</param>
+    /// <param name="isHintClick"><inheritdoc cref="DefenseTurn.IsHintClick" path="/summary"/></param>
     /// <returns>The appended turn, whose key is assigned client-side and so is usable before the save.</returns>
     private static DefenseTurn AppendTurn(
-        DefenseSession session, TranscriptRole role, string content, DateTimeOffset createdAt)
+        DefenseSession session,
+        TranscriptRole role,
+        string content,
+        DateTimeOffset createdAt,
+        bool isHintClick = false)
     {
         // The turn at the next position in the conversation.
         var turn = new DefenseTurn
@@ -731,6 +804,7 @@ public class DefenseSessionService(
             Content = content,
             Sequence = session.Turns.Count,
             CreatedAt = createdAt,
+            IsHintClick = isHintClick,
         };
 
         // Hold it on the session so the caller's save writes it.
@@ -871,13 +945,16 @@ public class DefenseSessionService(
     /// <param name="gradedEntry">
     /// The entry the student is graded on for what the session defends, null where nobody grades them on it.
     /// </param>
+    /// <param name="endedByExaminer">Whether the examiner's last reply ended the conversation.</param>
     /// <returns>The session's client shape.</returns>
     private DefenseSessionDto ToSessionDto(
         DefenseSession session,
         DefenseTarget target,
         bool hasOlderStatement,
-        HostedGrading.GradedEntry? gradedEntry) =>
-        // The client shape, graded when the session started while the student's graded entry was counting.
+        HostedGrading.GradedEntry? gradedEntry,
+        bool endedByExaminer) =>
+        // The client shape, graded when the session started while the student's graded entry was counting, and
+        // with what a hint does in it now.
         new(session.Id,
             target,
             session.ProblemStatement,
@@ -885,7 +962,37 @@ public class DefenseSessionService(
             ToTurnDtos(session.Turns),
             ToFeedbackDto(session.Feedback),
             ToReportDtos(session.Reports),
-            gradedEntry?.Window.Holds(session.CreatedAt) == true);
+            gradedEntry?.Window.Holds(session.CreatedAt) == true,
+            HintFor(endedByExaminer, gradedEntry));
+
+    /// <summary>
+    /// Says what asking for a hint does for the student in a conversation now.
+    /// </summary>
+    /// <param name="endedByExaminer">Whether the examiner's last reply ended the conversation.</param>
+    /// <param name="gradedEntry">
+    /// The entry the student is graded on for what the conversation defends, null where nobody grades them on it.
+    /// </param>
+    /// <returns>No hint when the conversation is over, otherwise its cost.</returns>
+    private static DefenseHint HintFor(bool endedByExaminer, HostedGrading.GradedEntry? gradedEntry)
+    {
+        // She has no more questions, so there is no hint to ask.
+        if (endedByExaminer)
+            return DefenseHint.Unavailable;
+
+        // A hint costs points while the graded entry is counting what the student sends, and nothing otherwise.
+        return CostsPointsNow(gradedEntry) ? DefenseHint.CostsPoints : DefenseHint.Free;
+    }
+
+    /// <summary>
+    /// Says whether what a student sends is graded right now.
+    /// </summary>
+    /// <param name="gradedEntry">
+    /// The entry the student is graded on for what they argue, null where nobody grades them on it.
+    /// </param>
+    /// <returns>Whether the entry is counting at this instant.</returns>
+    private static bool CostsPointsNow(HostedGrading.GradedEntry? gradedEntry) =>
+        // The entry counts what the student sends while the present is inside its window
+        gradedEntry?.Window.Holds(DateTimeOffset.UtcNow) == true;
 
     /// <summary>
     /// Projects a session's feedback to its client shape.
@@ -893,8 +1000,11 @@ public class DefenseSessionService(
     /// <param name="feedback">The student's answer, null until they give one.</param>
     /// <returns>The answer's client shape, or null when there is none.</returns>
     private static DefenseFeedbackDto? ToFeedbackDto(DefenseSessionFeedback? feedback) =>
+        // Whether the student has answered yet
         feedback is null
+            // Nothing to show before they do
             ? null
+            // Their outcome and the comment that came with it
             : new DefenseFeedbackDto(feedback.Outcome, feedback.Comment);
 
     /// <summary>
@@ -907,7 +1017,12 @@ public class DefenseSessionService(
         [.. turns
             .OrderBy(turn => turn.Sequence)
             .Select(turn => new DefenseTurnDto(
-                turn.Id, turn.Role, turn.Content, turn.CreatedAt, photoFiles.LinksFor(turn.Photos)))];
+                turn.Id,
+                turn.Role,
+                turn.Content,
+                turn.CreatedAt,
+                photoFiles.LinksFor(turn.Photos),
+                turn.IsHintClick))];
 
     /// <summary>
     /// Projects a session's reports to their client shape.
