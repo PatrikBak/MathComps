@@ -18,6 +18,7 @@ import {
 import { Tooltip } from '@/components/shared/components/Tooltip'
 import { cn } from '@/components/shared/utils/css-utils'
 import type { FileLinks } from '@/components/shared/utils/media-utils'
+import { useFocusAfterPress } from '@/hooks/use-focus-after-press'
 
 import type { CommentReactionDto, CommentReactionKind } from '../services/comment-api-types'
 import { ReactionControl } from './ReactionControl'
@@ -131,9 +132,6 @@ export function CommentItem({
   // Whether the delete confirmation dialog is open
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
-  // Whether the line connecting the comment to its replies is hovered over
-  const [isLineHovered, setIsLineHovered] = useState(false)
-
   // Plural copy
   const tPlurals = useTranslations('plurals')
 
@@ -155,6 +153,18 @@ export function CommentItem({
   // Whether the comment's replies are showing
   const areRepliesShown = replyCount > 0 && !isCollapsed
 
+  // The focus handed from the control folding the replies to the one opening them, and back
+  const foldFocus = useFocusAfterPress()
+
+  // A function which folds the replies away or opens them back up
+  const handleToggleCollapse = () => {
+    // The control taking the pressed one's place takes the focus
+    foldFocus.notePress()
+
+    // Folded or opened
+    onToggleCollapse()
+  }
+
   // A function which formats a comment time, giving the year only outside the current one
   const formatCommentTime = (date: Date) =>
     format.dateTime(date, {
@@ -164,15 +174,6 @@ export function CommentItem({
       hour: '2-digit',
       minute: '2-digit',
     })
-
-  // A function which collapses or expands the comment's replies
-  const handleToggleCollapse = () => {
-    // Clear the line's hover, which the line can't clear itself once it unmounts under the pointer
-    setIsLineHovered(false)
-
-    // Collapse or expand the replies
-    onToggleCollapse()
-  }
 
   // A function which saves the edited text
   const handleEditSubmit = useCallback(async () => {
@@ -214,13 +215,13 @@ export function CommentItem({
 
   return (
     <div className="relative">
-      {/* Line spanning the comment thread */}
+      {/* Line spanning the comment thread, a button folding the replies away, its mark showing on hover or keyboard
+          focus */}
       {areRepliesShown && (
-        <div
-          className={cn(
-            'absolute transition-colors cursor-pointer',
-            isLineHovered ? 'bg-focus' : 'bg-hairline'
-          )}
+        <button
+          ref={foldFocus.focusRef}
+          type="button"
+          className="group absolute rounded-sm bg-hairline transition-colors hover:bg-focus focus-visible:bg-focus"
           style={{
             left: `${AVATAR_SIZE / 2 - 8}px`,
             top: `${AVATAR_SIZE + 10}px`,
@@ -231,30 +232,18 @@ export function CommentItem({
             backgroundClip: 'content-box',
           }}
           onClick={handleToggleCollapse}
-          onMouseEnter={() => setIsLineHovered(true)}
-          onMouseLeave={() => setIsLineHovered(false)}
-        />
-      )}
-
-      {/* Collapse button on the line, hidden until hover */}
-      {areRepliesShown && (
-        <button
-          className={cn(
-            'absolute flex items-center justify-center w-5 h-5 rounded-full border-2 z-20 transition-all duration-150',
-            isLineHovered
-              ? 'opacity-100 bg-focus border-focus text-focus-foreground'
-              : 'opacity-0 bg-surface border-hairline text-muted hover:opacity-100 hover:border-focus hover:text-focus'
-          )}
-          style={{
-            left: `${AVATAR_SIZE / 2 - 10}px`,
-            top: `calc(50% + 10px)`,
-          }}
-          onClick={handleToggleCollapse}
-          onMouseEnter={() => setIsLineHovered(true)}
-          onMouseLeave={() => setIsLineHovered(false)}
           title={tComments('hideReplies')}
         >
-          <Minus size={10} strokeWidth={3} />
+          {/* The mark, wider than the line and centered on it */}
+          <span
+            className={cn(
+              'absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center',
+              'w-5 h-5 rounded-full border-2 border-focus bg-focus text-focus-foreground',
+              'opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100'
+            )}
+          >
+            <Minus size={10} strokeWidth={3} />
+          </span>
         </button>
       )}
 
@@ -410,6 +399,7 @@ export function CommentItem({
           {/* While collapsed, a button saying how many replies are hidden */}
           {replyCount > 0 && isCollapsed ? (
             <button
+              ref={foldFocus.focusRef}
               onClick={handleToggleCollapse}
               className="flex items-center gap-1.5 py-2 text-xs text-link hover:text-link-hover transition-colors"
             >

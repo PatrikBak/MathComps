@@ -79,7 +79,6 @@ export const MENU_PAIRS: readonly Pair[] = [
   }),
   ...on(SOLID, 'icon', {
     'text-muted-foreground': 'Select',
-    'text-focus': 'CommentItem',
   }),
   ...on(SOLID, 'edge', {
     'border-focus-light': 'field-focus',
