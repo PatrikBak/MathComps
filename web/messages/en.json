@@ -1519,6 +1519,7 @@
     "accountNote": "This information is not publicly visible.",
     "accountSection": "Account",
     "avatarUpdated": "Profile photo uploaded, update will take a few seconds",
+    "changeAvatar": "Change profile photo",
     "competitionAuthReason": "save your profile",
     "competitionError": "Your details could not be saved. Please try again.",
     "competitionNote": "This information and your profile photo appear in the results listing.",
