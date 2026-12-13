@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace MathComps.Domain.EfCoreEntities;
 
 /// <summary>
@@ -9,6 +11,22 @@ namespace MathComps.Domain.EfCoreEntities;
 /// </summary>
 public class DefenseSession
 {
+    /// <summary>
+    /// Whether the examiner's last reply ended the examination: the conversation's last turn is hers, and the reply
+    /// that turn sent closed it.
+    /// </summary>
+    /// <remarks>
+    /// Only the reply a turn sent closes, which is its last attempt: a closing draft a guard sent back never went to
+    /// the student. A student writing again leaves the conversation ending on their turn, so it is open until she
+    /// replies.
+    /// </remarks>
+    public static readonly Expression<Func<DefenseSession, bool>> IsEndedByExaminer = session =>
+        session.Turns.Any(last =>
+            last.Role == TranscriptRole.Examiner
+            && !session.Turns.Any(later => later.Sequence > last.Sequence)
+            && last.Attempts.Any(sent =>
+                sent.MathCloses && !last.Attempts.Any(later => later.AttemptIndex > sent.AttemptIndex)));
+
     /// <summary>
     /// Primary key (Guid v7).
     /// </summary>

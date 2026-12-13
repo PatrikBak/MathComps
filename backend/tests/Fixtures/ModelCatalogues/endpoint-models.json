@@ -1,0 +1,357 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "gemini-4-argon",
+      "object": "model",
+      "created": 1794954321,
+      "owned_by": "google",
+      "mode": "chat",
+      "alias_of": null,
+      "endpoint_count": 6,
+      "endpoints": [
+        {
+          "id": "databricks/databricks-gemini-4-argon@eu",
+          "object": "model",
+          "created": 1794954321,
+          "owned_by": "databricks",
+          "model_name": "databricks-gemini-4-argon",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "databricks/databricks-gemini-4-argon",
+          "object": "model",
+          "created": 1794954321,
+          "owned_by": "databricks",
+          "model_name": "databricks-gemini-4-argon",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "google/gemini-4-argon",
+          "object": "model",
+          "created": 1791907477,
+          "owned_by": "google",
+          "model_name": "gemini-4-argon",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-argon@eu",
+          "object": "model",
+          "created": 1791907477,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-argon",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-argon",
+          "object": "model",
+          "created": 1791907477,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-argon",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-argon@us",
+          "object": "model",
+          "created": 1791907477,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-argon",
+          "context_length": 1048576,
+          "retirement_date": null
+        }
+      ]
+    },
+    {
+      "id": "gpt-5-mini",
+      "object": "model",
+      "created": 1784721580,
+      "owned_by": "openai",
+      "mode": "chat",
+      "alias_of": null,
+      "endpoint_count": 6,
+      "endpoints": [
+        {
+          "id": "azure/gpt-5-mini@eu",
+          "object": "model",
+          "created": 1784721580,
+          "owned_by": "azure",
+          "model_name": "gpt-5-mini",
+          "context_length": 272000,
+          "retirement_date": null
+        },
+        {
+          "id": "azure/gpt-5-mini",
+          "object": "model",
+          "created": 1784721580,
+          "owned_by": "azure",
+          "model_name": "gpt-5-mini",
+          "context_length": 272000,
+          "retirement_date": null
+        },
+        {
+          "id": "azure/gpt-5-mini@us",
+          "object": "model",
+          "created": 1784721580,
+          "owned_by": "azure",
+          "model_name": "gpt-5-mini",
+          "context_length": 272000,
+          "retirement_date": null
+        },
+        {
+          "id": "databricks/databricks-gpt-5-mini@eu",
+          "object": "model",
+          "created": 1769507058,
+          "owned_by": "databricks",
+          "model_name": "databricks-gpt-5-mini",
+          "context_length": 272000,
+          "retirement_date": null
+        },
+        {
+          "id": "databricks/databricks-gpt-5-mini",
+          "object": "model",
+          "created": 1769507058,
+          "owned_by": "databricks",
+          "model_name": "databricks-gpt-5-mini",
+          "context_length": 272000,
+          "retirement_date": null
+        },
+        {
+          "id": "openai/gpt-5-mini",
+          "object": "model",
+          "created": 1754587407,
+          "owned_by": "openai",
+          "model_name": "gpt-5-mini",
+          "context_length": 272000,
+          "retirement_date": "2026-12-11"
+        }
+      ]
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "object": "model",
+      "created": 1796165126,
+      "owned_by": "google",
+      "mode": "chat",
+      "alias_of": null,
+      "endpoint_count": 5,
+      "endpoints": [
+        {
+          "id": "databricks/databricks-gemini-4-hydrogen",
+          "object": "model",
+          "created": 1796165126,
+          "owned_by": "databricks",
+          "model_name": "databricks-gemini-4-hydrogen",
+          "context_length": null,
+          "retirement_date": null
+        },
+        {
+          "id": "google/gemini-4-hydrogen",
+          "object": "model",
+          "created": 1794506460,
+          "owned_by": "google",
+          "model_name": "gemini-4-hydrogen",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-hydrogen@eu",
+          "object": "model",
+          "created": 1794506460,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-hydrogen",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-hydrogen",
+          "object": "model",
+          "created": 1794506460,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-hydrogen",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-hydrogen@us",
+          "object": "model",
+          "created": 1794506460,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-hydrogen",
+          "context_length": 1048576,
+          "retirement_date": null
+        }
+      ]
+    },
+    {
+      "id": "~gemini-flash-latest",
+      "object": "model",
+      "created": 1796165126,
+      "owned_by": "google",
+      "mode": "chat",
+      "alias_of": "gemini-4-hydrogen",
+      "endpoint_count": 5,
+      "endpoints": [
+        {
+          "id": "databricks/databricks-gemini-4-hydrogen",
+          "object": "model",
+          "created": 1796165126,
+          "owned_by": "databricks",
+          "model_name": "databricks-gemini-4-hydrogen",
+          "context_length": null,
+          "retirement_date": null
+        },
+        {
+          "id": "google/gemini-4-hydrogen",
+          "object": "model",
+          "created": 1794506460,
+          "owned_by": "google",
+          "model_name": "gemini-4-hydrogen",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-hydrogen@eu",
+          "object": "model",
+          "created": 1794506460,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-hydrogen",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-hydrogen",
+          "object": "model",
+          "created": 1794506460,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-hydrogen",
+          "context_length": 1048576,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/gemini-4-hydrogen@us",
+          "object": "model",
+          "created": 1794506460,
+          "owned_by": "vertex",
+          "model_name": "gemini-4-hydrogen",
+          "context_length": 1048576,
+          "retirement_date": null
+        }
+      ]
+    },
+    {
+      "id": "claude-haiku-4.5",
+      "object": "model",
+      "created": 1782119040,
+      "owned_by": "anthropic",
+      "mode": "chat",
+      "alias_of": null,
+      "endpoint_count": 11,
+      "endpoints": [
+        {
+          "id": "deepinfra/anthropic/claude-haiku-4-5",
+          "object": "model",
+          "created": 1782119040,
+          "owned_by": "deepinfra",
+          "model_name": "anthropic/claude-haiku-4-5",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "amazon/anthropic.claude-haiku-4-5-20251001-v1:0@eu",
+          "object": "model",
+          "created": 1781775085,
+          "owned_by": "amazon",
+          "model_name": "anthropic.claude-haiku-4-5-20251001-v1:0",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "amazon/anthropic.claude-haiku-4-5-20251001-v1:0",
+          "object": "model",
+          "created": 1781775085,
+          "owned_by": "amazon",
+          "model_name": "anthropic.claude-haiku-4-5-20251001-v1:0",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "amazon/anthropic.claude-haiku-4-5-20251001-v1:0@us",
+          "object": "model",
+          "created": 1781775085,
+          "owned_by": "amazon",
+          "model_name": "anthropic.claude-haiku-4-5-20251001-v1:0",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "databricks/databricks-claude-haiku-4-5@eu",
+          "object": "model",
+          "created": 1769507058,
+          "owned_by": "databricks",
+          "model_name": "databricks-claude-haiku-4-5",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "databricks/databricks-claude-haiku-4-5",
+          "object": "model",
+          "created": 1769507058,
+          "owned_by": "databricks",
+          "model_name": "databricks-claude-haiku-4-5",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "anthropic/claude-haiku-4-5",
+          "object": "model",
+          "created": 1760547638,
+          "owned_by": "anthropic",
+          "model_name": "claude-haiku-4-5",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "anthropic/claude-haiku-4-5-20251001",
+          "object": "model",
+          "created": 1760547638,
+          "owned_by": "anthropic",
+          "model_name": "claude-haiku-4-5-20251001",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/claude-haiku-4-5@eu",
+          "object": "model",
+          "created": 1760547638,
+          "owned_by": "vertex",
+          "model_name": "claude-haiku-4-5",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/claude-haiku-4-5",
+          "object": "model",
+          "created": 1760547638,
+          "owned_by": "vertex",
+          "model_name": "claude-haiku-4-5",
+          "context_length": 200000,
+          "retirement_date": null
+        },
+        {
+          "id": "vertex/claude-haiku-4-5@us",
+          "object": "model",
+          "created": 1760547638,
+          "owned_by": "vertex",
+          "model_name": "claude-haiku-4-5",
+          "context_length": 200000,
+          "retirement_date": null
+        }
+      ]
+    }
+  ]
+}

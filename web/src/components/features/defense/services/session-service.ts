@@ -4,13 +4,13 @@ import type { ApiResult } from '@/types/api'
 
 import type { DefenseTarget } from '../model/defense-target'
 import { toWireTarget } from '../model/defense-target'
+import type { DefenseTurnRequest, SubmittedMessage } from '../model/defense-turn-request'
 import type {
   DefenseCopy,
   DefenseOutcome,
   DefenseSession,
   DefenseSessionList,
   DefenseSessionListItem,
-  DefenseTurnRequest,
   TurnReportCategories,
 } from '../model/defense-types'
 import {
@@ -46,7 +46,8 @@ export function fetchDefenseCopy(apiCall: ApiCaller): Promise<ApiResult<DefenseC
  *
  * @param apiCall - The authenticated API caller.
  * @param target - What the sessions are held against.
- * @returns The sessions held against the given target, and the caps they are held to.
+ * @returns The sessions held against the given target, the caps they are held to, and what a first hint in a new
+ *   one costs.
  */
 export function listSessions(
   apiCall: ApiCaller,
@@ -64,6 +65,52 @@ export function listSessions(
  */
 export function listMyDefenses(apiCall: ApiCaller): Promise<ApiResult<DefenseSessionListItem[]>> {
   return apiCall<DefenseSessionListItem[]>(() => getMyDefenseSessionsUrl())
+}
+
+/**
+ * The request-body fields of a message the student typed.
+ */
+type TypedWireMessage = {
+  /** The message as markdown/math source. */
+  content: string
+  /** The photos whose text the message carries, in page order. */
+  photoIds: readonly string[]
+  /** The discriminant: the message is not a press of the hint button. */
+  isHintClick: false
+}
+
+/**
+ * The request-body fields of a press of the hint button, which carries nothing else.
+ */
+type HintClickWireMessage = {
+  /** The discriminant: the message is a press of the hint button. */
+  isHintClick: true
+}
+
+/**
+ * The request-body fields a student's message carries.
+ */
+type WireMessage = TypedWireMessage | HintClickWireMessage
+
+/**
+ * Builds the request-body fields for a student's message: their words and photos, or the bare mark of a hint click.
+ *
+ * @param message - What the student said.
+ * @returns The fields the request body carries for it.
+ */
+function wireMessageOf(message: SubmittedMessage): WireMessage {
+  // The kind of message, which decides the fields the body carries
+  switch (message.kind) {
+    // Words the student wrote, with the photos whose text they carry
+    case 'typed':
+      return { content: message.content, photoIds: message.photoIds, isHintClick: false }
+    // A press of the hint button, which has nothing of its own to say
+    case 'hintClick':
+      return { isHintClick: true }
+    // Every kind of message is handled above
+    default:
+      return assertNever(message)
+  }
 }
 
 /**
@@ -87,8 +134,7 @@ export function submitTurn(
         signal: request.signal,
         body: JSON.stringify({
           target: toWireTarget(request.target),
-          content: request.content,
-          photoIds: request.photoIds,
+          ...wireMessageOf(request.message),
         }),
       })
     // Append the student's message to the open session
@@ -96,7 +142,7 @@ export function submitTurn(
       return apiCall<DefenseSession>(() => getContinueDefenseUrl(request.sessionId), {
         method: 'POST',
         signal: request.signal,
-        body: JSON.stringify({ content: request.content, photoIds: request.photoIds }),
+        body: JSON.stringify(wireMessageOf(request.message)),
       })
     // Every request kind is handled above
     default:

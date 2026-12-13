@@ -99,13 +99,16 @@ export type DefenseTranscriptProps = {
   pointedAtTurnId?: string | null
   /** The turn each conversation opens with at the top, the line above it included; null to open on the newest. */
   openingTurnId?: string | null
+  /** Rendered right under the conversation, where it goes on; null when nothing stands there. */
+  afterTurns: React.ReactNode
   /** Rendered at the foot of the pane, where the conversation ends; null when there is nothing to say. */
   footer: React.ReactNode
 }
 
 /**
  * The scrolling conversation: every turn in order, the lines the caller divides it with, the thinking
- * indicator while the examiner replies, and the caller's footer at the foot of the pane. Opens on the newest
+ * indicator while the examiner replies, whatever the caller stands under the newest turn, and the caller's footer at
+ * the foot of the pane. Opens on the newest
  * turn unless given a turn to open at. Keeps the newest content in view while the reader is at the bottom,
  * but yields control (and offers a jump-back affordance) once they scroll up to re-read.
  */
@@ -127,6 +130,7 @@ export function DefenseTranscript({
   showReplyNumbers = false,
   pointedAtTurnId = null,
   openingTurnId = null,
+  afterTurns,
   footer,
 }: DefenseTranscriptProps) {
   // Defense copy
@@ -199,8 +203,8 @@ export function DefenseTranscript({
       >
         {/* The growing content the region follows */}
         <div ref={contentRef} className="flex min-h-full flex-col gap-3.5 px-5 py-5">
-          {/* What was said, announced to assistive tech as it grows. The footer sits outside it: it is the
-              surface asking a question, not the conversation saying something */}
+          {/* What was said, announced to assistive tech as it grows. The footer and whatever stands under the
+              newest turn sit outside it: they are the surface speaking, not the conversation saying something */}
           <div
             role="log"
             aria-live="polite"
@@ -255,6 +259,9 @@ export function DefenseTranscript({
             {/* The examiner working on her next reply */}
             {isThinking && <ThinkingIndicator />}
           </div>
+
+          {/* What stands right under the conversation */}
+          {afterTurns}
 
           {/* Where the conversation ends, held at the foot of the pane: a short conversation would
               otherwise strand it mid-panel with the empty rest of the transcript under it */}

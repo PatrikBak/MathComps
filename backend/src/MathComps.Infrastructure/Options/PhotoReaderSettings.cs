@@ -26,6 +26,13 @@ public class PhotoReaderSettings
     public required ChatStepSettings Reading { get; set; }
 
     /// <summary>
+    /// The settings of every chat step reading a photo, by its path in the configuration.
+    /// </summary>
+    public IReadOnlyDictionary<string, ChatStepSettings> ChatSteps =>
+        // Each step under the path it binds from
+        new Dictionary<string, ChatStepSettings> { [$"{SectionName}:{nameof(Reading)}"] = Reading };
+
+    /// <summary>
     /// The most pixels the page keeps along its longer side once turned upright; a larger photo is shrunk to it.
     /// </summary>
     [Range(1, int.MaxValue)]

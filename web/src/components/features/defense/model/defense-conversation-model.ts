@@ -1,14 +1,16 @@
 import type { TurnRole } from '@/components/domain/defense/turn-role'
+import { assertNever } from '@/components/shared/utils/assert-never'
 import { errorCodeOf } from '@/lib/api/api-error'
 import type { AppErrorCode } from '@/lib/api/api-error-codes'
 
+import type { DefenseTurnRequest, SubmittedMessage } from './defense-turn-request'
 import type {
+  CandidateTurn,
   DefenseFeedback,
   DefenseProblem,
   DefenseSession,
   DefenseTurnPhoto,
   DefenseTurnReport,
-  DefenseTurnRequest,
   StoredTurn,
   Turn,
 } from './defense-types'
@@ -116,6 +118,11 @@ type DeleteFailed = {
 export type DeleteOutcome = DeleteDone | DeleteFailed
 
 /**
+ * The saved session a conversation has open, as its latest read described it.
+ */
+export type OpenSession = Readonly<Pick<DefenseSession, 'id' | 'isGraded' | 'hint'>>
+
+/**
  * The observable state of a defense conversation.
  */
 export type DefenseConversationState = {
@@ -123,10 +130,8 @@ export type DefenseConversationState = {
   readonly turns: readonly Turn[]
   /** Whether the examiner is working on the next reply. */
   readonly isThinking: boolean
-  /** The id of the open session, or null while a fresh one is unsaved. */
-  readonly currentSessionId: string | null
-  /** Whether the student is graded on the open session, which nobody is on one still unsaved. */
-  readonly isGraded: boolean
+  /** The saved session on screen, or null while a fresh one is unsaved. */
+  readonly openSession: OpenSession | null
   /** What the student said the open conversation came to, or null until they say. */
   readonly currentFeedback: DefenseFeedback | null
   /** What the student holds against the open conversation's replies, by reply. */
@@ -164,8 +169,8 @@ export type DefenseConversationModelOptions = {
 type InFlight = {
   /** Aborts the round-trip. */
   controller: AbortController
-  /** The student turn's markdown/math source. */
-  content: string
+  /** What the student said in it. */
+  message: SubmittedMessage
   /** The transcript before the student's turn. */
   priorTurns: readonly Turn[]
   /** Whether the student stopped it, taking its turn back, where a rewind or a switch drops it. */
@@ -173,22 +178,43 @@ type InFlight = {
 }
 
 /**
- * Builds a turn for immediate display. Carries neither identity nor timestamp: the backend assigns both on
- * save, and the transcript reconciles to the stored turns once the round-trip resolves.
+ * Builds a student's typed turn for immediate display. Carries neither identity nor timestamp: the backend assigns both
+ * on save, and the transcript reconciles to the stored turns once the round-trip resolves.
  *
- * @param role - The turn's author.
  * @param content - The turn's markdown/math source.
  * @param photos - The photos whose text the turn carries, in page order.
  *
  * @returns The turn.
  */
-export function draftTurn(
-  role: TurnRole,
-  content: string,
-  photos: readonly DefenseTurnPhoto[]
-): Turn {
+function draftCandidateTurn(content: string, photos: readonly DefenseTurnPhoto[]): CandidateTurn {
   // The unsaved draft turn
-  return { id: null, createdAt: null, role, content, photos }
+  return { id: null, createdAt: null, role: 'candidate', content, photos, isHintClick: false }
+}
+
+/**
+ * Reads what a student said off the draft turn the transcript shows for it.
+ *
+ * @param draft - The student's turn as the transcript shows it before the backend has taken it.
+ *
+ * @returns The message, as a turn request carries it.
+ */
+function submittedMessageOf(draft: CandidateTurn): SubmittedMessage {
+  // A press of the hint button, or words with the photos in page order
+  return draft.isHintClick
+    ? { kind: 'hintClick' }
+    : { kind: 'typed', content: draft.content, photoIds: draft.photos.map((photo) => photo.id) }
+}
+
+/**
+ * Reads the {@link OpenSession} off a session the backend returned.
+ *
+ * @param session - The session the backend returned.
+ *
+ * @returns Its id, grading and hint.
+ */
+function openSessionOf(session: DefenseSession): OpenSession {
+  // The fields the open conversation keeps of it
+  return { id: session.id, isGraded: session.isGraded, hint: session.hint }
 }
 
 /**
@@ -339,7 +365,7 @@ function countStudentMessages(turns: readonly StoredTurn[]): number {
  * turn.
  *
  * A turn is one atomic round-trip: the backend saves the student's turn and answers it together, so it
- * either lands whole (turn saved, reply shown) or fails whole (nothing saved, draft handed back).
+ * either lands whole (turn saved, reply shown) or fails whole (nothing saved, any typed draft handed back).
  *
  * Framework-agnostic and observable: {@link subscribe} to changes and read {@link getSnapshot}. Its
  * backend calls are passed to each action, so the concurrency around an in-flight turn is unit-testable
@@ -375,8 +401,7 @@ export class DefenseConversationModel {
     this.state = {
       turns: [],
       isThinking: false,
-      currentSessionId: null,
-      isGraded: false,
+      openSession: null,
       currentFeedback: null,
       reports: new Map(),
       conversationEpoch: 0,
@@ -411,7 +436,7 @@ export class DefenseConversationModel {
   }
 
   /**
-   * Sends a student turn and folds in the examiner's reply.
+   * Sends a typed student turn and folds in the examiner's reply.
    *
    * @param content - The student turn's markdown/math source.
    * @param photos - The photos whose text the turn carries, in page order, shown on the turn until the stored
@@ -420,100 +445,32 @@ export class DefenseConversationModel {
    *
    * @returns How the turn resolved.
    */
-  send = async (
+  send = (
     content: string,
     photos: readonly DefenseTurnPhoto[],
     services: Pick<DefenseConversationServices, 'submitTurn'>
   ): Promise<SendOutcome> => {
-    // Deterministic guard against a double-tap: a second send before the first settles is refused, so
-    // the double-tap lands a single turn
-    if (this.currentRun !== null) {
-      return { kind: 'busy' }
-    }
+    // The turn as the transcript shows it
+    return this.runTurn(draftCandidateTurn(content, photos), services)
+  }
 
-    // Snapshot the transcript so a stop or failure can roll back to it
-    const priorTurns = this.state.turns
-
-    // The open session, or null to mint a fresh one on this turn
-    const sessionId = this.state.currentSessionId
-
-    // Claim the run synchronously, before the first await, so a second send this tick sees it
-    const run: InFlight = {
-      controller: new AbortController(),
-      content,
-      priorTurns,
-      isStopped: false,
-    }
-    this.currentRun = run
-
-    // Show the student's turn and the examiner at work immediately
-    this.setState({
-      turns: [...priorTurns, draftTurn('candidate', content, photos)],
-      isThinking: true,
-    })
-
-    // The turn as every request carries it, its photos named in page order
-    const submitted = {
-      content,
-      photoIds: photos.map((photo) => photo.id),
-      signal: run.controller.signal,
-    }
-
-    // Open a new session (the backend mints its id), or append to the session already open
-    const request: DefenseTurnRequest =
-      sessionId === null
-        ? { kind: 'start', target: this.problem.target, ...submitted }
-        : { kind: 'continue', sessionId, ...submitted }
-
-    try {
-      // One round-trip: save the turn and get back the updated session
-      const session = await services.submitTurn(request)
-
-      // A stop or switch superseded this run during the wait: drop the reply it no longer owns
-      if (run.controller.signal.aborted || !this.ownsView(run)) {
-        return run.isStopped ? { kind: 'stopped' } : { kind: 'superseded' }
-      }
-
-      // Swap in the server-dated transcript, open the session, and drop the indicator. What the student has
-      // said about the conversation is left alone: the reply carries the session as the backend read it when
-      // the turn began, so anything they said while it ran would be rolled back by folding it in.
-      this.setState({
-        turns: session.turns,
-        currentSessionId: session.id,
-        isGraded: session.isGraded,
-        isThinking: false,
-      })
-
-      // The run has settled
-      this.currentRun = null
-
-      // The history changed
-      this.onSessionsChanged()
-
-      // The reply landed
-      return { kind: 'sent' }
-    } catch (error) {
-      // A stop or switch aborted this run, or it no longer owns the view: stay silent, its rollback
-      // was handled by whoever took over
-      if (run.controller.signal.aborted || !this.ownsView(run)) {
-        return run.isStopped ? { kind: 'stopped' } : { kind: 'superseded' }
-      }
-
-      // A real failure on the still-open conversation: drop the optimistic turn and the indicator
-      this.setState({ turns: priorTurns, isThinking: false })
-
-      // The run is over
-      this.currentRun = null
-
-      // The round-trip failed, carrying why it failed
-      return { kind: 'failed', errorCode: errorCodeOf(error) }
-    }
+  /**
+   * Sends a press of the hint button as a student turn and folds in the examiner's reply.
+   *
+   * @param services - The backend call to send the turn.
+   *
+   * @returns How the turn resolved.
+   */
+  sendHint = (services: Pick<DefenseConversationServices, 'submitTurn'>): Promise<SendOutcome> => {
+    // A turn holding nothing but the press, until the stored turn replaces it
+    return this.runTurn({ ...draftCandidateTurn('', []), isHintClick: true }, services)
   }
 
   /**
    * Stops the in-flight turn and reclaims the student's message.
    *
-   * @returns The reclaimed student turn's source, or null when nothing is in flight.
+   * @returns The reclaimed student turn's source, or null when nothing is in flight or the turn was a press of the
+   *   hint button, which wrote nothing to reclaim.
    */
   stop = (): string | null => {
     // Nothing is running
@@ -534,8 +491,17 @@ export class DefenseConversationModel {
     // Reopen the gate for the next send
     this.currentRun = null
 
-    // Hand the reclaimed text back to the caller
-    return inFlight.content
+    // Hand back the student's typed text; a press of the hint button has none
+    switch (inFlight.message.kind) {
+      case 'typed':
+        return inFlight.message.content
+      case 'hintClick':
+        return null
+
+      // Every kind of message is handled above
+      default:
+        return assertNever(inFlight.message)
+    }
   }
 
   /**
@@ -547,8 +513,7 @@ export class DefenseConversationModel {
 
     // Reseed a blank conversation
     this.setState({
-      currentSessionId: null,
-      isGraded: false,
+      openSession: null,
       currentFeedback: null,
       reports: new Map(),
       turns: [],
@@ -563,7 +528,7 @@ export class DefenseConversationModel {
    */
   resume = (session: DefenseSession): void => {
     // The open conversation is already this session's live truth
-    if (session.id === this.state.currentSessionId) {
+    if (session.id === this.state.openSession?.id) {
       return
     }
 
@@ -573,8 +538,7 @@ export class DefenseConversationModel {
     // Show the chosen session's stored transcript, whatever the student said it came to, and whatever they
     // hold against its replies, so a reopened conversation reads exactly as they left it
     this.setState({
-      currentSessionId: session.id,
-      isGraded: session.isGraded,
+      openSession: openSessionOf(session),
       currentFeedback: session.feedback,
       reports: indexReports(session.reports),
       turns: session.turns,
@@ -591,7 +555,7 @@ export class DefenseConversationModel {
   setFeedback = (sessionId: string, feedback: DefenseFeedback | null): void => {
     // The answer belongs to a conversation that is no longer on screen, so showing it here would
     // report one conversation's answer against another
-    if (sessionId !== this.state.currentSessionId) {
+    if (sessionId !== this.state.openSession?.id) {
       return
     }
 
@@ -608,7 +572,7 @@ export class DefenseConversationModel {
   setReport = (sessionId: string, report: DefenseTurnReport): void => {
     // The report belongs to a conversation that is no longer on screen, so showing it here would mark a
     // reply the student never said anything about
-    if (sessionId !== this.state.currentSessionId) {
+    if (sessionId !== this.state.openSession?.id) {
       return
     }
 
@@ -625,7 +589,7 @@ export class DefenseConversationModel {
   clearReport = (sessionId: string, turnId: string): void => {
     // The withdrawal belongs to a conversation that is no longer on screen, so acting on it here would
     // clear a mark on some other conversation's reply
-    if (sessionId !== this.state.currentSessionId) {
+    if (sessionId !== this.state.openSession?.id) {
       return
     }
 
@@ -667,8 +631,8 @@ export class DefenseConversationModel {
       }
 
       // The session is gone: drop to a fresh conversation when it was the open one (this also cancels
-      // any in-flight turn). Re-checking currentSessionId guards a session switch during the delete.
-      if (sessionId === this.state.currentSessionId) {
+      // any in-flight turn). Re-checking the open session guards a session switch during the delete.
+      if (sessionId === this.state.openSession?.id) {
         this.startNew()
       }
 
@@ -695,8 +659,10 @@ export class DefenseConversationModel {
     keepThroughSequence: number,
     services: Pick<DefenseConversationServices, 'rewindTurns'>
   ): Promise<RewindOutcome> => {
+    // The open session's id, null while the conversation is unsaved
+    const sessionId = this.state.openSession?.id ?? null
+
     // Only a saved conversation has turns on the server to drop
-    const sessionId = this.state.currentSessionId
     if (sessionId === null) {
       return { kind: 'failed', errorCode: undefined }
     }
@@ -710,7 +676,7 @@ export class DefenseConversationModel {
     }
 
     // Another conversation took over while the rewind was out, and the one on screen stays as it is
-    if (sessionId !== this.state.currentSessionId) {
+    if (sessionId !== this.state.openSession?.id) {
       // The rewound session was still truncated, so the history refreshes to match
       this.onSessionsChanged()
 
@@ -730,6 +696,102 @@ export class DefenseConversationModel {
 
     // The conversation was rewound
     return { kind: 'done' }
+  }
+
+  /**
+   * Runs one student turn: shows it at once, saves it and gets the examiner's reply in one round-trip, and settles
+   * the transcript on whichever way that ends.
+   *
+   * @param draft - The turn as the transcript shows it until the stored one replaces it, which the request carries
+   *   too.
+   * @param services - The backend call to send the turn.
+   *
+   * @returns How the turn resolved.
+   */
+  private async runTurn(
+    draft: CandidateTurn,
+    services: Pick<DefenseConversationServices, 'submitTurn'>
+  ): Promise<SendOutcome> {
+    // Deterministic guard against a double-tap: a second send before the first settles is refused, so
+    // the double-tap lands a single turn
+    if (this.currentRun !== null) {
+      return { kind: 'busy' }
+    }
+
+    // What the student said, as the request carries it
+    const message = submittedMessageOf(draft)
+
+    // Snapshot the transcript so a stop or failure can roll back to it
+    const priorTurns = this.state.turns
+
+    // The open session's id, or null to mint a fresh one on this turn
+    const sessionId = this.state.openSession?.id ?? null
+
+    // Claim the run synchronously, before the first await, so a second send this tick sees it
+    const run: InFlight = {
+      controller: new AbortController(),
+      message,
+      priorTurns,
+      isStopped: false,
+    }
+    this.currentRun = run
+
+    // Show the student's turn and the examiner at work immediately
+    this.setState({
+      turns: [...priorTurns, draft],
+      isThinking: true,
+    })
+
+    // Open a new session (the backend mints its id), or append to the session already open
+    const request: DefenseTurnRequest =
+      sessionId === null
+        ? { kind: 'start', target: this.problem.target, message, signal: run.controller.signal }
+        : { kind: 'continue', sessionId, message, signal: run.controller.signal }
+
+    // The round-trip, whose every way of ending leaves the transcript settled
+    try {
+      // One round-trip: save the turn and get back the updated session
+      const session = await services.submitTurn(request)
+
+      // A stop or switch superseded this run during the wait: drop the reply it no longer owns
+      if (run.controller.signal.aborted || !this.ownsView(run)) {
+        return run.isStopped ? { kind: 'stopped' } : { kind: 'superseded' }
+      }
+
+      // Swap in the server-dated transcript, open the saved session with its grading and hint as the reply has
+      // them, and drop the indicator. What the student has said about the conversation is left alone: the reply
+      // carries the session as the backend read it when the turn began, so anything they said while it ran would
+      // be rolled back by folding it in.
+      this.setState({
+        turns: session.turns,
+        openSession: openSessionOf(session),
+        isThinking: false,
+      })
+
+      // The run has settled
+      this.currentRun = null
+
+      // The history changed
+      this.onSessionsChanged()
+
+      // The reply landed
+      return { kind: 'sent' }
+    } catch (error) {
+      // A stop or switch aborted this run, or it no longer owns the view: stay silent, its rollback
+      // was handled by whoever took over
+      if (run.controller.signal.aborted || !this.ownsView(run)) {
+        return run.isStopped ? { kind: 'stopped' } : { kind: 'superseded' }
+      }
+
+      // A real failure on the still-open conversation: drop the optimistic turn and the indicator
+      this.setState({ turns: priorTurns, isThinking: false })
+
+      // The run is over
+      this.currentRun = null
+
+      // The round-trip failed, carrying why it failed
+      return { kind: 'failed', errorCode: errorCodeOf(error) }
+    }
   }
 
   /**

@@ -172,7 +172,6 @@ export function wholeConversationOf(opening: ConversationOpening): ConversationD
         role: 'examiner',
         content: 'Walk me through it.',
         createdAt: opening.startedAt,
-        photos: [],
       },
       {
         id: `${opening.id}-answer`,
@@ -180,13 +179,13 @@ export function wholeConversationOf(opening: ConversationOpening): ConversationD
         content: opening.answer,
         createdAt: opening.startedAt,
         photos: [],
+        isHintClick: false,
       },
       {
         id: replyId,
         role: 'examiner',
         content: REPLY,
         createdAt: new Date(replyAtMs).toISOString(),
-        photos: [],
       },
       {
         id: `${opening.id}-follow-up`,
@@ -194,6 +193,7 @@ export function wholeConversationOf(opening: ConversationOpening): ConversationD
         content: 'Because halving can be undone.',
         createdAt: new Date(replyAtMs + FOLLOW_UP_MS).toISOString(),
         photos: FOLLOW_UP_PHOTOS,
+        isHintClick: false,
       },
     ],
     attempts: [
@@ -249,6 +249,7 @@ export function partlyReadConversationOf(conversation: ConversationDetail): Conv
       content: `Turn ${index + 1}. ${PARTLY_READ_FILLER}`,
       createdAt: new Date(startedAtMs + index * PARTLY_READ_SPACING_MS).toISOString(),
       photos: [],
+      isHintClick: false,
     })
   )
 

@@ -147,6 +147,10 @@ builder.WebHost.UseSentry(options =>
     // Every error is tagged with its caller: the API's own work, unless a request's processor names the sender
     options.DefaultTags[RequestContextSentryEventProcessor.CallerTag] = CallerKind.Background;
 
+    // Each model going away files an error of its own, though every one is logged from the same line. Added on the
+    // options, since a processor registered as a service runs only for errors inside a request.
+    options.AddExceptionProcessor(new ModelRetirementExceptionProcessor());
+
     // The last pass over an event before it leaves
     options.SetBeforeSend((sentryEvent, _) =>
     {
@@ -229,6 +233,12 @@ builder.Services.AddStorage();
 // The shared chat stack and the AI-examiner defense feature
 builder.Services.AddLlmChat(builder.Configuration);
 builder.Services.AddDefenseServices(builder.Configuration);
+
+// The check that the models the chat steps name are still served
+builder.Services.AddModelRetirementCheck(builder.Configuration);
+
+// The loop running it
+builder.Services.AddHostedService<ModelRetirementWorker>();
 
 // The competitions the site hosts itself
 builder.Services.AddCompetitionServices();

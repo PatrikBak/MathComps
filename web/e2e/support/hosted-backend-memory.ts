@@ -1,4 +1,5 @@
 import type {
+  DefenseHint,
   DefenseSession,
   DefenseSessionListItem,
   DefenseSessionTarget,
@@ -24,6 +25,7 @@ import { MINUTE_MS } from '@/components/shared/utils/time-units'
 import type { PartialLocalizedString } from '@/i18n/i18n'
 
 import {
+  ENDING_MESSAGE,
   HINTS,
   LIMITS,
   OPENER,
@@ -39,9 +41,13 @@ import { CLOCK_MINUTES, PROBLEMS_PER_COMPETITION } from './hosted-backend-world'
 
 /**
  * A conversation as the fake keeps it: everything the backend stores of it, short of whether its statement is
- * still one the problem has and whether the student is graded on it, which every read weighs again.
+ * still one the problem has, whether the student is graded on it and whether they can ask for a hint in it and what
+ * one costs, which every read weighs again.
  */
-export type HeldSession = Omit<DefenseSession, 'hasOlderStatement' | 'isGraded' | 'target'> & {
+export type HeldSession = Omit<
+  DefenseSession,
+  'hasOlderStatement' | 'isGraded' | 'target' | 'hint'
+> & {
   /** The problem it is about. */
   target: Extract<DefenseSessionTarget, { kind: 'problem' }>
 }
@@ -142,6 +148,7 @@ export function namedProblemOf(
  * @param content - What it says.
  * @param atMs - When it was authored, in epoch milliseconds.
  * @param photos - The photos it was sent with, none on the examiner's turns.
+ * @param isHintClick - Whether the student sent it by pressing the hint button.
  *
  * @returns The turn.
  */
@@ -150,7 +157,8 @@ export function storedTurn(
   role: StoredTurn['role'],
   content: string,
   atMs: number,
-  photos: readonly DefenseTurnPhoto[] = []
+  photos: readonly DefenseTurnPhoto[] = [],
+  isHintClick = false
 ): StoredTurn {
   // A number no turn before it took
   state.minted++
@@ -162,6 +170,7 @@ export function storedTurn(
     role,
     content,
     photos,
+    isHintClick,
   }
 }
 
@@ -230,23 +239,75 @@ export function statementsOf(state: FakeState, problemId: string): PartialLocali
 
 /**
  * A held conversation as the backend serves it, saying whether the problem it is about still has the statement
- * it was argued against in any language, and whether the student is graded on it.
+ * it was argued against in any language, whether the student is graded on it, and whether they can ask for a hint in
+ * it now and what one costs.
  *
  * @param state - The fake's memory.
  * @param session - The conversation.
+ * @param nowMs - The instant it is read at, in epoch milliseconds.
  *
  * @returns The conversation, as read now.
  */
-export function servedSession(state: FakeState, session: HeldSession): DefenseSession {
+export function servedSession(
+  state: FakeState,
+  session: HeldSession,
+  nowMs: number
+): DefenseSession {
   // Every statement the problem has now
   const statements = Object.values(statementsOf(state, session.target.problemId))
 
-  // The conversation, said to be argued against an older one once its own is among none of them
+  // Whether the student is graded on it
+  const isGraded = isSessionGraded(state, session)
+
+  // A hint costs points only in a conversation the student is graded on, while their run still counts
+  const hintCostsPoints = isGraded && isGradedRunCountingAt(state, session.target.problemId, nowMs)
+
+  // The conversation as read now: argued against an older statement once its own is among none of them, graded or
+  // not, and with its hint
   return {
     ...session,
     hasOlderStatement: !statements.includes(session.statement),
-    isGraded: isSessionGraded(state, session),
+    isGraded,
+    hint: hintIn(session, hintCostsPoints),
   }
+}
+
+/**
+ * Whether the student can ask for a hint in a held conversation, and what one costs.
+ *
+ * @param session - The conversation.
+ * @param costsPoints - Whether a hint in it costs points now.
+ *
+ * @returns Unavailable once the examiner's last reply ended it, otherwise a hint, free or costing points.
+ */
+function hintIn(session: HeldSession, costsPoints: boolean): DefenseHint {
+  // Nothing to ask for once the examiner has no more questions
+  if (isEndedByExaminer(session)) {
+    return 'unavailable'
+  }
+
+  // A hint, costing points while the graded run counts
+  return costsPoints ? 'costsPoints' : 'free'
+}
+
+/**
+ * Whether the examiner's last reply ended a held conversation, as the fake has her do once the student says it is
+ * their whole solution.
+ *
+ * @param session - The conversation.
+ *
+ * @returns True when it ends on the examiner's reply to {@link ENDING_MESSAGE}.
+ */
+function isEndedByExaminer(session: HeldSession): boolean {
+  // The last two turns, oldest first
+  const [answered, reply] = session.turns.slice(-2)
+
+  // Ended when the last turn is the examiner's reply to the student's ending message
+  return (
+    reply?.role === 'examiner' &&
+    answered?.role === 'candidate' &&
+    answered.content === ENDING_MESSAGE
+  )
 }
 
 /**
@@ -480,6 +541,68 @@ function libraryItemsOf(
 }
 
 /**
+ * When the student's graded run of a problem's competition counts what they say: from its clock starting up to
+ * the run ending.
+ */
+type GradedWindow = {
+  /** When the clock started, in epoch milliseconds. */
+  startsAtMs: number
+  /** When the run ends, in epoch milliseconds. */
+  endsAtMs: number
+}
+
+/**
+ * Finds the window in which what the student says about a problem is graded.
+ *
+ * @param state - The fake's memory.
+ * @param problemId - The problem.
+ *
+ * @returns The window; null where nobody grades the student on the problem.
+ */
+function gradedWindowOf(state: FakeState, problemId: string): GradedWindow | null {
+  // The group and the competition whose set holds the problem, absent for one no competition sets
+  const place = state.view.groups
+    .flatMap((group) => group.competitions.map((competition) => [group, competition] as const))
+    .find(([, competition]) =>
+      Array.from({ length: PROBLEMS_PER_COMPETITION }, (_unused, index) =>
+        problemIdOf(competition.slug.en, index + 1)
+      ).includes(problemId)
+    )
+
+  // Nowhere a competition sets it, so there is no entry to be graded under
+  if (place === undefined) {
+    return null
+  }
+
+  // The group setting the terms, and the entry the student spent into the competition
+  const [group, { entry }] = place
+
+  // Nothing spent here, a group that grades nobody, or a reader preparing the competitions, which the fake's
+  // reader does from before any clock started, so their run grades nobody
+  if (entry === null || isPracticeGroup(group) || state.view.preparesCompetitions) {
+    return null
+  }
+
+  // What the entry settles, by how it was spent
+  switch (entry.kind) {
+    // No clock ever ran, so there is nothing to grade
+    case 'forfeited':
+      return null
+
+    // Counted from the clock starting up to the run ending
+    case 'sat':
+      return {
+        startsAtMs: Date.parse(entry.startedAt),
+        endsAtMs: Date.parse(entryEndsAt(group, entry)),
+      }
+
+    // Every entry is handled above
+    default:
+      return assertNever(entry)
+  }
+}
+
+/**
  * Whether the student is graded on a conversation: it started while a run of theirs that somebody grades
  * was counting.
  *
@@ -489,59 +612,34 @@ function libraryItemsOf(
  * @returns Whether it is graded.
  */
 function isSessionGraded(state: FakeState, session: HeldSession): boolean {
-  // The group and the competition whose set holds the problem, absent for one no competition sets
-  const place = state.view.groups
-    .flatMap((group) => group.competitions.map((competition) => [group, competition] as const))
-    .find(([, competition]) =>
-      Array.from({ length: PROBLEMS_PER_COMPETITION }, (_unused, index) =>
-        problemIdOf(competition.slug.en, index + 1)
-      ).includes(session.target.problemId)
-    )
-
-  // Nowhere a competition sets it, so there is no entry to be graded under
-  if (place === undefined) {
-    return false
-  }
-
-  // The group setting the terms, and the entry the student spent into the competition
-  const [group, { entry }] = place
-
-  // When the conversation started, which its opening turn was stamped with
+  // When the conversation started, which its opening turn was stamped with; absent while nothing was said
   const startedAt = session.turns[0]?.createdAt ?? null
 
-  // Nothing spent here, nothing said yet, a group that grades nobody, or a reader preparing the
-  // competitions, which the fake's reader does from before any clock started, so their run grades nobody
-  if (
-    entry === null ||
-    startedAt === null ||
-    isPracticeGroup(group) ||
-    state.view.preparesCompetitions
-  ) {
+  // Nothing said yet, so nothing to grade
+  if (startedAt === null) {
     return false
   }
 
-  // What the entry settles, by how it was spent
-  switch (entry.kind) {
-    // No clock ever ran, so there is nothing to grade
-    case 'forfeited':
-      return false
+  // Graded when its run was counting as the conversation started
+  return isGradedRunCountingAt(state, session.target.problemId, Date.parse(startedAt))
+}
 
-    // Counted when it started inside the run: from the clock starting up to the run ending
-    case 'sat': {
-      // When the conversation started, in epoch milliseconds
-      const startedAtMs = Date.parse(startedAt)
+/**
+ * Whether the student's graded run of a problem is counting what they say at an instant, so a hint then costs points
+ * in a conversation they are graded on or start then.
+ *
+ * @param state - The fake's memory.
+ * @param problemId - The problem.
+ * @param atMs - The instant to read the run against, in epoch milliseconds.
+ *
+ * @returns Whether the run is counting then.
+ */
+export function isGradedRunCountingAt(state: FakeState, problemId: string, atMs: number): boolean {
+  // The window the student's graded run counts in, null where nobody grades them on the problem
+  const window = gradedWindowOf(state, problemId)
 
-      // Inside the window or not
-      return (
-        Date.parse(entry.startedAt) <= startedAtMs &&
-        startedAtMs < Date.parse(entryEndsAt(group, entry))
-      )
-    }
-
-    // Every entry is handled above
-    default:
-      return assertNever(entry)
-  }
+  // Counting then, when graded and inside the window
+  return window !== null && window.startsAtMs <= atMs && atMs < window.endsAtMs
 }
 
 /**

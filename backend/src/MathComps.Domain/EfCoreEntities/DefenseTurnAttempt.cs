@@ -21,7 +21,7 @@ public class DefenseTurnAttempt
     /// </summary>
     /// <remarks>
     /// Only the reply a turn sent ends the examination, which is its last attempt: a closing draft a guard sent back
-    /// was never read.
+    /// never went to the student.
     /// </remarks>
     public static readonly Expression<Func<DefenseTurnAttempt, bool>> WithholdsClose = attempt =>
         attempt.MathComplete

@@ -406,7 +406,11 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var started = await service.StartAsync(_ownerId, Request("prob-1", "my defense"));
 
         // Continue it with a second student message
-        var continued = await service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("my next point"));
+        var continued = await service.ContinueAsync(
+            _ownerId, started.Id, new ContinueDefenseRequest("my next point"), Language.EN);
+
+        // A message typed by the student is no hint click
+        Assert.All(continued.Turns, turn => Assert.False(turn.IsHintClick));
 
         // The two new turns are appended after the opening three
         Assert.Equal(
@@ -460,7 +464,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         });
 
         // Take the conversation one turn further
-        var continued = await service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("my next point"));
+        var continued = await service.ContinueAsync(
+            _ownerId, started.Id, new ContinueDefenseRequest("my next point"), Language.EN);
 
         // The answer for the conversation comes back with it
         Assert.Equal(DefenseOutcome.NotEnoughHelp, continued.Feedback?.Outcome);
@@ -482,7 +487,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var newer = await service.StartAsync(_ownerId, Request("prob-1", "newer"));
 
         // Take the one started first further
-        await service.ContinueAsync(_ownerId, older.Id, new ContinueDefenseRequest("back to this one"));
+        await service.ContinueAsync(_ownerId, older.Id, new ContinueDefenseRequest("back to this one"), Language.EN);
 
         // List the problem's sessions
         var sessions = await service.ListAsync(
@@ -625,7 +630,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         Assert.True(listed.HasOlderStatement);
 
         // The conversation, taken one turn further
-        var continued = await service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("my next point"));
+        var continued = await service.ContinueAsync(
+            _ownerId, started.Id, new ContinueDefenseRequest("my next point"), Language.EN);
 
         // Said to be argued against an older one there too
         Assert.True(continued.HasOlderStatement);
@@ -646,7 +652,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // The next turn, refused
         await Assert.ThrowsAsync<HttpRequestException>(
-            () => service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("my next point")));
+            () => service.ContinueAsync(
+                _ownerId, started.Id, new ContinueDefenseRequest("my next point"), Language.EN));
 
         // The conversation's turns, as stored
         var turnCount = await QueryValueAsync(context =>
@@ -703,7 +710,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         await service.StartAsync(_otherId, Request("prob-1", "someone else"));
 
         // Take the oldest one further, so activity order and creation order disagree
-        await service.ContinueAsync(_ownerId, first.Id, new ContinueDefenseRequest("one more thing"));
+        await service.ContinueAsync(_ownerId, first.Id, new ContinueDefenseRequest("one more thing"), Language.EN);
 
         // List every session the owner holds
         var sessions = await service.ListAllAsync(_ownerId, Language.EN);
@@ -887,7 +894,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // The next message is refused, like a problem that is not there
         await Assert.ThrowsAsync<HostedProblemNotFoundException>(
-            () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second")));
+            () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second"), Language.EN));
 
         // And nothing was appended to the conversation
         Assert.Equal(3, await QueryValueAsync(context => context.DefenseTurns
@@ -1045,7 +1052,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         Assert.True(graded.IsGraded);
 
         // The next turn
-        var continued = await service.ContinueAsync(_ownerId, graded.Id, new ContinueDefenseRequest("more"));
+        var continued = await service.ContinueAsync(
+            _ownerId, graded.Id, new ContinueDefenseRequest("more"), Language.EN);
 
         // Says so too
         Assert.True(continued.IsGraded);
@@ -1067,6 +1075,252 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
             [(late.Id, false), (graded.Id, true)],
             listed.Select(session => (session.Id, session.IsGraded)));
     });
+
+    /// <summary>
+    /// A hint costs points while the student's graded entry is counting what they send, and not once it stops, nor on
+    /// a target nobody grades.
+    /// </summary>
+    [Fact]
+    public Task A_hint_costs_points_only_while_the_graded_entry_is_counting() => RunTestAsync(async service =>
+    {
+        // The graded problem, with the owner's clock running
+        var problem = new ProblemTarget(_problemId);
+
+        // A hint there costs points
+        Assert.True(await service.HintCostsPointsAsync(_ownerId, problem));
+
+        // A handout is graded by nobody
+        Assert.False(await service.HintCostsPointsAsync(_ownerId, new HandoutEnvironmentTarget("handout-1", "prob-1")));
+
+        // The owner hands the entry in
+        await HandInOwnersEntryAsync();
+
+        // Whatever they send now counts for nothing
+        Assert.False(await service.HintCostsPointsAsync(_ownerId, problem));
+    });
+
+    /// <summary>
+    /// A message sent as a hint click is stored as the student's turn with the site's own line for it in the language
+    /// the call is made in, and reads back marked, from the answer and from the list. A blank text and an empty photo
+    /// list count as nothing.
+    /// </summary>
+    [Fact]
+    public Task A_hint_click_is_stored_as_a_marked_turn_the_site_words_itself() => RunTestAsync(async service =>
+    {
+        // What the student argues
+        var target = new HandoutEnvironmentTarget("handout-1", "prob-1");
+
+        // A hint click in Czech
+        var start = new DefenseSessionStart(new StartDefenseRequest(target, IsHintClick: true), Language.CS);
+
+        // The conversation opens with it
+        var started = await service.StartAsync(_ownerId, start);
+
+        // Another click continues it, in another language, carrying a blank text and no photos
+        var continued = await service.ContinueAsync(
+            _ownerId,
+            started.Id,
+            new ContinueDefenseRequest(Content: " ", PhotoIds: [], IsHintClick: true),
+            Language.SK);
+
+        // The student's turns, as the last answer reads them back
+        var studentTurns = continued.Turns.Where(turn => turn.Role == TranscriptRole.Candidate).ToList();
+
+        // Each click says the site's line in its own call's language
+        Assert.Equal(
+            [
+                new LocalizedCopy(Language.CS, "defense").Format("hintRequest"),
+                new LocalizedCopy(Language.SK, "defense").Format("hintRequest"),
+            ],
+            studentTurns.Select(turn => turn.Content));
+
+        // Both read back marked
+        Assert.All(studentTurns, turn => Assert.True(turn.IsHintClick));
+
+        // The marks are stored, and only on the student's turns
+        await QueryAsync(async context =>
+            Assert.Equal(
+                [TranscriptRole.Candidate, TranscriptRole.Candidate],
+                await context.DefenseTurns
+                    .Where(turn => turn.IsHintClick)
+                    .Select(turn => turn.Role)
+                    .ToListAsync()));
+
+        // The conversation read back from the history
+        var listed = await service.ListAsync(_ownerId, target);
+
+        // Which marks the same turns
+        Assert.Equal(
+            continued.Turns.Select(turn => turn.IsHintClick),
+            listed.Single().Turns.Select(turn => turn.IsHintClick));
+    });
+
+    /// <summary>
+    /// A hint click carrying text or photos is refused, whether it opens a conversation or continues one, and nothing
+    /// of it is saved.
+    /// </summary>
+    [Fact]
+    public Task A_hint_click_carrying_text_or_photos_is_refused() => RunTestAsync(async service =>
+    {
+        // What the student argues
+        var target = new HandoutEnvironmentTarget("handout-1", "prob-1");
+
+        // A first message that is a hint click with text of its own is refused
+        await Assert.ThrowsAsync<DefenseHintClickCarriesContentException>(() => service.StartAsync(
+            _ownerId,
+            new DefenseSessionStart(new StartDefenseRequest(target, "typed anyway", IsHintClick: true), Language.EN)));
+
+        // So is one carrying a photo
+        await Assert.ThrowsAsync<DefenseHintClickCarriesContentException>(() => service.StartAsync(
+            _ownerId,
+            new DefenseSessionStart(
+                new StartDefenseRequest(target, PhotoIds: [Guid.CreateVersion7()], IsHintClick: true), Language.EN)));
+
+        // Neither started a conversation
+        Assert.Equal(0, await QueryValueAsync(context => context.DefenseSessions.CountAsync()));
+
+        // Open a conversation to continue
+        var started = await service.StartAsync(_ownerId, Request("prob-1", "my defense"));
+
+        // A later click with text of its own is refused too
+        await Assert.ThrowsAsync<DefenseHintClickCarriesContentException>(() => service.ContinueAsync(
+            _ownerId, started.Id, new ContinueDefenseRequest("typed anyway", IsHintClick: true), Language.EN));
+
+        // As is a later click carrying a photo
+        await Assert.ThrowsAsync<DefenseHintClickCarriesContentException>(() => service.ContinueAsync(
+            _ownerId,
+            started.Id,
+            new ContinueDefenseRequest(PhotoIds: [Guid.CreateVersion7()], IsHintClick: true),
+            Language.EN));
+
+        // Nothing was appended to the conversation
+        Assert.Equal(
+            started.Turns.Count,
+            await QueryValueAsync(context => context.DefenseTurns.CountAsync(turn => turn.SessionId == started.Id)));
+    });
+
+    /// <summary>
+    /// Every answer carrying a whole conversation says what a hint does in it: it costs points while the student's
+    /// graded entry counts what they send, and is free once the entry stops and on a target nobody grades.
+    /// </summary>
+    [Fact]
+    public Task Every_answer_carrying_a_session_says_what_a_hint_costs() => RunTestAsync(async service =>
+    {
+        // Argue the graded problem while the owner's clock runs
+        var graded = await service.StartAsync(_ownerId, ProblemRequest(_problemId, "my defense"));
+
+        // The start says a hint costs points
+        Assert.Equal(DefenseHint.CostsPoints, graded.Hint);
+
+        // The graded problem
+        var problem = new ProblemTarget(_problemId);
+
+        // Its history says so too
+        Assert.Equal(
+            [DefenseHint.CostsPoints], (await service.ListAsync(_ownerId, problem)).Select(session => session.Hint));
+
+        // A handout is graded by nobody
+        var handout = await service.StartAsync(_ownerId, Request("prob-1", "my defense"));
+
+        // So a hint there is free
+        Assert.Equal(DefenseHint.Free, handout.Hint);
+
+        // The owner hands the entry in
+        await HandInOwnersEntryAsync();
+
+        // The same conversation now counts for nothing
+        Assert.Equal(
+            [DefenseHint.Free], (await service.ListAsync(_ownerId, problem)).Select(session => session.Hint));
+    });
+
+    /// <summary>
+    /// A hint is gone once the examiner's last reply ended the conversation, and back once the student writes again
+    /// and she asks something, on the answer to the turn and on the history alike.
+    /// </summary>
+    [Fact]
+    public Task A_hint_goes_away_when_the_examiner_ends_the_conversation_and_returns_when_she_asks_again()
+    {
+        // An examiner with nothing more to ask
+        var examiner = new ClosingExaminer { Closes = true };
+        _examiner = examiner;
+
+        // Run the conversation against her
+        return RunTestAsync(async service =>
+        {
+            // What the student argues
+            var target = new HandoutEnvironmentTarget("handout-1", "prob-1");
+
+            // Her first reply ends the conversation
+            var started = await service.StartAsync(_ownerId, Request("prob-1", "my defense"));
+
+            // So there is no hint to ask, in the answer and in the history
+            Assert.Equal(DefenseHint.Unavailable, started.Hint);
+            Assert.Equal(
+                [DefenseHint.Unavailable], (await service.ListAsync(_ownerId, target)).Select(session => session.Hint));
+
+            // Her next reply asks something
+            examiner.Closes = false;
+
+            // The student writes again
+            var continued = await service.ContinueAsync(
+                _ownerId, started.Id, new ContinueDefenseRequest("one more thing"), Language.EN);
+
+            // The hint is back, free on a handout, in the answer and in the history
+            Assert.Equal(DefenseHint.Free, continued.Hint);
+            Assert.Equal(
+                [DefenseHint.Free], (await service.ListAsync(_ownerId, target)).Select(session => session.Hint));
+        });
+    }
+
+    /// <summary>
+    /// A closing draft a guard sent back never went to the student, so the reply that shipped in its place decides
+    /// whether the conversation is over.
+    /// </summary>
+    [Fact]
+    public Task A_closing_draft_a_guard_sent_back_does_not_end_the_conversation()
+    {
+        // An examiner whose first draft closes, is sent back, and gives way to a reply that asks on
+        _examiner = new DraftingExaminer();
+
+        // Run the turn
+        return RunTestAsync(async service =>
+        {
+            // Start a conversation in which the reply that ships asks on
+            var started = await service.StartAsync(_ownerId, Request("prob-1", "my defense"));
+
+            // So a hint can still be asked
+            Assert.Equal(DefenseHint.Free, started.Hint);
+        });
+    }
+
+    /// <summary>
+    /// A hint click that reaches a conversation the examiner's last reply ended has no hint to ask for, so it is
+    /// stored as the plain message its text says and is not marked as a hint click.
+    /// </summary>
+    [Fact]
+    public Task A_hint_click_after_the_examiner_ended_the_conversation_is_stored_as_a_plain_message()
+    {
+        // An examiner with nothing more to ask
+        _examiner = new ClosingExaminer { Closes = true };
+
+        // Run the conversation against her
+        return RunTestAsync(async service =>
+        {
+            // A conversation her first reply ends
+            var started = await service.StartAsync(_ownerId, Request("prob-1", "my defense"));
+
+            // A hint click arrives after that
+            var continued = await service.ContinueAsync(
+                _ownerId, started.Id, new ContinueDefenseRequest(IsHintClick: true), Language.SK);
+
+            // The student's last message
+            var click = continued.Turns.Last(turn => turn.Role == TranscriptRole.Candidate);
+
+            // Says the site's line, and is no hint click
+            Assert.Equal(new LocalizedCopy(Language.SK, "defense").Format("hintRequest"), click.Content);
+            Assert.False(click.IsHintClick);
+        });
+    }
 
     /// <summary>
     /// A run its owner started while already preparing the competitions is a preparer's run, which nobody grades,
@@ -1349,7 +1603,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // The other user can neither continue, rewind, nor delete it
         await Assert.ThrowsAsync<DefenseSessionNotFoundException>(
-            () => service.ContinueAsync(_otherId, session.Id, new ContinueDefenseRequest("sneaking in")));
+            () => service.ContinueAsync(_otherId, session.Id, new ContinueDefenseRequest("sneaking in"), Language.EN));
         await Assert.ThrowsAsync<DefenseSessionNotFoundException>(
             () => service.RewindAsync(_otherId, session.Id, 0));
         await Assert.ThrowsAsync<DefenseSessionNotFoundException>(
@@ -1368,7 +1622,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // Every operation that names a session treats it as absent
         await Assert.ThrowsAsync<DefenseSessionNotFoundException>(
-            () => service.ContinueAsync(_ownerId, missingId, new ContinueDefenseRequest("into the void")));
+            () => service.ContinueAsync(_ownerId, missingId, new ContinueDefenseRequest("into the void"), Language.EN));
         await Assert.ThrowsAsync<DefenseSessionNotFoundException>(
             () => service.RewindAsync(_ownerId, missingId, 0));
         await Assert.ThrowsAsync<DefenseSessionNotFoundException>(
@@ -1405,7 +1659,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var session = await service.StartAsync(_ownerId, Request("prob-1", "first"));
 
         // Continue it to the two-message cap: opener, student, examiner, student, examiner
-        await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second"));
+        await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second"), Language.EN);
 
         // Rewind to the first examiner reply, dropping the second student turn and its reply
         await service.RewindAsync(_ownerId, session.Id, keepThroughSequence: 2);
@@ -1428,7 +1682,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // Continuing again lands the next student turn at sequence 3 without colliding, and the rewind freed the
         // turn budget that the pre-rewind conversation had already exhausted
-        var continued = await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("redo"));
+        var continued = await service.ContinueAsync(
+            _ownerId, session.Id, new ContinueDefenseRequest("redo"), Language.EN);
 
         // The redone turn is appended after the kept prefix
         Assert.Equal(
@@ -1591,7 +1846,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // Continuing it with an empty message is refused too
         await Assert.ThrowsAsync<DefenseMessageEmptyException>(
-            () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("")));
+            () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest(""), Language.EN));
     });
 
     /// <summary>
@@ -1604,11 +1859,11 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var session = await service.StartAsync(_ownerId, Request("prob-1", "first"));
 
         // Continue once more, reaching the cap of two
-        await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second"));
+        await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second"), Language.EN);
 
         // A third student message is over the cap
         await Assert.ThrowsAsync<DefenseMessageLimitException>(
-            () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("third")));
+            () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("third"), Language.EN));
     });
 
     /// <summary>
@@ -1653,7 +1908,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // The next one with the second page
         var continued = await service.ContinueAsync(
-            _ownerId, started.Id, new ContinueDefenseRequest("my next point", [second.Id]));
+            _ownerId, started.Id, new ContinueDefenseRequest("my next point", [second.Id]), Language.EN);
 
         // The conversation as its history reads it back
         var listed = await service.ListAsync(_ownerId, new HandoutEnvironmentTarget("handout-1", "prob-1"));
@@ -1736,7 +1991,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
             // The next one with the second page
             await service.ContinueAsync(
-                _ownerId, started.Id, new ContinueDefenseRequest("my next point", [second.Id]));
+                _ownerId, started.Id, new ContinueDefenseRequest("my next point", [second.Id]), Language.EN);
 
             // The first message's drawings: the third page's, then the first page's in the order read
             Guid[] opening = [third.Crops.Single().Id, first.Crops.Last().Id, first.Crops.First().Id];
@@ -1788,7 +2043,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // Refuses a later message carrying them too
         await Assert.ThrowsAsync<DefenseTooManyPhotosException>(
-            () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("more", photoIds)));
+            () => service.ContinueAsync(
+                _ownerId, session.Id, new ContinueDefenseRequest("more", photoIds), Language.EN));
     });
 
     /// <summary>
@@ -1844,7 +2100,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
         // The message is refused
         await Assert.ThrowsAsync<DefensePhotoNotFoundException>(
-            () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("more", photoIds)));
+            () => service.ContinueAsync(
+                _ownerId, session.Id, new ContinueDefenseRequest("more", photoIds), Language.EN));
 
         // Nothing of it was saved, and nothing was spent on it
         await QueryAsync(async context =>
@@ -1885,7 +2142,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var session = await service.StartAsync(_ownerId, Request("prob-1", "first", [first]));
 
         // Continued with the second
-        await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second", [second]));
+        await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second", [second]), Language.EN);
 
         // Rewound to her first reply, dropping the second message
         await service.RewindAsync(_ownerId, session.Id, keepThroughSequence: 2);
@@ -1898,7 +2155,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         Assert.Null(freed.Position);
 
         // The message taking its place goes out with the second photo again
-        var redone = await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("redo", [second]));
+        var redone = await service.ContinueAsync(
+            _ownerId, session.Id, new ContinueDefenseRequest("redo", [second]), Language.EN);
 
         // The redone message carries the second photo
         Assert.Equal([second], redone.Turns[3].Photos.Select(photo => photo.Id));
@@ -2017,7 +2275,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var session = await service.StartAsync(_ownerId, ProblemRequest(_problemId, "my defense"));
 
         // And carries on, which is the turn a student mid-entry would otherwise lose
-        await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second"));
+        await service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second"), Language.EN);
 
         // Both turns billed on top of the seeded row
         Assert.Equal(
@@ -2130,7 +2388,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
             // The next message is refused
             await Assert.ThrowsAsync<DefenseSpendLimitException>(
-                () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second")));
+                () => service.ContinueAsync(_ownerId, session.Id, new ContinueDefenseRequest("second"), Language.EN));
         });
 
     /// <summary>
@@ -2281,7 +2539,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var beforeSending = DateTimeOffset.UtcNow;
 
         // Send the next message, which has to wait for that turn
-        var continuing = service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("my next point"));
+        var continuing = service.ContinueAsync(
+            _ownerId, started.Id, new ContinueDefenseRequest("my next point"), Language.EN);
 
         // A moment before the gate lets it through
         var waitingAt = DateTimeOffset.UtcNow;
@@ -2316,8 +2575,8 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
             // Send from both tabs
             var sending = Task.WhenAll(
-                service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("from one tab")),
-                service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("from the other")));
+                service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("from one tab"), Language.EN),
+                service.ContinueAsync(_ownerId, started.Id, new ContinueDefenseRequest("from the other"), Language.EN));
 
             // The other turn finishes, letting them through one after the other
             otherTurn.Dispose();
@@ -2544,7 +2803,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
             // Continuing runs the examiner, which answers and then sees the abort.
             await service.ContinueAsync(
-                _ownerId, started.Id, new ContinueDefenseRequest("my next point"), _abort.Token);
+                _ownerId, started.Id, new ContinueDefenseRequest("my next point"), Language.EN, _abort.Token);
 
             // The token fired before the write, so it ran past a real abort.
             Assert.True(_abort.IsCancellationRequested);
@@ -2974,6 +3233,43 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
 
             // The answer goes back all the same, as it does from an engine whose last call has finished.
             return outcome;
+        }
+
+        /// <inheritdoc/>
+        public Task<ExaminerAttempt> CheckReplyAsync(
+            ExaminerInput input, string reply, ModelUsageAccumulator checkUsage, CancellationToken cancellationToken) =>
+            // The session service only ever asks for a turn, so judging a lone reply is never reached
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// An examiner whose reply closes the examination while <see cref="Closes"/> is set and asks on otherwise.
+    /// </summary>
+    private sealed class ClosingExaminer : IExaminer
+    {
+        /// <summary>
+        /// Whether the next reply closes the examination.
+        /// </summary>
+        public bool Closes { get; set; }
+
+        /// <inheritdoc/>
+        public Task<ExaminerTurnOutcome> NextReplyAsync(
+            ExaminerInput input, ModelUsageAccumulator turnUsage, CancellationToken cancellationToken)
+        {
+            // The one reply the turn sends, cleared by every guard, closing the examination when told to.
+            var attempt = new ExaminerAttempt(
+                Closes ? "Nothing more from me." : "So why does that step hold?",
+                RevisionNote: "",
+                new MathCheckResult(
+                    Holds: true, Correction: "", Closes: Closes, Owed: "", Complete: Closes),
+                new LeakCheckResult(Leaks: false, WhatLeaked: ""),
+                new LanguageCheckResult(false, "English", false),
+                new RouteCheckResult("", "", "", false),
+                Calls: [],
+                DurationMs: 0);
+
+            // The turn, with that attempt alone.
+            return Task.FromResult(new ExaminerTurnOutcome([attempt], SafeFallback: false, turnUsage.Accrued));
         }
 
         /// <inheritdoc/>

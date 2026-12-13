@@ -14,6 +14,7 @@ namespace MathComps.Domain.Contracts.Defense;
 /// <param name="Feedback"><inheritdoc cref="EfCoreEntities.DefenseSession.Feedback" path="/summary"/></param>
 /// <param name="Reports"><inheritdoc cref="EfCoreEntities.DefenseSession.Reports" path="/summary"/></param>
 /// <param name="IsGraded"><inheritdoc cref="DefenseSessionListItemDto" path="/param[@name='IsGraded']"/></param>
+/// <param name="Hint"><inheritdoc cref="DefenseHint" path="/summary"/></param>
 public record DefenseSessionDto(
     Guid Id,
     DefenseTarget Target,
@@ -22,4 +23,5 @@ public record DefenseSessionDto(
     IReadOnlyList<DefenseTurnDto> Turns,
     DefenseFeedbackDto? Feedback,
     IReadOnlyList<DefenseTurnReportDto> Reports,
-    bool IsGraded);
+    bool IsGraded,
+    DefenseHint Hint);

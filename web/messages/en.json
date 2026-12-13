@@ -147,6 +147,7 @@
     "DefenseFeedbackCommentTooLong": "Your comment is too long.",
     "DefenseFeedbackValue": "That feedback doesn't say anything.",
     "DefenseGradedSessionImmutable": "A conversation you're being graded on can't be rewound or deleted.",
+    "DefenseHintClickCarriesContent": "A hint can't be sent along with a message or photos.",
     "DefenseMessageEmpty": "Your message is empty.",
     "DefenseMessageLimit": "This conversation has reached its message limit.",
     "DefenseMessageTooLong": "Your message is too long.",
@@ -450,7 +451,9 @@
         "One person, one account, please. We are trusting you here.",
         "The clock covers solving and writing to Mathilda both. Expect her to take her time: she goes for accuracy over speed.",
         "Talk to Mathilda as long as you like, though the number of messages and the length of one message are limited, for reasons you can guess.",
-        "Everything you write about a problem is marked together. A person does the marking, and they see the whole conversation.",
+        "Everything you write about a problem is marked together. Sending your solution to Mathilda counts as handing it in. A person reads the whole conversation and marks from that.",
+        "If you already have a solution, send Mathilda all of it in one message. Sending it in pieces costs nothing by itself, but a point you only reach thanks to her questions is worth half a point.",
+        "When Mathilda says she has nothing more to ask, that is not a mark. Only a person marks.",
         "Mathilda is here to check your solution and help you along, not to solve it for you. Wringing a full solution out of her without doing the work earns nothing.",
         "Please do not share the problems until the competition closes, so you do not spoil it for everybody else.",
         "Do not try to hack Mathilda, to make her write you code or hand you a soup recipe. That gets you disqualified."
@@ -464,7 +467,7 @@
     "selfAssessmentNote": "The person who grades this problem reads it. You can edit it while your clock is running, and for half an hour after it stops.",
     "selfAssessmentPracticeNote": "In a real competition a grader reads this. You can edit a note like this while your clock is running, and for half an hour after it stops.",
     "selfAssessmentPrompt": "Leave a comment on your solution if you like 😀",
-    "solutionInput": "Type your solution in here, or photograph it, figures and all. On a computer, a QR code lets you send the photos from your phone. Check the text read from a photo before you send it.",
+    "solutionInput": "Type your solution in here, or photograph it, figures and all. Sending it in here counts as handing it in. On a computer, a QR code sends photos from your phone. Check the text read from a photo before you send it.",
     "standing": {
       "running": "competing, {clock} left"
     },
@@ -673,6 +676,13 @@
     "feedbackTitle": "How's it going?",
     "feedbackWithdrawn": "Removed.",
     "freshStartNote": "Mathilda starts from scratch here. Earlier conversations stay in History.",
+    "hint": {
+      "label": "I would like a hint",
+      "labelCostsPoints": "I would like a hint (could cost points)",
+      "mark": "Hint button",
+      "title": "Ask Mathilda for a hint",
+      "titleCostsPoints": "A point Mathilda helps you with counts half"
+    },
     "history": "History",
     "historyError": "Couldn't load your past conversations.",
     "jumpToLatest": "Jump to latest",
