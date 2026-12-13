@@ -53,12 +53,6 @@ type DefenseConversationProps = {
 }
 
 /**
- * The shortest conversation there is an outcome to answer for: the examiner's opener, a first turn of the student's,
- * and the reply to it. Anything shorter has not been a defense yet.
- */
-const TURNS_WORTH_ANSWERING_FOR = 3
-
-/**
  * How tall the empty composer stands before what is typed into it grows it.
  *
  * As low as it goes without moving the shared editor's own floor. A turn longer than it scrolls, and the
@@ -196,10 +190,12 @@ function DefenseConversationForTarget({
   // what the student argued in a graded conversation is what they are marked on, so nothing may rewrite it
   const canRewind = canGiveFeedback && !isGraded
 
-  // Whether the conversation has enough behind it to be worth summing up, or was already summed up, which
-  // keeps a standing answer reachable to revise however short a rewind has left the conversation.
-  const canAnswer =
-    canGiveFeedback && (shownTurns.length >= TURNS_WORTH_ANSWERING_FOR || currentFeedback !== null)
+  // Whether the student has sent anything of their own, words or photos. A press of the hint button is neither
+  const hasTypedTurn = shownTurns.some((turn) => turn.role === 'candidate' && !turn.isHintClick)
+
+  // Whether to ask how the conversation went: once the student has sent something of their own. An answer already
+  // given keeps the question there to revise, even after a rewind has taken all of that back
+  const canAnswer = canGiveFeedback && (hasTypedTurn || currentFeedback !== null)
 
   // How many more messages the conversation has room for, or null while the caps are unknown. One still in
   // flight counts against it: it is written the moment it's sent, whatever the examiner then makes of it
