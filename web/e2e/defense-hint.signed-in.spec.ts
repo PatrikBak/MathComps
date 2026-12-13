@@ -63,6 +63,48 @@ test.describe('asking Mathilda for a hint', () => {
     })
   })
 
+  test('asks how it is going only once the student has typed a turn', async ({ page }) => {
+    // A student inside a competition
+    await installHostedBackend(page, 'running')
+
+    // Open its area
+    await page.goto(areaPath(COMPETITION_SLUG))
+
+    // Start a conversation about the first problem
+    await page.getByRole('button', { name: areaCopy.startDefense }).first().click()
+
+    // And a composer to write in
+    await expect(page.locator('textarea')).toBeEditable({ timeout: SETTLE_TIMEOUT_MS })
+
+    // A hint pressed before anything is typed
+    await page.getByRole('button', { name: chatCopy.hint.labelCostsPoints }).click()
+
+    // The transcript
+    const transcript = transcriptOf(page)
+
+    // Mathilda's answer to the press
+    await expect(transcript.getByText(SCRIPTED_REPLIES[0]!)).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // The question of how it is going
+    const question = page.getByRole('button', { name: chatCopy.feedbackTitle })
+
+    // The question isn't asked: the student has argued nothing yet
+    await expect(question).toHaveCount(0)
+
+    // A turn the student types
+    await sendTurn(page, 'Suppose the bound fails.')
+
+    // Mathilda's answer to the typed turn
+    await expect(transcript.getByText(SCRIPTED_REPLIES[1]!)).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // Now the question is asked
+    await expect(question).toBeVisible()
+  })
+
   test('asks for a hint mid-conversation, leaving what is half written where it is', async ({
     page,
   }) => {
