@@ -861,6 +861,7 @@ export async function installHostedBackend(
 
     // A drop this backend refuses
     if (options.refuseDropWith !== undefined) {
+      // What the refusal leaves of the conversation
       switch (options.refuseDropWith) {
         // One it cannot find is one the store no longer holds, so every list reading the same memory
         // has lost it already

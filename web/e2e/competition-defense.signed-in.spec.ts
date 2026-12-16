@@ -553,9 +553,11 @@ test.describe('the conversation inside a competition', () => {
 
     // What the student argues, which is what the conversation is saved under
     const said = 'The bound follows from the pigeonhole on the residues'
+
+    // Written and sent
     await sendTurn(page, said)
 
-    // Answered, which is the conversation the backend now holds
+    // The conversation, showing the turn
     const transcript = transcriptOf(page)
     await expect(transcript.getByText(said)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
 
