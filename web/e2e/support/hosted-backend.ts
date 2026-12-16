@@ -208,8 +208,8 @@ export type HostedBackend = {
   statementsFrom: (lookup: StatementLookup) => void
 
   /**
-   * How many turns into a conversation already open have reached the backend so far, each counted once it carries
-   * the instant it arrived.
+   * How many turns have reached the backend so far, the one opening a conversation included, each counted once it
+   * carries the instant it arrived.
    *
    * @returns The count.
    */
@@ -984,6 +984,9 @@ export async function installHostedBackend(
     // When the turn reached the backend. The greeting belongs to the same instant: it is what the
     // conversation was opened on, so it cannot be stamped after the turn that asked for it.
     const receivedAt = await pageNow(page)
+
+    // The turn counted as received, its arrival stamped
+    state.turnsReceived++
 
     // Take as long over the opening as every call takes
     await think(page)
