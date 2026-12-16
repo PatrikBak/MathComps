@@ -6,6 +6,7 @@ import {
   areaPath,
   chatCopy,
   closeChat,
+  expectCapsRead,
   LIST_PATH,
   openExistingDefense,
   sendTurn,
@@ -409,8 +410,8 @@ test.describe('the conversation inside a competition', () => {
     // A clock the spec can hold still, the window being the one the greeting is minted in
     await page.clock.install()
 
-    // An entry with a minute and a half left on it
-    await installHostedBackend(page, 'expiring')
+    // The backend, holding an entry with a minute and a half left on it
+    const backend = await installHostedBackend(page, 'expiring')
 
     // Open its area
     await page.goto(areaPath(COMPETITION_SLUG))
@@ -429,6 +430,9 @@ test.describe('the conversation inside a competition', () => {
     // The composer holding the cursor, so the first key lands in it
     await expect(page.locator('textarea')).toBeFocused()
 
+    // The caps in first, since a stopped clock holds back a read that lands later
+    await expectCapsRead(page)
+
     // Stop time with the entry still running
     await holdClock(page)
 
@@ -438,15 +442,15 @@ test.describe('the conversation inside a competition', () => {
     // Written and sent
     await sendTurn(page, opening)
 
-    // The conversation as it now reads
-    const transcript = transcriptOf(page)
-
-    // Held until the turn is in it: a clock walked forward before the mint lands stamps the greeting and
-    // this turn after the buzzer too, and the line is then drawn above all three
-    await expect(transcript.getByText(opening)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
+    // Held until the backend has stamped it: a clock walked forward sooner stamps the greeting and this turn
+    // after the buzzer too, and the line is then drawn above all three
+    await expect.poll(backend.turnsReceived, { timeout: SETTLE_TIMEOUT_MS }).toBe(1)
 
     // And the buzzer going while the examiner is still writing
     await page.clock.fastForward('05:00')
+
+    // The conversation as it now reads
+    const transcript = transcriptOf(page)
 
     // The line is drawn, the reply having been said the other side of it
     await expect(
@@ -549,9 +553,11 @@ test.describe('the conversation inside a competition', () => {
 
     // What the student argues, which is what the conversation is saved under
     const said = 'The bound follows from the pigeonhole on the residues'
+
+    // Written and sent
     await sendTurn(page, said)
 
-    // Answered, which is the conversation the backend now holds
+    // The conversation, showing the turn
     const transcript = transcriptOf(page)
     await expect(transcript.getByText(said)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
 

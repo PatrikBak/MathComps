@@ -85,7 +85,7 @@ export type FakeState = {
   handoutSession: DefenseSessionListItem | null
   /** How many ids have been minted, so nothing collides with anything minted before it. */
   minted: number
-  /** How many turns into a conversation already open have reached the backend. */
+  /** How many turns have reached the backend, the one opening a conversation included. */
   turnsReceived: number
 }
 

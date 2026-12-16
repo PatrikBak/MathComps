@@ -8,10 +8,12 @@ import {
   areaCopy,
   chatCopy,
   closeChat,
+  expectCapsRead,
   LIST_PATH,
   modalCopy,
   openExistingDefense,
   photosText,
+  pressSend,
   transcriptOf,
 } from './support/competitions'
 import {
@@ -34,7 +36,7 @@ import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
  *
  * @param page - The page to open it on.
  *
- * @returns The composer the conversation is written in, once it takes text.
+ * @returns The composer the conversation is written in, once it holds its caps.
  */
 async function openPracticeConversation(page: Page): Promise<Locator> {
   // A student with an entry still to spend
@@ -52,14 +54,11 @@ async function openPracticeConversation(page: Page): Promise<Locator> {
   // A conversation held about the first problem
   await page.getByRole('button', { name: areaCopy.startDefense }).first().click()
 
-  // The composer
-  const composer = page.locator('textarea')
+  // The caps in, which picked pages are held to
+  await expectCapsRead(page)
 
-  // Live once it takes text
-  await expect(composer).toBeEditable({ timeout: SETTLE_TIMEOUT_MS })
-
-  // Handed back for the turn to be written in
-  return composer
+  // The composer, for the turn to be written in
+  return page.locator('textarea')
 }
 
 /**
@@ -142,7 +141,7 @@ test.describe('a message written from photos', () => {
     const sent = nextTurnSent(page)
 
     // Sent
-    await composer.press('Meta+Enter')
+    await pressSend(page)
 
     // Carrying both kept photos, in page order
     expect(photoIdsOf(await sent)).toEqual(['photo-1', 'photo-2'])
@@ -283,7 +282,7 @@ test.describe('a message written from photos', () => {
     const sent = nextTurnSent(page)
 
     // Sent
-    await composer.press('Meta+Enter')
+    await pressSend(page)
 
     // Carrying both kept photos, in page order
     expect(photoIdsOf(await sent)).toEqual(['photo-1', 'photo-2'])
@@ -305,7 +304,7 @@ test.describe('a message written from photos', () => {
     })
 
     // Sent
-    await composer.press('Meta+Enter')
+    await pressSend(page)
 
     // Failed, which the student is told
     await expect(page.getByText(chatCopy.sendError)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
@@ -322,7 +321,7 @@ test.describe('a message written from photos', () => {
     const resent = nextTurnSent(page)
 
     // Sent again
-    await composer.press('Meta+Enter')
+    await pressSend(page)
 
     // With the same kept photo
     expect(photoIdsOf(await resent)).toEqual(['photo-1'])
@@ -339,7 +338,7 @@ test.describe('a message written from photos', () => {
     await insertPages(page, 1)
 
     // Sent
-    await composer.press('Meta+Enter')
+    await pressSend(page)
 
     // The student's turn, once the backend holds it
     const turn = transcriptOf(page)
@@ -372,7 +371,7 @@ test.describe('a message written from photos', () => {
     const resent = nextTurnSent(page)
 
     // Sent again
-    await composer.press('Meta+Enter')
+    await pressSend(page)
 
     // With the same kept photo
     expect(photoIdsOf(await resent)).toEqual(['photo-1'])
