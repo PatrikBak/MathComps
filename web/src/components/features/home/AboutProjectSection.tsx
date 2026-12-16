@@ -80,7 +80,7 @@ type SponsorLogo = {
   aspectRatio: string
   /** Text color (plus its hover state) the mask renders in. */
   linkClassName: string
-  /** Sizing for the masked span — which dimension is locked, and any scale correction. */
+  /** Classes for the masked span: which dimension is locked, any scale correction and any dimming. */
   spanClassName: string
 }
 
@@ -91,10 +91,9 @@ const SPONSOR_LOGOS: SponsorLogo[] = [
   {
     href: WINCENT_URL,
     label: 'Wincent',
-    logoUrl: '/sponsors/wincent-logo-white.svg',
-    aspectRatio: '594.67 / 116.29',
-    // eslint-disable-next-line no-restricted-syntax -- the sponsor's own brand colour, not a theme colour
-    linkClassName: 'text-[#B49032] hover:text-[#B49032]/80',
+    logoUrl: '/sponsors/wincent-logo-white.png',
+    aspectRatio: '1855 / 250',
+    linkClassName: 'text-foreground hover:text-muted-foreground',
     spanClassName: 'w-[132px] sm:w-[168px] opacity-dim',
   },
   {
