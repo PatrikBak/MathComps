@@ -4,8 +4,9 @@ import { createTranslator } from 'next-intl'
 import { ROUTES } from '@/i18n/i18n'
 
 import messages from '../../messages/en.json'
+import { LIMITS } from './hosted-backend-content'
 import { MATHCOMPS_ORGANIZATION_SLUG } from './selection-writes'
-import { expect } from './test'
+import { expect, SETTLE_TIMEOUT_MS } from './test'
 
 // The copy the assertions match on, taken from the app's own English messages: each assertion means that a
 // particular message is on screen, not that a particular sentence is
@@ -33,6 +34,9 @@ export const modalCopy = messages.ui.modal
 
 /** The labels the rich editor's own controls read under, on whichever surface it is embedded. */
 export const editorCopy = messages.ui.editor
+
+/** A function which fills the rich editor's copy, the way the page does. */
+const editorText = createTranslator({ locale: 'en', messages, namespace: 'ui.editor' })
 
 /**
  * The competitions list in English, which is the canonical locale and so carries no route translation.
@@ -187,7 +191,43 @@ export async function closeChat(page: Page): Promise<void> {
 }
 
 /**
- * Writes one turn and sends it.
+ * Waits for the open chat's composer to hold the conversation caps. Its box takes text before they are read, and
+ * until then a send does nothing and a picked page is held to no cap.
+ *
+ * @param page - The page the chat is open on.
+ */
+export async function expectCapsRead(page: Page): Promise<void> {
+  // The footer's count of characters against their cap
+  const characterCount = page
+    .getByRole('dialog')
+    .getByTitle(editorText('maxCharacters', { max: LIMITS.maxCandidateChars }))
+
+  // Up once the caps are in
+  await expect(characterCount).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
+}
+
+/**
+ * Sends what the open chat's composer holds from the keyboard, once a send can go. The box takes text before that,
+ * and the shortcut does nothing while the caps are still being read or a reply is on its way.
+ *
+ * @param page - The page the chat is open on.
+ */
+export async function pressSend(page: Page): Promise<void> {
+  // The send button
+  const sendButton = page
+    .getByRole('dialog')
+    .getByRole('button', { name: editorCopy.submit, exact: true })
+
+  // Lit on the same terms the shortcut sends on
+  await expect(sendButton).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS })
+
+  // The keyboard path, which is how a student sends a turn without reaching for the mouse
+  await page.locator('textarea').press('Meta+Enter')
+}
+
+/**
+ * Writes one turn, sends it, and waits for the transcript to show it. It shows there before the backend has it, so
+ * a step that needs the turn saved waits for the reply.
  *
  * @param page - The page the chat is open on.
  * @param text - What the turn says.
@@ -196,6 +236,9 @@ export async function sendTurn(page: Page, text: string): Promise<void> {
   // The turn, written into the composer, the one text box on the page while the chat is open
   await page.locator('textarea').fill(text)
 
-  // The keyboard path, which is how a student sends a turn without reaching for the mouse
-  await page.keyboard.press('Meta+Enter')
+  // Sent
+  await pressSend(page)
+
+  // And in the transcript, which holds it before the backend does
+  await expect(transcriptOf(page)).toContainText(text, { timeout: SETTLE_TIMEOUT_MS })
 }

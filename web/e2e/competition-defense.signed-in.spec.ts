@@ -6,6 +6,7 @@ import {
   areaPath,
   chatCopy,
   closeChat,
+  expectCapsRead,
   LIST_PATH,
   openExistingDefense,
   sendTurn,
@@ -428,6 +429,9 @@ test.describe('the conversation inside a competition', () => {
 
     // The composer holding the cursor, so the first key lands in it
     await expect(page.locator('textarea')).toBeFocused()
+
+    // The caps in first, since a stopped clock holds back a read that lands later
+    await expectCapsRead(page)
 
     // Stop time with the entry still running
     await holdClock(page)
