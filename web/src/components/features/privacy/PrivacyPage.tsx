@@ -49,6 +49,9 @@ export default function PrivacyPage() {
               {t.rich('sections.data.login', { strong: (chunks) => <strong>{chunks}</strong> })}
             </li>
             <li>
+              {t.rich('sections.data.profile', { strong: (chunks) => <strong>{chunks}</strong> })}
+            </li>
+            <li>
               {t.rich('sections.data.content', { strong: (chunks) => <strong>{chunks}</strong> })}
             </li>
             <li>
@@ -64,7 +67,9 @@ export default function PrivacyPage() {
               ),
             })}
           </p>
+          <p>{t('sections.data.services')}</p>
           <p>{t('sections.data.aiProcessor')}</p>
+          <p>{t('sections.data.news')}</p>
         </section>
 
         {/* Cookies & storage */}
