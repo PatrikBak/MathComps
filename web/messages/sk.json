@@ -1144,27 +1144,30 @@
     "unnamedUsers": "{count, plural, =1 {# používateľ bez mena} =2 {# používatelia bez mena} =3 {# používatelia bez mena} =4 {# používatelia bez mena} other {# používateľov bez mena}}"
   },
   "privacy": {
-    "lastUpdated": "Posledná aktualizácia: 2. septembra 2026",
+    "lastUpdated": "Posledná aktualizácia: 17. decembra 2026",
     "sections": {
       "cookies": {
-        "text": "Súbory cookies sú používané výhradne na funkcionality stránky (napr. udržanie prihlásenia). Nie sú postupované tretím stranám.",
+        "text": "Cookies používame len na to, aby stránka fungovala, napríklad na udržanie prihlásenia. Nikoho nimi nesledujeme.",
         "title": "3. Cookies"
       },
       "data": {
-        "aiProcessor": "Odpovede Mathildy generuje externý poskytovateľ AI; obsah tvojej konverzácie sa mu posiela na spracovanie.",
-        "aiTutor": "<strong>Konverzácie s AI tútorkou:</strong> Mathilda je naša AI tútorka, s ktorou preberáš svoje riešenia alebo nápady k úlohám v materiáloch aj v súťažiach. Ak ju používaš, tvoje správy aj jej odpovede sa ukladajú, aby konverzácia zostala zachovaná aj pri ďalšej návšteve. Konverzácie z materiálov môžeš kedykoľvek zmazať z jej histórie. Konverzácie zo súťaží zmazať nejde, sú záznamom tvojej účasti v súťaži. Ak by to bol pre teba problém, napíš nám. Konverzácie môžeme použiť aj na zlepšovanie Mathildy.",
-        "content": "<strong>Obsah:</strong> Všetok tvoj obsah, ktorý vkladáš na stránku.",
+        "aiProcessor": "Tvoje konverzácie a fotky riešení môžu spracúvať AI modely od firiem Google, OpenAI a Anthropic, aj cez ďalšie služby.",
+        "aiTutor": "<strong>Konverzácie s AI tútorkou:</strong> Mathilda je naša AI tútorka, s ktorou preberáš svoje riešenia alebo nápady k úlohám v materiáloch aj v súťažiach. Ak ju používaš, tvoje správy aj jej odpovede sa ukladajú, aby konverzácia zostala zachovaná aj pri ďalšej návšteve. Konverzácie z materiálov môžeš kedykoľvek zmazať z jej histórie. Konverzácie zo súťaží sa zmazať nedajú, sú záznamom tvojej účasti v súťaži. Konverzácie si čítame, aby sme Mathildu zlepšovali. V súťaži podľa nich udeľujeme aj body.",
+        "content": "<strong>Obsah:</strong> Všetko, čo na stránku pridáš, napríklad komentáre a fotky riešení.",
         "intro": "Používame a ukladáme nasledujúce údaje:",
-        "login": "<strong>Login:</strong> Email, meno, profilová fotka, prípadne prepojenie s Google/Discord/GitHub, ak sa prihlásiš cez ne.",
-        "processor": "Na prihlasovanie používame službu <link>Clerk</link>, ktorá tieto údaje ukladá a spracúva za nás.",
+        "login": "<strong>Prihlásenie:</strong> E-mail, meno, profilová fotka, prípadne prepojenie s Google/Discord/GitHub, ak sa prihlásiš cez ne.",
+        "news": "Na e-mail ti posielame aj novinky, napríklad o nových kolách. Každý e-mail s novinkami má odkaz na odhlásenie.",
+        "processor": "Na prihlasovanie používame službu <link>Clerk</link>, ktorá údaje o prihlásení ukladá a spracúva za nás.",
+        "profile": "<strong>Profil:</strong> Prezývka, krajina a rok maturity, ak ich vyplníš.",
+        "services": "Údaje za nás spracúvajú aj firmy, ktoré nám zabezpečujú web, server, úložisko, e-maily a hlásenia chýb.",
         "title": "2. Tvoje údaje"
       },
       "deletion": {
-        "text": "Kedykoľvek je možné požiadať o zmazanie účtu, stačí napísať na <email></email>.",
+        "text": "O zmazanie účtu môžeš kedykoľvek požiadať, stačí napísať na <email></email>. Z účtu zmažeme e-mail a fotku a skryjeme prezývku. Konverzácie, komentáre a body ostanú, ale bez tvojho mena.",
         "title": "4. Zmazanie účtu"
       },
       "intro": {
-        "ageRequirement": "Platforma je určená pre všetkých od 16 rokov. Ak máš menej, potrebuješ na používanie súhlas rodiča. Vytvorením účtu potvrdzuješ, že tieto podmienky spĺňaš.",
+        "ageRequirement": "Platforma je určená pre všetkých od 16 rokov. Ak máš menej, potrebuješ súhlas rodiča. Vytvorením účtu potvrdzuješ, že tieto podmienky spĺňaš.",
         "operator": "Prevádzkovateľom je <strong>MathComps z.s.</strong>, IČO 249 37 924, zapísaný na Mestskom súde v Prahe (spisová značka L 81977), kontakt: <email></email>",
         "title": "1. Kto sme a pre koho je web"
       }

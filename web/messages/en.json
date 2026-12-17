@@ -1144,23 +1144,26 @@
     "unnamedUsers": "{count, plural, =1 {# user without a name} other {# users without a name}}"
   },
   "privacy": {
-    "lastUpdated": "Last updated: September 2, 2026",
+    "lastUpdated": "Last updated: December 17, 2026",
     "sections": {
       "cookies": {
-        "text": "Cookies are used exclusively for website functionality (e.g., maintaining login sessions). They are not shared with third parties.",
+        "text": "We use cookies only to make the site work, for example to keep you signed in. We do not track anyone with them.",
         "title": "3. Cookies"
       },
       "data": {
-        "aiProcessor": "Mathilda's replies are generated using a third-party AI provider; your conversation content is sent to them to produce a response.",
-        "aiTutor": "<strong>AI tutor conversations:</strong> Mathilda is our AI tutor who discusses your solutions or ideas with you, both in the handouts and in the competitions. If you use her, your messages and her replies are stored so the conversation persists across visits. You can delete a handout conversation at any time from its history menu. A competition conversation cannot be deleted, as it is the record of your entry. If that is a problem for you, write to us. We may also use conversations to improve Mathilda.",
-        "content": "<strong>Content:</strong> All content you submit to the website.",
+        "aiProcessor": "Your conversations and solution photos may be processed by AI models from Google, OpenAI and Anthropic, also through other services.",
+        "aiTutor": "<strong>AI tutor conversations:</strong> Mathilda is our AI tutor who discusses your solutions or ideas with you, both in the handouts and in the competitions. If you use her, your messages and her replies are stored so the conversation persists across visits. You can delete a handout conversation at any time from its history menu. A competition conversation cannot be deleted, as it is the record of your entry. We read the conversations to improve Mathilda. In competitions we also award points based on them.",
+        "content": "<strong>Content:</strong> Everything you add to the site, such as comments and photos of your solutions.",
         "intro": "We use and store the following data:",
         "login": "<strong>Login:</strong> Email, name, profile photo, and optionally connection with Google/Discord/GitHub if you sign in through them.",
-        "processor": "We use <link>Clerk</link> for sign-in; it stores and processes this data on our behalf.",
+        "news": "We also email you news, such as new rounds. Every news email has an unsubscribe link.",
+        "processor": "We use <link>Clerk</link> for sign-in; it stores and processes your sign-in data on our behalf.",
+        "profile": "<strong>Profile:</strong> Username, country and graduation year, if you fill them in.",
+        "services": "Companies that provide our website, server, storage, email and error reporting also process data for us.",
         "title": "2. Your Data"
       },
       "deletion": {
-        "text": "You can request account deletion at any time by writing to <email></email>.",
+        "text": "You can ask us to delete your account at any time by writing to <email></email>. We remove the email and photo from the account and hide your username. Conversations, comments and points stay, without your name.",
         "title": "4. Account Deletion"
       },
       "intro": {
