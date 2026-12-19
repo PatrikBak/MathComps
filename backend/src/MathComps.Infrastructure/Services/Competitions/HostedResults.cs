@@ -61,6 +61,19 @@ internal static class HostedResults
     extension(IReadOnlyList<ResultCellDto> cells)
     {
         /// <summary>
+        /// How many problems the entry's student wrote about inside their window: every cell with a conversation
+        /// behind it, marked or not.
+        /// </summary>
+        public int ProblemsWrittenAbout =>
+            // The cells written about, scored or waiting
+            cells.Count(cell => cell switch
+            {
+                ScoredCellDto or PendingCellDto => true,
+                NoConversationCellDto => false,
+                _ => throw new ArgumentOutOfRangeException(nameof(cells), cell, "Unknown result cell"),
+            });
+
+        /// <summary>
         /// The entry's total: the sum of its scored cells, or null while none is scored.
         /// </summary>
         public decimal? Total =>

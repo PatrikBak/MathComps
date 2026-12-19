@@ -678,6 +678,9 @@ public static class ServiceCollectionExtensions
         // Runs the competitions the site hosts itself.
         services.TryAddScoped<IHostedCompetitionService, HostedCompetitionService>();
 
+        // Reads what every finished hosted group left behind.
+        services.TryAddScoped<IHostedStatsService, HostedStatsService>();
+
         // The hosted competitions' note window.
         services.TryAddSingleton<IHostedNoteWindow, HostedNoteWindow>();
 
