@@ -1,8 +1,13 @@
 import messages from '../messages/en.json'
 import { stubProblemSearch } from './support/backend-routes'
-import { areaCopy, areaPath, LIST_PATH, showRoundHolding } from './support/competitions'
+import { areaCopy, areaPath, LIST_PATH, showRound } from './support/competitions'
 import { holdClock } from './support/emulation'
-import { COMPETITION_SLUG, installHostedBackend, PROBLEM_COUNT } from './support/hosted-backend'
+import {
+  COMPETITION_SLUG,
+  installHostedBackend,
+  OPEN_ROUND_SLUG,
+  PROBLEM_COUNT,
+} from './support/hosted-backend'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** How long something a spec says never happens gets to happen first. */
@@ -202,8 +207,8 @@ test.describe('the competitions list', () => {
     // The row of the competition being entered
     const row = page.locator(`[data-competition-slug="${COMPETITION_SLUG}"]`)
 
-    // The row's round, brought into view
-    await showRoundHolding(page, row)
+    // The row's round, opened
+    await showRound(page, OPEN_ROUND_SLUG)
 
     // Press enter, which opens the dialog
     await row.getByRole('button', { name: areaCopy.enter, exact: true }).click()

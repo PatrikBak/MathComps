@@ -6,7 +6,8 @@ import type { Locale } from '@/i18n/i18n'
 
 import { derivePhase, deriveStanding } from '../model/hosted-competition-state'
 import type { HostedCompetitionGroup, PendingEntry } from '../model/hosted-competition-types'
-import { CompetitionTerms, EntryAction, StandingLabel } from './HostedCompetitionGroupPanel'
+import { EntryAction } from './EntryAction'
+import { CompetitionTerms, StandingLabel } from './HostedCompetitionGroupPanel'
 
 /**
  * Props for the {@link PracticeBar} component.

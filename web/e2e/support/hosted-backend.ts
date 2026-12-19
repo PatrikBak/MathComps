@@ -58,6 +58,7 @@ import {
   PREPARATION_DESCRIPTION,
   PROBLEMS_PER_COMPETITION,
   UPCOMING_COMPETITION_SLUG,
+  withEarlierSchoolYear,
 } from './hosted-backend-world'
 
 /**
@@ -83,6 +84,14 @@ export {
   problemIdOf,
   UPCOMING_COMPETITION_SLUG,
 }
+// The rounds' slugs, re-exported from where the world defines them
+export {
+  CLOSED_ROUND_SLUG,
+  CLOSED_SPECIAL_ROUND_SLUG,
+  EARLIER_ROUND_SLUGS,
+  OPEN_ROUND_SLUG,
+  UPCOMING_ROUND_SLUG,
+} from './hosted-backend-world'
 
 /** {@link PROBLEMS_PER_COMPETITION}, as the specs read it. */
 export const PROBLEM_COUNT = PROBLEMS_PER_COMPETITION
@@ -184,6 +193,13 @@ export type HostedBackendOptions = {
    * Absent while no mark is out, so no problem carries a result.
    */
   areMarksOut?: boolean
+
+  /**
+   * Whether the list holds a school year older than every other, whose rounds are all over. Absent while it
+   * holds only the years the real clock puts the fake's rounds in, which are two on some days and one on the
+   * rest.
+   */
+  hasEarlierSchoolYear?: boolean
 }
 
 /**
@@ -490,9 +506,12 @@ export async function installHostedBackend(
   initial: HostedState,
   options: HostedBackendOptions = {}
 ): Promise<HostedBackend> {
+  // The groups the state opens on
+  const view = buildView(initial)
+
   // What this page's backend holds, which its calls read and write
   const state: FakeState = {
-    view: buildView(initial),
+    view: options.hasEarlierSchoolYear === true ? withEarlierSchoolYear(view) : view,
     readiness: buildReadiness(initial),
     // No problem outside the competitions, until a test says otherwise
     statementsOutside: () => ({}),

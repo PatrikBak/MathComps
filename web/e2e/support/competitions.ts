@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { createTranslator } from 'next-intl'
 
+import { ROUND_ATTRIBUTE } from '@/components/features/hosted-competitions/constants/round-list-attributes'
 import { ROUTES } from '@/i18n/i18n'
 
 import messages from '../../messages/en.json'
@@ -77,31 +78,48 @@ export function areaPath(competitionSlug: string): string {
 const ROUNDS_TIMEOUT_MS = 15_000
 
 /**
- * Brings the round holding something on the list into view: its school year picked from the menu while
- * another one is showing, then the round's own tab.
- *
- * The list shows one round at a time and draws the rounds of one school year, so anything in another
- * round is hidden, and anything in another school year is not on the page at all.
+ * Finds one round's block in the list.
  *
  * @param page - The page the list is open on.
- * @param target - Something inside the round, such as a competition's row or a link it offers.
+ * @param roundSlug - The round's slug.
+ *
+ * @returns The block, which the list draws whether or not the round is open.
  */
-export async function showRoundHolding(page: Page, target: Locator): Promise<void> {
+export function roundBlockOf(page: Page, roundSlug: string): Locator {
+  // The round's block, found by the slug it carries
+  return page.locator(ROUND_ATTRIBUTE.selectorFor(roundSlug))
+}
+
+/**
+ * Opens a round on the list: its school year picked from the menu while another one is showing, then the
+ * round's own row pressed, unless the round is open already.
+ *
+ * The list draws the rounds of one school year, so a round in another school year is not on the page at all,
+ * and a round's card is drawn only while the round is open.
+ *
+ * @param page - The page the list is open on.
+ * @param roundSlug - The round's slug.
+ */
+export async function showRound(page: Page, roundSlug: string): Promise<void> {
+  // The round's block
+  const block = roundBlockOf(page, roundSlug)
+
   // The rounds, once the list has drawn them
-  await expect(page.getByRole('tablist', { name: areaCopy.rounds })).toBeVisible({
+  await expect(page.locator(ROUND_ATTRIBUTE.anySelector).first()).toBeVisible({
     timeout: ROUNDS_TIMEOUT_MS,
   })
 
-  // The menu of school years, which the list offers once there is more than one
-  const yearMenu = page.getByRole('button', { name: areaCopy.schoolYear, exact: true })
+  // The menu of school years, which the list offers once there is more than one. Its button's name carries the
+  // year showing after the menu's own name
+  const yearMenu = page.getByRole('button', { name: areaCopy.schoolYear })
 
   // Every school year on offer, none while the list holds a single one
   const years = (await yearMenu.count()) === 0 ? [] : await readSchoolYears(page, yearMenu)
 
-  // Each year in turn, until one draws the target
+  // Each year in turn, until one draws the round
   for (const year of years) {
-    // The target, already drawn in the year showing
-    if ((await target.count()) > 0) break
+    // The round, already drawn in the year showing
+    if ((await block.count()) > 0) break
 
     // The menu, opened
     await yearMenu.click()
@@ -113,14 +131,16 @@ export async function showRoundHolding(page: Page, target: Locator): Promise<voi
     await expect(yearMenu).toHaveText(year)
   }
 
-  // The id of the tab whose panel holds the target
-  const tabId = await target
-    .first()
-    .locator('xpath=ancestor::*[@role="tabpanel"][1]')
-    .getAttribute('aria-labelledby')
+  // The round's row, the one button in its block that says whether the round is open
+  const row = block.locator('button[aria-expanded]').first()
 
-  // The round's tab, picked
-  await page.locator(`[id="${tabId}"]`).click()
+  // Pressed where the round is folded
+  if ((await row.getAttribute('aria-expanded')) === 'false') {
+    await row.click()
+  }
+
+  // Once the round is open, its card drawn under the row
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
 }
 
 /**

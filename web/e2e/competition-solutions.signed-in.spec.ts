@@ -1,5 +1,10 @@
-import { areaCopy, areaPath, LIST_PATH, modalCopy, showRoundHolding } from './support/competitions'
-import { COMPETITION_SLUG, installHostedBackend, PROBLEM_COUNT } from './support/hosted-backend'
+import { areaCopy, areaPath, LIST_PATH, modalCopy, showRound } from './support/competitions'
+import {
+  CLOSED_SPECIAL_ROUND_SLUG,
+  COMPETITION_SLUG,
+  installHostedBackend,
+  PROBLEM_COUNT,
+} from './support/hosted-backend'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** A competition that closed a month ago, which a newcomer has no entry on and may still read. */
@@ -256,8 +261,8 @@ test.describe('the official solutions', () => {
     // The one link it leaves a reader who was never in it
     const problems = page.locator(`a[href="/en/mathilding/${CLOSED_COMPETITION_SLUG}"]`)
 
-    // Its round, brought into view
-    await showRoundHolding(page, problems)
+    // Its round, opened
+    await showRound(page, CLOSED_SPECIAL_ROUND_SLUG)
 
     // Which reads as the offer of the problems
     await expect(problems).toHaveText(areaCopy.problems, { timeout: SETTLE_TIMEOUT_MS })
