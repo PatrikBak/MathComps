@@ -345,20 +345,35 @@ export type DefensePhotoHandoffPages = {
 }
 
 /**
- * An archive problem a conversation was held against, named as well as addressed: nothing on the reader's
- * side can name a competition still under embargo.
+ * What names and addresses a problem of the archive a conversation was held against.
  */
-export type NamedProblemTarget = {
-  /** The discriminant. */
-  kind: 'problem'
+export type NamedArchiveProblem = {
   /** The problem being defended. */
   problemId: string
-  /** What addresses the competition it was set in, in the language the target is named in. */
-  competitionSlug: string
   /** URL-safe identifier, unique across the archive. */
   slug: string
   /** Where the problem comes from. */
   source: ProblemSource
+}
+
+/**
+ * A problem of a hosted competition a conversation was held against, named as well as addressed: nothing on the
+ * reader's side can name a competition still under embargo.
+ */
+export type NamedCompetitionTarget = NamedArchiveProblem & {
+  /** The discriminant. */
+  kind: 'problem'
+  /** What addresses the competition it was set in, in the language the target is named in. */
+  competitionSlug: string
+}
+
+/**
+ * A problem of the archive outside any hosted competition a conversation was held against, named as well as
+ * addressed.
+ */
+export type NamedArchiveTarget = NamedArchiveProblem & {
+  /** The discriminant. */
+  kind: 'archive'
 }
 
 /**
@@ -384,7 +399,11 @@ export type NamedProposalTarget = {
  * What a conversation was held against, as a surface reading conversations back names it. Exactly one arm
  * applies to any one conversation.
  */
-export type NamedDefenseTarget = NamedHandoutTarget | NamedProblemTarget | NamedProposalTarget
+export type NamedDefenseTarget =
+  | NamedHandoutTarget
+  | NamedCompetitionTarget
+  | NamedArchiveTarget
+  | NamedProposalTarget
 
 /**
  * One of a user's defenses as it appears in their cross-problem list: a summary of what it was about, when it
@@ -445,7 +464,7 @@ export type DefenseOpening = OpenNewestDefense | OpenNamedDefense | OpenFreshDef
  * is only the copy the chat shows alongside the conversation.
  */
 export type DefenseProblem = {
-  /** What this problem is: a handout's environment, or a competition's problem. */
+  /** What the defense is held against. */
   target: DefenseTarget
   /** The problem statement as markdown/math source. */
   statement: string

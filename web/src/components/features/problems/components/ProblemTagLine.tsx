@@ -34,7 +34,8 @@ type ProblemTagLineProps = {
  * hidden behind a chip that reveals them on this card alone, until techniques are shown or hidden for every card.
  *
  * What ends the line keeps a column of its own beside the tags, level with their last row, and the tags wrap onto
- * further rows beside it.
+ * further rows beside it. It drops to a row of its own under them, at the right, once the widest tag would not fit
+ * beside it.
  */
 export function ProblemTagLine({
   tags,
@@ -86,9 +87,9 @@ export function ProblemTagLine({
   const hasShownTechnique = shownTags.some((tag) => tag.tagType === 'technique')
 
   return (
-    <div className="mt-3 flex items-baseline-last gap-3">
+    <div className="mt-3 flex flex-wrap items-baseline-last gap-x-3 gap-y-2">
       {/* The chips, wrapping onto as many rows as they need */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <div className="flex max-w-full flex-1 flex-wrap items-center gap-1.5">
         {/* The tags */}
         {shownTags.map((tag) => (
           <Chip
@@ -128,7 +129,7 @@ export function ProblemTagLine({
       </div>
 
       {/* What ends the line */}
-      {end !== undefined && <div className="shrink-0">{end}</div>}
+      {end !== undefined && <div className="ml-auto shrink-0">{end}</div>}
     </div>
   )
 }

@@ -178,8 +178,9 @@ export function encodeProblemKey(target: NamedDefenseTarget): string {
     case 'handout':
       return handoutProblemKey(target.handoutContentId, target.environmentId)
 
-    // An archive problem or a proposal, which one slug addresses
+    // A problem of the archive, hosted or not, or a proposal, which one slug addresses
     case 'problem':
+    case 'archive':
     case 'proposal':
       return archiveProblemKey(target.slug)
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type {
+  NamedCompetitionTarget,
   NamedHandoutTarget,
-  NamedProblemTarget,
 } from '@/components/features/defense/model/defense-types'
 
 import {
@@ -106,9 +106,9 @@ describe('encodeProblemKey/decodeProblemKey', () => {
     })
   })
 
-  it('round-trips an archive problem through its id', () => {
-    // A problem out of the archive, which one slug addresses
-    const target: NamedProblemTarget = {
+  it('round-trips a hosted competition problem through its id', () => {
+    // A hosted competition's problem, which one slug addresses
+    const target: NamedCompetitionTarget = {
       kind: 'problem',
       problemId: 'problem-1',
       competitionSlug: 'round-1',

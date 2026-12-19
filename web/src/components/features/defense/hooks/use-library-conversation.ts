@@ -28,7 +28,7 @@ type UseLibraryConversationResult = {
   entry: AreaEntry | null
   /**
    * How far the read behind the problem got, so a chosen defense that cannot be opened says so rather than
-   * waiting for good. Ready for a handout defense, which waits on nothing.
+   * waiting for good. Ready for a defense outside a competition, which waits on nothing.
    */
   uiState: QueryUiState
 }
@@ -51,7 +51,7 @@ export function useLibraryConversation(
   // Whose defenses these are, once Clerk knows
   const { userId, isLoaded: isUserLoaded } = useAuth()
 
-  // Which competition the chosen defense was held in, absent for a handout one
+  // Which competition the chosen defense was held in, absent outside a hosted one
   const competitionSlug = defense === null ? null : competitionSlugOf(defense.target)
 
   // The entry the chosen defense was argued under, which only a competition one has
@@ -101,6 +101,17 @@ export function useLibraryConversation(
       // Graded, with no entry to hold the conversation to
       return { problem: null, entry: null, uiState }
     }
+
+    // A problem of the archive, argued under nothing and open whenever
+    case 'archive':
+      return {
+        problem: {
+          target: { kind: 'archive', problemId: defense.target.problemId },
+          statement: defense.statement,
+        },
+        entry: null,
+        uiState: READY,
+      }
 
     // A proposal, argued under nothing and open whenever
     case 'proposal':

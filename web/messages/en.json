@@ -1320,6 +1320,7 @@
       "viewFavoritesAuthReason": "view favorite problems",
       "viewList": "View"
     },
+    "goToArchive": "Open in the archive",
     "hideTechniques": "Hide techniques",
     "like": "Like problem",
     "loadCompetitionsFailed": "Failed to load competitions",

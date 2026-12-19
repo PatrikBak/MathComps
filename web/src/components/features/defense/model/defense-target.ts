@@ -31,6 +31,16 @@ type CompetitionDefenseTarget = {
 }
 
 /**
+ * A defense held against a problem of the archive outside any hosted competition.
+ */
+type ArchiveDefenseTarget = {
+  /** The discriminant. */
+  kind: 'archive'
+  /** The problem's id. */
+  problemId: string
+}
+
+/**
  * A defense held against a problem proposed for the competitions' papers.
  */
 type ProposalDefenseTarget = {
@@ -41,25 +51,33 @@ type ProposalDefenseTarget = {
 }
 
 /**
- * What a defense is held against: a handout's environment, a competition's problem, or a proposed one.
+ * What a defense is held against: a handout's environment, a competition's problem, a problem of the archive, or a
+ * proposed one.
  */
-export type DefenseTarget = HandoutDefenseTarget | CompetitionDefenseTarget | ProposalDefenseTarget
+export type DefenseTarget =
+  | HandoutDefenseTarget
+  | CompetitionDefenseTarget
+  | ArchiveDefenseTarget
+  | ProposalDefenseTarget
 
 /**
- * Which competition a conversation was held in, read off what it was held against.
+ * Which hosted competition a conversation was held in, read off what it was held against.
  *
  * @param target - What the defense was held against.
  *
- * @returns What addresses the competition, or null for a conversation no competition set.
+ * @returns What addresses the competition, or null for a conversation held in none.
  */
 export function competitionSlugOf(target: NamedDefenseTarget): string | null {
+  // Read off the kind of target
   switch (target.kind) {
-    // An archive problem names the competition it was set in
+    // A hosted competition's problem names the competition it was set in
     case 'problem':
       return target.competitionSlug
 
-    // A handout environment belongs to no competition, and no competition has set a proposal
+    // A handout environment belongs to no competition, an archive problem to none that is hosted, and no
+    // competition has set a proposal
     case 'handout':
+    case 'archive':
     case 'proposal':
       return null
 
@@ -77,13 +95,16 @@ export function competitionSlugOf(target: NamedDefenseTarget): string | null {
  * @returns The same target, flattened onto the wire.
  */
 export function toWireTarget(target: DefenseTarget): DefenseSessionTarget {
+  // Flattened the way its kind travels
   switch (target.kind) {
     // A handout environment travels as its two content ids
     case 'handout':
       return { kind: 'handout', ...target.environment }
 
-    // A competition's problem and a proposed one are both archive problems, so each travels as its own id
+    // A competition's problem, an archive one and a proposed one are all problems of the archive, so each
+    // travels as its own id
     case 'competition':
+    case 'archive':
     case 'proposal':
       return { kind: 'problem', problemId: target.problemId }
 
@@ -101,13 +122,15 @@ export function toWireTarget(target: DefenseTarget): DefenseSessionTarget {
  * @returns The same target, its names dropped.
  */
 export function toSessionTarget(target: NamedDefenseTarget): DefenseSessionTarget {
+  // Cut down to the ids its kind travels by
   switch (target.kind) {
     // A handout environment is named by its ids alone, which is what travels
     case 'handout':
       return target
 
-    // An archive problem and a proposed one both travel as the problem's id
+    // A competition's problem, an archive one and a proposed one all travel as the problem's id
     case 'problem':
+    case 'archive':
     case 'proposal':
       return { kind: 'problem', problemId: target.problemId }
 
@@ -157,6 +180,7 @@ export function defenseTargetKey(wireTarget: DefenseSessionTarget): string {
  * @returns Whether the subject is reachable.
  */
 export function isSubjectReachable(target: DefenseTarget, locale: Locale): boolean {
+  // Answered per kind of target
   switch (target.kind) {
     // A handout's problem is published per language, and a target can outlive the handout it points at
     case 'handout':
@@ -164,6 +188,10 @@ export function isSubjectReachable(target: DefenseTarget, locale: Locale): boole
 
     // A competition's problem comes in with its statement, so the area that set it has already answered
     case 'competition':
+      return true
+
+    // An archive problem reads in every language, in its original wherever a translation is missing
+    case 'archive':
       return true
 
     // A proposal is offered only where it has a solution to argue from, so the selection has already answered

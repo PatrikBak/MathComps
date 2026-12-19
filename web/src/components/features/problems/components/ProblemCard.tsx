@@ -6,8 +6,10 @@ import { useMemo } from 'react'
 import { ProblemRow } from '@/components/domain/problem/ProblemRow'
 import { CommentModal } from '@/components/features/comments/components/CommentModal'
 import { useCommentModal } from '@/components/features/comments/hooks/use-comment-modal'
+import { DefenseChatModal } from '@/components/features/defense/components/DefenseChatModal'
 import { RichMathEditorRenderer } from '@/components/shared/components/rich-math-editor/components/RichMathEditorRenderer'
 import { cn } from '@/components/shared/utils/css-utils'
+import { MATHILDA_NAME } from '@/constants/mathilda'
 import { useProblem } from '@/stores/problem-store'
 
 import { PROBLEM_CARD_HAS_DETAILS } from '../constants/problem-card-details'
@@ -20,6 +22,7 @@ import type {
 import { problemSourceName } from '../utils/problem-source-name'
 import { ProblemAuthorCredit } from './ProblemAuthorCredit'
 import { ProblemCardActions } from './ProblemCardActions'
+import { ProblemCardCornerWord } from './ProblemCardCornerWord'
 import { ProblemCardFrame, ProblemCardStatement } from './ProblemCardLayout'
 import { ProblemSourceTrail } from './ProblemSourceTrail'
 import { ProblemTagLine } from './ProblemTagLine'
@@ -53,8 +56,8 @@ export type ProblemCardProps = {
 
 /**
  * A problem's card in the library: its name, what can be done to it, the statement closed by its authors, its tags
- * with the way to its solution at their right end, and the row opening the problems similar to it. A click on a tag
- * or an author hands it to the filters.
+ * with the ways to Mathilda and to its solution at their right end, and the row opening the problems similar to it.
+ * A click on a tag or an author hands it to the filters.
  *
  * Drawn compact, the card keeps only the problem's name and the statement.
  */
@@ -81,6 +84,9 @@ export function ProblemCard({
 
   // The problem's comments modal
   const commentModal = useCommentModal({ targetType: 'Problem', targetId: problemSlug })
+
+  // Whether the chat with Mathilda about the problem is open, and the ways to open and close it
+  const [isMathildaOpen, mathilda] = useDisclosure(false)
 
   // Whether the card carries its details in the view it is drawn in
   const hasDetails = PROBLEM_CARD_HAS_DETAILS[view]
@@ -113,21 +119,26 @@ export function ProblemCard({
   // Whether the similar problems show: opened, on a card with room for them
   const areSimilarShown = hasDetails && isSimilarOpen
 
-  // The button opening the problem's solution, for a problem with one
-  const solutionButton =
-    problem.solutionMarkdown !== null ? (
-      <button
-        type="button"
-        onClick={() => onOpenSolution(problem.slug)}
-        className={cn(
-          'whitespace-nowrap rounded-sm text-[11px] font-semibold uppercase sm:text-[11.5px]',
-          'tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground',
-          // Pulled out by the spacing after its last letter, so that letter ends on the statement's right edge
-          '-mr-[0.14em]'
+  // Whether the problem has a solution to open
+  const hasSolution = problem.solutionMarkdown !== null
+
+  // The words opening Mathilda, for a problem she takes, and the solution, for a problem with one; nothing for a
+  // problem with neither
+  const cornerWords =
+    problem.isArguable || hasSolution ? (
+      <div className="flex items-baseline gap-x-4">
+        {/* Mathilda */}
+        {problem.isArguable && (
+          <ProblemCardCornerWord onClick={mathilda.open}>{MATHILDA_NAME}</ProblemCardCornerWord>
         )}
-      >
-        {tProblems('solution')}
-      </button>
+
+        {/* The solution */}
+        {hasSolution && (
+          <ProblemCardCornerWord onClick={() => onOpenSolution(problem.slug)}>
+            {tProblems('solution')}
+          </ProblemCardCornerWord>
+        )}
+      </div>
     ) : undefined
 
   return (
@@ -182,7 +193,7 @@ export function ProblemCard({
           </div>
         </ProblemCardStatement>
 
-        {/* Tags, and on their right the solution */}
+        {/* Tags, and on their right the ways to Mathilda and to the solution */}
         {hasDetails && (
           <ProblemTagLine
             tags={problem.tags}
@@ -190,7 +201,7 @@ export function ProblemCard({
             activeTechniqueFilterSlugs={activeTechniqueFilterSlugs}
             selectedTagSlugs={selectedTagSlugs}
             onTagClick={onTagClick}
-            end={solutionButton}
+            end={cornerWords}
           />
         )}
 
@@ -220,6 +231,18 @@ export function ProblemCard({
         title={problemSourceName(problem.source)}
         target={{ targetType: 'Problem', targetId: problem.slug }}
       />
+
+      {/* The chat with Mathilda, for a problem she takes */}
+      {problem.isArguable && (
+        <DefenseChatModal
+          problem={{
+            target: { kind: 'archive', problemId: problem.id },
+            statement: problem.statementMarkdown,
+          }}
+          isOpen={isMathildaOpen}
+          onClose={mathilda.close}
+        />
+      )}
     </div>
   )
 }

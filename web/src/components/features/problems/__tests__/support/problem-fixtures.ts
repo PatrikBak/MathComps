@@ -18,9 +18,11 @@ export const noFilters: SearchFiltersState = createDefaultFilters()
 export function problemWith(state: Partial<Problem> = {}): Problem {
   // Everything else is there because the type asks for it
   return {
+    id: 'problem-id',
     slug: 'problem',
     statementMarkdown: '',
     solutionMarkdown: null,
+    isArguable: false,
     source: {
       season: { slug: '75', displayName: '75', fullName: null },
       startYear: 2025,

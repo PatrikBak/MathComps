@@ -27,6 +27,7 @@ import { TranscriptPane } from './TranscriptPane'
 const IMAGE_CONTEXTS = {
   handout: 'handouts',
   problem: 'problems',
+  archive: 'problems',
   proposal: 'problems',
 } as const satisfies Record<NamedDefenseTarget['kind'], ImageContext>
 

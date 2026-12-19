@@ -1,7 +1,7 @@
 import type {
+  NamedArchiveProblem,
   NamedDefenseTarget,
   NamedHandoutTarget,
-  NamedProblemTarget,
   NamedProposalTarget,
 } from '@/components/features/defense/model/defense-types'
 import {
@@ -141,7 +141,7 @@ function readHandoutProblem(
  *
  * @returns The problem as the facet reads it.
  */
-function readArchiveProblem(target: NamedProblemTarget, problemWord: string): ProblemFacetEntry {
+function readArchiveProblem(target: NamedArchiveProblem, problemWord: string): ProblemFacetEntry {
   // The problem as it reads: where the competition sits, which run of it, and which problem of that
   const label = describeProblemRef(target.source, problemWord)
 
@@ -213,10 +213,12 @@ export function toProblemFacet(
 
   // A function which reads a problem as the facet holds it, the way its own kind is named
   const readProblem = (target: NamedDefenseTarget): ProblemFacetEntry => {
+    // Each kind read by its own reader
     switch (target.kind) {
       case 'handout':
         return readHandoutProblem(target, labeller)
       case 'problem':
+      case 'archive':
         return readArchiveProblem(target, problemWord)
       case 'proposal':
         return readProposal(target, proposalsLabel)

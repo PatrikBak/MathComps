@@ -35,9 +35,11 @@ function apiCallReturning(
 ): ApiCaller {
   // The problem the response holds, bare everywhere the service does not read it
   const problem: Problem = {
+    id: 'a-problem-id',
     slug: 'a-problem',
     statementMarkdown: '',
     solutionMarkdown: null,
+    isArguable: false,
     source: {
       season: { slug: '2023', displayName: '2023', fullName: null },
       startYear: 2023,
