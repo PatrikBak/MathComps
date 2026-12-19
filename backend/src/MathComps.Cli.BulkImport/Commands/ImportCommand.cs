@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using MathComps.Cli.BulkImport.Manifest;
 using MathComps.Cli.BulkImport.Preflight;
 using MathComps.Cli.BulkImport.Validation;
@@ -112,16 +111,13 @@ public class ImportCommand(
         // The folder's taxonomy.
         var meta = manifest.Meta;
 
-        // The folder date is a validated YYYY-MM-DD; parse it for the round.
-        var date = DateOnly.ParseExact(meta.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-
         // Each problem's full content, in the shape the import writes.
         var problems = manifest.Problems.Select(problem => problem.Content).ToList();
 
         // What the import did with the draft, or would have done on a dry run.
         return await import.ImportAsync(
-            new DraftTarget(meta.CompetitionPath, meta.Season.Year, meta.Organization), date, meta.VisibleSinceUtc,
-            problems, folderPath, dryRun);
+            new DraftTarget(meta.CompetitionPath, meta.Season.Year, meta.Organization), meta.Round, problems,
+            folderPath, dryRun);
     }
 
     /// <summary>

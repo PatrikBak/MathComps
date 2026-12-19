@@ -31,6 +31,7 @@ export const FALLBACK_META: ManifestMeta = {
   season: { year: 0 },
   date: '',
   visibleSince: null,
+  solutionsVisibleSince: null,
   organization: null,
   language: DEFAULT_LOCALE,
 }
@@ -85,12 +86,28 @@ export function narrowMeta(parsed: unknown): MetaResult {
   const competitionPath = requireCompetitionPath(parsed[COMPETITION_FIELD], errors)
   const season = narrowSeason(parsed.season, errors)
   const date = narrowDate(parsed.date, errors)
-  const visibleSince = narrowVisibleSince(parsed.visibleSince, errors)
+  const visibleSince = narrowInstant(parsed.visibleSince, 'visibleSince', errors)
+  const solutionsVisibleSince = narrowInstant(
+    parsed.solutionsVisibleSince,
+    'solutionsVisibleSince',
+    errors
+  )
   const organization = narrowOrganization(parsed.organization, errors)
   const language = narrowLanguage(parsed.language, errors)
 
   // Assemble the best-effort meta alongside the collected issues
-  return { meta: { competitionPath, season, date, visibleSince, organization, language }, errors }
+  return {
+    meta: {
+      competitionPath,
+      season,
+      date,
+      visibleSince,
+      solutionsVisibleSince,
+      organization,
+      language,
+    },
+    errors,
+  }
 }
 
 /**
@@ -163,18 +180,19 @@ function narrowDate(value: unknown, errors: VerdictError[]): string {
 }
 
 /**
- * Reads the optional `visibleSince` field, recording an error and returning `null` when it is present but not a
- * real instant carrying an explicit offset ({@link isInstantWithOffset}). An offset is demanded rather than assumed because the value
- * embargoes a round: a bare wall-clock time would open it at whatever the importing machine happens to think the
- * zone is, which is the one thing an embargo must not depend on.
+ * Reads an optional instant that holds part of a round back, recording an error and returning `null` when it is
+ * present but not a real instant carrying an explicit offset ({@link isInstantWithOffset}). An offset is demanded
+ * rather than assumed because a bare wall-clock time would release the round at whatever the importing machine
+ * happens to think the zone is, which is the one thing a hold must not depend on.
  *
- * @param value - The raw `visibleSince` value from the parsed document.
+ * @param value - The raw value from the parsed document.
+ * @param field - The field's name in `_meta.yaml`, used in the error message.
  * @param errors - Accumulator the issue is pushed onto.
  *
  * @returns The timestamp string, or `null` when absent or malformed.
  */
-function narrowVisibleSince(value: unknown, errors: VerdictError[]): string | null {
-  // Absent is the ordinary case: the round is open from the moment it lands
+function narrowInstant(value: unknown, field: string, errors: VerdictError[]): string | null {
+  // Absent is the ordinary case: nothing is held back once the round lands
   if (value === undefined || value === null) return null
 
   // An instant carrying its own offset is valid
@@ -183,11 +201,11 @@ function narrowVisibleSince(value: unknown, errors: VerdictError[]): string | nu
   // Present but unusable
   errors.push(
     metaIssue(
-      'visibleSince must be a real ISO-8601 instant with an explicit offset (e.g. 2026-09-14T18:00:00Z), or be omitted'
+      `${field} must be a real ISO-8601 instant with an explicit offset (e.g. 2026-09-14T18:00:00Z), or be omitted`
     )
   )
 
-  // No embargo in its place
+  // Nothing held back in its place
   return null
 }
 

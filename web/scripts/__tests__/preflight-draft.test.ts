@@ -845,6 +845,7 @@ describe('narrowMeta', () => {
       season: { year: 2024 },
       date: '2024-03-15',
       visibleSince: null,
+      solutionsVisibleSince: null,
       organization: null,
       language: 'sk',
     })
@@ -883,41 +884,51 @@ describe('narrowMeta', () => {
     }
   )
 
-  it('carries an embargo instant through, and leaves it null when absent', () => {
-    // An instant with an explicit offset survives verbatim, since the C# half re-parses this string
-    const stamped = narrowMeta({
-      competition: 'csmo-a-iii',
-      season: { year: 2024 },
-      date: '2024-03-15',
-      visibleSince: '2026-09-14T18:00:00Z',
-      language: 'sk',
-    })
-    expect(stamped.errors).toEqual([])
-    expect(stamped.meta.visibleSince).toBe('2026-09-14T18:00:00Z')
+  it.each(['visibleSince', 'solutionsVisibleSince'] as const)(
+    'carries the instant %s through, and leaves it null when absent',
+    (field) => {
+      // An instant with an explicit offset survives verbatim, since the C# half re-parses this string
+      const stamped = narrowMeta({
+        competition: 'csmo-a-iii',
+        season: { year: 2024 },
+        date: '2024-03-15',
+        [field]: '2026-09-14T18:00:00Z',
+        language: 'sk',
+      })
+      expect(stamped.errors).toEqual([])
+      expect(stamped.meta[field]).toBe('2026-09-14T18:00:00Z')
 
-    // Omitting it is the ordinary case and no error, so every existing draft stays valid
-    const bare = narrowMeta({
-      competition: 'csmo-a-iii',
-      season: { year: 2024 },
-      date: '2024-03-15',
-      language: 'sk',
-    })
-    expect(bare.errors).toEqual([])
-    expect(bare.meta.visibleSince).toBeNull()
-  })
+      // Omitting it is the ordinary case and no error, so every existing draft stays valid
+      const bare = narrowMeta({
+        competition: 'csmo-a-iii',
+        season: { year: 2024 },
+        date: '2024-03-15',
+        language: 'sk',
+      })
+      expect(bare.errors).toEqual([])
+      expect(bare.meta[field]).toBeNull()
+    }
+  )
 
-  it.each(['2026-09-14T18:00:00', 5])('errors on the unusable visibleSince %j', (visibleSince) => {
+  it.each([
+    ['visibleSince', '2026-09-14T18:00:00'],
+    ['visibleSince', 5],
+    ['solutionsVisibleSince', '2026-09-14T18:00:00'],
+    ['solutionsVisibleSince', 5],
+  ] as const)('errors on the unusable %s %j', (field, value) => {
     const { meta, errors } = narrowMeta({
       competition: 'csmo-a-iii',
       season: { year: 2024 },
       date: '2024-03-15',
-      visibleSince,
+      [field]: value,
       language: 'sk',
     })
 
-    // A rejected instant narrows to null rather than embargoing the round by accident
-    expect(meta.visibleSince).toBeNull()
-    expect(errors.some((error) => error.message.includes('visibleSince'))).toBe(true)
+    // A rejected instant narrows to null rather than holding the round back by accident
+    expect(meta[field]).toBeNull()
+
+    // And the error names the field it is about
+    expect(errors.some((error) => error.message.startsWith(`${field} `))).toBe(true)
   })
 
   it.each(['imo', 'imo-i', 'deep-mid-low-round', 'csmo-z10-ii', 'mathcomps-special-school_a'])(

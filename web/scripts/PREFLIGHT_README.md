@@ -28,6 +28,7 @@ season:
   year: 2024 # calendar year the season starts
 date: 2024-03-15 # round date, YYYY-MM-DD
 visibleSince: 2026-09-14T18:00:00Z # optional, when the round opens to readers
+solutionsVisibleSince: 2027-01-20T00:00:00+01:00 # optional, when the archive starts showing its solutions
 language: sk # the draft's original language: sk | cs | en
 ```
 
@@ -40,6 +41,8 @@ The path is the competition's slugs from the root of the taxonomy down to it, hy
 It must carry an explicit offset (`Z` or `±HH:MM`). A bare wall-clock time would open the round at whatever the importing machine thinks the zone is, and that is the one thing an embargo must not depend on. It is a different axis from `date`, which is the day the round ran and only ever sorts.
 
 It hides the problems, not their images. Figures go to public storage under a key derived from the problem slug as soon as a real import runs (see the [bulk-import CLI](../../backend/src/MathComps.Cli.BulkImport/README.md)).
+
+`solutionsVisibleSince` holds back the solutions alone: until it passes, the archive serves the round's problems with their statements only. It takes an instant of the same form. Omit it and the solutions show with the problems.
 
 ## Problem body — `pN.<lang>.md`
 

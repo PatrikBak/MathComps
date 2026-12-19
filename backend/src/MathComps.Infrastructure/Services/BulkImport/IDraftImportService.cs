@@ -21,12 +21,12 @@ public interface IDraftImportService
     /// Every reason the database refuses the draft comes back in the outcome, all of them at once, rather than as an
     /// exception. A stored taxonomy node the registry can't place stops the import before anything else is checked,
     /// which the outcome tells apart as a <see cref="DraftImportStoppedAtOrphans"/>.
-    /// The draft owns the round's date and visibility: both are written on every run, so a re-import naming no embargo
-    /// lifts the stored one. A round a group runs is the exception, whose embargo the draft has to match.
+    /// The draft owns the round's fields: each is written on every run, so a re-import naming no embargo lifts the
+    /// stored one, and one naming no solutions date shows the solutions at once. A round a group runs is the
+    /// exception, whose embargo the draft has to match.
     /// </remarks>
     /// <param name="target">The competition and season the draft lands under.</param>
-    /// <param name="date">The round's date.</param>
-    /// <param name="visibleSince"><inheritdoc cref="Round.VisibleSince" path="/summary"/></param>
+    /// <param name="draftRound"><inheritdoc cref="DraftRound" path="/summary"/></param>
     /// <param name="problems">The problems to write — content, authors, images, per-language texts.</param>
     /// <param name="draftFolder">The draft folder on disk, the root the relative <c>images/…</c> refs resolve
     /// against.</param>
@@ -37,8 +37,7 @@ public interface IDraftImportService
     /// </exception>
     Task<DraftImportOutcome> ImportAsync(
         DraftTarget target,
-        DateOnly date,
-        DateTimeOffset? visibleSince,
+        DraftRound draftRound,
         IReadOnlyList<DraftProblemContent> problems,
         string draftFolder,
         bool dryRun);
