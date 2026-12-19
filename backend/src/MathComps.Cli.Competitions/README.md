@@ -2,7 +2,7 @@
 
 Declares a hosted group: the batch of rounds the site runs itself as one competition, and the terms it runs on. A single-command tool: pass it the group manifest, no subcommand.
 
-It imports no problems. It does raise the rows a competition needs to exist: the taxonomy nodes its path names, the season, and the round itself, each created only if the database has not met it yet. Then it sets the window, the clock, the size and whether the group takes re-entries. The problems land later, through the [Bulk Import CLI](../MathComps.Cli.BulkImport/README.md), onto the rounds this tool raised.
+It imports no problems. It does raise the rows a competition needs to exist: the taxonomy nodes its path names, the season, and the round itself, each created only if the database has not met it yet. It stores what each node is called, in every language. Then it sets the window, the clock, the size and whether the group takes re-entries. The problems land later, through the [Bulk Import CLI](../MathComps.Cli.BulkImport/README.md), onto the rounds this tool raised.
 
 So a month goes on the site the day its dates are decided, months before anybody picks what it will ask.
 
@@ -21,16 +21,27 @@ Exits `0` when the group is declared (or would be), `1` on anything else: a refu
 
 ```json
 {
-  "slug": "mc-2026-1",
-  "opensAt": "2026-09-14T18:00:00+02:00",
-  "closesAt": "2026-09-28T23:00:00+02:00",
-  "clockMinutes": 120,
+  "slug": "mc-2026-6",
+  "opensAt": "2026-12-28T00:00:00+01:00",
+  "closesAt": "2027-01-11T23:59:59+01:00",
+  "clockMinutes": 240,
   "allowsReentry": false,
   "problemCount": 4,
   "rounds": [
-    { "competitionPath": "mathcomps-elementary-september", "seasonYear": 2026 },
-    { "competitionPath": "mathcomps-intermediate-september", "seasonYear": 2026 },
-    { "competitionPath": "mathcomps-advanced-september", "seasonYear": 2026 }
+    {
+      "competitionPath": "mathcomps-special-county_a",
+      "seasonYear": 2026,
+      "names": {
+        "sk": {
+          "shortName": "Príprava na krajské A",
+          "fullName": "Príprava na krajské A",
+          "urlSlug": "priprava-krajske-a",
+          "description": "Krajské kolo MO kategórie A nanečisto."
+        },
+        "cs": { "shortName": "...", "fullName": "...", "urlSlug": "...", "description": "..." },
+        "en": { "shortName": "...", "fullName": "...", "urlSlug": "...", "description": "..." }
+      }
+    }
   ]
 }
 ```
@@ -41,15 +52,21 @@ Leave `closesAt` out for a group that never closes, the way `mc-practice.group.j
 
 The slug is what the group is addressed by, so re-running the manifest updates the same group, and a round the manifest no longer names is released. That freedom lasts until somebody enters: from the first entry on, the window, the clock, the re-entry rule and the size can no longer change, and a round that has been entered can no longer be dropped. Everything else stays editable, and re-running an unchanged manifest is fine. Once a selection board is finalized into the group, the group can't be declared again at all.
 
-A group carries no name of its own. Its rounds hang off competition nodes the taxonomy already names, and the heading is read off whichever of them sorts first in the taxonomy. Nothing checks that the rest agree, so registering every category of a group under the same name is on you.
+A group carries no name of its own. Its rounds hang off competition nodes the manifest names, and the heading is read off whichever of them sorts first in the taxonomy. Nothing checks that the rest agree, so giving every category of a group the same name is on you.
+
+### Names
+
+`names` says what each language calls the round's node, and every language has to be there. Declaring again sets them as written, so a correction is an edit and a re-run.
+
+- `shortName` and `fullName` are what the node is shown as. A node standing alone, outside the category nodes, is the group's whole heading, so its name has to read on its own: "Príprava na školské A", never just "A". A name has to hold for every year the node runs, so `September` and never `September 2026`.
+- `urlSlug` is what the competition is addressed by, in that language: lowercase ASCII words joined by `-`. `pokrocila-september` in Slovak reaches `/sk/mathildovanie/pokrocila-september-2026`, the season's start year being appended to it. A node may give the same one in two languages, but no two nodes may share one.
+- `description` is a sentence or two, shown under the group's terms, saying what the competition is. A competition under `mathcomps-special` has to carry one in every language. Any other node carries one in every language or in none.
 
 ## Declaring a group
 
-Two steps.
+Run this tool with the group manifest. It raises whatever the manifest names that is not there.
 
-**1. Register the group's nodes.** In [`metadata.shared.json`](../MathComps.Infrastructure/Resources/metadata.shared.json), plus a `shortName`, a `fullName` and a `urlSlug` per node in `metadata.sk.json`, `metadata.cs.json` and `metadata.en.json`. The `urlSlug` is what the competition is addressed by, in that language and in ASCII: `pokrocila-september` in Slovak reaches `/sk/mathildovanie/pokrocila-september-2026`, the season's start year being appended to it. No two nodes may claim the same one, in any language, and the group node is the only kind that carries one. A group is whatever the program runs as one batch. One run at every level gets one `mathcomps-<category>-<month>` node per category, like `mathcomps-elementary-september`, `mathcomps-intermediate-september` and `mathcomps-advanced-september`. The level is what tells a group's competitions apart, so a group of one competition needs none: its node sits outside the category nodes. The practice one is `mathcomps-practice`, and every other sits under `mathcomps-special`, like `mathcomps-special-school_a`. Such a node's name is the group's whole heading, so it has to read on its own: "Príprava na školské A", never just "A". One under `mathcomps-special` also carries a `description` in each language: a sentence or two, shown under the group's terms, saying what the contest is. A test refuses one without it. A slug joins its words with `_`, since `-` is what joins a node to its parent. A name must hold for every year the node runs, so `September` and never `September 2026`. This is a code change, so build before running the tool.
-
-**2. Run this tool** with the group manifest. It raises whatever the manifest names that is not there, and refuses a path step 1 did not register.
+The path says where the node sits. A group is whatever the program runs as one batch. One run at every level gets one `mathcomps-<category>-<month>` node per category, like `mathcomps-elementary-september`, `mathcomps-intermediate-september` and `mathcomps-advanced-september`. The level is what tells a group's competitions apart, so a group of one competition needs none: its node sits outside the category nodes. The practice one is `mathcomps-practice`, and every other sits under `mathcomps-special`, like `mathcomps-special-school_a`. A node under a category or under `mathcomps-special` takes the slot after the last one there, so no code changes for a new competition. A slug joins its words with `_`, since `-` is what joins a node to its parent. A path under a category or under `mathcomps-special` that the taxonomy has not met is registered as a new node, so a typo makes a node of its own. The run names every node it registers, so read those lines on the dry run.
 
 The problems are their own job, whenever they are ready: one bulk-import draft per round, naming the same node. Re-run this tool afterwards to check what landed matches what the group announced.
 
@@ -62,17 +79,18 @@ The document on its own, before the database is opened at all:
 - A manifest carrying no `slug`, no `opensAt`, or a `clockMinutes` or `problemCount` that isn't positive. A field the JSON never named arrives as a blank rather than as a complaint, so each of these is checked by hand.
 - A `closesAt` at or before `opensAt`.
 - A manifest naming no rounds, or an entry in `rounds` carrying no `competitionPath` or no `seasonYear`.
+- A round whose `names` leave a language out, leave a `shortName`, `fullName` or `urlSlug` blank, give a `urlSlug` no URL can carry, or leave a description out where one is needed. Two rounds of the manifest wanting the same `urlSlug` are refused too.
 - A round outside the `mathcomps` root, which would have the group claiming rounds of a competition the site only carries.
 - A round of a group of several at no level, or at one another round runs at too, since nothing would tell it apart from the others.
 
 Then against what has actually landed:
 
-- A competition path the taxonomy cannot place a round on: one it does not register at all, one missing a name in some locale, or one it gives competitions below it, which is a container rather than a sitting. Registering and naming a node is a code change, so it is not the tool's to invent; every other row on the path it raises itself.
+- A competition path the taxonomy cannot place a round on: one that does not sit directly under `mathcomps-special` or a category node, or one the taxonomy gives competitions below it, which is a container rather than a sitting. A container is a code change, so it is not the tool's to invent; every other row on the path it raises itself.
+- A `urlSlug` another node already has, in any language.
 - A round holding problems whose `visibleSince` disagrees with `closesAt`. The embargo is what actually holds the problems back, so a group promising a closing date its rounds don't keep is refused. A round still holding nothing carries the embargo this tool wrote for it, and a corrected manifest moves it. A group with no `closesAt` promises no date at all, so its rounds may carry any `visibleSince` — a date far enough out keeps a practice group's problems unpublished for good.
 - A round holding a problem without a statement or a solution in one of the site's languages. Nothing downstream has a fallback for a language a problem was never written in.
 - A round holding problems, but not the `problemCount` the manifest announces. A round holding nothing yet passes: that is the case this tool exists for. The card promises that number to everybody who reads it, and every level of a group runs the same paper, so a draft that landed short has to be fixed rather than announced around.
 - A round another group already claims, since a round belongs to one group and moving it would silently start reading its clock off the group it landed in.
-- A round whose node carries no `urlSlug` in one of the site's languages. That name is the only way to the competition's page, and a reader of that language would have none.
 
 And the group as it already stands:
 

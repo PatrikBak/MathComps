@@ -45,12 +45,12 @@ The preflight checks **format only**; the DB-aware dry run is the gate (so it **
 
 ## Step 1 — Register the competition (only if its slug is new)
 
-Check `backend/src/MathComps.Infrastructure/Resources/metadata.shared.json`. If the competition slug isn't there, add it to `metadata.shared.json` and every locale's file, or the registry check fails with "no structural entry":
+Check `backend/src/MathComps.Infrastructure/Resources/metadata.shared.json`. If the competition slug isn't there, add it to `metadata.shared.json` and every locale's file, or the registry check fails with "no place in the taxonomy":
 
 - `metadata.shared.json` — a tree of nodes, `{ "nodes": [ { "slug": "csmo", "children": [ … ] } ] }`. Array position = sort order **at every level**, and `children` is omitted at a leaf.
-- `metadata.{cs,sk,en}.json` — one `nodes["<path>"] = { shortName, fullName }` entry per node, a path being the slugs from the competition down, hyphen-joined: the competition (`csmo`), each of its categories (`csmo-a`), and each round (`csmo-a-iii`, `memo-i`). A node the site addresses by URL carries a third key, `urlSlug`, unique across the whole tree and every locale.
+- `metadata.{cs,sk,en}.json` — one `nodes["<path>"] = { shortName, fullName }` entry per node, a path being the slugs from the competition down, hyphen-joined: the competition (`csmo`), each of its categories (`csmo-a`), and each round (`csmo-a-iii`, `memo-i`).
 
-**The shared file and each locale file must list exactly the same paths** — a test asserts it in both directions, so a node added to one and forgotten in the other fails the suite.
+**The shared file and each locale file must list exactly the same paths, outside `mathcomps`** (the site's own competitions, which the database names) — a test asserts it in both directions, so a node added to one and forgotten in the other fails the suite.
 
 Decide the shape. The tree nests as deep as the competition really does — three levels is the deepest anything runs today, not a ceiling:
 - **Categories** (age/level bands like `a`,`b`,`z9`) → the competition's `children`, when it has them at all. Each carries its own `nodes["{competition}-{category}"]` name.
@@ -61,7 +61,7 @@ Every slug is lowercase alphanumeric with **no hyphen in it** — a hyphen is wh
 
 **A problem belonging to no competition goes under `mathcomps-proposals`** — a candidate in an organization's pool, which the problem selection picks from. It is registered already, so a draft just names it as its `competition`. Give that draft `visibleSince: 9999-01-01T00:00:00Z`, the embargo that hides the pool from students; the import refuses any other (`proposals-embargo`). It also names the organization whose pool it fills, `organization: mathcomps` for MathComps' own; the import refuses a pool draft naming no organization that exists, and any other draft naming one (`proposals-organization`).
 
-Add a test row for any new competition/round/name to `MetadataLocalizationServiceTests` (display order, leaf/child shape, name resolution, `Registered_competition_has_no_issues`). A new root also needs its slug in `Shared_roots_are_in_display_order`; the parity sweep walks the registry itself, so it needs no edit.
+Add a test row for any new competition/round/name to `TaxonomyRegistryTests` (display order, leaf/child shape, name resolution, `Registered_competition_has_no_issues`). A new root also needs its slug in `Shared_roots_are_in_display_order`; the parity sweep walks the registry itself, so it needs no edit.
 
 ## Step 2 — Author `_meta.yaml`
 

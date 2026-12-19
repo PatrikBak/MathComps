@@ -35,8 +35,10 @@ The API supports multiple languages via the `Accept-Language` HTTP header. The f
 | File                     | Purpose                                         |
 | ------------------------ | ----------------------------------------------- |
 | `metadata.shared.json`   | Language-neutral taxonomy structure & order     |
-| `metadata.{locale}.json` | Localized competition names, round labels, etc. |
+| `metadata.{locale}.json` | Localized names of the archive's competitions   |
 | `copy.{locale}.json`     | What the backend writes to people, by feature   |
+
+The competitions the site hosts under `mathcomps` are named by the `competition_texts` table, one row per node and language. A group manifest sets those rows ([Competitions CLI](src/MathComps.Cli.Competitions/README.md)).
 
 **Tags:**
 
@@ -51,7 +53,7 @@ Problem statements and solutions are stored in the `problem_texts` table with pe
 1. Create `metadata.{locale}.json` with translated competition/round names
 2. Create `copy.{locale}.json` holding every line the other copy files hold
 3. Add the locale to the `Language` enum (`src/MathComps.Domain/Localization/Language.cs`)
-4. Add a migration for the new value of the `language` Postgres enum
+4. Add a migration for the new value of the `language` Postgres enum, which also inserts the language's `competition_texts` rows for the hosted competitions
 5. Author the problem translations for the new locale and apply them via bulk-import
 6. The API will automatically serve content based on `Accept-Language`
 
