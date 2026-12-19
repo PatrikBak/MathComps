@@ -448,7 +448,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // Import the problem under that embargo.
         await service.ImportAsync(
-            CsmoTarget(), RoundDate, opensAt,
+            CsmoTarget(), new DraftRound(RoundDate, opensAt, SolutionsVisibleSince: null),
             [Problem(1, Original(Language.SK, "same"))], Path.GetTempPath(), dryRun: false);
 
         // The round carries it, so the archive will start serving it on its own once the instant passes.
@@ -465,7 +465,9 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
     {
         // Import the problem under an embargo.
         await service.ImportAsync(
-            CsmoTarget(), RoundDate, new DateTimeOffset(2026, 9, 14, 18, 0, 0, TimeSpan.Zero),
+            CsmoTarget(),
+            new DraftRound(
+                RoundDate, new DateTimeOffset(2026, 9, 14, 18, 0, 0, TimeSpan.Zero), SolutionsVisibleSince: null),
             [Problem(1, Original(Language.SK, "same"))], Path.GetTempPath(), dryRun: false);
 
         // Re-import the identical draft with the field dropped from _meta.
@@ -482,6 +484,38 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
+    /// A draft naming a solutions date stamps it on the round, and a re-import that drops it shows the solutions at
+    /// once. The draft owns the date the way it owns the embargo, so the round holds whatever the latest draft says.
+    /// </summary>
+    [Fact]
+    public Task A_draft_owns_the_rounds_solutions_date() => RunTestAsync(async service =>
+    {
+        // The instant the round's solutions are meant to show.
+        var solutionsShowAt = new DateTimeOffset(2027, 1, 19, 23, 0, 0, TimeSpan.Zero);
+
+        // Import the problem with its solutions held until then.
+        await service.ImportAsync(
+            CsmoTarget(), new DraftRound(RoundDate, VisibleSince: null, solutionsShowAt),
+            [Problem(1, Original(Language.SK, "same"))], Path.GetTempPath(), dryRun: false);
+
+        // The round carries the date.
+        await QueryAsync(async context =>
+            Assert.Equal(solutionsShowAt, (await context.Rounds.SingleAsync()).SolutionsVisibleSince));
+
+        // Re-import the identical draft with the field dropped from _meta.
+        var second = await ImportOpenAsync(service,
+            CsmoTarget(), RoundDate, [Problem(1, Original(Language.SK, "same"))], Path.GetTempPath());
+
+        // The round reports the change rather than quietly reusing the row.
+        var round = second.Findings.Entities.Single(entity => entity.EntityKind == "round");
+        Assert.Equal(ResolutionAction.Update, round.Action);
+
+        // The date is gone, so the solutions show.
+        await QueryAsync(async context =>
+            Assert.Null((await context.Rounds.SingleAsync()).SolutionsVisibleSince));
+    });
+
+    /// <summary>
     /// A draft moving the embargo of a round the site runs itself is refused. The group's closing instant is what
     /// actually holds those problems back, so writing the draft's over it would open a live competition to
     /// everybody who can sign in, and the entry it charges would buy them nothing.
@@ -494,7 +528,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // Import the problem under that embargo.
         await service.ImportAsync(
-            CsmoTarget(), RoundDate, closesAt,
+            CsmoTarget(), new DraftRound(RoundDate, closesAt, SolutionsVisibleSince: null),
             [Problem(1, Original(Language.SK, "same"))], Path.GetTempPath(), dryRun: false);
 
         // The group taking the round over on a one-problem paper, the way a declaration does.
@@ -502,7 +536,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // Re-import the identical draft with the embargo moved an hour on.
         var outcome = Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            CsmoTarget(), RoundDate, closesAt.AddHours(1),
+            CsmoTarget(), new DraftRound(RoundDate, closesAt.AddHours(1), SolutionsVisibleSince: null),
             [Problem(1, Original(Language.SK, "same"))], Path.GetTempPath(), dryRun: false));
 
         // Refused, naming the instant the round keeps beside the one the draft asked for.
@@ -526,7 +560,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // Import the round's first problem under that embargo.
         await service.ImportAsync(
-            CsmoTarget(), RoundDate, closesAt,
+            CsmoTarget(), new DraftRound(RoundDate, closesAt, SolutionsVisibleSince: null),
             [Problem(1, Original(Language.SK, "first"))], Path.GetTempPath(), dryRun: false);
 
         // The group taking the round over on a two-problem paper, the way a declaration does.
@@ -534,7 +568,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // Re-import the first problem alone, which would leave the round one short of the announced paper.
         var outcome = Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            CsmoTarget(), RoundDate, closesAt,
+            CsmoTarget(), new DraftRound(RoundDate, closesAt, SolutionsVisibleSince: null),
             [Problem(1, Original(Language.SK, "corrected"))], Path.GetTempPath(), dryRun: false));
 
         // Refused, with both numbers.
@@ -558,7 +592,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // Import the round's first problem under that embargo.
         await service.ImportAsync(
-            CsmoTarget(), RoundDate, closesAt,
+            CsmoTarget(), new DraftRound(RoundDate, closesAt, SolutionsVisibleSince: null),
             [Problem(1, Original(Language.SK, "first"))], Path.GetTempPath(), dryRun: false);
 
         // The group taking the round over on a two-problem paper, the way a declaration does.
@@ -566,7 +600,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // Import the second problem, the one the announced paper is still waiting on.
         await service.ImportAsync(
-            CsmoTarget(), RoundDate, closesAt,
+            CsmoTarget(), new DraftRound(RoundDate, closesAt, SolutionsVisibleSince: null),
             [Problem(2, Original(Language.SK, "second"))], Path.GetTempPath(), dryRun: false);
 
         // The round now holds the paper its group announced.
@@ -621,7 +655,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // Import the whole announced paper in one go.
         await service.ImportAsync(
-            CsmoTarget(), RoundDate, closesAt,
+            CsmoTarget(), new DraftRound(RoundDate, closesAt, SolutionsVisibleSince: null),
             [Problem(1, Original(Language.SK, "first")), Problem(2, Original(Language.SK, "second"))],
             Path.GetTempPath(), dryRun: false);
 
@@ -1714,7 +1748,8 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // The dry run.
         var dryRun = Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            CsmoTarget(), RoundDate, visibleSince: null, problems, folder, dryRun: true));
+            CsmoTarget(), new DraftRound(RoundDate, VisibleSince: null, SolutionsVisibleSince: null), problems, folder,
+            dryRun: true));
 
         // The dry run has something to report in every part the comparison below reads.
         Assert.NotEmpty(dryRun.Findings.SortOrderChanges);
@@ -1737,7 +1772,8 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // The real import of the same draft.
         var imported = Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            CsmoTarget(), RoundDate, visibleSince: null, problems, folder, dryRun: false));
+            CsmoTarget(), new DraftRound(RoundDate, VisibleSince: null, SolutionsVisibleSince: null), problems, folder,
+            dryRun: false));
 
         // The two agree, part by part.
         Assert.Equal([.. dryRun.Findings.Entities], imported.Findings.Entities.ToList());
@@ -1923,8 +1959,9 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
 
         // #1 at place 8, recommended for elementary, through a draft for the olympiad's pool
         await service.ImportAsync(
-            new DraftTarget(HostedTaxonomy.ProposalsPath, 2026, "olympiad"), new DateOnly(2026, 9, 14),
-            HostedTaxonomy.ProposalsVisibleSince,
+            new DraftTarget(HostedTaxonomy.ProposalsPath, 2026, "olympiad"),
+            new DraftRound(
+                new DateOnly(2026, 9, 14), HostedTaxonomy.ProposalsVisibleSince, SolutionsVisibleSince: null),
             [Pick(8, new DraftProposal(1, "Chameleons", ProposalArea.Combinatorics, ["elementary"]))],
             Path.GetTempPath(), dryRun: false);
 
@@ -2096,12 +2133,13 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
     private static DraftTarget CsmoTarget() => new("csmo-a-iii", 2024, null);
 
     /// <summary>
-    /// Imports a draft whose round is open to readers, which is what every test that isn't about the embargo
-    /// wants. The ones that are call the service directly, so their interest in the field is visible at the call.
+    /// Imports a draft whose round is open to readers and shows its solutions, which is what every test that isn't
+    /// about either instant wants. The ones that are call the service directly, so the instant they care about is
+    /// visible at the call.
     /// </summary>
     /// <param name="service">The service under test.</param>
     /// <param name="target"><inheritdoc cref="IDraftImportService.ImportAsync" path="/param[@name='target']"/></param>
-    /// <param name="date"><inheritdoc cref="IDraftImportService.ImportAsync" path="/param[@name='date']"/></param>
+    /// <param name="date"><inheritdoc cref="Round.Date" path="/summary"/></param>
     /// <param name="problems">
     /// <inheritdoc cref="IDraftImportService.ImportAsync" path="/param[@name='problems']"/>
     /// </param>
@@ -2117,7 +2155,9 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
         string draftFolder) =>
         // The import, which went through the whole draft
         Assert.IsType<DraftImportFinished>(
-            await service.ImportAsync(target, date, visibleSince: null, problems, draftFolder, dryRun: false));
+            await service.ImportAsync(
+                target, new DraftRound(date, VisibleSince: null, SolutionsVisibleSince: null), problems, draftFolder,
+                dryRun: false));
 
     /// <summary>
     /// Imports a draft for the 2026 round of MathComps' pool, under
@@ -2132,8 +2172,10 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
         IDraftImportService service, params DraftProblemContent[] problems) =>
         // The import, which went through the whole draft
         Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            new DraftTarget(HostedTaxonomy.ProposalsPath, 2026, Organization.MathCompsSlug), new DateOnly(2026, 9, 14),
-            HostedTaxonomy.ProposalsVisibleSince, problems, Path.GetTempPath(), dryRun: false));
+            new DraftTarget(HostedTaxonomy.ProposalsPath, 2026, Organization.MathCompsSlug),
+            new DraftRound(
+                new DateOnly(2026, 9, 14), HostedTaxonomy.ProposalsVisibleSince, SolutionsVisibleSince: null),
+            problems, Path.GetTempPath(), dryRun: false));
 
     /// <summary>
     /// How many of an import's problems it treated the given way.

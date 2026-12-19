@@ -5,9 +5,9 @@ export const PAGE_PAIRS: readonly Pair[] = [
   ...on(PAGE, 'text', {
     'text-muted': 'RulesList, GradingBoard',
     'text-muted-foreground': 'DefenseReviewQueue, FacetControl',
-    'text-foreground': 'Tabs, HostedCompetitionSeason',
+    'text-foreground': 'Tabs, RoundList, RoundRow',
     'text-link': 'HeaderDisclosure',
-    'text-brand-light': 'Tabs, HostedCompetitionSeason',
+    'text-brand-light': 'Tabs, use-round-status',
     'text-problem-light': 'DefenseTargetLabel, PhotoHandoffPage',
     'text-theorem-light': 'HandoutProblemRefLabel, PhotoHandoffPage',
     'text-exercise-light': 'HandoutProblemRefLabel, PhotoHandoffPage',
@@ -77,11 +77,11 @@ export const PAGE_PAIRS: readonly Pair[] = [
     'text-brand-light': 'RichMathEditorToolbarButton',
   }),
   ...on(over(PAGE, 'bg-brand/wash'), 'text', {
-    'text-foreground': 'HostedCompetitionGroupPanel',
+    'text-foreground': 'RoundRow',
     'text-muted-foreground': 'HostedCompetitionGroupPanel',
-    'text-muted': 'HostedCompetitionGroupPanel',
-    'text-brand-light': 'HostedCompetitionGroupPanel',
-    'text-link': 'HostedCompetitionGroupPanel',
+    'text-muted': 'HostedCompetitionGroupPanel, RoundRow',
+    'text-brand-light': 'HostedCompetitionGroupPanel, use-round-status',
+    'text-link': 'EntryAction',
   }),
   ...on(over(PAGE, 'bg-error-solid'), 'text', {
     'text-error-foreground': 'CountBadge',
@@ -97,7 +97,9 @@ export const PAGE_PAIRS: readonly Pair[] = [
     'text-foreground': 'FacetControl',
   }),
   ...on(over(PAGE, 'bg-hover'), 'text', {
-    'text-foreground': 'HostedCompetitionSeason, DefensePhotoButton',
+    'text-foreground': 'RoundRow, DefensePhotoButton',
+    'text-muted': 'RoundRow',
+    'text-brand-light': 'use-round-status',
     'text-toc': 'MobileTableOfContents',
   }),
   ...on(over(PAGE, 'bg-hover'), 'large', {
@@ -108,7 +110,7 @@ export const PAGE_PAIRS: readonly Pair[] = [
     'text-muted-foreground': 'PracticeBar',
     'text-muted': 'HostedCompetitionGroupPanel, PracticeBar',
     'text-brand-light': 'HostedCompetitionGroupPanel, PracticeBar',
-    'text-link': 'HostedCompetitionGroupPanel, PracticeBar',
+    'text-link': 'EntryAction, PracticeBar',
   }),
   ...on(over(PAGE, 'bg-raised'), 'icon', {
     'text-brand-light': 'GuideCard',
@@ -145,7 +147,7 @@ export const PAGE_PAIRS: readonly Pair[] = [
     'text-muted': 'DefenseReviewCard',
   }),
   ...on(over(PAGE, 'bg-brand/wash', 'bg-hover'), 'text', {
-    'text-foreground': 'HostedCompetitionGroupPanel',
+    'text-foreground': 'RoundRow',
   }),
   ...on(over(PAGE, 'bg-wash', 'bg-wash-strong'), 'text', {
     'text-foreground': 'DefenseReviewCard',

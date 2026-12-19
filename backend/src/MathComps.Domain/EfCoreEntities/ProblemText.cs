@@ -21,6 +21,18 @@ public class ProblemText
         text => text.Language == readerLanguage ? 0 : text.IsOriginal ? 1 : 2;
 
     /// <summary>
+    /// Whether the archive may show a text of a problem it serves. A statement it always may. Any other text, such as
+    /// a solution, waits for its round's <see cref="Round.SolutionsVisibleSince"/> when the round sets one.
+    /// </summary>
+    /// <param name="asOf">The instant to judge the round's solutions at.</param>
+    /// <returns>The condition, for a query over the texts.</returns>
+    public static Expression<Func<ProblemText, bool>> ArchiveShows(DateTimeOffset asOf) =>
+        // A statement, or a text of a round whose solutions show by now
+        text => text.DocumentType == DocumentType.Statement
+            || text.Problem.Round.SolutionsVisibleSince == null
+            || text.Problem.Round.SolutionsVisibleSince <= asOf;
+
+    /// <summary>
     /// Primary key.
     /// </summary>
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -41,22 +53,10 @@ public class ProblemText
     public required DocumentType DocumentType { get; set; }
 
     /// <summary>
-    /// The raw text content (TeX/markup) from the original source. Potentially large, stored as TEXT.
+    /// The text content as Markdown+TeX.
     /// </summary>
     [Column(TypeName = "text")]
-    public string? RawText { get; set; }
-
-    /// <summary>
-    /// Parsed text as a JSON string (optional).
-    /// </summary>
-    [Column(TypeName = "jsonb")]
-    public string? ParsedText { get; set; }
-
-    /// <summary>
-    /// The text content rendered to Markdown+TeX. Null on rows not yet migrated from the JSON AST.
-    /// </summary>
-    [Column(TypeName = "text")]
-    public string? MarkdownText { get; set; }
+    public required string MarkdownText { get; set; }
 
     /// <summary>
     /// The language of this text.

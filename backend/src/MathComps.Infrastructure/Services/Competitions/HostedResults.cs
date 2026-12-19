@@ -38,11 +38,41 @@ internal static class HostedResults
     }
 
     /// <summary>
+    /// What graded entries' standing on the problems of their rounds shows as.
+    /// </summary>
+    /// <param name="gradings">Where the graded entries stand on each problem of their rounds.</param>
+    extension(HostedGrading.ProblemGradings gradings)
+    {
+        /// <summary>
+        /// One graded entry's cells in the results: one per problem of its round, in the order the round sets them.
+        /// </summary>
+        /// <param name="entryId">The entry.</param>
+        /// <param name="problemIds">The round's problems, in the order the round sets them.</param>
+        /// <returns>The entry's cells.</returns>
+        public IReadOnlyList<ResultCellDto> CellsOf(Guid entryId, IEnumerable<Guid> problemIds) =>
+            // Each problem's standing as it shows
+            [.. problemIds.Select(problemId => gradings.Of(entryId, problemId).Cell)];
+    }
+
+    /// <summary>
     /// What one graded entry's standing on each problem of its round adds up to.
     /// </summary>
     /// <param name="cells">The entry's cells, one per problem of its round.</param>
     extension(IReadOnlyList<ResultCellDto> cells)
     {
+        /// <summary>
+        /// How many problems the entry's student wrote about inside their window: every cell with a conversation
+        /// behind it, marked or not.
+        /// </summary>
+        public int ProblemsWrittenAbout =>
+            // The cells written about, scored or waiting
+            cells.Count(cell => cell switch
+            {
+                ScoredCellDto or PendingCellDto => true,
+                NoConversationCellDto => false,
+                _ => throw new ArgumentOutOfRangeException(nameof(cells), cell, "Unknown result cell"),
+            });
+
         /// <summary>
         /// The entry's total: the sum of its scored cells, or null while none is scored.
         /// </summary>

@@ -40,6 +40,24 @@ export const COMPETITION_SLUG = 'open-intermediate'
 /** A competition of the group that has not opened yet, which nobody ordinary can enter or read. */
 export const UPCOMING_COMPETITION_SLUG = 'upcoming-intermediate'
 
+/** The round the specs enter, which runs {@link COMPETITION_SLUG}. */
+export const OPEN_ROUND_SLUG = 'open'
+
+/** The round that has not opened yet, which runs {@link UPCOMING_COMPETITION_SLUG}. */
+export const UPCOMING_ROUND_SLUG = 'upcoming'
+
+/** The round that closed three weeks ago. */
+export const CLOSED_ROUND_SLUG = 'past-21'
+
+/** The round named for a preparation that closed a month ago, whose one competition offers its problems. */
+export const CLOSED_SPECIAL_ROUND_SLUG = 'closed-special'
+
+/** The rounds of the earlier school year {@link withEarlierSchoolYear} adds, the older one first. */
+export const EARLIER_ROUND_SLUGS = ['earlier-first', 'earlier-second']
+
+/** The month the earlier school year's first round opens in, counting January as zero. */
+const EARLIER_AUTUMN_MONTH = 9
+
 /** What the group named for the national round says its contest is. */
 export const PREPARATION_DESCRIPTION: LocalizedString = {
   sk: 'Celoštátne kolo nanečisto.',
@@ -262,7 +280,8 @@ function monthNames(opensAtMs: number): LocalizedString {
  * @returns Every group, in the order they are listed.
  */
 export function buildView(state: HostedState): HostedCompetitionsView {
-  // The moment every time on the page is measured from
+  // The moment every time on the page is measured from. It is the real clock, so which school year each
+  // round falls in depends on the day a spec runs, and a spec has to hold on any day
   const now = Date.now()
 
   // A student on their very first visit has taken nothing at all
@@ -428,6 +447,55 @@ export function buildView(state: HostedState): HostedCompetitionsView {
     noteGraceMinutes: NOTE_GRACE_MINUTES,
     preparesCompetitions,
   }
+}
+
+/**
+ * Adds a school year older than every round the view holds, whose rounds are all over.
+ *
+ * The rounds {@link buildView} builds reach back only as far as the real clock puts them, so they span two
+ * school years on some days of the year and one on the rest. The rounds added here land two calendar years
+ * before the first of those whatever the day, so the year they form is always the oldest.
+ *
+ * @param view - The view to add the year to.
+ *
+ * @returns The view with the earlier year's rounds added, the oldest of them first among the new ones.
+ */
+export function withEarlierSchoolYear(view: HostedCompetitionsView): HostedCompetitionsView {
+  // When the first graded round opens, the practice competition never closing and so left out
+  const firstOpensAt = Math.min(
+    ...view.groups
+      .filter((group) => group.closesAt !== null)
+      .map((group) => Date.parse(group.opensAt))
+  )
+
+  // The calendar year two before the one the first round opens in, whose autumn belongs to a school year no
+  // round of the view is in
+  const earlierYear = new Date(firstOpensAt).getUTCFullYear() - 2
+
+  // One round per slug, each opening a month after the one before
+  const rounds = EARLIER_ROUND_SLUGS.map((slug, index): HostedCompetitionGroup => {
+    // The first of the month it opens in
+    const opensAt = Date.UTC(earlierYear, EARLIER_AUTUMN_MONTH + index, 1)
+
+    // The end of the fortnight it took entries in
+    const closedAt = opensAt + WINDOW_DAYS * DAY_MS
+
+    // The round, named after the month it opened in
+    return {
+      id: slug,
+      slug,
+      name: monthNames(opensAt),
+      description: null,
+      problemCount: PROBLEMS_PER_COMPETITION,
+      clockMinutes: CLOCK_MINUTES,
+      opensAt: new Date(opensAt).toISOString(),
+      closesAt: new Date(closedAt).toISOString(),
+      competitions: buildCompetitions(slug, () => null, true),
+    }
+  })
+
+  // The view as it was, and the earlier rounds with it
+  return { ...view, groups: [...view.groups, ...rounds] }
 }
 
 /**

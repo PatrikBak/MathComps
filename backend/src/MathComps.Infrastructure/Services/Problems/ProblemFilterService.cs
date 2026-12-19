@@ -69,7 +69,8 @@ public class ProblemFilterService(
             var matchingProblemIds = await GetMatchingProblemIdsByTextSearchAsync(
                 dbContext,
                 parameters.SearchText,
-                parameters.SearchInSolution);
+                parameters.SearchInSolution,
+                now);
 
             // Narrow to the problems those ids name. The search reads the texts directly, so this intersection is
             // what keeps an embargoed problem out of a search that would otherwise have matched its statement.
@@ -105,18 +106,16 @@ public class ProblemFilterService(
 
                 // Language-aware statement selection: prefer requested language, fallback to original
                 Statement = problem.Texts.AsQueryable()
-                    .Where(text =>
-                        text.DocumentType == DocumentType.Statement &&
-                        text.MarkdownText != null)
+                    .Where(text => text.DocumentType == DocumentType.Statement)
                     .OrderBy(ProblemText.ReadersLanguageThenOriginal(language))
-                    .Select(text => text.MarkdownText!)
+                    .Select(text => text.MarkdownText)
                     .First(),
 
-                // The Markdown solution in the reader's language, else the original, null when there is none
+                // The Markdown solution in the reader's language, else the original, null when there is none or
+                // while its round still holds its solutions back
                 Solution = problem.Texts.AsQueryable()
-                    .Where(text =>
-                        text.DocumentType == DocumentType.Solution &&
-                        text.MarkdownText != null)
+                    .Where(text => text.DocumentType == DocumentType.Solution)
+                    .Where(ProblemText.ArchiveShows(now))
                     .OrderBy(ProblemText.ReadersLanguageThenOriginal(language))
                     .Select(text => text.MarkdownText)
                     .FirstOrDefault()
@@ -194,11 +193,9 @@ public class ProblemFilterService(
 
                         // Language-aware statement selection for similar problem
                         similarProblem.SimilarProblem.Texts.AsQueryable()
-                            .Where(text =>
-                                text.DocumentType == DocumentType.Statement &&
-                                text.MarkdownText != null)
+                            .Where(text => text.DocumentType == DocumentType.Statement)
                             .OrderBy(ProblemText.ReadersLanguageThenOriginal(language))
-                            .Select(text => text.MarkdownText!)
+                            .Select(text => text.MarkdownText)
                             .First(),
 
                         similarProblem.SimilarityScore
@@ -779,34 +776,33 @@ public class ProblemFilterService(
     /// <param name="dbContext">Database context for accessing problem texts</param>
     /// <param name="searchText">Text to search for (will be normalized for accent-insensitive matching)</param>
     /// <param name="searchInSolution">Whether to also search in solution texts or only statements</param>
+    /// <param name="asOf">The instant to judge whether each round shows its solutions at</param>
     /// <returns>List of distinct problem IDs that contain the search text</returns>
     private static async Task<List<Guid>> GetMatchingProblemIdsByTextSearchAsync(
         MathCompsDbContext dbContext,
         string searchText,
-        bool searchInSolution)
+        bool searchInSolution,
+        DateTimeOffset asOf)
     {
         // Extract and normalize the search term for accent-insensitive matching
         var normalizedSearchTerm = $"%{searchText.RemoveAccents()}%";
 
-        // Start with statement text search (always included). We match the markdown-native text, falling
-        // back to the legacy TeX raw text: markdown-only imports have no raw text, TeX-only rows have no
-        // markdown, so the coalesce covers both. The ?? becomes SQL COALESCE, matching the index expression.
+        // Start with statement text search (always included), over the same expression the trigram index holds
         var textSearchQuery = dbContext.ProblemTexts
             .Where(text =>
                 text.DocumentType == DocumentType.Statement &&
-                EF.Functions.ILike(
-                    PostgresDbFunctions.Unaccent((text.MarkdownText ?? text.RawText)!), normalizedSearchTerm));
+                EF.Functions.ILike(PostgresDbFunctions.Unaccent(text.MarkdownText), normalizedSearchTerm));
 
         // If solution search is enabled...
         if (searchInSolution)
         {
-            // We also want the problems that have the search term in their solution texts
+            // We also want the problems that have the search term in a solution the archive already shows
             textSearchQuery = textSearchQuery.Union(
                 dbContext.ProblemTexts
                     .Where(text =>
                         text.DocumentType == DocumentType.Solution &&
-                        EF.Functions.ILike(
-                            PostgresDbFunctions.Unaccent((text.MarkdownText ?? text.RawText)!), normalizedSearchTerm))
+                        EF.Functions.ILike(PostgresDbFunctions.Unaccent(text.MarkdownText), normalizedSearchTerm))
+                    .Where(ProblemText.ArchiveShows(asOf))
             );
         }
 

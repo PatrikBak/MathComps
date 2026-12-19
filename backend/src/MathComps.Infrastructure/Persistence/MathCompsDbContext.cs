@@ -535,12 +535,11 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
             e.HasIndex(pt => pt.ProblemId)
              .HasDatabaseName("ix_problem_text_problem_id");
 
-            // GIN trigram index backing the accent-insensitive free-text search. The search matches
-            // markdown text with a fallback to legacy TeX raw text, so the index expression is over the
-            // same coalesce. The actual SQL is created in migration SwitchSearchIndexToCoalesce.
+            // GIN trigram index backing the accent-insensitive free-text search over the markdown.
+            // The actual SQL is created in migration RetireLegacyProblemTextColumns.
             e.HasIndex(pt => pt.MarkdownText)
              .HasDatabaseName("ix_problem_text_search_trgm")
-             .HasAnnotation("Npgsql:IndexExpression", "immutable_unaccent(coalesce(markdown_text, raw_text))")
+             .HasAnnotation("Npgsql:IndexExpression", "immutable_unaccent(markdown_text)")
              .HasMethod("gin")
              .HasOperators("gin_trgm_ops");
 
@@ -556,8 +555,8 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
             // Partial covering index for optimized statement lookup by language preference.
             e.HasIndex(pt => new { pt.ProblemId, pt.Language, pt.IsOriginal })
              .HasDatabaseName("ix_problem_text_statement_lookup")
-             .HasFilter("document_type = 'statement' AND markdown_text IS NOT NULL")
-             .IncludeProperties(pt => pt.MarkdownText!);
+             .HasFilter("document_type = 'statement'")
+             .IncludeProperties(pt => pt.MarkdownText);
 
             // Embeddings relationship
             e.HasMany(pt => pt.Embeddings)

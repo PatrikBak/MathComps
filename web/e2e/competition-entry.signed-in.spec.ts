@@ -1,10 +1,11 @@
 import { BACKEND_ORIGIN } from './support/backend-routes'
-import { areaCopy, areaPath, LIST_PATH, showRoundHolding } from './support/competitions'
+import { areaCopy, areaPath, LIST_PATH, showRound } from './support/competitions'
 import {
   COMPETITION_SLUG,
   installHostedBackend,
   PROBLEM_COUNT,
   UPCOMING_COMPETITION_SLUG,
+  UPCOMING_ROUND_SLUG,
 } from './support/hosted-backend'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
@@ -315,8 +316,8 @@ test.describe('the entry and the area it opens', () => {
     // The row of the competition whose group is still only announced
     const row = page.locator(`[data-competition-slug="${UPCOMING_COMPETITION_SLUG}"]`)
 
-    // Its round, brought into view
-    await showRoundHolding(page, row)
+    // Its round, opened
+    await showRound(page, UPCOMING_ROUND_SLUG)
 
     // Which is there to read
     await expect(row).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
@@ -366,18 +367,14 @@ test.describe('the entry and the area it opens', () => {
     // The row of the competition whose group is still only announced
     const row = page.locator(`[data-competition-slug="${UPCOMING_COMPETITION_SLUG}"]`)
 
-    // Its round, brought into view
-    await showRoundHolding(page, row)
+    // Its round, opened
+    await showRound(page, UPCOMING_ROUND_SLUG)
 
     // The way in they are offered
     const enter = row.getByRole('button', { name: areaCopy.enter, exact: true })
 
     // Which is there, with nothing said about the profile they never filled in
     await expect(enter).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
-
-    // On a card still counting down to the day the group opens: preparing competitions decides what is
-    // offered, and the board goes on saying what the schedule is
-    await expect(page.getByRole('tabpanel').getByText(/opens in/i)).toBeVisible()
 
     // Press it, which raises the question rather than the profile the fields would otherwise be wanted for
     await enter.click()
@@ -428,8 +425,8 @@ test.describe('the entry and the area it opens', () => {
     // The row of the category announced before its problems were chosen
     const row = page.locator(`[data-competition-slug="${UNFILLED_COMPETITION_SLUG}"]`)
 
-    // Its round, brought into view
-    await showRoundHolding(page, row)
+    // Its round, opened
+    await showRound(page, UPCOMING_ROUND_SLUG)
 
     // Which is on the board to read
     await expect(row).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
@@ -455,8 +452,8 @@ test.describe('the entry and the area it opens', () => {
     // The row of the competition whose group is still only announced
     const row = page.locator(`[data-competition-slug="${UPCOMING_COMPETITION_SLUG}"]`)
 
-    // Its round, brought into view
-    await showRoundHolding(page, row)
+    // Its round, opened
+    await showRound(page, UPCOMING_ROUND_SLUG)
 
     // Press in through the card, which is the only way a clock ever starts
     await row.getByRole('button', { name: areaCopy.enter, exact: true }).click()

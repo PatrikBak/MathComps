@@ -35,6 +35,20 @@ export function hostedCompetitionsViewQueryKey(readerKey: HostedCompetitionsRead
   return [...HOSTED_COMPETITIONS_QUERY_KEY, 'view', readerKey] as const
 }
 
+/**
+ * The key the stats of the finished groups are cached under.
+ *
+ * Outside the competitions root on purpose: invalidating that root after an entry moves refreshes every read
+ * under it, and the stats have a refresh of their own. The answer is the same for every reader, so it carries
+ * no reader.
+ *
+ * @returns The cache key.
+ */
+export function hostedStatsQueryKey(): QueryKey {
+  // A root of its own
+  return ['competitionStats'] as const
+}
+
 /** Root every student's readiness hangs off, so one call reaches whoever is reading. */
 const ENTRY_READINESS_QUERY_KEY = [...HOSTED_COMPETITIONS_QUERY_KEY, 'entryReadiness'] as const
 

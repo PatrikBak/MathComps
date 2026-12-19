@@ -36,8 +36,7 @@ public class DraftImportService(
     /// <inheritdoc/>
     public async Task<DraftImportOutcome> ImportAsync(
         DraftTarget target,
-        DateOnly date,
-        DateTimeOffset? visibleSince,
+        DraftRound draftRound,
         IReadOnlyList<DraftProblemContent> problems,
         string draftFolder,
         bool dryRun)
@@ -73,10 +72,10 @@ public class DraftImportService(
         var (season, seasonAction) = await tree.GetOrCreateSeasonAsync(context, target.SeasonYear);
         entities.Add(new EntityResolution("season", target.SeasonYear.ToString(), seasonAction));
 
-        // The round, this competition's sitting in this season, carrying the draft's date and visibility unless its
-        // group holds another embargo.
+        // The round, this competition's sitting in this season, carrying the draft's fields unless its group holds
+        // another embargo.
         var (round, roundAction, embargoDisagreement) = await GetOrCreateRoundAsync(
-            context, competition.Id, season.Id, date, visibleSince);
+            context, competition.Id, season.Id, draftRound);
         entities.Add(new EntityResolution("round", $"{target.CompetitionPath} {target.SeasonYear}", roundAction));
 
         // Each draft problem's slug, the place it lands on, keyed by its order.
@@ -190,7 +189,8 @@ public class DraftImportService(
             await CheckRoundAfterImportAsync(context, round, problems, isProposalsRound);
 
         // Whether a draft for the proposals names an embargo other than the pool's instant, or none.
-        var movesProposalsEmbargo = isProposalsRound && visibleSince != HostedTaxonomy.ProposalsVisibleSince;
+        var movesProposalsEmbargo =
+            isProposalsRound && draftRound.VisibleSince != HostedTaxonomy.ProposalsVisibleSince;
 
         // What is wrong with the organization the draft names, if anything.
         var organizationProblem = OrganizationProblemOf(isProposalsRound, target.OrganizationSlug, organizationId);
@@ -266,21 +266,20 @@ public class DraftImportService(
     }
 
     /// <summary>
-    /// Get-or-creates the round by (competition node, season), stamping the draft's date and visibility on a fresh
-    /// row and refreshing a stale one: an existing round differing from the draft in either is updated in place so
-    /// a corrected <c>_meta</c> actually lands, matching how the authors/tags reconcilers bring stored rows into
-    /// line. Both fields are written from the draft, so dropping an embargo from <c>_meta</c> lifts the stored one,
-    /// on every round but one the site runs itself: there the group's declaration owns the instant, so a draft naming
-    /// another is refused and the round left as it is.
+    /// Get-or-creates the round by (competition node, season), stamping the draft's fields on a fresh row and
+    /// refreshing a stale one: an existing round differing from the draft in any of them is updated in place so a
+    /// corrected <c>_meta</c> actually lands, matching how the authors/tags reconcilers bring stored rows into line.
+    /// Every field is written from the draft, so dropping an instant from <c>_meta</c> clears the stored one, on every
+    /// round but one the site runs itself: there the group's declaration owns the embargo, so a draft naming another
+    /// is refused and the round left as it is.
     /// </summary>
     /// <param name="context">The write context.</param>
     /// <param name="competitionId">The id of the competition node whose problems these are.</param>
     /// <param name="seasonId">The season's id.</param>
-    /// <param name="date">The round date from <c>_meta</c>.</param>
-    /// <param name="visibleSince">The embargo instant from <c>_meta</c>, null when it names none.</param>
+    /// <param name="draftRound"><inheritdoc cref="DraftRound" path="/summary"/></param>
     /// <returns>What raising the round did.</returns>
     private static async Task<RoundResolution> GetOrCreateRoundAsync(
-        MathCompsDbContext context, Guid competitionId, Guid seasonId, DateOnly date, DateTimeOffset? visibleSince)
+        MathCompsDbContext context, Guid competitionId, Guid seasonId, DraftRound draftRound)
     {
         // The existing round for this (competition node, season), or null when net-new.
         var existing = await context.Rounds.FirstOrDefaultAsync(
@@ -290,32 +289,36 @@ public class DraftImportService(
         // otherwise refresh the stale fields in place.
         if (existing is not null)
         {
-            // Already carries both of the draft's values — reuse it untouched.
-            if (existing.Date == date && existing.VisibleSince == visibleSince)
+            // Already carries all of the draft's values, so reuse it untouched.
+            if (existing.Date == draftRound.Date
+                && existing.VisibleSince == draftRound.VisibleSince
+                && existing.SolutionsVisibleSince == draftRound.SolutionsVisibleSince)
                 return new(existing, ResolutionAction.Reuse, EmbargoDisagreement: null);
 
             // A round the site runs is held back by its group's closing instant, so writing the draft's over it
             // would open a live competition's problems to everybody who can sign in, spending no entry. Leave it and
             // report the disagreement.
-            if (existing.HostedGroupId is not null && existing.VisibleSince != visibleSince)
+            if (existing.HostedGroupId is not null && existing.VisibleSince != draftRound.VisibleSince)
                 return new(existing, ResolutionAction.Reuse,
-                    new HostedEmbargoDisagreement(existing.VisibleSince, visibleSince));
+                    new HostedEmbargoDisagreement(existing.VisibleSince, draftRound.VisibleSince));
 
-            // One of them is stale: overwrite both in place.
-            existing.Date = date;
-            existing.VisibleSince = visibleSince;
+            // Some of the round's fields are stale: overwrite them all from the draft.
+            existing.Date = draftRound.Date;
+            existing.VisibleSince = draftRound.VisibleSince;
+            existing.SolutionsVisibleSince = draftRound.SolutionsVisibleSince;
 
             // Report the round as updated.
             return new(existing, ResolutionAction.Update, EmbargoDisagreement: null);
         }
 
-        // Otherwise create it with the draft's date and visibility.
+        // Otherwise create it with the draft's fields.
         var created = new Round
         {
             CompetitionId = competitionId,
             SeasonId = seasonId,
-            Date = date,
-            VisibleSince = visibleSince
+            Date = draftRound.Date,
+            VisibleSince = draftRound.VisibleSince,
+            SolutionsVisibleSince = draftRound.SolutionsVisibleSince
         };
         await context.Rounds.AddAsync(created);
 
@@ -667,8 +670,8 @@ public class DraftImportService(
         DocumentType documentType,
         DraftTextContent text,
         string markdown) =>
-        // Markdown-native imports store only MarkdownText — there's no TeX original, so RawText stays null. A document
-        // a problem keeps once is its original in whichever language file it came from.
+        // Add the text as a new row. A document a problem keeps once is its original in whichever language
+        // file it came from.
         context.ProblemTexts.Add(new ProblemText
         {
             ProblemId = problemId,

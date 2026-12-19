@@ -3,6 +3,7 @@ using System.Globalization;
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Domain.Localization;
 using MathComps.Infrastructure.Services.BulkImport;
+using MathComps.Shared.Extensions;
 
 namespace MathComps.Cli.BulkImport.Manifest;
 
@@ -39,6 +40,10 @@ public record DraftManifest(
 /// The instant the round opens to readers, as an ISO-8601 timestamp carrying an explicit offset, or null when it
 /// is open from the moment it lands.
 /// </param>
+/// <param name="SolutionsVisibleSince">
+/// The instant the archive starts showing the round's solutions, as an ISO-8601 timestamp carrying an explicit
+/// offset, or null when they show with its problems.
+/// </param>
 /// <param name="Organization"><inheritdoc cref="DraftTarget.OrganizationSlug" path="/summary"/></param>
 /// <param name="Language">The original language of the draft — the text variant in it is the original.</param>
 public record ManifestMeta(
@@ -46,6 +51,7 @@ public record ManifestMeta(
     ManifestSeason Season,
     string Date,
     string? VisibleSince,
+    string? SolutionsVisibleSince,
     string? Organization,
     Language Language)
 {
@@ -55,14 +61,13 @@ public record ManifestMeta(
     public const string FileName = "_meta.yaml";
 
     /// <summary>
-    /// <see cref="VisibleSince"/> as an instant in UTC, whatever offset the draft wrote it in, since a stored instant
-    /// carries no offset; null when the round opens as soon as it lands.
+    /// The round's fields in the shape the import writes, each instant read in UTC, since a stored instant carries no
+    /// offset.
     /// </summary>
-    public DateTimeOffset? VisibleSinceUtc => VisibleSince is null
-        ? null
-        : DateTimeOffset
-            .Parse(VisibleSince, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
-            .ToUniversalTime();
+    public DraftRound Round => new(
+        DateOnly.ParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+        VisibleSince?.ToUtcInstant(),
+        SolutionsVisibleSince?.ToUtcInstant());
 }
 
 /// <summary>

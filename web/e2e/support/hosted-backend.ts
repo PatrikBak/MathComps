@@ -8,9 +8,13 @@ import type {
   DefenseTurnPhoto,
   MathildaConsent,
 } from '@/components/features/defense/model/defense-types'
-import { derivePhase } from '@/components/features/hosted-competitions/model/hosted-competition-state'
+import {
+  derivePhase,
+  layOutBoard,
+} from '@/components/features/hosted-competitions/model/hosted-competition-state'
 import type {
   CompetitionResults,
+  HostedStats,
   SpentEntry,
 } from '@/components/features/hosted-competitions/model/hosted-competition-types'
 import { assertNever } from '@/components/shared/utils/assert-never'
@@ -58,6 +62,7 @@ import {
   PREPARATION_DESCRIPTION,
   PROBLEMS_PER_COMPETITION,
   UPCOMING_COMPETITION_SLUG,
+  withEarlierSchoolYear,
 } from './hosted-backend-world'
 
 /**
@@ -83,6 +88,14 @@ export {
   problemIdOf,
   UPCOMING_COMPETITION_SLUG,
 }
+// The rounds' slugs, re-exported from where the world defines them
+export {
+  CLOSED_ROUND_SLUG,
+  CLOSED_SPECIAL_ROUND_SLUG,
+  EARLIER_ROUND_SLUGS,
+  OPEN_ROUND_SLUG,
+  UPCOMING_ROUND_SLUG,
+} from './hosted-backend-world'
 
 /** {@link PROBLEMS_PER_COMPETITION}, as the specs read it. */
 export const PROBLEM_COUNT = PROBLEMS_PER_COMPETITION
@@ -159,6 +172,18 @@ function linkedPhotos(photoIds: readonly string[]): DefenseTurnPhoto[] {
 }
 
 /**
+ * What the fake says the finished groups left behind, the same for every school year the board holds.
+ */
+type FakeStats = {
+  /** How many students it says talked a problem through in a school year. */
+  students: number
+  /** How many problems it says were talked through in a school year. */
+  solutions: number
+  /** The slugs of the groups it says are still being marked. */
+  groupsBeingMarked: string[]
+}
+
+/**
  * What to vary about the student beyond the state they are in.
  */
 export type HostedBackendOptions = {
@@ -184,6 +209,19 @@ export type HostedBackendOptions = {
    * Absent while no mark is out, so no problem carries a result.
    */
   areMarksOut?: boolean
+
+  /**
+   * Whether the list holds a school year older than every other, whose rounds are all over. Absent while it
+   * holds only the years the real clock puts the fake's rounds in, which are two on some days and one on the
+   * rest.
+   */
+  hasEarlierSchoolYear?: boolean
+
+  /**
+   * What the finished groups left behind. Absent while the server has no such route, which it then answers as
+   * not found.
+   */
+  stats?: FakeStats
 }
 
 /**
@@ -490,9 +528,12 @@ export async function installHostedBackend(
   initial: HostedState,
   options: HostedBackendOptions = {}
 ): Promise<HostedBackend> {
+  // The groups the state opens on
+  const view = buildView(initial)
+
   // What this page's backend holds, which its calls read and write
   const state: FakeState = {
-    view: buildView(initial),
+    view: options.hasEarlierSchoolYear === true ? withEarlierSchoolYear(view) : view,
     readiness: buildReadiness(initial),
     // No problem outside the competitions, until a test says otherwise
     statementsOutside: () => ({}),
@@ -546,6 +587,29 @@ export async function installHostedBackend(
   await page.route(`${BACKEND_ORIGIN}/competitions/readiness`, (route) =>
     answer(page, route, state.readiness)
   )
+
+  // What the finished groups left behind, school year by school year
+  await page.route(`${BACKEND_ORIGIN}/competitions/stats`, async (route) => {
+    // A server with no such route
+    if (options.stats === undefined) {
+      // Answered as a call for something that is not there
+      await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
+
+      // Nothing else to say
+      return
+    }
+
+    // The same counts for each school year the board holds
+    const { students, solutions, groupsBeingMarked } = options.stats
+    const schoolYears = layOutBoard(state.view.groups).years.map((year) => ({
+      startYear: year.startYear,
+      students,
+      solutions,
+    }))
+
+    // Answered as the server answers it
+    await answer(page, route, { schoolYears, groupsBeingMarked } satisfies HostedStats)
+  })
 
   // Every call that spends or closes an entry, and the read that serves a spent one's problems
   await page.route(`${BACKEND_ORIGIN}/competitions/*/*`, async (route) => {

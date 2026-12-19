@@ -1023,7 +1023,7 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
 
         // An English ladder of two hints
         var hints = SelectionSeed.NewText(problemId, DocumentType.Hints, Language.EN, 1);
-        hints.MarkdownText = HintsDocument.Join(["Nudge", "Push"]);
+        hints.MarkdownText = HintsDocument.Join(["Nudge", "Push"])!;
         context.ProblemTexts.Add(hints);
 
         // An English grading note

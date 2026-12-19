@@ -8,8 +8,8 @@ namespace MathComps.Api.Endpoints;
 /// <summary>
 /// Maps the endpoints behind the competitions the site hosts itself: reading the groups, reading what an entry
 /// needs of the caller, spending an entry (by sitting it or by giving it up for the problems), closing one early,
-/// reading a competition's problems and its results, and recording what the student makes of their own
-/// solutions.
+/// reading a competition's problems and its results, reading what every finished group left behind, and recording
+/// what the student makes of their own solutions.
 /// </summary>
 /// <remarks>
 /// The problems route serves an embargoed problem only to a caller who has spent an entry into its competition or
@@ -43,6 +43,19 @@ public static class CompetitionEndpoints
 
             // Return it
             return Results.Ok(view);
+        })
+        .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
+
+        // What the finished groups left behind, for anybody
+        app.MapGet($"{CompetitionsPath}/stats", async (
+            HttpContext context,
+            IHostedStatsService statsService) =>
+        {
+            // The stats as they stand
+            var stats = await statsService.GetStatsAsync(context.RequestAborted);
+
+            // Return them
+            return Results.Ok(stats);
         })
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
 

@@ -1,5 +1,20 @@
 [
   {
+    "id": "lvAV_8DiACejTjLfEJbQ-",
+    "slug": "mathilding-november-results",
+    "title": {
+      "sk": "Výsledky novembrového kola Mathildovania",
+      "cs": "Výsledky listopadového kola Mathildování",
+      "en": "November Mathilding round results"
+    },
+    "date": "2026-12-17",
+    "category": "competitions",
+    "cover": {
+      "kind": "icon",
+      "name": "trophy"
+    }
+  },
+  {
     "id": "UL79OavWUg2KVZOg5WIZG",
     "slug": "school-round-a-warm-up-results",
     "title": {

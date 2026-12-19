@@ -1,6 +1,6 @@
 import { addressParams } from './support/address'
 import { BACKEND_ORIGIN } from './support/backend-routes'
-import { areaCopy, areaPath, authCopy, LIST_PATH, showRoundHolding } from './support/competitions'
+import { areaCopy, areaPath, authCopy, LIST_PATH, roundBlockOf } from './support/competitions'
 import {
   installHostedBackend,
   PREPARATION_DESCRIPTION,
@@ -14,6 +14,9 @@ const CLOSED_COMPETITION_SLUG = 'closed-special-set'
 
 /** A competition still taking entries, whose problems are nobody's to read without one. */
 const OPEN_COMPETITION_SLUG = 'open-advanced'
+
+/** The round named for the national round, which says what its contest is. */
+const PREPARATION_ROUND_SLUG = 'preparation'
 
 test.describe('the competitions list', () => {
   test('asks a reader with no account for one rather than opening the entry', async ({ page }) => {
@@ -158,68 +161,23 @@ test.describe('the competitions list', () => {
       .toBe(link)
   })
 
-  test('names a picked round on the address, and a link carrying it opens there', async ({
-    page,
-  }) => {
-    // The competitions surface, read without a session
-    await installHostedBackend(page, 'first-entry')
-
-    // Open the list, which opens on a round taking entries
-    await page.goto(LIST_PATH)
-
-    // The row of a competition in the round that closed three weeks ago
-    const row = page.locator('[data-competition-slug="past-21-intermediate"]')
-
-    // Its round, picked
-    await showRoundHolding(page, row)
-
-    // Which the address now names
-    await expect(page).toHaveURL(/\?round=past-21$/)
-
-    // That address, opened afresh
-    await page.goto(page.url())
-
-    // The tab of the round holding the row, once the list has drawn it again
-    const tabId = await row
-      .locator('xpath=ancestor::*[@role="tabpanel"][1]')
-      .getAttribute('aria-labelledby', { timeout: SETTLE_TIMEOUT_MS })
-
-    // Picked, rather than the round taking entries
-    await expect(page.locator(`[id="${tabId}"]`)).toHaveAttribute('aria-selected', 'true')
-  })
-
-  test('says a closed round has ended once its results hold nothing still to mark', async ({
-    page,
-  }) => {
-    // The competitions surface, read without a session, whose results have nothing waiting on a mark
-    await installHostedBackend(page, 'first-entry')
-
-    // The round that closed three weeks ago, by the address naming it
-    await page.goto(`${LIST_PATH}?round=past-21`)
-
-    // Its panel says it has ended, which it only says once its results have been read
-    await expect(
-      page
-        .getByRole('tabpanel')
-        .filter({ visible: true })
-        .getByText(areaCopy.closedLabel, { exact: true })
-    ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
-  })
-
   test('says what a round named in its own right is, under its terms', async ({ page }) => {
     // The competitions surface, read without a session
     await installHostedBackend(page, 'first-entry')
 
     // The round named for the national round, by the address naming it
-    await page.goto(`${LIST_PATH}?round=preparation`)
+    await page.goto(`${LIST_PATH}?round=${PREPARATION_ROUND_SLUG}`)
 
-    // The round's panel says what its contest is
-    await expect(
-      page
-        .getByRole('tabpanel')
-        .filter({ visible: true })
-        .getByText(PREPARATION_DESCRIPTION.en, { exact: true })
-    ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
+    // The round's block
+    const block = roundBlockOf(page, PREPARATION_ROUND_SLUG)
+
+    // The round's card says what its contest is
+    await expect(block.getByText(PREPARATION_DESCRIPTION.en, { exact: true })).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // And draws no row for its one competition, which has nothing to press while the round is still to come
+    await expect(block.locator('[data-competition-slug]')).toBeHidden()
   })
 
   test('says the list failed to load rather than that nothing is scheduled', async ({ page }) => {

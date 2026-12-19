@@ -1967,27 +1967,20 @@ namespace MathComps.Infrastructure.Migrations
                         .HasColumnName("language");
 
                     b.Property<string>("MarkdownText")
+                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("markdown_text");
-
-                    b.Property<string>("ParsedText")
-                        .HasColumnType("jsonb")
-                        .HasColumnName("parsed_text");
 
                     b.Property<Guid>("ProblemId")
                         .HasColumnType("uuid")
                         .HasColumnName("problem_id");
-
-                    b.Property<string>("RawText")
-                        .HasColumnType("text")
-                        .HasColumnName("raw_text");
 
                     b.HasKey("Id")
                         .HasName("pk_problem_texts");
 
                     b.HasIndex("MarkdownText")
                         .HasDatabaseName("ix_problem_text_search_trgm")
-                        .HasAnnotation("Npgsql:IndexExpression", "immutable_unaccent(coalesce(markdown_text, raw_text))");
+                        .HasAnnotation("Npgsql:IndexExpression", "immutable_unaccent(markdown_text)");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("MarkdownText"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("MarkdownText"), new[] { "gin_trgm_ops" });
@@ -2006,7 +1999,7 @@ namespace MathComps.Infrastructure.Migrations
 
                     b.HasIndex("ProblemId", "Language", "IsOriginal")
                         .HasDatabaseName("ix_problem_text_statement_lookup")
-                        .HasFilter("document_type = 'statement' AND markdown_text IS NOT NULL");
+                        .HasFilter("document_type = 'statement'");
 
                     NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("ProblemId", "Language", "IsOriginal"), new[] { "MarkdownText" });
 
@@ -2245,6 +2238,10 @@ namespace MathComps.Infrastructure.Migrations
                     b.Property<Guid>("SeasonId")
                         .HasColumnType("uuid")
                         .HasColumnName("season_id");
+
+                    b.Property<DateTimeOffset?>("SolutionsVisibleSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("solutions_visible_since");
 
                     b.Property<DateTimeOffset?>("VisibleSince")
                         .HasColumnType("timestamp with time zone")

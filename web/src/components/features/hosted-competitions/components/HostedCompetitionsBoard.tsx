@@ -19,9 +19,9 @@ import { DisclosureNote } from './DisclosureNote'
 import { EntryGate } from './EntryGate'
 import { HeaderDisclosure } from './HeaderDisclosure'
 import { HostedCompetitionEntryDialog } from './HostedCompetitionEntryDialog'
-import { HostedCompetitionSeason } from './HostedCompetitionSeason'
 import { HowItWorks } from './HowItWorks'
 import { PracticeBar } from './PracticeBar'
+import { RoundList } from './RoundList'
 import { RulesList } from './RulesList'
 
 /**
@@ -36,7 +36,7 @@ type HostedCompetitionsBoardProps = {
  * Every competition the program has run or will run, and the way into whichever one is open.
  *
  * The practice competition leads, being open at any time to anybody with an account. Under it the graded
- * rounds sit in tabs, one school year at a time.
+ * rounds sit in a list, one school year at a time.
  */
 export function HostedCompetitionsBoard({ entryIntentSlug }: HostedCompetitionsBoardProps) {
   // Competitions copy
@@ -130,8 +130,8 @@ export function HostedCompetitionsBoard({ entryIntentSlug }: HostedCompetitionsB
               />
             ))}
 
-            {/* And the graded rounds, a tab each */}
-            <HostedCompetitionSeason
+            {/* And the graded rounds, a row each */}
+            <RoundList
               years={layout.years}
               now={now}
               preparesCompetitions={preparesCompetitions}

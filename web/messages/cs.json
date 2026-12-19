@@ -355,7 +355,6 @@
     "clockLeftMinutes": "{minutes} min",
     "clockMinutes": "{minutes, plural, one {# minuta} few {# minuty} other {# minut}}",
     "clockSpent": "Čas vypršel",
-    "closedLabel": "ukončená",
     "closesIn": "zbývá {remaining}",
     "continue": "Pokračovat",
     "dialog": {
@@ -380,6 +379,8 @@
       "keepWorking": "Pokračovat v řešení",
       "title": "Ukončit soutěž?"
     },
+    "finishedRoundsHeading": "Ukončené",
+    "finishedRoundsTotals": "Za sebou máme {rounds, plural, one {<n>#</n> kolo} few {<n>#</n> kola} other {<n>#</n> kol}} a {problems, plural, one {<n>#</n> úlohu} few {<n>#</n> úlohy} other {<n>#</n> úloh}}. {students, plural, one {Zapojil se <n>#</n> student} few {Zapojili se <n>#</n> studenti} other {Zapojilo se <n>#</n> studentů}} a s Mathildou rozebrali {solutions, plural, one {<n>#</n> řešení} few {<n>#</n> řešení} other {<n>#</n> řešení}}.",
     "finishEntry": "Ukončit soutěž",
     "finishError": "Soutěž se nepodařilo ukončit. Zkus to prosím znovu.",
     "forfeitError": "Soutěž se nepodařilo vzdát.",
@@ -403,7 +404,6 @@
     "nextHint": "Další nápověda",
     "noCompetitions": "Zatím tu není žádná soutěž.",
     "officialSolution": "Oficiální řešení",
-    "opensIn": "otevírá se za {remaining}",
     "practiceConversations": "Konverzace k jednotlivým úlohám se ukládají průběžně, kdykoli je můžeš zavřít a znovu se k nim vrátit. K jedné úloze můžeš mít několik konverzací, pokud chceš začít s čistým štítem.",
     "practiceConversationsDismiss": "Rozumím",
     "practiceNote": "Zkušební soutěž s jednoduchými úlohami na vyzkoušení soutěžního prostředí.",
@@ -441,7 +441,6 @@
       "total": "Celkem",
       "you": "ty"
     },
-    "rounds": "Kola",
     "rules": {
       "accept": "Souhlasím s pravidly a budu se jimi řídit.",
       "contact": "Není něco jasné? Radši se dopředu zeptej na našem <discord>Discordu</discord> nebo nám <link>napiš</link>.",
@@ -461,6 +460,7 @@
       "title": "Než začneš"
     },
     "rulesButton": "Pravidla",
+    "scheduledRoundsHeading": "Na programu",
     "schoolYear": "Školní rok",
     "selfAssessmentAsk": "Komentář k řešení",
     "selfAssessmentError": "Nepodařilo se to uložit.",

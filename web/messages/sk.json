@@ -355,7 +355,6 @@
     "clockLeftMinutes": "{minutes} min",
     "clockMinutes": "{minutes, plural, one {# minúta} few {# minúty} other {# minút}}",
     "clockSpent": "Čas vypršal",
-    "closedLabel": "ukončená",
     "closesIn": "ostáva {remaining}",
     "continue": "Pokračovať",
     "dialog": {
@@ -380,6 +379,8 @@
       "keepWorking": "Pokračovať v riešení",
       "title": "Ukončiť súťaž?"
     },
+    "finishedRoundsHeading": "Ukončené",
+    "finishedRoundsTotals": "Za sebou máme {rounds, plural, one {<n>#</n> kolo} few {<n>#</n> kolá} other {<n>#</n> kôl}} a {problems, plural, one {<n>#</n> úlohu} few {<n>#</n> úlohy} other {<n>#</n> úloh}}. {students, plural, one {Zapojil sa <n>#</n> študent} few {Zapojili sa <n>#</n> študenti} other {Zapojilo sa <n>#</n> študentov}} a s Mathildou rozobrali {solutions, plural, one {<n>#</n> riešenie} few {<n>#</n> riešenia} other {<n>#</n> riešení}}.",
     "finishEntry": "Ukončiť súťaž",
     "finishError": "Súťaž sa nepodarilo ukončiť. Skús to prosím znova.",
     "forfeitError": "Súťaž sa nepodarilo vzdať.",
@@ -403,7 +404,6 @@
     "nextHint": "Ďalšia nápoveda",
     "noCompetitions": "Zatiaľ tu nie je žiadna súťaž.",
     "officialSolution": "Oficiálne riešenie",
-    "opensIn": "otvára sa o {remaining}",
     "practiceConversations": "Konverzácie k jednotlivým úlohám sa ukladajú priebežne, kedykoľvek ich vieš zavrieť a znovu sa k nim vrátiť. K jednej úlohe vieš mať niekoľko konverzácií, ak chceš začať s čistým štítom.",
     "practiceConversationsDismiss": "Rozumiem",
     "practiceNote": "Skúšobná súťaž s jednoduchými úlohami na vyskúšanie si súťažného prostredia.",
@@ -441,7 +441,6 @@
       "total": "Spolu",
       "you": "ty"
     },
-    "rounds": "Kolá",
     "rules": {
       "accept": "Súhlasím s pravidlami a budem sa nimi riadiť.",
       "contact": "Nie je niečo jasné? Radšej sa vopred opýtaj na našom <discord>Discorde</discord> alebo nám <link>napíš</link>.",
@@ -461,6 +460,7 @@
       "title": "Než začneš"
     },
     "rulesButton": "Pravidlá",
+    "scheduledRoundsHeading": "Na programe",
     "schoolYear": "Školský rok",
     "selfAssessmentAsk": "Komentár k riešeniu",
     "selfAssessmentError": "Nepodarilo sa to uložiť.",
