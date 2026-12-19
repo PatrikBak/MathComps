@@ -13,7 +13,7 @@ public enum DefenseTargetKind
     Handout = 0,
 
     /// <summary>
-    /// An archive problem.
+    /// A problem from the taxonomy.
     /// </summary>
     Problem = 1,
 }

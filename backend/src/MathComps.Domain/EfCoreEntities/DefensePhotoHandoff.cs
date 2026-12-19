@@ -8,7 +8,7 @@ namespace MathComps.Domain.EfCoreEntities;
 /// pointed at a problem each time they ask for it and given a new code then if the old one has run out.
 /// </summary>
 /// <remarks>
-/// The problem is held as arms, of which exactly one is set: a handout environment or an archive problem, the
+/// The problem is held as arms, of which exactly one is set: a handout environment or a problem from the taxonomy, the
 /// same rows a session's target rows point at.
 /// </remarks>
 public class DefensePhotoHandoff
@@ -43,7 +43,7 @@ public class DefensePhotoHandoff
     public required DateTimeOffset ExpiresAt { get; set; }
 
     /// <summary>
-    /// The handout environment photos go to now. Null when they go to an archive problem.
+    /// The handout environment photos go to now. Null when they go to a problem from the taxonomy.
     /// </summary>
     public Guid? HandoutEnvironmentId { get; set; }
 
@@ -53,7 +53,7 @@ public class DefensePhotoHandoff
     public HandoutEnvironment? HandoutEnvironment { get; set; }
 
     /// <summary>
-    /// The archive problem photos go to now. Null when they go to a handout environment.
+    /// The problem photos go to now. Null when they go to a handout environment.
     /// </summary>
     public Guid? ProblemId { get; set; }
 

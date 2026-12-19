@@ -1,7 +1,7 @@
 namespace MathComps.Domain.EfCoreEntities;
 
 /// <summary>
-/// Join row linking a defense session to the archive problem it defends. Present only on a session whose
+/// Join row linking a defense session to the problem it defends. Present only on a session whose
 /// <see cref="DefenseSession.TargetKind"/> is <see cref="DefenseTargetKind.Problem"/>.
 /// </summary>
 /// <remarks>

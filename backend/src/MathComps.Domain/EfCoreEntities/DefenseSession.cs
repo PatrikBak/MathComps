@@ -54,7 +54,7 @@ public class DefenseSession
     public HandoutEnvironmentDefense? EnvironmentTarget { get; set; }
 
     /// <summary>
-    /// Which archive problem this session defends. Null when the session defends something else.
+    /// Which problem from the taxonomy this session defends. Null when the session defends something else.
     /// </summary>
     /// <remarks>
     /// Exclusive with <see cref="EnvironmentTarget"/>, enforced by <see cref="TargetKind"/>. A session that

@@ -7,7 +7,7 @@ namespace MathComps.Api.Endpoints;
 
 /// <summary>
 /// Maps the defense endpoints: reading the examiner's canned lines, listing a user's defense conversations,
-/// for one handout environment, for one archive problem, or across every problem, starting one, continuing it
+/// for one handout environment, for one problem from the taxonomy, or across every problem, starting one, continuing it
 /// with the next turn, rewinding one to an earlier point, recording or taking back what the student thought of
 /// it, and deleting one. Every session route needs an account and is scoped to the caller's own sessions; the
 /// lines are read by a visitor who has yet to sign in.
@@ -68,7 +68,7 @@ public static class DefenseEndpoints
         .RequireAuthorization()
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
 
-        // List the user's sessions against one archive problem, with the caps its defenses are held to
+        // List the user's sessions against one problem, with the caps its defenses are held to
         app.MapGet($"{SessionsPath}/problems/{{problemId:guid}}", async (
             Guid problemId,
             HttpContext context,

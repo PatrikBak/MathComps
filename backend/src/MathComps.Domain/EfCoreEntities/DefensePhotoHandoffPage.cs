@@ -21,7 +21,7 @@ public class DefensePhotoHandoffPage
     public DefensePhoto Photo { get; set; } = null!;
 
     /// <summary>
-    /// The handout environment the page went to. Null when it went to an archive problem.
+    /// The handout environment the page went to. Null when it went to a problem from the taxonomy.
     /// </summary>
     public Guid? HandoutEnvironmentId { get; set; }
 
@@ -31,7 +31,7 @@ public class DefensePhotoHandoffPage
     public HandoutEnvironment? HandoutEnvironment { get; set; }
 
     /// <summary>
-    /// The archive problem the page went to. Null when it went to a handout environment.
+    /// The problem the page went to. Null when it went to a handout environment.
     /// </summary>
     public Guid? ProblemId { get; set; }
 
