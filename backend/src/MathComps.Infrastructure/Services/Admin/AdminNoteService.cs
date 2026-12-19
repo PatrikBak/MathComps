@@ -102,7 +102,8 @@ public class AdminNoteService(
                     note.Session.ProblemTarget!.Problem.Number,
                     note.Session.ProblemTarget!.Problem.Round.Competition.Path,
                     note.Session.ProblemTarget!.Problem.Round.Season.EditionNumber,
-                    note.Session.ProblemTarget!.Problem.Round.Season.StartYear),
+                    note.Session.ProblemTarget!.Problem.Round.Season.StartYear,
+                    note.Session.ProblemTarget!.Problem.Round.HostedGroupId),
                 new UserIdentityDto(
                     note.Session.User.Id,
                     note.Session.User.IsDeleted ? null : note.Session.User.Username,

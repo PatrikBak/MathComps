@@ -1121,6 +1121,65 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal(["imo"], imoProblem.Source.Competition.Select(competition => competition.Slug));
     });
 
+    /// <summary>
+    /// A problem whose author wrote it hints and a solution comes back arguable with the examiner, carrying the id
+    /// a conversation names it by, while one without hints comes back not arguable. A hint in a language other than
+    /// the reader's still counts.
+    /// </summary>
+    [Fact]
+    public async Task FilterMarksAProblemWithHintsArguable()
+    {
+        // The id of the seeded problem given hints, read back once they are written
+        var hintedProblemId = Guid.Empty;
+
+        // Give one seeded problem hints, in a language the reader doesn't read, and a solution
+        await QueryAsync(async context =>
+        {
+            // A seeded problem the library serves
+            var problem = await context.Problems.SingleAsync(problem => problem.Slug == "75-b-i-1");
+
+            // Its id, kept for the assertions
+            hintedProblemId = problem.Id;
+
+            // Its hints, written in English alone
+            context.ProblemTexts.Add(SelectionSeed.NewText(problem.Id, DocumentType.Hints, Language.EN, 1));
+
+            // Its solution, in the Slovak the problem was first written in
+            context.ProblemTexts.Add(new ProblemText
+            {
+                Id = Guid.CreateVersion7(),
+                ProblemId = problem.Id,
+                DocumentType = DocumentType.Solution,
+                Language = Language.SK,
+                MarkdownText = "Riešenie",
+                IsOriginal = true,
+                DateModified = DateTime.UtcNow,
+            });
+
+            // Commit the texts, so the service under test sees them
+            await context.SaveChangesAsync();
+        });
+
+        // Read the library back through the service under test
+        await RunTestAsync(async service =>
+        {
+            // The library as a Slovak reader sees it
+            var (result, _) = await service.FilterAsync(EverythingQuery());
+
+            // The card of the problem with hints
+            var hinted = result.Problems.Items.Single(problem => problem.Slug == "75-b-i-1");
+
+            // Which is arguable
+            Assert.True(hinted.IsArguable);
+
+            // And carries the problem's id
+            Assert.Equal(hintedProblemId, hinted.Id);
+
+            // And a card without hints is not
+            Assert.False(result.Problems.Items.Single(problem => problem.Slug == "75-a-i-1").IsArguable);
+        });
+    }
+
     #endregion
 
     #region GetCompetitionsBySeasonAsync Tests

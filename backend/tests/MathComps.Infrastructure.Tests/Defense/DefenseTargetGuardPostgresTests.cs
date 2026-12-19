@@ -1,5 +1,6 @@
 using MathComps.Domain.Contracts.Defense;
 using MathComps.Domain.EfCoreEntities;
+using MathComps.Domain.Localization;
 using MathComps.Infrastructure.Extensions;
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Competitions;
@@ -38,9 +39,24 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
     private readonly Guid _preparerId = Guid.CreateVersion7();
 
     /// <summary>
-    /// A problem of the ordinary archive, sitting in a round no hosted group runs.
+    /// A problem of the ordinary archive, sitting in a round no hosted group runs, with no hints.
     /// </summary>
     private readonly Guid _archiveProblemId = Guid.CreateVersion7();
+
+    /// <summary>
+    /// A problem of the same archive round with hints and a solution.
+    /// </summary>
+    private readonly Guid _hintedArchiveProblemId = Guid.CreateVersion7();
+
+    /// <summary>
+    /// A problem of the same archive round with hints but no solution.
+    /// </summary>
+    private readonly Guid _hintedUnsolvedArchiveProblemId = Guid.CreateVersion7();
+
+    /// <summary>
+    /// A problem with hints and a solution in an archive round still under embargo, which no hosted group runs.
+    /// </summary>
+    private readonly Guid _hintedEmbargoedArchiveProblemId = Guid.CreateVersion7();
 
     /// <summary>
     /// A problem of a hosted round still under embargo, which nobody has spent an entry into.
@@ -100,15 +116,43 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
     }
 
     /// <summary>
-    /// An ordinary archive problem cannot be argued, however public it is. That is a policy rather than a fact
+    /// An archive problem with no hints cannot be argued, however public it is. That is a policy rather than a fact
     /// about the shape — the conversation would work — so nothing but this check enforces it, and it has to fire
     /// ahead of the embargo rule, which an archive round with no instant on it would pass straight through.
     /// </summary>
     [Fact]
-    public Task An_archive_problem_the_site_does_not_host_cannot_be_argued() => RunTestAsync(async guard =>
-        // A real problem, in a real round, that no hosted group runs
+    public Task An_archive_problem_without_hints_cannot_be_argued() => RunTestAsync(async guard =>
+        // A real problem, in a real round, that no hosted group runs and nobody wrote hints for
         await Assert.ThrowsAsync<HostedProblemNotFoundException>(
             () => guard.EnsureCanDefendAsync(_studentId, new ProblemTarget(_archiveProblemId))));
+
+    /// <summary>
+    /// An archive problem with hints and a solution is open to a student holding no entry and on no list, so a guard
+    /// refusing every archive problem fails here.
+    /// </summary>
+    [Fact]
+    public Task An_archive_problem_with_hints_can_be_argued_by_anybody() => RunTestAsync(async guard =>
+        // Cleared, with nothing spent and on no list
+        await guard.EnsureCanDefendAsync(_studentId, new ProblemTarget(_hintedArchiveProblemId)));
+
+    /// <summary>
+    /// Hints open no problem the examiner has nothing to reason from, so one with no solution stays shut.
+    /// </summary>
+    [Fact]
+    public Task An_archive_problem_with_hints_but_no_solution_cannot_be_argued() => RunTestAsync(async guard =>
+        // Hints written, the solution not yet
+        await Assert.ThrowsAsync<HostedProblemNotFoundException>(
+            () => guard.EnsureCanDefendAsync(_studentId, new ProblemTarget(_hintedUnsolvedArchiveProblemId))));
+
+    /// <summary>
+    /// Hints open only a problem the archive serves, so one whose round is still under embargo stays shut. No group
+    /// runs that round and nobody can enter it, so a guard reading the hints alone would clear it.
+    /// </summary>
+    [Fact]
+    public Task An_archive_problem_with_hints_under_embargo_cannot_be_argued() => RunTestAsync(async guard =>
+        // Hints written, the round not open yet
+        await Assert.ThrowsAsync<HostedProblemNotFoundException>(
+            () => guard.EnsureCanDefendAsync(_studentId, new ProblemTarget(_hintedEmbargoedArchiveProblemId))));
 
     /// <summary>
     /// A problem id naming nothing answers the same way a real but unhostable one does, rather than falling
@@ -320,11 +364,12 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
                 () => guard.EnsureCanDefendAsync(_commissionerId, new ProblemTarget(_embargoedProblemId))));
 
     /// <summary>
-    /// Preparing competitions does not make an archive problem arguable. Whether the site hosts a problem at all is
-    /// settled before any question of timing, so a waiver that reached it would open every problem on the site.
+    /// Preparing competitions does not make an archive problem without hints arguable. Whether the site hosts a
+    /// problem at all is settled before any question of timing, so a waiver that reached it would open every problem
+    /// on the site.
     /// </summary>
     [Fact]
-    public Task A_preparer_still_cannot_argue_an_archive_problem() => RunTestAsync(async guard =>
+    public Task A_preparer_still_cannot_argue_an_archive_problem_without_hints() => RunTestAsync(async guard =>
         // A student who prepares competitions, on a problem that was never one of the site's own
         await Assert.ThrowsAsync<HostedProblemNotFoundException>(
             () => guard.EnsureCanDefendAsync(_preparerId, new ProblemTarget(_archiveProblemId))));
@@ -376,7 +421,7 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
             VisibleSince = null,
         });
 
-        // Its problem, the one the archive test argues.
+        // Its problem, the one the archive tests argue without hints.
         context.Problems.Add(new Problem
         {
             Id = _archiveProblemId,
@@ -384,6 +429,66 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
             Number = 1,
             Slug = "imo-2026-1",
         });
+
+        // Its statement and solution, so that only the missing hints refuse it.
+        context.ProblemTexts.AddRange(
+            SelectionSeed.NewText(_archiveProblemId, DocumentType.Statement, Language.EN, 1),
+            SelectionSeed.NewText(_archiveProblemId, DocumentType.Solution, Language.EN, 1));
+
+        // A second problem of the round, with hints and a solution.
+        context.Problems.Add(new Problem
+        {
+            Id = _hintedArchiveProblemId,
+            RoundId = roundId,
+            Number = 2,
+            Slug = "imo-2026-2",
+        });
+
+        // Its statement, solution and hints.
+        context.ProblemTexts.AddRange(
+            SelectionSeed.NewText(_hintedArchiveProblemId, DocumentType.Statement, Language.EN, 2),
+            SelectionSeed.NewText(_hintedArchiveProblemId, DocumentType.Solution, Language.EN, 2),
+            SelectionSeed.NewText(_hintedArchiveProblemId, DocumentType.Hints, Language.EN, 2));
+
+        // A third problem of the round, with hints and nothing yet to reason from.
+        context.Problems.Add(new Problem
+        {
+            Id = _hintedUnsolvedArchiveProblemId,
+            RoundId = roundId,
+            Number = 3,
+            Slug = "imo-2026-3",
+        });
+
+        // Its statement and hints, with no solution beside them.
+        context.ProblemTexts.AddRange(
+            SelectionSeed.NewText(_hintedUnsolvedArchiveProblemId, DocumentType.Statement, Language.EN, 3),
+            SelectionSeed.NewText(_hintedUnsolvedArchiveProblemId, DocumentType.Hints, Language.EN, 3));
+
+        // An archive round still under embargo, which no hosted group runs.
+        var embargoedArchiveRoundId = Guid.CreateVersion7();
+        context.Rounds.Add(new Round
+        {
+            Id = embargoedArchiveRoundId,
+            CompetitionId = CompetitionTreeSeed.Chain(context, "imo-shortlist").Id,
+            SeasonId = season.Id,
+            Date = new DateOnly(2026, 7, 2),
+            VisibleSince = DateTimeOffset.UtcNow.AddYears(1),
+        });
+
+        // Its problem, with hints and a solution.
+        context.Problems.Add(new Problem
+        {
+            Id = _hintedEmbargoedArchiveProblemId,
+            RoundId = embargoedArchiveRoundId,
+            Number = 1,
+            Slug = "imo-shortlist-2026-1",
+        });
+
+        // Its statement, solution and hints.
+        context.ProblemTexts.AddRange(
+            SelectionSeed.NewText(_hintedEmbargoedArchiveProblemId, DocumentType.Statement, Language.EN, 1),
+            SelectionSeed.NewText(_hintedEmbargoedArchiveProblemId, DocumentType.Solution, Language.EN, 1),
+            SelectionSeed.NewText(_hintedEmbargoedArchiveProblemId, DocumentType.Hints, Language.EN, 1));
 
         // A group of the site's own, running now and not out for a year, which is when its problems come out.
         var closesAt = DateTimeOffset.UtcNow.AddYears(1);
@@ -411,7 +516,9 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
             HostedGroupId = group.Id,
         });
 
-        // And the problem the embargo cases argue, which nobody has spent an entry on.
+        // And the problem the embargo cases argue, which nobody has spent an entry on. It carries a solution and
+        // hints, as every hosted problem does, so the embargo cases also show hints opening nothing outside the
+        // archive.
         context.Problems.Add(new Problem
         {
             Id = _embargoedProblemId,
@@ -419,6 +526,11 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
             Number = 1,
             Slug = "mathcomps-2026-1",
         });
+
+        // Its solution and hints.
+        context.ProblemTexts.AddRange(
+            SelectionSeed.NewText(_embargoedProblemId, DocumentType.Solution, Language.EN, 1),
+            SelectionSeed.NewText(_embargoedProblemId, DocumentType.Hints, Language.EN, 1));
 
         // A round of the proposals node: no group runs it, and its embargo has not lifted either, so a
         // problem of it reaches the entitlement rule only if the guard fails to recognise where it sits.
@@ -433,7 +545,7 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
         });
 
         // Its first problem, the one a student off the MathComps organization's list is refused and a preparer is
-        // cleared on.
+        // cleared on. Its author wrote it a solution and hints, which leave it the reviewers' alone.
         context.Problems.Add(new Problem
         {
             Id = _proposedProblemId,
@@ -441,6 +553,11 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
             Number = 1,
             Slug = "mathcomps-proposals-2026-1",
         });
+
+        // Its solution and hints.
+        context.ProblemTexts.AddRange(
+            SelectionSeed.NewText(_proposedProblemId, DocumentType.Solution, Language.EN, 1),
+            SelectionSeed.NewText(_proposedProblemId, DocumentType.Hints, Language.EN, 1));
 
         // The proposal filing it in the pool.
         context.Proposals.Add(new Proposal
@@ -519,7 +636,8 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
             HostedGroupId = group.Id,
         });
 
-        // Its problem, the one every entry below is spent into the round of.
+        // Its problem, the one every entry below is spent into the round of, with a solution and hints like the other
+        // hosted one.
         context.Problems.Add(new Problem
         {
             Id = _enteredProblemId,
@@ -527,6 +645,11 @@ public class DefenseTargetGuardPostgresTests(PostgresContainerFixture fixture)
             Number = 1,
             Slug = "mathcomps-elementary-2026-1",
         });
+
+        // Its solution and hints.
+        context.ProblemTexts.AddRange(
+            SelectionSeed.NewText(_enteredProblemId, DocumentType.Solution, Language.EN, 1),
+            SelectionSeed.NewText(_enteredProblemId, DocumentType.Hints, Language.EN, 1));
 
         // Its proposal, which a problem keeps once a board finalizes it into a round, so a live proposal alone
         // must not make a hosted problem the reviewers' alone.
