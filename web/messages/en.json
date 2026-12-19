@@ -380,6 +380,7 @@
       "title": "Finish now?"
     },
     "finishedRoundsHeading": "Finished",
+    "finishedRoundsTotals": "So far we have run {rounds, plural, one {<n>#</n> round} other {<n>#</n> rounds}} with {problems, plural, one {<n>#</n> problem} other {<n>#</n> problems}}. {students, plural, one {<n>#</n> student took part} other {<n>#</n> students took part}} and talked {solutions, plural, one {<n>#</n> solution} other {<n>#</n> solutions}} through with Mathilda.",
     "finishEntry": "Finish early",
     "finishError": "The entry could not be closed. Please try again.",
     "forfeitError": "Could not give up the competition.",

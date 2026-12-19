@@ -16,6 +16,16 @@ export function getHostedCompetitionsViewUrl(): string {
 }
 
 /**
+ * Builds the URL for reading what the finished groups left behind.
+ *
+ * @returns The stats URL.
+ */
+export function getHostedStatsUrl(): string {
+  // The stats endpoint
+  return buildApiUrl(`${COMPETITIONS_PATH}/stats`)
+}
+
+/**
  * Builds the URL for reading one competition's results.
  *
  * @param competitionSlug - Which competition's results are read.

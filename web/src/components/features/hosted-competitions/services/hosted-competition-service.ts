@@ -7,6 +7,7 @@ import type {
   HostedCompetitionEntry,
   HostedCompetitionProblem,
   HostedCompetitionsView,
+  HostedStats,
   SpentEntry,
 } from '../model/hosted-competition-types'
 import {
@@ -18,6 +19,7 @@ import {
   getFinishCompetitionUrl,
   getForfeitCompetitionUrl,
   getHostedCompetitionsViewUrl,
+  getHostedStatsUrl,
   getProblemSelfAssessmentUrl,
 } from './hosted-competition-api-urls'
 
@@ -35,6 +37,16 @@ export function fetchHostedCompetitionsView(
   apiCall: ApiCaller
 ): Promise<ApiResult<HostedCompetitionsView>> {
   return apiCall<HostedCompetitionsView>(() => getHostedCompetitionsViewUrl())
+}
+
+/**
+ * Reads the {@link HostedStats} of the finished groups.
+ *
+ * @param apiCall - The authenticated API caller.
+ * @returns The stats.
+ */
+export function fetchHostedStats(apiCall: ApiCaller): Promise<ApiResult<HostedStats>> {
+  return apiCall<HostedStats>(() => getHostedStatsUrl())
 }
 
 /**
