@@ -2140,7 +2140,7 @@ public class HostedCompetitionServicePostgresTests(PostgresContainerFixture fixt
 
         // Its statement and its solution in each language, so the answer can be checked for carrying all of
         // them. A hosted round holds both throughout, the declaration refusing a group whose problems do not.
-        var texts = new List<(DocumentType DocumentType, Language Language, string? Body)>
+        var texts = new List<(DocumentType DocumentType, Language Language, string Body)>
         {
             (DocumentType.Statement, Language.SK, $"Zadanie {number}"),
             (DocumentType.Statement, Language.CS, $"Zadání {number}"),
@@ -2153,9 +2153,9 @@ public class HostedCompetitionServicePostgresTests(PostgresContainerFixture fixt
         // A ladder on the first problem alone, so one problem of the set answers with hints and the rest with none.
         if (number == 1)
         {
-            texts.Add((DocumentType.Hints, Language.SK, HintsDocument.Join(["Napoveda 1", "Napoveda 2"])));
-            texts.Add((DocumentType.Hints, Language.CS, HintsDocument.Join(["Napoveda 1", "Napoveda 2"])));
-            texts.Add((DocumentType.Hints, Language.EN, HintsDocument.Join(["Hint 1", "Hint 2"])));
+            texts.Add((DocumentType.Hints, Language.SK, HintsDocument.Join(["Napoveda 1", "Napoveda 2"])!));
+            texts.Add((DocumentType.Hints, Language.CS, HintsDocument.Join(["Napoveda 1", "Napoveda 2"])!));
+            texts.Add((DocumentType.Hints, Language.EN, HintsDocument.Join(["Hint 1", "Hint 2"])!));
         }
 
         // Each as a row of its own.

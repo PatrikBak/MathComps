@@ -670,7 +670,7 @@ public sealed class HostedCompetitionService(
         HostedGrading.SpentEntry? resultEntry, CancellationToken cancellationToken)
     {
         // The set, each problem with its statement in every language, and its solution too where the reader is
-        // owed one. Markdown is what the site renders, the raw source standing in on a row that carries none.
+        // owed one.
         var problems = await dbContext.Problems
             .AsNoTracking()
             .Where(problem => problem.RoundId == roundId)
@@ -681,14 +681,14 @@ public sealed class HostedCompetitionService(
                 problem.Number,
                 Statements = problem.Texts
                     .Where(text => text.DocumentType == DocumentType.Statement)
-                    .Select(text => new ProblemBody(text.Language, text.MarkdownText ?? text.RawText))
+                    .Select(text => new ProblemBody(text.Language, text.MarkdownText))
                     .ToList(),
 
                 // Left unread while a clock is running, so nothing withheld ever leaves the database.
                 Solutions = isSolutionOpen
                     ? problem.Texts
                         .Where(text => text.DocumentType == DocumentType.Solution)
-                        .Select(text => new ProblemBody(text.Language, text.MarkdownText ?? text.RawText))
+                        .Select(text => new ProblemBody(text.Language, text.MarkdownText))
                         .ToList()
                     : new List<ProblemBody>(),
 
@@ -696,7 +696,7 @@ public sealed class HostedCompetitionService(
                 Hints = isSolutionOpen
                     ? problem.Texts
                         .Where(text => text.DocumentType == DocumentType.Hints)
-                        .Select(text => new ProblemBody(text.Language, text.MarkdownText ?? text.RawText))
+                        .Select(text => new ProblemBody(text.Language, text.MarkdownText))
                         .ToList()
                     : new List<ProblemBody>(),
             })
@@ -944,8 +944,8 @@ public sealed class HostedCompetitionService(
     /// One language's text of one kind of one problem: a statement, a solution or a hint document.
     /// </summary>
     /// <param name="Language">The language it is written in.</param>
-    /// <param name="Body">The text itself, null on a row that holds none.</param>
-    private sealed record ProblemBody(Language Language, string? Body);
+    /// <param name="Body"><inheritdoc cref="ProblemText.MarkdownText" path="/summary"/></param>
+    private sealed record ProblemBody(Language Language, string Body);
 
     /// <summary>
     /// Picks one language out of one kind of a problem's texts.

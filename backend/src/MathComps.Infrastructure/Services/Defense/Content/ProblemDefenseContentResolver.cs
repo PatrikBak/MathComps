@@ -49,14 +49,11 @@ public sealed class ProblemDefenseContentResolver(IDbContextFactory<MathCompsDbC
         // A fresh context for this lookup.
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        // The problem's statement in every language it is written in, each read the way a defense reads one, and
-        // only where the row holds one.
+        // The problem's statement in every language it is written in.
         return await dbContext.ProblemTexts
             .AsNoTracking()
-            .Where(text => text.ProblemId == target.ProblemId
-                && text.DocumentType == DocumentType.Statement
-                && (text.MarkdownText ?? text.RawText) != null)
-            .ToDictionaryAsync(text => text.Language, text => (text.MarkdownText ?? text.RawText)!, cancellationToken);
+            .Where(text => text.ProblemId == target.ProblemId && text.DocumentType == DocumentType.Statement)
+            .ToDictionaryAsync(text => text.Language, text => text.MarkdownText, cancellationToken);
     }
 
     /// <summary>
@@ -73,13 +70,12 @@ public sealed class ProblemDefenseContentResolver(IDbContextFactory<MathCompsDbC
         Expression<Func<ProblemText, bool>> inLanguage,
         CancellationToken cancellationToken)
     {
-        // The problem's statement, solution and hints in the language picked. Markdown is what the site renders and
-        // what the examiner reads; the raw source is what a row without markdown carries.
+        // The problem's statement, solution and hints in the language picked.
         var texts = await dbContext.ProblemTexts
             .AsNoTracking()
             .Where(text => text.ProblemId == problemId)
             .Where(inLanguage)
-            .Select(text => new { text.DocumentType, Body = text.MarkdownText ?? text.RawText })
+            .Select(text => new { text.DocumentType, Body = text.MarkdownText })
             .ToListAsync(cancellationToken);
 
         // What both sides see.
@@ -116,6 +112,6 @@ public sealed class ProblemDefenseContentResolver(IDbContextFactory<MathCompsDbC
         dbContext.ProblemTexts
             .AsNoTracking()
             .Where(text => text.ProblemId == problemId && text.DocumentType == DocumentType.GradingNote)
-            .Select(text => text.MarkdownText ?? text.RawText)
+            .Select(text => text.MarkdownText)
             .FirstOrDefaultAsync(cancellationToken);
 }

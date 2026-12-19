@@ -17,9 +17,9 @@ public class ProblemDefenseContentResolverPostgresTests(PostgresContainerFixture
     : PostgresTestBase<IDefenseContentResolver<ProblemTarget>>(fixture)
 {
     /// <summary>
-    /// The statement the problem is held in as raw source alone, in English, with no solution beside it.
+    /// The problem's statement in English, with no solution beside it.
     /// </summary>
-    private const string RawEnglishStatement = "the English statement as raw source";
+    private const string EnglishStatement = "the English statement";
 
     /// <summary>
     /// The problem's grading note, written in English alone.
@@ -51,13 +51,13 @@ public class ProblemDefenseContentResolverPostgresTests(PostgresContainerFixture
         // The problem, with a statement and a solution in Slovak
         _problemId = SelectionSeed.NewProposal(context, round, 1, 1, Language.SK);
 
-        // And its original statement in English, as raw source with no markdown and no solution beside it
+        // And its original statement in English, with no solution beside it
         context.ProblemTexts.Add(new ProblemText
         {
             ProblemId = _problemId,
             DocumentType = DocumentType.Statement,
             Language = Language.EN,
-            RawText = RawEnglishStatement,
+            MarkdownText = EnglishStatement,
             IsOriginal = true,
             DateModified = DateTime.UtcNow,
         });
@@ -147,8 +147,7 @@ public class ProblemDefenseContentResolverPostgresTests(PostgresContainerFixture
 
     /// <summary>
     /// A problem's statements are its statement in every language it is written in, so a conversation held in one
-    /// language reads as current from another. A language with no solution still counts, and one held as raw source
-    /// is read the way a defense reads it.
+    /// language reads as current from another. A language with no solution still counts.
     /// </summary>
     [Fact]
     public Task Statements_are_every_language_statement_and_nothing_else() => RunTestAsync(async resolver =>
@@ -161,7 +160,7 @@ public class ProblemDefenseContentResolverPostgresTests(PostgresContainerFixture
             new Dictionary<Language, string>
             {
                 [Language.SK] = "Statement 1 in SK",
-                [Language.EN] = RawEnglishStatement,
+                [Language.EN] = EnglishStatement,
             },
             statements);
     });

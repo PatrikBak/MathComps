@@ -474,7 +474,6 @@ public class ProblemVisibilityPostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = problem.Id,
             DocumentType = DocumentType.Statement,
-            RawText = statement,
             MarkdownText = statement,
             Language = Language.SK,
             DateModified = DateTime.UtcNow,

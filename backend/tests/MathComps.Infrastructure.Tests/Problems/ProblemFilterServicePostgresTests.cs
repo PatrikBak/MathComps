@@ -321,115 +321,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// Guards the coalesce search against the half-populated text columns. Bulk-imported problems store only
-    /// <see cref="ProblemText.MarkdownText"/> (legacy <see cref="ProblemText.RawText"/> is null), while the
-    /// legacy TeX solutions are the reverse. Search must find both, so it matches
-    /// <c>coalesce(markdown_text, raw_text)</c>, not either column alone.
-    /// </summary>
-    [Fact]
-    public async Task FilterBySearchTextFindsMarkdownOnlyAndRawOnlyTexts()
-    {
-        // Arrange - add a problem whose statement is markdown-only and whose solution is raw-only
-        await QueryAsync(async context =>
-        {
-            // Any seeded round satisfies the foreign key
-            var roundId = (await context.Rounds.FirstAsync()).Id;
-
-            // The problem carrying the two half-populated texts
-            var problem = new Problem
-            {
-                Id = Guid.NewGuid(),
-                Slug = "coalesce-search-1",
-                RoundId = roundId,
-                Number = 9
-            };
-
-            // Statement stored only as markdown, as the bulk-import pipeline produces
-            problem.Texts.Add(new ProblemText
-            {
-                Id = Guid.NewGuid(),
-                ProblemId = problem.Id,
-                DocumentType = DocumentType.Statement,
-                RawText = null,
-                MarkdownText = "Zadanie o markdaunovom mnohouholníku.",
-                Language = Language.SK,
-                DateModified = DateTime.UtcNow,
-                IsOriginal = true
-            });
-
-            // Solution stored only as legacy TeX raw text
-            problem.Texts.Add(new ProblemText
-            {
-                Id = Guid.NewGuid(),
-                ProblemId = problem.Id,
-                DocumentType = DocumentType.Solution,
-                RawText = "Riešenie využíva rawtextovú indukciu.",
-                MarkdownText = null,
-                Language = Language.SK,
-                DateModified = DateTime.UtcNow,
-                IsOriginal = true
-            });
-
-            // Commit the problem so the service under test sees it
-            context.Problems.Add(problem);
-            await context.SaveChangesAsync();
-        });
-
-        await RunTestAsync(async service =>
-        {
-            // A term living only in the markdown statement, spelled without accents
-            var statementQuery = new ProblemFilterOptions(
-                new FilterQuery(
-                    new FilterParameters(
-                        SearchText: "markdaunovom",
-                        SearchInSolution: false,
-                        OlympiadYears: [],
-                        CompetitionPaths: [],
-                        ProblemNumbers: [],
-                        TagSlugs: [],
-                        TagLogic: LogicToggle.Or,
-                        AuthorSlugs: [],
-                        AuthorLogic: LogicToggle.Or),
-                    PageSize: 10,
-                    PageNumber: 1,
-                    FavoritesOnly: false,
-                    IncludeBaseOptions: true),
-                UserId: null,
-                Language: Language.SK);
-
-            // A term living only in the raw-text solution, with solution search enabled
-            var solutionQuery = new ProblemFilterOptions(
-                new FilterQuery(
-                    new FilterParameters(
-                        SearchText: "rawtextovu",
-                        SearchInSolution: true,
-                        OlympiadYears: [],
-                        CompetitionPaths: [],
-                        ProblemNumbers: [],
-                        TagSlugs: [],
-                        TagLogic: LogicToggle.Or,
-                        AuthorSlugs: [],
-                        AuthorLogic: LogicToggle.Or),
-                    PageSize: 10,
-                    PageNumber: 1,
-                    FavoritesOnly: false,
-                    IncludeBaseOptions: true),
-                UserId: null,
-                Language: Language.SK);
-
-            // Act - run both searches
-            var (statementResult, _) = await service.FilterAsync(statementQuery);
-            var (solutionResult, _) = await service.FilterAsync(solutionQuery);
-
-            // Assert - the markdown-only statement is found
-            Assert.Contains(statementResult.Problems.Items, problem => problem.Slug == "coalesce-search-1");
-
-            // Assert - the raw-only solution is found
-            Assert.Contains(solutionResult.Problems.Items, problem => problem.Slug == "coalesce-search-1");
-        });
-    }
-
-    /// <summary>
     /// Verifies that filtering by a single author returns all problems authored by that person.
     /// This test ensures the author filtering functionality works correctly and returns the
     /// expected number of problems for a specific author in our test dataset.
@@ -1537,69 +1428,20 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
     }
 
     /// <summary>
-    /// A solution kept only as raw TeX counts as no solution, and so does having no solution row at all.
+    /// A problem with no solution row is served with no solution.
     /// </summary>
     [Fact]
-    public async Task FilterServesNoSolutionWhereNoneIsInMarkdown()
+    public Task FilterServesNoSolutionWhereTheProblemHasNone() => RunTestAsync(async service =>
     {
-        // Arrange - add a problem whose only solution is raw TeX
-        await QueryAsync(async context =>
-        {
-            // Any seeded round satisfies the foreign key
-            var roundId = (await context.Rounds.FirstAsync()).Id;
+        // Act - read the whole library, whose seeded problems carry statements alone
+        var (result, _) = await service.FilterAsync(EverythingQuery());
 
-            // The problem carrying the raw solution
-            var problem = new Problem
-            {
-                Id = Guid.NewGuid(),
-                Slug = "raw-solution-1",
-                RoundId = roundId,
-                Number = 9
-            };
+        // Assert - the page holds problems
+        Assert.NotEmpty(result.Problems.Items);
 
-            // The problem's statement, which every archive problem has
-            problem.Texts.Add(new ProblemText
-            {
-                Id = Guid.NewGuid(),
-                ProblemId = problem.Id,
-                DocumentType = DocumentType.Statement,
-                MarkdownText = "Zadanie s riešením len v TeXu.",
-                Language = Language.SK,
-                DateModified = DateTime.UtcNow,
-                IsOriginal = true
-            });
-
-            // The solution stored only as legacy TeX raw text
-            problem.Texts.Add(new ProblemText
-            {
-                Id = Guid.NewGuid(),
-                ProblemId = problem.Id,
-                DocumentType = DocumentType.Solution,
-                RawText = "Riešenie len v \\TeX{}u.",
-                MarkdownText = null,
-                Language = Language.SK,
-                DateModified = DateTime.UtcNow,
-                IsOriginal = true
-            });
-
-            // Commit the problem so the service under test sees it
-            context.Problems.Add(problem);
-            await context.SaveChangesAsync();
-        });
-
-        // Read the problem back through the service under test
-        await RunTestAsync(async service =>
-        {
-            // Act - read the whole library
-            var (result, _) = await service.FilterAsync(EverythingQuery());
-
-            // Assert - the problem with the raw solution is on the page
-            Assert.Contains(result.Problems.Items, problem => problem.Slug == "raw-solution-1");
-
-            // Assert - no problem on the page carries a solution, the raw one and the seeded ones alike
-            Assert.All(result.Problems.Items, problem => Assert.Null(problem.SolutionMarkdown));
-        });
-    }
+        // Assert - none of them carries a solution
+        Assert.All(result.Problems.Items, problem => Assert.Null(problem.SolutionMarkdown));
+    });
 
     #endregion
 
@@ -2163,7 +2005,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = p1.Id,
             DocumentType = DocumentType.Statement,
-            RawText = "Ostrov je rozdelený na niekoľko kráľovstiev.",
             MarkdownText = "Ostrov je rozdelený na niekoľko kráľovstiev.",
             Language = Language.SK,
             DateModified = DateTime.UtcNow,
@@ -2175,7 +2016,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = p1.Id,
             DocumentType = DocumentType.Statement,
-            RawText = "The island is divided into several kingdoms.",
             MarkdownText = "The island is divided into several kingdoms.",
             Language = Language.EN,
             DateModified = DateTime.UtcNow,
@@ -2202,7 +2042,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = p2.Id,
             DocumentType = DocumentType.Statement,
-            RawText = "Každej hrane štvorstena priradíme jedno reálne číslo.",
             MarkdownText = "Každej hrane štvorstena priradíme jedno reálne číslo.",
             Language = Language.SK,
             DateModified = DateTime.UtcNow,
@@ -2228,7 +2067,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = p3.Id,
             DocumentType = DocumentType.Statement,
-            RawText = "Prirodzené číslo zapísané navzájom rôznymi ciframi nazveme pitoreskné.",
             MarkdownText = "Prirodzené číslo zapísané navzájom rôznymi ciframi nazveme pitoreskné.",
             Language = Language.SK,
             DateModified = DateTime.UtcNow,
@@ -2254,7 +2092,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = p4.Id,
             DocumentType = DocumentType.Statement,
-            RawText = "Nech p, q sú reálne čísla také, že rovnici |x^2-1|=px+q...",
             MarkdownText = "Nech p, q sú reálne čísla také, že rovnici |x^2-1|=px+q...",
             Language = Language.SK,
             DateModified = DateTime.UtcNow,
@@ -2281,7 +2118,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = p5.Id,
             DocumentType = DocumentType.Statement,
-            RawText = "Nájdite všetky dvojice celých čísel x a y takých, že x+y je prvočíslo a 3x+5y je 16.",
             MarkdownText = "Nájdite všetky dvojice celých čísel x a y takých, že x+y je prvočíslo a 3x+5y je 16.",
             Language = Language.SK,
             DateModified = DateTime.UtcNow,
@@ -2308,7 +2144,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = p6.Id,
             DocumentType = DocumentType.Statement,
-            RawText = "Do divadla dorazili diváci buď peši, autami alebo autobusmi.",
             MarkdownText = "Do divadla dorazili diváci buď peši, autami alebo autobusmi.",
             Language = Language.SK,
             DateModified = DateTime.UtcNow,
@@ -2334,7 +2169,6 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
             Id = Guid.NewGuid(),
             ProblemId = p7.Id,
             DocumentType = DocumentType.Statement,
-            RawText = "Some IMO problem",
             MarkdownText = "Some IMO problem",
             Language = Language.EN,
             DateModified = DateTime.UtcNow,
