@@ -96,8 +96,8 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the metadata localization registry — the singleton that loads competition/topic metadata once and
-    /// resolves it across languages.
+    /// Registers the taxonomy source, a singleton that reads the competition taxonomy afresh on each call. It
+    /// expects the DbContext from <see cref="AddMathCompsDbContext"/>.
     /// </summary>
     /// <param name="services">The service collection to add the localization service to.</param>
     /// <returns>The service collection for chaining.</returns>
@@ -107,7 +107,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<LocalizationOptions>()
             .BindConfiguration(LocalizationOptions.ConfigurationSectionName);
 
-        // Metadata localization service (singleton - loads data once)
+        // The taxonomy source, a singleton that reads on each call
         services.TryAddSingleton<IMetadataLocalizationService, MetadataLocalizationService>();
 
         // Builder pattern
@@ -152,7 +152,7 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Registers the problem catalog query services — filtering, lookup and images — plus the pagination and
-    /// similarity options the filter reads. Pulls in <see cref="AddLocalization"/> since the filter reads the metadata
+    /// similarity options the filter reads. Pulls in <see cref="AddLocalization"/> since the filter reads the taxonomy
     /// registry. Expects the DbContext from <see cref="AddMathCompsDbContext"/>.
     /// </summary>
     /// <param name="services">The service collection to add the problem services to.</param>
@@ -173,7 +173,7 @@ public static class ServiceCollectionExtensions
                 $"{nameof(SimilarityOptions.MinSimilarityScore)} must be between 0 and 1.")
             .ValidateOnStart();
 
-        // The problem filter reads the metadata registry, so bring it along
+        // The problem filter reads the taxonomy registry, so bring it along
         services.AddLocalization();
 
         // Problem catalog DB services
@@ -399,14 +399,15 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the writer that raises a competition path's nodes and a season, together with the registry it
-    /// orders them by. Every tool that puts rows into the archive's tree needs it, so it stands on its own.
+    /// Registers the writer that raises a competition path's nodes and a season, together with the taxonomy source
+    /// whose registry the writer is called with. Every tool that puts rows into the archive's tree needs them, so
+    /// this stands on its own.
     /// </summary>
     /// <param name="services">The service collection to add the writer to.</param>
     /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddCompetitionTreeWriter(this IServiceCollection services)
     {
-        // The registry the writer orders each generation by.
+        // The taxonomy source, which hands out the registry the writer is called with.
         services.AddLocalization();
 
         // The writer itself.
@@ -645,14 +646,14 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the competitions the site hosts itself: the service backing what a student sees of them and what
     /// they do with an entry. Pulls in <see cref="AddLocalization"/> since a competition's name is read from the
-    /// taxonomy metadata. Registers the terms a hosted competition runs on and its note window, and expects the
+    /// taxonomy. Registers the terms a hosted competition runs on and its note window, and expects the
     /// DbContext from <see cref="AddMathCompsDbContext"/>.
     /// </summary>
     /// <param name="services">The service collection to add the competition services to.</param>
     /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddCompetitionServices(this IServiceCollection services)
     {
-        // A competition is named after the node it runs under, so bring the metadata registry along.
+        // A competition is named after the node it runs under, so bring the taxonomy registry along.
         services.AddLocalization();
 
         // The terms a hosted competition runs on, checked at startup so bad terms fail fast.
@@ -697,7 +698,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddProblemSelectionServices(this IServiceCollection services)
     {
-        // A cycle is named after the node its rounds run under, so bring the metadata registry along.
+        // A cycle is named after the node its rounds run under, so bring the taxonomy registry along.
         services.AddLocalization();
 
         // The check on a conversation reads whether the viewer is on its organization's list.

@@ -23,7 +23,7 @@ namespace MathComps.Infrastructure.Services.Problems;
 /// </summary>
 /// <param name="dbContext">Database context for accessing problem entities and related data</param>
 /// <param name="userListService">Service for managing user problem lists</param>
-/// <param name="localization">Service for resolving localized metadata display names</param>
+/// <param name="localization">The source of the taxonomy that names the competitions and the seasons</param>
 /// <param name="paginationOptions">Configuration options for pagination limits and defaults</param>
 /// <param name="similarityOptions">Configuration options for similarity scoring thresholds and limits</param>
 public class ProblemFilterService(
@@ -50,6 +50,9 @@ public class ProblemFilterService(
 
         // The instant this whole request judges visibility at, so every query it runs agrees on it.
         var now = DateTimeOffset.UtcNow;
+
+        // The taxonomy as it stands, which names the competitions and the seasons this request labels.
+        var registry = await localization.ReadRegistryAsync();
 
         // Every problem the archive may serve. The rule picking them sits here, on the root set, rather than among
         // the criteria: it is not something the person asking narrowed by, so counting the "whole library" has to
@@ -136,7 +139,7 @@ public class ProblemFilterService(
 
                 // Problem Source
                 ProblemSources.Build(
-                    localization,
+                    registry,
                     data.problem.Round.Season.EditionNumber,
                     data.problem.Round.Season.StartYear,
                     data.problem.Round.Competition.Path,
@@ -187,7 +190,7 @@ public class ProblemFilterService(
                     .Select(similarProblem => new SimilarProblemDto(
                         similarProblem.SimilarProblem.Slug,
                         ProblemSources.Build(
-                            localization,
+                            registry,
                             similarProblem.SimilarProblem.Round.Season.EditionNumber,
                             similarProblem.SimilarProblem.Round.Season.StartYear,
                             similarProblem.SimilarProblem.Round.Competition.Path,
@@ -249,14 +252,14 @@ public class ProblemFilterService(
 
         // The whole library's options, counted over every problem rather than over what the query leaves
         var baseOptions = isFirstPage && includeBaseOptions
-            ? await BuildSearchOptionsAsync(visibleProblems, _everythingInPlay, _noTerms, language)
+            ? await BuildSearchOptionsAsync(visibleProblems, _everythingInPlay, _noTerms, registry, language)
             : null;
 
         // The query's own options, worth counting only where they can differ from the library's.
         // Most facets are counted disjunctively, tags and authors conjunctively when AND is selected
         // alongside at least one of them.
         var updatedOptions = isFirstPage && NarrowsAnything(parameters, terms)
-            ? await BuildSearchOptionsAsync(textFilteredQuery, parameters, terms, language)
+            ? await BuildSearchOptionsAsync(textFilteredQuery, parameters, terms, registry, language)
             : null;
 
         // Return the page and its options, beside the name of any list they narrowed to
@@ -497,12 +500,14 @@ public class ProblemFilterService(
     /// <param name="baseQuery">Base queryable with all necessary includes</param>
     /// <param name="parameters">Current filter parameters used to determine facet counting behavior</param>
     /// <param name="terms"><inheritdoc cref="FilterTerms" path="/summary"/></param>
+    /// <param name="registry">The taxonomy that names the competitions and the seasons</param>
     /// <param name="language">The language to use for facet labels and search options</param>
     /// <returns>Complete search bar options with facet counts and metadata</returns>
-    private async Task<SearchBarOptions> BuildSearchOptionsAsync(
+    private static async Task<SearchBarOptions> BuildSearchOptionsAsync(
         IQueryable<Problem> baseQuery,
         FilterParameters parameters,
         FilterTerms terms,
+        TaxonomyRegistry registry,
         Language language)
     {
         // Create facet-specific scopes by excluding each facet's own selections
@@ -545,7 +550,7 @@ public class ProblemFilterService(
             // In-memory projection to FacetOption after query execution with localization
             .Select(seasonGroup => new FacetOption(
                 seasonGroup.EditionNumber.ToString(),
-                localization.GetSeasonLabel(
+                registry.GetSeasonLabel(
                     language,
                     seasonGroup.EditionNumber,
                     seasonGroup.StartYear
@@ -608,7 +613,7 @@ public class ProblemFilterService(
         var competitionCounts = await CountByCompetitionAsync(competitionsScope);
 
         // The same competitions as the tree they actually form, each carrying its whole subtree's count
-        var competitions = BuildCompetitionTree(competitionCounts, language);
+        var competitions = BuildCompetitionTree(competitionCounts, registry, language);
 
         // Build problem number facet options (exclude invalid/problematic numbers)
         var problemNumberGroups = await problemNumbersScope
@@ -712,10 +717,12 @@ public class ProblemFilterService(
     /// appears, so the tree offers exactly what the current scope can still be narrowed to.
     /// </summary>
     /// <param name="competitions">The counted competitions, one per competition holding problems.</param>
+    /// <param name="registry">The taxonomy that names the competitions.</param>
     /// <param name="language">The language to label the competitions in.</param>
     /// <returns>The competitions, each carrying everything below it.</returns>
-    private ImmutableList<CompetitionNodeOption> BuildCompetitionTree(
+    private static ImmutableList<CompetitionNodeOption> BuildCompetitionTree(
         IReadOnlyCollection<CompetitionCount> competitions,
+        TaxonomyRegistry registry,
         Language language)
     {
         // Each count landing on every competition on the chain down to it, since a competition's total is its whole
@@ -738,8 +745,8 @@ public class ProblemFilterService(
                 // Each competition is named by its own path, and carries the generation below it
                 .Select(total => new CompetitionNodeOption(
                     total.Place.Path,
-                    localization.GetNodeShortName(language, total.Place.Path),
-                    localization.GetNodeFullName(language, total.Place.Path),
+                    registry.GetNodeShortName(language, total.Place.Path),
+                    registry.GetNodeFullName(language, total.Place.Path),
                     total.Count,
                     Offer(total.Place.Path)))];
 
@@ -815,6 +822,9 @@ public class ProblemFilterService(
     /// <inheritdoc/>
     public async Task<SeasonCompetitionBrowserResult> GetCompetitionsBySeasonAsync(Language language)
     {
+        // The taxonomy as it stands, which names the competitions and the seasons.
+        var registry = await localization.ReadRegistryAsync();
+
         // Group the problems the archive may serve by the season and the competition they belong to
         // We will then take only these data + problem count to build the result
         var competitionData = await dbContext.Problems
@@ -853,7 +863,7 @@ public class ProblemFilterService(
                     {
                         // Every competition down to this one, named as it is shown, root-first
                         var labels = CompetitionTree.Descend(group.Path)
-                            .Select(node => localization.GetNodeShortName(language, node.Path))
+                            .Select(node => registry.GetNodeShortName(language, node.Path))
                             .ToImmutableList();
 
                         // Addressed by its path and named by its labels, at whatever depth it sits
@@ -863,7 +873,7 @@ public class ProblemFilterService(
                 // Return season-specific data with localized label
                 return new SeasonCompetitionsGroup(
                     seasonGroup.Key.EditionNumber,
-                    localization.GetSeasonLabel(
+                    registry.GetSeasonLabel(
                         language,
                         seasonGroup.Key.EditionNumber,
                         seasonGroup.Key.StartYear

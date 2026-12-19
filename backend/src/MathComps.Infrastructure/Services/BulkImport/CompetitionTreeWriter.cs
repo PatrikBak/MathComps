@@ -8,14 +8,14 @@ using Microsoft.EntityFrameworkCore;
 namespace MathComps.Infrastructure.Services.BulkImport;
 
 /// <summary>
-/// EF Core implementation of <see cref="ICompetitionTreeWriter"/>, ordering every generation it descends through
-/// by <see cref="IMetadataLocalizationService"/>'s registry.
+/// EF Core implementation of <see cref="ICompetitionTreeWriter"/>. Each generation is numbered by the positions
+/// <see cref="TaxonomyRegistry.Shared"/> lists, and the registry it is given decides which nodes have a place.
 /// </summary>
-/// <param name="metadata">The registry, which orders every generation of the competition tree.</param>
-public class CompetitionTreeWriter(IMetadataLocalizationService metadata) : ICompetitionTreeWriter
+public class CompetitionTreeWriter : ICompetitionTreeWriter
 {
     /// <inheritdoc/>
-    public async Task<CompetitionNodeResolution> ResolveNodeAsync(MathCompsDbContext context, string path)
+    public async Task<CompetitionNodeResolution> ResolveNodeAsync(
+        MathCompsDbContext context, TaxonomyRegistry registry, string path)
     {
         // The chain and the renumbering, filled in as the walk descends.
         var chain = ImmutableArray.CreateBuilder<EntityResolution>();
@@ -32,14 +32,18 @@ public class CompetitionTreeWriter(IMetadataLocalizationService metadata) : ICom
             var siblings = await context.Competitions
                 .Where(candidate => candidate.ParentId == parentId).ToListAsync();
 
-            // Bring the generation in line with the registry before the newcomer claims a slot in it.
-            var registryOrderOf = TaxonomyResequencer.ChildOrder(metadata.Shared, parentPath);
+            // Bring the generation in line with the taxonomy structure before the newcomer claims a slot in it.
+            var registryOrderOf = TaxonomyResequencer.ChildOrder(TaxonomyRegistry.Shared, parentPath);
             changes.AddRange(await TaxonomyResequencer.ResequenceAsync(context, siblings, registryOrderOf));
 
-            // A node the registry doesn't carry can't be placed among its siblings at all.
+            // The node's position in the taxonomy structure. A node the registry places without the structure listing
+            // it, a hosted competition, goes after the last of its siblings, and one the registry cannot place has no
+            // slot to take.
             var order = registryOrderOf(nodePath)
-                ?? throw new InvalidOperationException(
-                    $"Competition '{nodePath}' has no structural entry to order it by.");
+                ?? (registry.IsPlaced(nodePath)
+                    ? siblings.Select(sibling => sibling.SortOrder).DefaultIfEmpty().Max() + 1
+                    : throw new InvalidOperationException(
+                        $"Competition '{nodePath}' has no place in the taxonomy to order it by."));
 
             // The node this generation already carries for the slug, null until something introduces it.
             var existing = siblings.FirstOrDefault(candidate => candidate.Slug == slug);
@@ -53,6 +57,8 @@ public class CompetitionTreeWriter(IMetadataLocalizationService metadata) : ICom
                 SortPath = CompetitionTree.ComposeSortPath(parent?.SortPath, order),
                 SortOrder = order
             };
+
+            // Record the node in the chain, as created or reused.
             chain.Add(new EntityResolution(
                 "competition", nodePath, existing is null ? ResolutionAction.Create : ResolutionAction.Reuse));
 

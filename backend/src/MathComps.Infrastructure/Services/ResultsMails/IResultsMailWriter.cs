@@ -12,6 +12,8 @@ public interface IResultsMailWriter
     /// </summary>
     /// <param name="entry">The entry the graders are done with.</param>
     /// <param name="now">The instant the grading finished.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The subject and the HTML document.</returns>
-    RenderedMail Write(CompletedEntry entry, DateTimeOffset now);
+    Task<RenderedMail> WriteAsync(
+        CompletedEntry entry, DateTimeOffset now, CancellationToken cancellationToken = default);
 }

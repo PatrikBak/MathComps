@@ -281,13 +281,13 @@ public class AdminGradingServicePostgresTests(PostgresContainerFixture fixture)
         // Read the graded group's board
         var board = await service.GetBoardAsync(_graderId, GradedSlug);
 
-        // The names the taxonomy gives its nodes
-        var localization = new MetadataLocalizationService();
+        // The taxonomy as it stands, which names the nodes
+        var registry = await ReadRegistryAsync();
 
         // What it calls the node the first round runs under, language by language
         var expected = Enum.GetValues<Language>().ToDictionary(
             language => language,
-            language => localization.GetNodeShortName(language, "mathcomps-elementary-september"));
+            language => registry.GetNodeShortName(language, "mathcomps-elementary-september"));
 
         // The board names its group that
         Assert.Equal(expected, board.Name);

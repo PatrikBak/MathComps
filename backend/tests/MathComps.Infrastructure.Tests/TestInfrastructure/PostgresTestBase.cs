@@ -1,4 +1,5 @@
 using MathComps.Infrastructure.Persistence;
+using MathComps.Infrastructure.Services.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -126,8 +127,8 @@ public abstract class PostgresTestBase<TService>(PostgresContainerFixture fixtur
     }
 
     /// <summary>
-    /// Runs a body against a fresh scope over the same database, handing it a context plus a resolved service
-    /// (e.g. the metadata registry), so a test can read or write through either.
+    /// Runs a body against a fresh scope over the same database, handing it a context plus a resolved service, so
+    /// a test can read or write through either.
     /// </summary>
     /// <typeparam name="TResolved">The companion service to resolve alongside the context.</typeparam>
     /// <param name="query">The body, handed a fresh context and the resolved service. It may write.</param>
@@ -160,6 +161,16 @@ public abstract class PostgresTestBase<TService>(PostgresContainerFixture fixtur
         var resolved = scope.ServiceProvider.GetRequiredService<TResolved>();
         return await query(context, resolved);
     }
+
+    /// <summary>
+    /// Reads the competition taxonomy as the test's database holds it now, through a fresh read scope. The deriving
+    /// class registers <see cref="IMetadataLocalizationService"/>, directly or through a service that needs it.
+    /// </summary>
+    /// <returns>The taxonomy.</returns>
+    protected Task<TaxonomyRegistry> ReadRegistryAsync() =>
+        // The taxonomy read afresh, so it holds every row committed so far
+        QueryValueAsync<IMetadataLocalizationService, TaxonomyRegistry>((_, localization) =>
+            localization.ReadRegistryAsync());
 
     /// <summary>
     /// Reads a single value from a fresh read scope against the same database — for assertions that need one figure

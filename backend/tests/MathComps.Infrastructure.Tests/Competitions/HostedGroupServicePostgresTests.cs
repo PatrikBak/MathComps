@@ -1,5 +1,6 @@
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Domain.Localization;
+using MathComps.Domain.Taxonomy;
 using MathComps.Infrastructure.Extensions;
 using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Persistence;
@@ -10,8 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace MathComps.Infrastructure.Tests.Competitions;
 
 /// <summary>
-/// Integration tests for the group manifest: what it refuses before writing anything, and what re-declaring a
-/// corrected one does to the group it already created.
+/// Integration tests for the group manifest: what it refuses before writing anything, what it registers for the
+/// nodes it names, and what re-declaring a corrected one does to the group it already created.
 /// </summary>
 /// <param name="fixture">The shared PostgreSQL container fixture.</param>
 public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
@@ -474,7 +475,7 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
         // The same node, a year on from every season the seed placed
         var outcome = await service.DeclareAsync(Manifest("mathcomps-elementary-november") with
         {
-            Rounds = [new HostedGroupRoundRef("mathcomps-elementary-november", SeasonYear + 1)],
+            Rounds = [HostedNames.Round("mathcomps-elementary-november", SeasonYear + 1)],
         });
 
         // The season now stands
@@ -493,9 +494,9 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// Verifies that a path the taxonomy does not register is refused, since a node the registry cannot place has
-    /// no slot among its siblings. Registering one is a code change, so this is the author's to fix before the
-    /// tool can do anything at all with it.
+    /// Verifies that a path directly under the hosted root which the taxonomy does not list is refused, since the
+    /// root lists all its children and the database places none of them. Listing one is a code change, so this is
+    /// the author's to fix before the tool can do anything at all with it.
     /// </summary>
     [Fact]
     public Task A_path_the_registry_does_not_carry_is_refused() => RunTestAsync(async service =>
@@ -805,11 +806,266 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// Verifies that a manifest the group cannot run on is refused as a manifest fault, whether a field it needs
-    /// is absent or the window it names cannot be met. A field the JSON never named reads back as a blank rather
-    /// than as a complaint, so nothing but these checks tells an author which line to fix.
+    /// Verifies that a manifest raises a node no taxonomy file lists, and registers the names it gives it, so a group
+    /// of a new competition goes on the site with no change to the code. The node takes the slot after the ones
+    /// already under the special competitions.
     /// </summary>
-    /// <param name="field">The fault the manifest carries, as the line it leaves out or the window it breaks.</param>
+    [Fact]
+    public Task A_manifest_registers_the_names_of_a_node_nothing_listed_before() => RunTestAsync(async service =>
+    {
+        // A competition no file lists, under the special competitions
+        var outcome = await service.DeclareAsync(Manifest("mathcomps-special-county_a"));
+
+        // The run says it registered that node, which is how a mistyped path gets noticed
+        Assert.Equal(["mathcomps-special-county_a"], outcome.NodesRegistered);
+
+        // The taxonomy as it stands now
+        var registry = await ReadRegistryAsync();
+
+        // The names the manifest wrote for the node
+        var names = HostedNames.For("mathcomps-special-county_a");
+
+        // Named in every language as written, and addressed by those names
+        Assert.All(Enum.GetValues<Language>(), language =>
+        {
+            Assert.Equal(names[language].ShortName, registry.GetNodeShortName(language, "mathcomps-special-county_a"));
+            Assert.Equal(
+                "mathcomps-special-county_a", registry.FindNodePathByUrlSlug(names[language].UrlSlug!));
+        });
+
+        // And described, as a competition under the special competitions has to be
+        Assert.Equal(
+            names.ToDictionary(named => named.Key, named => named.Value.Description!),
+            registry.GetNodeDescriptions("mathcomps-special-county_a"));
+
+        // The node as stored
+        var node = await QueryValueAsync(context => context.Competitions
+            .Where(competition => competition.Path == "mathcomps-special-county_a")
+            .Select(competition => new { ParentPath = competition.Parent!.Path, competition.SortOrder })
+            .SingleAsync());
+
+        // It stands under the special competitions, in their first slot
+        Assert.Equal("mathcomps-special", node.ParentPath);
+        Assert.Equal(1, node.SortOrder);
+    });
+
+    /// <summary>
+    /// Verifies that a second competition under the special competitions takes the slot after the first.
+    /// </summary>
+    [Fact]
+    public Task A_second_node_under_the_same_parent_takes_the_next_slot() => RunTestAsync(async service =>
+    {
+        // A first competition, in a group of its own
+        await service.DeclareAsync(Manifest("mathcomps-special-county_a"));
+
+        // And a second one, in another group
+        await service.DeclareAsync(Manifest("mathcomps-special-school_bc") with { Slug = "mc-2026-4" });
+
+        // Each in the slot its turn gave it
+        Assert.Equal(
+            [("mathcomps-special-county_a", 1), ("mathcomps-special-school_bc", 2)],
+            (await QueryValueAsync(context => context.Competitions
+                .Where(competition => competition.Parent!.Path == "mathcomps-special")
+                .OrderBy(competition => competition.SortOrder)
+                .Select(competition => new { competition.Path, competition.SortOrder })
+                .ToListAsync())).Select(node => (node.Path, node.SortOrder)));
+    });
+
+    /// <summary>
+    /// Verifies that a new competition takes the slot after the highest one under its parent, so a gap in the
+    /// numbering does not hand the newcomer a slot a sibling already holds.
+    /// </summary>
+    [Fact]
+    public Task A_node_takes_the_slot_after_the_highest_one_under_its_parent() => RunTestAsync(async service =>
+    {
+        // A first competition under the special competitions
+        await service.DeclareAsync(Manifest("mathcomps-special-county_a"));
+
+        // And a second one
+        await service.DeclareAsync(Manifest("mathcomps-special-school_bc") with { Slug = "mc-2026-4" });
+
+        // The second moved up a slot, so the numbering has a gap
+        await QueryValueAsync(context => context.Competitions
+            .Where(competition => competition.Path == "mathcomps-special-school_bc")
+            .ExecuteUpdateAsync(setters => setters.SetProperty(competition => competition.SortOrder, 3)));
+
+        // A third competition
+        await service.DeclareAsync(Manifest("mathcomps-special-region_c") with { Slug = "mc-2026-5" });
+
+        // It sits after the one in the third slot
+        Assert.Equal(
+            4,
+            await QueryValueAsync(context => context.Competitions
+                .Where(competition => competition.Path == "mathcomps-special-region_c")
+                .Select(competition => competition.SortOrder)
+                .SingleAsync()));
+    });
+
+    /// <summary>
+    /// Verifies that declaring a group again sets every text of its nodes to what the manifest writes, and registers
+    /// nothing the first run did not.
+    /// </summary>
+    [Fact]
+    public Task Re_declaring_sets_the_names_as_the_manifest_now_writes_them() => RunTestAsync(async service =>
+    {
+        // The group as first authored
+        await service.DeclareAsync(Manifest("mathcomps-special-county_a"));
+
+        // The same group with everything its English node says rewritten
+        var corrected = Manifest("mathcomps-special-county_a");
+        corrected = corrected with
+        {
+            Rounds =
+            [
+                Changing(
+                    corrected.Rounds[0],
+                    Language.EN,
+                    node => node with
+                    {
+                        ShortName = "County A",
+                        FullName = "Preparation for county A",
+                        UrlSlug = "county-a-prep",
+                        Description = "Words for the county round.",
+                    }),
+            ],
+        };
+
+        // Declared again as corrected
+        var redeclared = await service.DeclareAsync(corrected);
+
+        // The taxonomy as it stands now
+        var registry = await ReadRegistryAsync();
+
+        // Every text the manifest now carries
+        Assert.Equal("County A", registry.GetNodeShortName(Language.EN, "mathcomps-special-county_a"));
+        Assert.Equal("Preparation for county A", registry.GetNodeFullName(Language.EN, "mathcomps-special-county_a"));
+        Assert.Equal("mathcomps-special-county_a", registry.FindNodePathByUrlSlug("county-a-prep"));
+        Assert.Equal(
+            "Words for the county round.",
+            registry.GetNodeDescriptions("mathcomps-special-county_a")?[Language.EN]);
+
+        // The node was registered by the first run, so the second has nothing to register
+        Assert.Empty(redeclared.NodesRegistered);
+
+        // One text per language, however many times the group was declared
+        Assert.Equal(
+            Enum.GetValues<Language>().Length,
+            await QueryValueAsync(context => context.CompetitionTexts
+                .CountAsync(text => text.CompetitionPath == "mathcomps-special-county_a")));
+    });
+
+    /// <summary>
+    /// Verifies that a dry run stores none of the names and registers no node.
+    /// </summary>
+    [Fact]
+    public Task A_dry_run_leaves_the_names_alone() => RunTestAsync(async service =>
+    {
+        // A dry run of a competition the taxonomy has never met
+        await service.DeclareAsync(Manifest("mathcomps-special-county_a"), dryRun: true);
+
+        // No text and no node came of it
+        Assert.Equal(
+            0,
+            await QueryValueAsync(context => context.CompetitionTexts
+                .CountAsync(text => text.CompetitionPath == "mathcomps-special-county_a")));
+        Assert.Equal(
+            0,
+            await QueryValueAsync(context => context.Competitions
+                .CountAsync(competition => competition.Path == "mathcomps-special-county_a")));
+    });
+
+    /// <summary>
+    /// Verifies that one node may hold the same URL name in two languages, since it is the same link to the same
+    /// competition, and that the link resolves to it.
+    /// </summary>
+    [Fact]
+    public Task A_node_may_hold_one_url_name_in_two_languages() => RunTestAsync(async service =>
+    {
+        // A competition declared the usual way
+        var manifest = Manifest("mathcomps-special-county_a");
+
+        // Its Slovak URL name
+        var shared = manifest.Rounds[0].Names[Language.SK].UrlSlug;
+
+        // And the Czech one set to it
+        manifest = manifest with
+        {
+            Rounds = [Changing(manifest.Rounds[0], Language.CS, node => node with { UrlSlug = shared })],
+        };
+
+        // Declared without complaint
+        await service.DeclareAsync(manifest);
+
+        // And the name leads to the competition
+        Assert.Equal("mathcomps-special-county_a", (await ReadRegistryAsync()).FindNodePathByUrlSlug(shared!));
+    });
+
+    /// <summary>
+    /// Verifies that a URL name another competition has is refused, and that the refusal leaves the names of the
+    /// manifest's own nodes unwritten.
+    /// </summary>
+    [Fact]
+    public Task A_url_name_another_node_has_is_refused() => RunTestAsync(async service =>
+    {
+        // A competition declared, which holds its URL names
+        var first = Manifest("mathcomps-special-county_a");
+        await service.DeclareAsync(first);
+
+        // Another competition wanting the first one's Czech name
+        var second = Manifest("mathcomps-special-school_bc") with { Slug = "mc-2026-4" };
+        var taken = first.Rounds[0].Names[Language.CS].UrlSlug;
+        second = second with
+        {
+            Rounds = [Changing(second.Rounds[0], Language.CS, node => node with { UrlSlug = taken })],
+        };
+
+        // Refused
+        await Assert.ThrowsAsync<HostedRoundUrlSlugClaimedException>(() => service.DeclareAsync(second));
+
+        // And the second competition was registered nowhere
+        Assert.Equal(
+            0,
+            await QueryValueAsync(context => context.CompetitionTexts
+                .CountAsync(text => text.CompetitionPath == "mathcomps-special-school_bc")));
+    });
+
+    /// <summary>
+    /// Verifies that a path the taxonomy has no room for is refused however fully the manifest names it, and registers
+    /// nothing. The paths are one under a sitting, one under a mistyped parent, and the special competitions' own node.
+    /// </summary>
+    /// <param name="competitionPath">The path the manifest names, named in full.</param>
+    [Theory]
+    [InlineData("mathcomps-practice-extra")]
+    [InlineData("mathcomps-specal-county_a")]
+    [InlineData("mathcomps-special")]
+    public Task A_node_the_taxonomy_leaves_no_room_for_is_refused_and_registers_nothing(string competitionPath) =>
+        RunTestAsync(async service =>
+        {
+            // Refused as a node nothing can be placed on
+            await Assert.ThrowsAsync<HostedRoundPathUnplaceableException>(
+                () => service.DeclareAsync(Manifest(competitionPath)));
+
+            // The texts the database holds for that path
+            var stored = await QueryValueAsync(context => context.CompetitionTexts
+                .Where(text => text.CompetitionPath == competitionPath)
+                .ToListAsync());
+
+            // None is one the manifest wrote, since its names carry their path
+            Assert.DoesNotContain(stored, text => text.ShortName.Contains(competitionPath));
+
+            // And no group came of it either
+            Assert.Equal(0, await QueryValueAsync(context => context.HostedGroups.CountAsync()));
+        });
+
+    /// <summary>
+    /// Verifies that a manifest the group cannot run on is refused as a manifest fault, whether a field it needs
+    /// is absent, a name it gives will not do, or the window it names cannot be met. A field the JSON never named
+    /// reads back as a blank rather than as a complaint, so nothing but these checks tells an author which line to
+    /// fix.
+    /// </summary>
+    /// <param name="field">
+    /// The fault the manifest carries, as the line it leaves out, the name it spoils or the window it breaks.
+    /// </param>
     /// <param name="expected">The refusal the declaration has to throw for the manifest.</param>
     [Theory]
     [InlineData("slug", typeof(HostedGroupSlugMissingException))]
@@ -820,27 +1076,46 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
     [InlineData("competitionPath", typeof(HostedRoundPathMissingException))]
     [InlineData("seasonYear", typeof(HostedRoundSeasonYearMissingException))]
     [InlineData("before it opens", typeof(HostedGroupClosesBeforeOpensException))]
-    public Task A_manifest_missing_a_field_is_refused(string field, Type expected) => RunTestAsync(async service =>
-    {
-        // Declare the manifest as the reader would hand it over with that line absent
-        var thrown = await Record.ExceptionAsync(() => service.DeclareAsync(Without(field)));
+    [InlineData("names", typeof(HostedRoundNamesMissingException))]
+    [InlineData("a language", typeof(HostedRoundNamesMissingException))]
+    [InlineData("a short name", typeof(HostedRoundShortNameBlankException))]
+    [InlineData("a full name", typeof(HostedRoundFullNameBlankException))]
+    [InlineData("a urlSlug", typeof(HostedRoundUrlSlugBlankException))]
+    [InlineData("a urlSlug no URL can carry", typeof(HostedRoundUrlSlugMalformedException))]
+    [InlineData("a description under special", typeof(HostedRoundDescriptionMissingException))]
+    [InlineData("a description in some languages", typeof(HostedRoundDescriptionMissingException))]
+    [InlineData("a urlSlug two rounds want", typeof(HostedRoundUrlSlugClaimedException))]
+    public Task A_manifest_the_group_cannot_run_on_is_refused(string field, Type expected) =>
+        RunTestAsync(async service =>
+        {
+            // Declare the manifest as the reader would hand it over with that fault
+            var thrown = await Record.ExceptionAsync(() => service.DeclareAsync(Without(field)));
 
-        // Refused for the fault the manifest carries
-        Assert.IsType(expected, thrown);
-    });
+            // Refused for the fault the manifest carries
+            Assert.IsType(expected, thrown);
+        });
 
     /// <summary>
-    /// The manifest with one field blanked the way a reader blanks one the JSON never named.
+    /// The manifest with one fault in it: a field blanked the way a reader blanks one the JSON never named, a
+    /// window that cannot be met, or a name spoiled.
     /// </summary>
-    /// <param name="field">Which field to leave out.</param>
-    /// <returns>The manifest, short of it.</returns>
+    /// <param name="field">Which fault to put in.</param>
+    /// <returns>The manifest carrying that fault.</returns>
     private static HostedGroupManifest Without(string field)
     {
         // The manifest every case starts from.
         var manifest = Manifest("mathcomps-advanced-september");
 
-        // Blanked the way the reader leaves an unnamed field, which for the closing instant means one that
-        // cannot be met rather than one that is absent.
+        // A round under the special competitions, which have to say what they are.
+        var special = HostedNames.Round("mathcomps-special-county_a", SeasonYear);
+
+        // A second round, for the two to want one URL name
+        var other = HostedNames.Round("mathcomps-intermediate-september", SeasonYear);
+
+        // The URL name the first round has in Czech
+        var taken = manifest.Rounds[0].Names[Language.CS].UrlSlug;
+
+        // One fault per case: a field blanked, a window that cannot be met, or a name spoiled.
         return field switch
         {
             "slug" => manifest with { Slug = null! },
@@ -848,12 +1123,76 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
             "clock" => manifest with { ClockMinutes = 0 },
             "problems" => manifest with { ProblemCount = 0 },
             "rounds" => manifest with { Rounds = null! },
-            "competitionPath" => manifest with { Rounds = [new HostedGroupRoundRef(null!, SeasonYear)] },
-            "seasonYear" => manifest with { Rounds = [new HostedGroupRoundRef("mathcomps-advanced-september", 0)] },
+            "competitionPath" => manifest with
+            {
+                Rounds = [new HostedGroupRoundRef(null!, SeasonYear, HostedNames.For("mathcomps-advanced-september"))],
+            },
+            "seasonYear" => manifest with { Rounds = [HostedNames.Round("mathcomps-advanced-september", 0)] },
             "before it opens" => manifest with { ClosesAt = _closesAt.AddYears(-5) },
+            "names" => manifest with { Rounds = [manifest.Rounds[0] with { Names = null! }] },
+            "a language" => manifest with { Rounds = [Omitting(manifest.Rounds[0], Language.EN)] },
+            "a short name" => manifest with
+            {
+                Rounds = [Changing(manifest.Rounds[0], Language.CS, node => node with { ShortName = " " })],
+            },
+            "a full name" => manifest with
+            {
+                Rounds = [Changing(manifest.Rounds[0], Language.CS, node => node with { FullName = " " })],
+            },
+            "a urlSlug" => manifest with
+            {
+                Rounds = [Changing(manifest.Rounds[0], Language.SK, node => node with { UrlSlug = null })],
+            },
+            "a urlSlug no URL can carry" => manifest with
+            {
+                Rounds = [Changing(manifest.Rounds[0], Language.SK, node => node with { UrlSlug = "Príprava A" })],
+            },
+            "a description under special" => Manifest("mathcomps-special-county_a") with
+            {
+                Rounds =
+                [
+                    special with
+                    {
+                        Names = special.Names.ToDictionary(
+                            named => named.Key, named => named.Value with { Description = null }),
+                    },
+                ],
+            },
+            "a description in some languages" => manifest with
+            {
+                Rounds = [Changing(manifest.Rounds[0], Language.EN, node => node with { Description = "Words" })],
+            },
+            "a urlSlug two rounds want" => Manifest("mathcomps-advanced-september", "mathcomps-intermediate-september")
+                with
+            {
+                Rounds = [manifest.Rounds[0], Changing(other, Language.CS, node => node with { UrlSlug = taken })],
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown manifest field."),
         };
     }
+
+    /// <summary>
+    /// A round with what one language says about its node changed.
+    /// </summary>
+    /// <param name="round">The round to start from.</param>
+    /// <param name="language">The language whose names change.</param>
+    /// <param name="change">Turns what the language says into what it should say.</param>
+    /// <returns>The round, its other languages as they were.</returns>
+    private static HostedGroupRoundRef Changing(
+        HostedGroupRoundRef round, Language language, Func<LocalizedNode, LocalizedNode> change) =>
+        round with
+        {
+            Names = new Dictionary<Language, LocalizedNode>(round.Names) { [language] = change(round.Names[language]) },
+        };
+
+    /// <summary>
+    /// A round whose node is not named in one language.
+    /// </summary>
+    /// <param name="round">The round to start from.</param>
+    /// <param name="language">The language to leave out.</param>
+    /// <returns>The round, its other languages as they were.</returns>
+    private static HostedGroupRoundRef Omitting(HostedGroupRoundRef round, Language language) =>
+        round with { Names = round.Names.Where(named => named.Key != language).ToDictionary() };
 
     /// <inheritdoc/>
     protected override async Task SeedDataAsync(MathCompsDbContext context)
@@ -910,7 +1249,7 @@ public class HostedGroupServicePostgresTests(PostgresContainerFixture fixture)
             ClockMinutes: 180,
             AllowsReentry: false,
             ProblemCount,
-            [.. competitionPaths.Select(path => new HostedGroupRoundRef(path, SeasonYear))]);
+            [.. competitionPaths.Select(path => HostedNames.Round(path, SeasonYear))]);
 
     /// <summary>
     /// Seeds a selection board of the MathComps organization picking for a group.

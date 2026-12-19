@@ -18,7 +18,7 @@ namespace MathComps.Infrastructure.Services.Admin;
 /// Implements <see cref="IAdminGradingService"/> over the database.
 /// </summary>
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
-/// <param name="localization">The names the taxonomy gives the nodes a group's rounds run under.</param>
+/// <param name="localization">The source of the taxonomy that names the nodes a group's rounds run under.</param>
 /// <param name="members"><inheritdoc cref="HostedGrading.FindGradedEntryAsync" path="/param[@name='members']"/></param>
 /// <param name="noteWindow"><inheritdoc cref="IHostedNoteWindow" path="/summary"/></param>
 /// <param name="resultsMailWriter">Writes the mail telling a student their graders are done with a round.</param>
@@ -115,9 +115,12 @@ public class AdminGradingService(
         // The claims on the spoken entries' grades, the reader's own told apart.
         var claims = await ReadClaimsAsync(dbContext, readerId, spokenIds, cancellationToken);
 
+        // The taxonomy as it stands, which names the group's node.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The board: which group it is and the terms its entries run on, then one competition per round.
         return new GradingBoardDto(
-            HostedGroupName.Of(localization, group.Rounds.FirstOrDefault()?.CompetitionPath),
+            HostedGroupName.Of(registry, group.Rounds.FirstOrDefault()?.CompetitionPath),
             group.OpensAt,
             group.ClosesAt,
             group.ClockMinutes,
@@ -473,7 +476,8 @@ public class AdminGradingService(
 
         // Each student's mail, waiting to be saved with the write.
         foreach (var entry in completed)
-            OutgoingMails.Queue(dbContext, entry.Email, resultsMailWriter.Write(entry, now), now);
+            OutgoingMails.Queue(
+                dbContext, entry.Email, await resultsMailWriter.WriteAsync(entry, now, cancellationToken), now);
     }
 
     /// <summary>

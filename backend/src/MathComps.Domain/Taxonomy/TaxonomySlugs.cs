@@ -57,8 +57,26 @@ public static class TaxonomySlugs
     /// <param name="slug">The slug to check.</param>
     /// <returns>True when the slug is a single segment.</returns>
     public static bool IsPathSegment(string slug) =>
-        // Each word is lowercase letters and digits, and never empty. An empty slug, an underscore at either end
+        AreWordsJoinedBy(slug, '_');
+
+    /// <summary>
+    /// Whether a name is fit for a URL: words of lowercase ASCII letters and digits joined by single hyphens
+    /// (<c>county-a</c>).
+    /// </summary>
+    /// <param name="urlSlug">The name to check.</param>
+    /// <returns>True when the name is words joined by hyphens.</returns>
+    public static bool IsUrlSlug(string urlSlug) =>
+        AreWordsJoinedBy(urlSlug, '-');
+
+    /// <summary>
+    /// Whether a text is lowercase ASCII words joined by single separators, with none at either end.
+    /// </summary>
+    /// <param name="text">The text to check.</param>
+    /// <param name="separator">The character the words are joined by.</param>
+    /// <returns>True when the text is words joined by the separator.</returns>
+    private static bool AreWordsJoinedBy(string text, char separator) =>
+        // Each word is lowercase letters and digits, and never empty. An empty text, a separator at either end
         // and two in a row each leave an empty word.
-        slug.Split('_').All(word =>
+        text.Split(separator).All(word =>
             word.Length > 0 && word.All(character => character is (>= 'a' and <= 'z') or (>= '0' and <= '9')));
 }

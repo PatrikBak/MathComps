@@ -1,4 +1,5 @@
 using MathComps.Domain.EfCoreEntities;
+using MathComps.Domain.Localization;
 using MathComps.Domain.Taxonomy;
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.BulkImport;
@@ -16,7 +17,8 @@ namespace MathComps.Infrastructure.Services.Competitions;
 /// <param name="dbContextFactory">Creates the context the declaration runs on.</param>
 /// <param name="tree">Raises the competition node and the season a manifest's round hangs off.</param>
 /// <param name="metadata">
-/// The registry: whether the taxonomy can place a path, and what names a node is addressed by.
+/// The source of the taxonomy the manifest is checked against: where a path can be placed, and which node each URL
+/// name addresses.
 /// </param>
 public sealed class HostedGroupService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
@@ -56,6 +58,50 @@ public sealed class HostedGroupService(
         // no finalize moves problems into a round this declaration is releasing.
         await ProblemPositions.LockAsync(dbContext, cancellationToken);
 
+        // The taxonomy as it stands, before this declaration stores anything.
+        var committed = await metadata.ReadRegistryAsync(cancellationToken);
+
+        // The texts the manifest gives its nodes, as the rows that will hold them.
+        var texts = manifest.Rounds.SelectMany(reference => reference.Texts).ToList();
+
+        // Refuse a URL name some other competition already has
+        foreach (var text in texts)
+            if (committed.FindNodePathByUrlSlug(text.UrlSlug!) is { } holder && holder != text.CompetitionPath)
+                throw new HostedRoundUrlSlugClaimedException(text.UrlSlug!, text.CompetitionPath, holder);
+
+        // The taxonomy as it will stand once the manifest's texts are stored, which none of them are yet
+        var registry = committed.With(texts);
+
+        // The competition path of each round's node
+        var nodePaths = manifest.Rounds.Select(reference => reference.CompetitionPath).ToList();
+
+        // The texts the database already holds for those nodes
+        var stored = await dbContext.CompetitionTexts
+            .Where(text => nodePaths.Contains(text.CompetitionPath))
+            .ToListAsync(cancellationToken);
+
+        // Each text the manifest gives, set in the database
+        foreach (var wanted in texts)
+        {
+            // The row already holding this node's text in this language, if there is one.
+            var existing = stored.FirstOrDefault(text =>
+                text.CompetitionPath == wanted.CompetitionPath && text.Language == wanted.Language);
+
+            // None yet, so the manifest puts it there.
+            if (existing is null)
+                dbContext.CompetitionTexts.Add(wanted);
+
+            // Already there, so the manifest brings it into line: it owns every field outright.
+            else
+            {
+                // The names, the URL name and the description, as the manifest writes them.
+                existing.ShortName = wanted.ShortName;
+                existing.FullName = wanted.FullName;
+                existing.UrlSlug = wanted.UrlSlug;
+                existing.Description = wanted.Description;
+            }
+        }
+
         // The rounds the manifest names, and how many of them are still to be filled.
         var rounds = new List<Round>();
         var roundsAwaitingProblems = 0;
@@ -66,13 +112,13 @@ public sealed class HostedGroupService(
             // Whether the taxonomy can place the path at all: it may be unregistered, half-named, or a container
             // carrying the competitions a round should hang off instead. Asked before the node is raised, since
             // the resolver's own complaint arrives as a fault nobody can act on. The registry answers for every
-            // step of the path, so a gap carries the node it sits on and the clause saying which of the three.
-            var unregistered = metadata.ValidateTaxonomyRegistration(reference.CompetitionPath);
+            // step of the path, so a gap carries the node it sits on and the clause saying what is wrong with it.
+            var unregistered = registry.ValidateTaxonomyRegistration(reference.CompetitionPath);
             if (unregistered.Count > 0)
                 throw new HostedRoundPathUnplaceableException(reference.CompetitionPath, unregistered);
 
             // The node the round hangs off, raised when the database has not met it yet.
-            var (competition, _, _) = await tree.ResolveNodeAsync(dbContext, reference.CompetitionPath);
+            var (competition, _, _) = await tree.ResolveNodeAsync(dbContext, registry, reference.CompetitionPath);
 
             // The season the round sits in, raised the same way a draft raises one.
             var (season, _) = await tree.GetOrCreateSeasonAsync(dbContext, reference.SeasonYear);
@@ -144,19 +190,6 @@ public sealed class HostedGroupService(
             // One still waiting on its problems, which the outcome counts.
             if (held == 0)
                 roundsAwaitingProblems += 1;
-        }
-
-        // A hosted round is reached by name, so the taxonomy has to give its node one in every language the
-        // site is read in. Missing, the competitions list throws for every visitor rather than for this author,
-        // so the declaration is where it is caught.
-        foreach (var reference in manifest.Rounds)
-        {
-            // The languages that give the node no URL name.
-            var unnamed = metadata.LocalesMissingUrlSlug(reference.CompetitionPath);
-
-            // A language short of one is a group nobody can declare.
-            if (unnamed.Count > 0)
-                throw new HostedRoundUrlSlugMissingException(reference.CompetitionPath, unnamed);
         }
 
         // The group as it already stands, if this manifest has been applied before.
@@ -274,15 +307,19 @@ public sealed class HostedGroupService(
             await transaction.CommitAsync(cancellationToken);
         }
 
+        // The nodes this declaration registers, which is where a path mistyped under the special competitions or
+        // under a category shows up.
+        var registered = nodePaths.Where(path => !committed.IsPlaced(path)).ToList();
+
         // What it did, or would have done.
         return new HostedGroupDeclarationOutcome(
-            group.Id, created, rounds.Count, manifest.ProblemCount, roundsAwaitingProblems);
+            group.Id, created, rounds.Count, manifest.ProblemCount, roundsAwaitingProblems, registered);
     }
 
     /// <summary>
     /// Refuses a manifest that cannot be carried out whatever the database holds: a field the document left out,
-    /// a window that closes before it opens, a round naming a competition the site does not host, or a round
-    /// beside others without a level of its own.
+    /// a window that closes before it opens, a round naming a competition the site does not host, a round whose
+    /// node is not fully named, two rounds wanting one URL name, or a round beside others without a level of its own.
     /// </summary>
     /// <remarks>
     /// A field the JSON never named arrives as a blank rather than as a complaint, so what a group cannot run
@@ -332,7 +369,23 @@ public sealed class HostedGroupService(
             // on the column, in a fault naming a constraint rather than the field the author left out.
             if (reference.SeasonYear <= 0)
                 throw new HostedRoundSeasonYearMissingException(reference.CompetitionPath);
+
+            // The names the round's node has to carry
+            EnsureNamesComplete(reference);
         }
+
+        // The first URL name two of the manifest's own nodes both want.
+        var contested = manifest.Rounds
+            .SelectMany(reference => reference.Names.Values
+                .Select(node => (UrlSlug: node.UrlSlug!, Path: reference.CompetitionPath)))
+            .Distinct()
+            .GroupBy(claim => claim.UrlSlug)
+            .FirstOrDefault(claims => claims.Count() > 1);
+
+        // Two nodes of the manifest cannot share a URL name
+        if (contested is not null)
+            throw new HostedRoundUrlSlugClaimedException(
+                contested.Key, contested.First().Path, contested.Last().Path);
 
         // The first round of a group of several without a level of its own: one at no level, or one at a level
         // another round runs at too. The level is what tells a group's competitions apart, so each needs its own,
@@ -347,5 +400,63 @@ public sealed class HostedGroupService(
         // A competition nothing could tell apart from its siblings.
         if (roundWithoutOwnLevel is not null)
             throw new HostedRoundWithoutOwnLevelException(roundWithoutOwnLevel.CompetitionPath);
+    }
+
+    /// <summary>
+    /// Refuses a round whose node is not named in every language the site is read in, or whose names would not do:
+    /// a blank name, a URL name not fit for a URL, or a description missing where the node has to say what it is.
+    /// </summary>
+    /// <remarks>
+    /// A hosted round is reached by its URL name, and a node left without a name in some language makes the
+    /// competitions list throw for every visitor, so the declaration is where it is caught.
+    /// </remarks>
+    /// <param name="reference">The round whose node's names to check.</param>
+    /// <exception cref="HostedGroupManifestException">The names are wrong on their own terms.</exception>
+    private static void EnsureNamesComplete(HostedGroupRoundRef reference)
+    {
+        // The names, which a manifest leaving them out of the document altogether leaves null, whatever the type says.
+        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+        var names = reference.Names is null ? new Dictionary<Language, LocalizedNode>() : reference.Names;
+
+        // The languages the node has no names in.
+        var unnamed = Enum.GetValues<Language>().Where(language => !names.ContainsKey(language)).ToList();
+
+        // Each language has to say something.
+        if (unnamed.Count > 0)
+            throw new HostedRoundNamesMissingException(reference.CompetitionPath, unnamed);
+
+        // Each language in turn.
+        foreach (var (language, node) in names)
+        {
+            // A short name, which nothing can stand in for
+            if (string.IsNullOrWhiteSpace(node.ShortName))
+                throw new HostedRoundShortNameBlankException(reference.CompetitionPath, language);
+
+            // A full name, likewise
+            if (string.IsNullOrWhiteSpace(node.FullName))
+                throw new HostedRoundFullNameBlankException(reference.CompetitionPath, language);
+
+            // A URL name, likewise
+            if (string.IsNullOrWhiteSpace(node.UrlSlug))
+                throw new HostedRoundUrlSlugBlankException(reference.CompetitionPath, language);
+
+            // A name a URL can carry.
+            if (!TaxonomySlugs.IsUrlSlug(node.UrlSlug))
+                throw new HostedRoundUrlSlugMalformedException(reference.CompetitionPath, language);
+        }
+
+        // The languages the node says nothing about itself in.
+        var undescribed = names
+            .Where(named => string.IsNullOrWhiteSpace(named.Value.Description))
+            .Select(named => named.Key)
+            .ToList();
+
+        // Whether the node sits under the special competitions
+        var isSpecial = TaxonomySlugs.IsAtOrUnder(reference.CompetitionPath, HostedTaxonomy.SpecialPath);
+
+        // A competition under the special competitions has to say what it is, since its name alone does not. Any
+        // other node describes itself in every language or in none.
+        if (undescribed.Count > 0 && (isSpecial || undescribed.Count < names.Count))
+            throw new HostedRoundDescriptionMissingException(reference.CompetitionPath, undescribed);
     }
 }

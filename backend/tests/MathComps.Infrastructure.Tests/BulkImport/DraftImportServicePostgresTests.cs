@@ -82,13 +82,13 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal(1, CountOf(result, ResolutionAction.Create));
 
         // Every created row carries the fields the registry and draft dictate.
-        await QueryAsync<IMetadataLocalizationService>(async (context, metadata) =>
+        await QueryAsync(async context =>
         {
             // Every node on the path carries its registry sort order.
             foreach (var path in new[] { "csmo", "csmo-a", "csmo-a-iii" })
             {
                 var node = await context.Competitions.SingleAsync(entity => entity.Path == path);
-                Assert.Equal(metadata.Shared.SortOrder(path), node.SortOrder);
+                Assert.Equal(TaxonomyRegistry.Shared.SortOrder(path), node.SortOrder);
             }
 
             // The season's edition is the shared ročník derived from its start year.
@@ -1337,7 +1337,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
             [Problem(1, Original(Language.SK, "statement"))], Path.GetTempPath());
 
         // Every competition, the new one included, now carries its registry order.
-        await QueryAsync<IMetadataLocalizationService>(async (context, metadata) =>
+        await QueryAsync(async context =>
         {
             // Check each competition in the final taxonomy.
             foreach (var slug in new[] { "csmo", "tst", "memo", "imo" })
@@ -1346,7 +1346,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
                 var competition = await context.Competitions.SingleAsync(entity => entity.Slug == slug);
 
                 // It sits at its registry position.
-                Assert.Equal(metadata.Shared.SortOrder(slug), competition.SortOrder);
+                Assert.Equal(TaxonomyRegistry.Shared.SortOrder(slug), competition.SortOrder);
             }
         });
 
@@ -1378,15 +1378,15 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
             CsmoTarget(), RoundDate, [Problem(1, Original(Language.SK, "statement"))], Path.GetTempPath());
 
         // Both rows now sit at their registry orders, the swap untangled.
-        await QueryAsync<IMetadataLocalizationService>(async (context, metadata) =>
+        await QueryAsync(async context =>
         {
             // csmo dropped to its registry order.
             var csmo = await context.Competitions.SingleAsync(entity => entity.Slug == "csmo");
-            Assert.Equal(metadata.Shared.SortOrder("csmo"), csmo.SortOrder);
+            Assert.Equal(TaxonomyRegistry.Shared.SortOrder("csmo"), csmo.SortOrder);
 
             // memo rose to its registry order.
             var memo = await context.Competitions.SingleAsync(entity => entity.Slug == "memo");
-            Assert.Equal(metadata.Shared.SortOrder("memo"), memo.SortOrder);
+            Assert.Equal(TaxonomyRegistry.Shared.SortOrder("memo"), memo.SortOrder);
         });
     });
 
@@ -1516,13 +1516,13 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
             CsmoTarget(), RoundDate, [Problem(1, Original(Language.SK, "statement"))], Path.GetTempPath());
 
         // Round iii now carries its registry order, shifted up from the stored 2.
-        await QueryAsync<IMetadataLocalizationService>(async (context, metadata) =>
+        await QueryAsync(async context =>
         {
             // The stored node.
             var roundIii = await context.Competitions.SingleAsync(entity => entity.Path == "csmo-a-iii");
 
             // It sits at its registry position among its siblings.
-            Assert.Equal(metadata.Shared.SortOrder("csmo-a-iii"), roundIii.SortOrder);
+            Assert.Equal(TaxonomyRegistry.Shared.SortOrder("csmo-a-iii"), roundIii.SortOrder);
         });
 
         // The renumbering is reported.
@@ -1552,13 +1552,13 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
             CsmoTarget(), RoundDate, [Problem(1, Original(Language.SK, "statement"))], Path.GetTempPath());
 
         // Category c now carries its registry order, shifted up from the stored 2.
-        await QueryAsync<IMetadataLocalizationService>(async (context, metadata) =>
+        await QueryAsync(async context =>
         {
             // The stored node.
             var categoryC = await context.Competitions.SingleAsync(entity => entity.Path == "csmo-c");
 
             // It sits at its registry position.
-            Assert.Equal(metadata.Shared.SortOrder("csmo-c"), categoryC.SortOrder);
+            Assert.Equal(TaxonomyRegistry.Shared.SortOrder("csmo-c"), categoryC.SortOrder);
         });
 
         // The renumbering is reported.
@@ -1614,7 +1614,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
             CsmoTarget(), RoundDate, [Problem(1, Original(Language.SK, "statement"))], Path.GetTempPath());
 
         // Both rounds now sit at their registry orders, the inversion untangled.
-        await QueryAsync<IMetadataLocalizationService>(async (context, metadata) =>
+        await QueryAsync(async context =>
         {
             // Each stored round in turn.
             foreach (var path in new[] { "csmo-a-ii", "csmo-a-iii" })
@@ -1623,7 +1623,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
                 var node = await context.Competitions.SingleAsync(entity => entity.Path == path);
 
                 // It sits at its registry position among its siblings.
-                Assert.Equal(metadata.Shared.SortOrder(path), node.SortOrder);
+                Assert.Equal(TaxonomyRegistry.Shared.SortOrder(path), node.SortOrder);
             }
         });
     });
@@ -1667,8 +1667,7 @@ public class DraftImportServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// A node the registry can't place has no position to give it, so the import throws rather than writing a row
-    /// whose sort order is invented.
+    /// A node the registry can't place has no position to give it, so the import throws.
     /// </summary>
     [Fact]
     public Task A_draft_naming_an_unregistered_competition_throws() => RunTestAsync(async service =>

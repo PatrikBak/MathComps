@@ -140,9 +140,9 @@ public record ProblemResolution(
     ImmutableArray<Language> Languages);
 
 /// <summary>
-/// One existing competition node whose stored sort order no longer matches its registry position — importing the
-/// draft renumbers it from <see cref="FromOrder"/> to <see cref="ToOrder"/> to bring the DB back in line with
-/// <c>metadata.shared.json</c>.
+/// One existing competition node whose stored sort order no longer matches its registry position. Importing the
+/// draft renumbers it from <see cref="FromOrder"/> to <see cref="ToOrder"/> to bring the DB back in line with the
+/// taxonomy structure.
 /// </summary>
 /// <param name="Path">The node's path (e.g. <c>csmo-a-iii</c>).</param>
 /// <param name="FromOrder">The sort order currently stored.</param>
@@ -150,8 +150,9 @@ public record ProblemResolution(
 public record SortOrderChange(string Path, int FromOrder, int ToOrder);
 
 /// <summary>
-/// An existing competition node whose path is absent from <c>metadata.shared.json</c> — the registry can't place it,
-/// so its sort order can't be reconciled and renumbering its generation would risk a collision. A hard error.
+/// An existing competition node the taxonomy gives no place: the taxonomy structure doesn't list it, and no container
+/// in it leaves the node to the database. Its sort order can't be reconciled, and renumbering its generation would
+/// risk a collision. A hard error.
 /// </summary>
 /// <param name="Path">The unregistered path.</param>
 public record TaxonomyOrphan(string Path);
@@ -287,8 +288,8 @@ public sealed record DraftImportStoppedAtOrphans : DraftImportOutcome
     }
 
     /// <summary>
-    /// The existing competition nodes, in every generation the draft's path runs through, whose path is absent from
-    /// <c>metadata.shared.json</c>.
+    /// The existing competition nodes, in every generation the draft's path runs through, that the taxonomy gives no
+    /// place.
     /// </summary>
     public ImmutableArray<TaxonomyOrphan> Orphans { get; }
 
@@ -327,8 +328,8 @@ public sealed record DraftImportStoppedAtOrphans : DraftImportOutcome
 /// gap-numbered round.
 /// </param>
 /// <param name="SortOrderChanges">
-/// The existing competition nodes the import renumbers to match the registry — empty when the DB already agrees with
-/// <c>metadata.shared.json</c>.
+/// The existing competition nodes the import renumbers to match the registry. Empty when the DB already agrees with
+/// the taxonomy structure.
 /// </param>
 /// <param name="HostedGroupCountDisagreement">
 /// How the round's post-import problem count would differ from what its group announces — null when the counts

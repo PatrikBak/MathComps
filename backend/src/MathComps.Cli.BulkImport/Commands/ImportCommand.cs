@@ -17,7 +17,7 @@ namespace MathComps.Cli.BulkImport.Commands;
 /// <see cref="Settings.Write"/> is set. A dry run makes the very same checks and hand-off, so a clean dry run of a
 /// folder is a clean import of it into the database as it stands.
 /// </summary>
-/// <param name="metadata">The metadata service backing the registry-link check.</param>
+/// <param name="metadata">The source of the taxonomy backing the registry-link check.</param>
 /// <param name="import">The import itself, dry runs included.</param>
 /// <param name="logger">The logger the run's lines go through, every folder's report included.</param>
 [Description("Check draft folders, and with --write import them: write the rows and upload the figures.")]
@@ -72,7 +72,7 @@ public class ImportCommand(
 
     /// <summary>
     /// Checks then imports a single draft folder, logging its report. Every issue is collected rather than stopping
-    /// at the first, and the database is consulted only for a draft clean on its own terms.
+    /// at the first, and only a draft clean on its own terms is handed to the import.
     /// </summary>
     /// <param name="folder">The draft-folder path to import.</param>
     /// <param name="dryRun">Whether to keep nothing.</param>
@@ -86,9 +86,9 @@ public class ImportCommand(
         var folderPath = Path.GetFullPath(folder);
 
         // Everything the draft alone can be wrong about.
-        var draftIssues = DraftIssues(manifest, folderPath);
+        var draftIssues = await DraftIssuesAsync(manifest, folderPath);
 
-        // The folder's result, the database asked only about a draft clean on its own terms.
+        // The folder's result, the import run only for a draft clean on its own terms.
         var result = await ImportResult.CheckThenImportAsync(
             draftIssues, () => ImportAsync(manifest, folderPath, dryRun));
 
@@ -127,7 +127,7 @@ public class ImportCommand(
     /// <param name="manifest">The preflight manifest.</param>
     /// <param name="folderPath">The draft folder's absolute path.</param>
     /// <returns>Every issue found, unordered.</returns>
-    private List<VerdictError> DraftIssues(DraftManifest manifest, string folderPath)
+    private async Task<List<VerdictError>> DraftIssuesAsync(DraftManifest manifest, string folderPath)
     {
         // Start from the preflight's own issues.
         var issues = new List<VerdictError>(manifest.Verdict.Errors);
@@ -138,10 +138,10 @@ public class ImportCommand(
         // A tag slug listed twice is worth a warning.
         issues.AddRange(TagSlugValidator.Check(manifest.Problems));
 
-        // An unusable meta has already reported its own error, which the registry check would only bury under
-        // empty-slug noise.
+        // Check the draft's registry links, unless an unusable meta has already reported its own error, which the
+        // check would only bury under empty-slug noise.
         if (manifest.IsMetadataUsable)
-            issues.AddRange(RegistryLinkValidator.Check(metadata, manifest.Meta));
+            issues.AddRange(RegistryLinkValidator.Check(await metadata.ReadRegistryAsync(), manifest.Meta));
 
         // Every issue the draft has on its own.
         return issues;

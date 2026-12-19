@@ -334,6 +334,49 @@ namespace MathComps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.CompetitionText", b =>
+                {
+                    b.Property<string>("CompetitionPath")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("competition_path");
+
+                    b.Property<Language>("Language")
+                        .HasColumnType("language")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("ShortName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("short_name");
+
+                    b.Property<string>("UrlSlug")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("url_slug");
+
+                    b.HasKey("CompetitionPath", "Language")
+                        .HasName("pk_competition_texts");
+
+                    b.ToTable("competition_texts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_competition_text_names_not_blank", "coalesce(btrim(short_name, E' \\t\\n\\r\\f'), '') <> '' AND coalesce(btrim(full_name, E' \\t\\n\\r\\f'), '') <> ''");
+
+                            t.HasCheckConstraint("ck_competition_text_optional_not_blank", "(url_slug IS NULL OR coalesce(btrim(url_slug, E' \\t\\n\\r\\f'), '') <> '') AND (description IS NULL OR coalesce(btrim(description, E' \\t\\n\\r\\f'), '') <> '')");
+                        });
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.DefenseAttemptCall", b =>
                 {
                     b.Property<Guid>("Id")

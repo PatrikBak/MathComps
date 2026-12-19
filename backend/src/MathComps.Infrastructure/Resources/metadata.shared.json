@@ -72,37 +72,10 @@
       "slug": "mathcomps",
       "children": [
         { "slug": "practice" },
-        {
-          "slug": "special",
-          "children": [{ "slug": "school_a" }]
-        },
-        {
-          "slug": "elementary",
-          "children": [
-            { "slug": "september" },
-            { "slug": "october" },
-            { "slug": "november" },
-            { "slug": "december" }
-          ]
-        },
-        {
-          "slug": "intermediate",
-          "children": [
-            { "slug": "september" },
-            { "slug": "october" },
-            { "slug": "november" },
-            { "slug": "december" }
-          ]
-        },
-        {
-          "slug": "advanced",
-          "children": [
-            { "slug": "september" },
-            { "slug": "october" },
-            { "slug": "november" },
-            { "slug": "december" }
-          ]
-        },
+        { "slug": "special", "children": [] },
+        { "slug": "elementary", "children": [] },
+        { "slug": "intermediate", "children": [] },
+        { "slug": "advanced", "children": [] },
         { "slug": "proposals" }
       ]
     }

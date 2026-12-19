@@ -70,8 +70,14 @@ public class DeclareGroupCommand(IHostedGroupService declare, ILogger<DeclareGro
             logger.LogInformation("{Verb} group {Slug}: {Rounds} round(s) of {Problems} problem(s) each",
                 verb, manifest.Slug, outcome.RoundsLinked, outcome.ProblemCount);
 
+            // Name each node this run registers, since a path mistyped under the special competitions or a category
+            // reads the same as a new competition.
+            foreach (var path in outcome.NodesRegistered)
+                logger.LogWarning(
+                    "{Verb} the competition node {Path}", settings.Write ? "Registered" : "Would register", path);
+
             // A group may stand before its problems are picked, so say how much of it is still to come. Without
-            // it the line above reads as a full group over rounds holding nothing.
+            // it the group's line reads as a full group over rounds holding nothing.
             if (outcome.RoundsAwaitingProblems > 0)
                 logger.LogWarning("{Rounds} round(s) still waiting on their problems", outcome.RoundsAwaitingProblems);
 

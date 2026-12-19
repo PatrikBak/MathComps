@@ -12,7 +12,8 @@ namespace MathComps.Infrastructure.Services.Competitions;
 public interface IHostedGroupService
 {
     /// <summary>
-    /// Upserts the group under its slug and makes exactly the named rounds the ones the group runs.
+    /// Upserts the group under its slug, sets the texts of the nodes its rounds hang off, and makes exactly the named
+    /// rounds the ones the group runs.
     /// </summary>
     /// <param name="manifest">The manifest to declare from.</param>
     /// <param name="dryRun">
@@ -31,7 +32,16 @@ public interface IHostedGroupService
 /// it names is not in the state it needs, or students have already entered on terms it would change.
 /// </summary>
 /// <param name="message">What is wrong with the manifest.</param>
-public abstract class HostedGroupManifestException(string message) : Exception(message);
+public abstract class HostedGroupManifestException(string message) : Exception(message)
+{
+    /// <summary>
+    /// Writes languages as the manifest's own keys are written, so a refusal names them the way the author did.
+    /// </summary>
+    /// <param name="languages">The languages to name.</param>
+    /// <returns>The languages, lowercased and joined by commas.</returns>
+    protected static string InWords(params IEnumerable<Language> languages) =>
+        string.Join(", ", languages.Select(language => language.ToString().ToLowerInvariant()));
+}
 
 /// <summary>
 /// Thrown when a manifest names no slug for its group.
@@ -148,13 +158,64 @@ public sealed class HostedRoundSizeDisagreesException(string path, int held, int
     : HostedGroupManifestException($"'{path}' holds {held} problem(s), but the group announces {announced}.");
 
 /// <summary>
-/// Thrown when a round's node has no URL name in some language the site is read in.
+/// Thrown when a round's names say nothing in some language the site is read in.
 /// </summary>
 /// <param name="path">The round's competition path.</param>
-/// <param name="languages">The languages giving the round's node no URL name.</param>
-public sealed class HostedRoundUrlSlugMissingException(string path, IEnumerable<Language> languages)
+/// <param name="languages">The languages the round's names leave out.</param>
+public sealed class HostedRoundNamesMissingException(string path, IEnumerable<Language> languages)
+    : HostedGroupManifestException($"'{path}' has no names in {InWords(languages)}.");
+
+/// <summary>
+/// Thrown when a round's names leave out its short name in one language.
+/// </summary>
+/// <param name="path">The round's competition path.</param>
+/// <param name="language">The language the name is left out of.</param>
+public sealed class HostedRoundShortNameBlankException(string path, Language language)
+    : HostedGroupManifestException($"'{path}' has no shortName in {InWords(language)}.");
+
+/// <summary>
+/// Thrown when a round's names leave out its full name in one language.
+/// </summary>
+/// <param name="path">The round's competition path.</param>
+/// <param name="language">The language the name is left out of.</param>
+public sealed class HostedRoundFullNameBlankException(string path, Language language)
+    : HostedGroupManifestException($"'{path}' has no fullName in {InWords(language)}.");
+
+/// <summary>
+/// Thrown when a round's names leave out its URL name in one language.
+/// </summary>
+/// <param name="path">The round's competition path.</param>
+/// <param name="language">The language the URL name is left out of.</param>
+public sealed class HostedRoundUrlSlugBlankException(string path, Language language)
+    : HostedGroupManifestException($"'{path}' has no urlSlug in {InWords(language)}.");
+
+/// <summary>
+/// Thrown when a round's URL name is not words of lowercase ASCII letters and digits joined by hyphens.
+/// </summary>
+/// <param name="path">The round's competition path.</param>
+/// <param name="language">The language the URL name is in.</param>
+public sealed class HostedRoundUrlSlugMalformedException(string path, Language language)
     : HostedGroupManifestException(
-        $"'{path}' has no urlSlug in {string.Join(", ", languages)}. Add one to each metadata file.");
+        $"'{path}' has a urlSlug in {InWords(language)} that is not lowercase ASCII words joined by hyphens.");
+
+/// <summary>
+/// Thrown when a round's URL name is one another competition has, in any language, since a link would then lead to
+/// two competitions.
+/// </summary>
+/// <param name="urlSlug">The URL name two competitions want.</param>
+/// <param name="path">The competition path of the round that wants it.</param>
+/// <param name="heldBy">The path of the other competition that has it.</param>
+public sealed class HostedRoundUrlSlugClaimedException(string urlSlug, string path, string heldBy)
+    : HostedGroupManifestException($"'{path}' wants the urlSlug '{urlSlug}', which '{heldBy}' already has.");
+
+/// <summary>
+/// Thrown when a round that has to say what it is leaves its description out of some language, or one that
+/// describes itself in some languages does not in the others.
+/// </summary>
+/// <param name="path">The round's competition path.</param>
+/// <param name="languages">The languages the round has no description in.</param>
+public sealed class HostedRoundDescriptionMissingException(string path, IEnumerable<Language> languages)
+    : HostedGroupManifestException($"'{path}' has no description in {InWords(languages)}.");
 
 /// <summary>
 /// Thrown when a manifest names a group a selection board was finalized into, which no manifest touches again.

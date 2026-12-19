@@ -15,7 +15,7 @@ namespace MathComps.Infrastructure.Services.ConversationReview;
 /// Implements <see cref="IConversationReviewService"/> over the database and <see cref="IDefensePhotoFiles"/>.
 /// </summary>
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
-/// <param name="localization">The resolver of localized display names.</param>
+/// <param name="localization">The source of the taxonomy that names the competitions.</param>
 /// <param name="photoFiles">The links to the photos a message was sent with and the drawings cut out of them.</param>
 public class ConversationReviewService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
@@ -152,6 +152,9 @@ public class ConversationReviewService(
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new DefenseSessionNotFoundException();
 
+        // The taxonomy as it stands, which names the competition the problem comes from.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The proposal the conversation's problem is, if it is one.
         var proposals = await NamedDefenseTargets.LoadProposalsAsync(dbContext, [loaded.Target], cancellationToken);
 
@@ -162,7 +165,7 @@ public class ConversationReviewService(
         // Hand it back with the settings parsed into the response rather than double-encoded into it.
         return new ConversationDetailDto(
             loaded.Id,
-            NamedDefenseTargets.Build(localization, language, loaded.Target, proposals),
+            NamedDefenseTargets.Build(registry, language, loaded.Target, proposals),
             loaded.User,
             loaded.ProblemStatement,
             loaded.ProblemReference,

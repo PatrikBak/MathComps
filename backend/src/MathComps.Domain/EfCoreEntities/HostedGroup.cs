@@ -5,10 +5,10 @@ namespace MathComps.Domain.EfCoreEntities;
 /// single one at no level. A group is what a student enters and what their clock is set by.
 /// </summary>
 /// <remarks>
-/// The group carries no name of its own. Its rounds hang off competition nodes that already have a localized
-/// name in the taxonomy metadata, and its categories share that name by construction
+/// The group carries no name of its own. Its rounds hang off competition nodes that have a localized name
+/// (<see cref="CompetitionText"/>), and its categories share that name by convention
 /// (<c>mathcomps-elementary-november</c>, <c>mathcomps-intermediate-november</c> and
-/// <c>mathcomps-advanced-november</c> are all "November"), so the group's name is read from the taxonomy.
+/// <c>mathcomps-advanced-november</c> are all "November"), so the group takes the name of its first round's node.
 /// </remarks>
 public class HostedGroup
 {
