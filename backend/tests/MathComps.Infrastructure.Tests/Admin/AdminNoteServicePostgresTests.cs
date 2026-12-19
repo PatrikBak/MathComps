@@ -130,15 +130,15 @@ public class AdminNoteServicePostgresTests(PostgresContainerFixture fixture)
     [Fact]
     public Task The_feed_names_an_archive_problem_by_where_it_comes_from() => RunTestAsync(async service =>
     {
-        // A note on the conversation held against an archive problem
-        await WriteNoteAsync(ReviewerId, ArchiveSessionId, null, "she led him to it", null);
+        // A note on the conversation held against a competition problem
+        await WriteNoteAsync(ReviewerId, CompetitionSessionId, null, "she led him to it", null);
 
         // Read the feed
         var feed = await service.GetFeedAsync(ReviewerId, openOnly: false, 1, Language.EN);
 
-        // The one note, naming an archive problem rather than a handout one
-        var target = Assert.IsType<NamedProblemTarget>(Assert.Single(feed.Items).Target);
-        Assert.Equal(ArchiveProblemSlug, target.Slug);
+        // The one note, naming a competition problem rather than a handout one
+        var target = Assert.IsType<NamedCompetitionTarget>(Assert.Single(feed.Items).Target);
+        Assert.Equal(CompetitionProblemSlug, target.Slug);
 
         // Which is every competition down to the one that set it, each named in the language asked for
         Assert.Equal(

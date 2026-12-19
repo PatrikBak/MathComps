@@ -1,12 +1,13 @@
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Infrastructure.Persistence;
+using MathComps.Infrastructure.Tests.TestInfrastructure;
 
 namespace MathComps.Infrastructure.Tests.ConversationReview;
 
 /// <summary>
-/// The defense conversations the review suites start from: two students' handout conversations, one against an
-/// archive problem and one against nothing at all, the drafts behind a reply, a report and a verdict, along with the
-/// builders a suite adds more conversations with.
+/// The defense conversations the review suites start from: two students' handout conversations, one against a
+/// competition problem and one against nothing at all, the drafts behind a reply, a report and a verdict, along with
+/// the builders a suite adds more conversations with.
 /// </summary>
 public static class ConversationReviewSeed
 {
@@ -34,29 +35,29 @@ public static class ConversationReviewSeed
     /// The settings the competition conversation ran on, shared with nothing else so that the grouping by
     /// version still has exactly one pair to find.
     /// </summary>
-    private const string ArchiveExaminerConfig =
+    private const string CompetitionExaminerConfig =
         /*lang=json,strict*/ """{"generate":{"model":"gemini-3.6-flash","promptText":"be strict"}}""";
 
     /// <summary>
-    /// The archive problem one of the conversations was held against.
+    /// The competition problem one of the conversations was held against.
     /// </summary>
-    private static readonly Guid _archiveProblemId = Guid.Parse("00000000-0000-0000-0000-0000000000d1");
+    private static readonly Guid _competitionProblemId = Guid.Parse("00000000-0000-0000-0000-0000000000d1");
 
     /// <summary>
     /// The conversation held against that problem.
     /// </summary>
-    public static readonly Guid ArchiveSessionId = Guid.Parse("00000000-0000-0000-0000-0000000000a5");
+    public static readonly Guid CompetitionSessionId = Guid.Parse("00000000-0000-0000-0000-0000000000a5");
 
     /// <summary>
-    /// The slug addressing the archive problem, which is what the queue is narrowed to it by.
+    /// The slug addressing the competition problem, which is what the queue is narrowed to it by.
     /// </summary>
-    public const string ArchiveProblemSlug = "76-mathcomps-advanced-september-2";
+    public const string CompetitionProblemSlug = "76-mathcomps-advanced-september-2";
 
     /// <summary>
-    /// The node the archive problem's competition sits at. Registered in the taxonomy, since naming the
-    /// competition is the whole of what this arm adds.
+    /// The competition the competition problem was set in. Registered in the taxonomy, since naming the competition
+    /// is the whole of what this arm adds.
     /// </summary>
-    private const string ArchiveCompetitionPath = "mathcomps-advanced-september";
+    private const string HostedCompetitionPath = "mathcomps-advanced-september";
 
     /// <summary>
     /// The handout environment two of the conversations were held against.
@@ -167,7 +168,7 @@ public static class ConversationReviewSeed
             new HandoutEnvironment { Id = _sharedEnvironmentId, HandoutId = handoutId, ContentId = "problem-one" },
             new HandoutEnvironment { Id = _otherEnvironmentId, HandoutId = handoutId, ContentId = "problem-two" });
 
-        // The competition the archive problem was set in, and the season it ran in.
+        // The competition the problem was set in, and the season it ran in.
         var competitionId = Guid.CreateVersion7();
         var seasonId = Guid.CreateVersion7();
         var roundId = Guid.CreateVersion7();
@@ -175,30 +176,38 @@ public static class ConversationReviewSeed
         {
             Id = competitionId,
             Slug = "1",
-            Path = ArchiveCompetitionPath,
-            SortPath = ArchiveCompetitionPath,
+            Path = HostedCompetitionPath,
+            SortPath = HostedCompetitionPath,
             SortOrder = 1,
         });
         context.Seasons.Add(new Season { Id = seasonId, StartYear = 2026, EditionNumber = 76 });
+
+        // The group the site ran the round in, which makes its problem a hosted competition's.
+        var group = HostedSeed.NewGroup(
+            context, "september", opensAt: new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+            closesAt: new DateTimeOffset(2026, 9, 28, 0, 0, 0, TimeSpan.Zero));
+
+        // The round itself.
         context.Rounds.Add(new Round
         {
             Id = roundId,
             CompetitionId = competitionId,
             SeasonId = seasonId,
             Date = new DateOnly(2026, 9, 28),
+            HostedGroupId = group.Id,
         });
 
         // And the problem itself, which the queue names by where it comes from rather than by an id.
         context.Problems.Add(new Problem
         {
-            Id = _archiveProblemId,
+            Id = _competitionProblemId,
             RoundId = roundId,
             Number = 2,
-            Slug = ArchiveProblemSlug,
+            Slug = CompetitionProblemSlug,
         });
 
         // Five conversations: two against the shared environment, one against the other, one against an
-        // archive problem, and one against nothing.
+        // competition problem, and one against nothing.
         // The one held by the other student runs on the same settings written differently, so the version grouping has
         // something to prove; the targetless one runs on the settings two others share, so leaving it out of the
         // grouping is a fact of its own rather than a side effect of it standing alone.
@@ -206,7 +215,7 @@ public static class ConversationReviewSeed
             NewSession(OldestSessionId, StudentId, ExaminerConfig, DefenseTargetKind.Handout),
             NewSession(NewerSessionId, OtherStudentId, EquivalentExaminerConfig, DefenseTargetKind.Handout),
             NewSession(NewestSessionId, StudentId, examinerConfig: "{}", DefenseTargetKind.Handout),
-            NewSession(ArchiveSessionId, StudentId, ArchiveExaminerConfig, DefenseTargetKind.Problem),
+            NewSession(CompetitionSessionId, StudentId, CompetitionExaminerConfig, DefenseTargetKind.Problem),
             NewSession(TargetlessSessionId, StudentId, ExaminerConfig, DefenseTargetKind.Handout));
 
         // Their turns, staggered so the queue has a clear order to put them in. The newest conversation opened
@@ -220,8 +229,8 @@ public static class ConversationReviewSeed
             NewTurn(NewestSessionId, TranscriptRole.Examiner, "the opener", 0, Now.AddDays(-20), NewestOpenerId),
             NewTurn(NewestSessionId, TranscriptRole.Candidate, "my newest defense", 1, Now.AddDays(-1)),
             NewTurn(NewestSessionId, TranscriptRole.Examiner, "her reply", 2, Now.AddDays(-1), NewestReplyId),
-            NewTurn(ArchiveSessionId, TranscriptRole.Examiner, "the opener", 0, Now.AddDays(-3)),
-            NewTurn(ArchiveSessionId, TranscriptRole.Candidate, "my competition defense", 1, Now.AddDays(-3)),
+            NewTurn(CompetitionSessionId, TranscriptRole.Examiner, "the opener", 0, Now.AddDays(-3)),
+            NewTurn(CompetitionSessionId, TranscriptRole.Candidate, "my competition defense", 1, Now.AddDays(-3)),
             NewTurn(TargetlessSessionId, TranscriptRole.Examiner, "the opener", 0, Now.AddDays(-2)),
             NewTurn(TargetlessSessionId, TranscriptRole.Candidate, "my untargeted defense", 1, Now.AddDays(-2)));
 
@@ -242,11 +251,11 @@ public static class ConversationReviewSeed
             NewTarget(NewerSessionId, _sharedEnvironmentId),
             NewTarget(NewestSessionId, _otherEnvironmentId));
 
-        // And the archive problem the competition conversation was held against.
+        // And the problem the competition conversation was held against.
         context.ProblemDefenses.Add(new ProblemDefense
         {
-            DefenseSessionId = ArchiveSessionId,
-            ProblemId = _archiveProblemId,
+            DefenseSessionId = CompetitionSessionId,
+            ProblemId = _competitionProblemId,
         });
 
         // What the student made of the newest conversation's last reply, so one of them carries a complaint.

@@ -41,7 +41,7 @@ public abstract class ConversationReviewPostgresTestBase<TService>(PostgresConta
         // Writing notes, which several of the queue's marks are read off.
         services.AddScoped<IReviewNoteService, ReviewNoteService>();
 
-        // The display names an archive problem is named by.
+        // The display names a competition problem is named by.
         services.AddSingleton<IMetadataLocalizationService, MetadataLocalizationService>();
 
         // Links to the private store's files, each naming the file it reaches.

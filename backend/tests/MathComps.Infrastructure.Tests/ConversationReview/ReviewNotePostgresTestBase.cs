@@ -32,7 +32,7 @@ public abstract class ReviewNotePostgresTestBase<TService>(PostgresContainerFixt
         // The reader of the organizations' lists.
         services.AddOrganizationMembers();
 
-        // The display names an archive problem is named by.
+        // The display names a competition problem is named by.
         services.AddSingleton<IMetadataLocalizationService, MetadataLocalizationService>();
     }
 

@@ -412,7 +412,8 @@ public class DefenseSessionService(
                     session.ProblemTarget!.Problem.Number,
                     session.ProblemTarget!.Problem.Round.Competition.Path,
                     session.ProblemTarget!.Problem.Round.Season.EditionNumber,
-                    session.ProblemTarget!.Problem.Round.Season.StartYear),
+                    session.ProblemTarget!.Problem.Round.Season.StartYear,
+                    session.ProblemTarget!.Problem.Round.HostedGroupId),
                 allEntries
                     // The student's entry into the round the problem is set in, while a hosted group runs it.
                     .Where(entry => entry.UserId == session.UserId

@@ -109,7 +109,7 @@ public static class AdminDefenseReviewEndpoints
         .RequireAuthorization(AuthorizationPolicies.Admin)
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
 
-        // List one student's conversations against one archive problem, with how they are graded on it
+        // List one student's conversations against one problem, with how they are graded on it
         app.MapGet($"{ReviewPath}/students/{{userId:guid}}/sessions/problems/{{problemId:guid}}", async (
             Guid userId,
             Guid problemId,

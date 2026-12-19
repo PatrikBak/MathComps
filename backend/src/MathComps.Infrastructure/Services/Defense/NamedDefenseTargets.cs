@@ -24,12 +24,13 @@ public static class NamedDefenseTargets
     /// </summary>
     /// <param name="HandoutContentId"><inheritdoc cref="NamedHandoutTarget.HandoutContentId" path="/summary"/></param>
     /// <param name="EnvironmentId"><inheritdoc cref="NamedHandoutTarget.EnvironmentId" path="/summary"/></param>
-    /// <param name="ProblemId"><inheritdoc cref="NamedProblemTarget.ProblemId" path="/summary"/></param>
-    /// <param name="ProblemSlug"><inheritdoc cref="NamedProblemTarget.Slug" path="/summary"/></param>
+    /// <param name="ProblemId"><inheritdoc cref="NamedCompetitionTarget.ProblemId" path="/summary"/></param>
+    /// <param name="ProblemSlug"><inheritdoc cref="NamedCompetitionTarget.Slug" path="/summary"/></param>
     /// <param name="ProblemNumber"><inheritdoc cref="Problem.Number" path="/summary"/></param>
     /// <param name="CompetitionPath"><inheritdoc cref="Competition.Path" path="/summary"/></param>
     /// <param name="EditionNumber"><inheritdoc cref="Season.EditionNumber" path="/summary"/></param>
     /// <param name="SeasonStartYear"><inheritdoc cref="Season.StartYear" path="/summary"/></param>
+    /// <param name="HostedGroupId"><inheritdoc cref="Round.HostedGroupId" path="/summary"/></param>
     public sealed record Columns(
         string? HandoutContentId,
         string? EnvironmentId,
@@ -38,10 +39,11 @@ public static class NamedDefenseTargets
         int? ProblemNumber,
         string? CompetitionPath,
         int? EditionNumber,
-        int? SeasonStartYear)
+        int? SeasonStartYear,
+        Guid? HostedGroupId)
     {
         /// <summary>
-        /// The problem the columns hold, as a defense names it: the handout pair, or the archive problem's id.
+        /// The problem the columns hold, as a defense names it: the handout pair, or the problem's id.
         /// </summary>
         public DefenseTarget Target => this switch
         {
@@ -49,7 +51,7 @@ public static class NamedDefenseTargets
             { HandoutContentId: { } handoutContentId, EnvironmentId: { } environmentId } =>
                 new HandoutEnvironmentTarget(handoutContentId, environmentId),
 
-            // An archive problem, which its id identifies outright.
+            // Any other problem, which its id identifies outright.
             { ProblemId: { } problemId } => new ProblemTarget(problemId),
 
             // Neither arm came back, which the queries reading this are written to rule out.
@@ -131,7 +133,7 @@ public static class NamedDefenseTargets
         if (columns.ProblemId is { } proposedProblemId && proposals.TryGetValue(proposedProblemId, out var proposal))
             return proposal;
 
-        // An archive problem, named here since the taxonomy doesn't reach the reader.
+        // Any other problem, named here since the taxonomy doesn't reach the reader.
         if (columns is
             {
                 ProblemId: { } problemId,
@@ -146,12 +148,18 @@ public static class NamedDefenseTargets
             var source = ProblemSources.Build(
                 localization, editionNumber, startYear, competitionPath, number, language);
 
-            // What addresses the competition it was set in, in the language being named in.
+            // A problem of a round no hosted group runs, outside the proposals, is the archive's, addressed by its id
+            // and its archive slug.
+            if (columns.HostedGroupId is null && !SelectionRules.IsInPool(competitionPath))
+                return new NamedArchiveTarget(problemId, slug, source);
+
+            // What addresses the site's own competition it was set in, in the language being named in.
             var competitionSlug = HostedRoundSlug.Build(
                 localization.GetNodeUrlSlugs(competitionPath)[language], startYear);
 
-            // The problem, addressed by its id and by the competition and archive slugs.
-            return new NamedProblemTarget(problemId, competitionSlug, slug, source);
+            // The problem of the site's own competitions, a hosted round's or one parked among the proposals with no
+            // proposal filing it, addressed by its id and by the competition and archive slugs.
+            return new NamedCompetitionTarget(problemId, competitionSlug, slug, source);
         }
 
         // Neither arm came back, which the queries reading this are written to rule out.
@@ -169,8 +177,9 @@ public static class NamedDefenseTargets
         // A handout problem files under its handout, the pair being what locates it.
         NamedHandoutTarget handout => $"{handout.HandoutContentId}:{handout.EnvironmentId}",
 
-        // An archive problem is addressed by its slug alone, and so is a proposal.
-        NamedProblemTarget problem => problem.Slug,
+        // A problem is addressed by its slug alone, whichever kind it is.
+        NamedCompetitionTarget competition => competition.Slug,
+        NamedArchiveTarget archive => archive.Slug,
         NamedProposalTarget proposal => proposal.Slug,
 
         // A target nothing here knows, which is a bug rather than a problem with the data.

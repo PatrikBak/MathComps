@@ -29,8 +29,8 @@ public interface IDefenseTargetGuard
 }
 
 /// <summary>
-/// Thrown when a problem is not one the caller may reach: no hosted round sets it, or it sits among the proposals
-/// out of their reach.
+/// Thrown when a problem is not one the caller may reach: no hosted round sets it and the archive offers it to nobody
+/// to argue, or it sits among the proposals out of their reach.
 /// </summary>
 public sealed class HostedProblemNotFoundException()
     : MathCompsException(

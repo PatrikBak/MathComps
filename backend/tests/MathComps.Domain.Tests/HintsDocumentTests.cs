@@ -33,7 +33,7 @@ public class HintsDocumentTests
 
     /// <summary>
     /// A document that never got written reads as an empty ladder, which is what the examiner is handed for an
-    /// archive problem nobody wrote hints for.
+    /// problem nobody wrote hints for.
     /// </summary>
     [Fact]
     public void No_document_is_an_empty_ladder() =>

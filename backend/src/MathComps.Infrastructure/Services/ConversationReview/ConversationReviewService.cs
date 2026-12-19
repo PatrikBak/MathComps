@@ -61,7 +61,8 @@ public class ConversationReviewService(
                     session.ProblemTarget!.Problem.Number,
                     session.ProblemTarget!.Problem.Round.Competition.Path,
                     session.ProblemTarget!.Problem.Round.Season.EditionNumber,
-                    session.ProblemTarget!.Problem.Round.Season.StartYear),
+                    session.ProblemTarget!.Problem.Round.Season.StartYear,
+                    session.ProblemTarget!.Problem.Round.HostedGroupId),
                 User = new UserIdentityDto(
                     session.User.Id,
                     session.User.IsDeleted ? null : session.User.Username,
