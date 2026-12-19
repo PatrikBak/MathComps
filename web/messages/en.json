@@ -355,7 +355,6 @@
     "clockLeftMinutes": "{minutes} min",
     "clockMinutes": "{minutes, plural, one {# minute} other {# minutes}}",
     "clockSpent": "Time up",
-    "closedLabel": "ended",
     "closesIn": "{remaining} left",
     "continue": "Continue",
     "dialog": {
@@ -380,6 +379,7 @@
       "keepWorking": "Keep working",
       "title": "Finish now?"
     },
+    "finishedRoundsHeading": "Finished",
     "finishEntry": "Finish early",
     "finishError": "The entry could not be closed. Please try again.",
     "forfeitError": "Could not give up the competition.",
@@ -403,7 +403,6 @@
     "nextHint": "Next hint",
     "noCompetitions": "There are no competitions here yet.",
     "officialSolution": "Official solution",
-    "opensIn": "opens in {remaining}",
     "practiceConversations": "Conversations about each problem are saved as you go, so you can close one and come back to it any time. You can have several conversations about one problem if you want a clean slate.",
     "practiceConversationsDismiss": "Got it",
     "practiceNote": "A practice competition with easy problems, for trying out how the whole thing works.",
@@ -441,7 +440,6 @@
       "total": "Total",
       "you": "you"
     },
-    "rounds": "Rounds",
     "rules": {
       "accept": "I agree to the rules and will follow them.",
       "contact": "Anything unclear? Ask on our <discord>Discord</discord> or <link>write to us</link> rather than guessing.",
@@ -461,6 +459,7 @@
       "title": "Before you start"
     },
     "rulesButton": "Rules",
+    "scheduledRoundsHeading": "Running and coming up",
     "schoolYear": "School year",
     "selfAssessmentAsk": "Comment on your solution",
     "selfAssessmentError": "That couldn't be saved.",

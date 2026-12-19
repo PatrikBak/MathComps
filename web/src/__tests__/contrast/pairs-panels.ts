@@ -13,11 +13,11 @@ export const PANEL_PAIRS: readonly Pair[] = [
     'text-error-light': 'CountBadge',
   }),
   ...on(PANEL, 'text', {
-    'text-foreground': 'HostedCompetitionGroupPanel, ProblemRow',
+    'text-foreground': 'RoundRow, ProblemRow',
     'text-muted-foreground': 'HostedCompetitionGroupPanel',
     'text-muted': 'HostedCompetitionGroupPanel, CompetitionProblemPanel',
     'text-brand-light': 'HostedCompetitionGroupPanel, MathildaWordmark',
-    'text-link': 'HostedCompetitionGroupPanel, CompetitionProblemPanel',
+    'text-link': 'EntryAction, CompetitionProblemPanel',
     'text-focus-light': 'CollapsibleChipGroup',
     'text-news-archive-mid': 'NewsCategoryBadge',
     'text-news-handouts-mid': 'NewsCategoryBadge',

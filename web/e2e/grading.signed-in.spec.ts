@@ -1,15 +1,21 @@
 import type { Page } from '@playwright/test'
 
+import { ROUND_ATTRIBUTE } from '@/components/features/hosted-competitions/constants/round-list-attributes'
 import { MINUTE_MS } from '@/components/shared/utils/time-units'
 
 import messages from '../messages/en.json'
 import { addressOf } from './support/address'
-import { LIST_PATH, showRoundHolding } from './support/competitions'
+import { LIST_PATH, showRound } from './support/competitions'
 import { expectDialogFor, expectOnlyNotCounting } from './support/conversation-review'
 import { installGradingBackend } from './support/grading-backend'
 import { BOARD_PATH, cellOf, GROUP_SLUG, openGrade } from './support/grading-board'
 import { GROUP_NAME } from './support/grading-fixture'
-import { installHostedBackend } from './support/hosted-backend'
+import {
+  CLOSED_ROUND_SLUG,
+  installHostedBackend,
+  OPEN_ROUND_SLUG,
+  UPCOMING_ROUND_SLUG,
+} from './support/hosted-backend'
 import { userMenuCopy } from './support/interaction'
 import { conversationOf, installQueueBackend } from './support/review-backend'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
@@ -81,39 +87,43 @@ test.describe('the way into grading', () => {
     await installHostedBackend(page, 'ready')
 
     // A backend serving the board of the round closed three weeks back
-    await installGradingBackend(page, 'past-21')
+    await installGradingBackend(page, CLOSED_ROUND_SLUG)
 
     // The Mathilding page
     await page.goto(LIST_PATH)
 
-    // The way into grading on the round showing
-    const gradeLink = page
-      .getByRole('tabpanel')
-      .getByRole('link', { name: messages.competitions.grade })
+    // A function which finds the way into grading in one round's card
+    const gradeLinkOf = (roundSlug: string) =>
+      page
+        .locator(ROUND_ATTRIBUTE.selectorFor(roundSlug))
+        .getByRole('link', { name: messages.competitions.grade })
 
-    // A round taking entries, brought into view
-    await showRoundHolding(page, page.locator('[data-competition-slug="open-intermediate"]'))
+    // A round taking entries, opened
+    await showRound(page, OPEN_ROUND_SLUG)
 
     // Which leads into its grading
-    await expect(gradeLink).toHaveAttribute('href', '/en/admin/grading/open')
+    await expect(gradeLinkOf(OPEN_ROUND_SLUG)).toHaveAttribute('href', '/en/admin/grading/open')
 
-    // A round still to come, brought into view
-    await showRoundHolding(page, page.locator('[data-competition-slug="upcoming-intermediate"]'))
+    // A round still to come, opened
+    await showRound(page, UPCOMING_ROUND_SLUG)
 
     // Which has nothing to grade yet
-    await expect(gradeLink).toHaveCount(0)
+    await expect(gradeLinkOf(UPCOMING_ROUND_SLUG)).toHaveCount(0)
 
     // Nor does the practice one, which is never graded
     await expect(page.locator('a[href="/en/admin/grading/practice"]')).toHaveCount(0)
 
-    // The round closed three weeks back, brought into view
-    await showRoundHolding(page, page.locator('[data-competition-slug="past-21-intermediate"]'))
+    // The round closed three weeks back, opened
+    await showRound(page, CLOSED_ROUND_SLUG)
 
     // Which leads into its grading too
-    await expect(gradeLink).toHaveAttribute('href', '/en/admin/grading/past-21')
+    await expect(gradeLinkOf(CLOSED_ROUND_SLUG)).toHaveAttribute(
+      'href',
+      '/en/admin/grading/past-21'
+    )
 
     // Followed
-    await gradeLink.click()
+    await gradeLinkOf(CLOSED_ROUND_SLUG).click()
 
     // Onto that round's board, named the way the Mathilding page names it, with the days it took entries
     await expect(page.getByRole('heading', { name: copy.title })).toBeVisible({

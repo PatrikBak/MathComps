@@ -11,7 +11,7 @@ export const MENU_PAIRS: readonly Pair[] = [
     'text-muted-foreground': 'OptionItem, TreeNodeRow',
   }),
   ...on(MENU, 'text', {
-    'text-foreground': 'DropdownMenu, HostedCompetitionSeason',
+    'text-foreground': 'DropdownMenu, SchoolYearMenu',
     'text-muted': 'NewListInput, RatingBreakdown',
     'text-muted-foreground': 'HandoutActions',
     'text-brand-light': 'UserListMenuItems, FilterBarOverflowMenu',
