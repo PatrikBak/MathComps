@@ -321,6 +321,91 @@ public class ProblemFilterServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
+    /// A word only a problem's solution holds finds the problem once the search reaches into solutions, and misses it
+    /// while the search keeps to statements.
+    /// </summary>
+    [Fact]
+    public async Task FilterBySearchTextFindsASolutionsWordOnlyWhenSearchingSolutions()
+    {
+        // Arrange - add a problem whose solution holds a word its statement lacks
+        await QueryAsync(async context =>
+        {
+            // Any seeded round satisfies the foreign key
+            var roundId = (await context.Rounds.FirstAsync()).Id;
+
+            // The problem carrying the word in its solution
+            var problem = new Problem
+            {
+                Id = Guid.NewGuid(),
+                Slug = "solution-search-1",
+                RoundId = roundId,
+                Number = 9
+            };
+
+            // The problem's statement, without the word
+            problem.Texts.Add(new ProblemText
+            {
+                Id = Guid.NewGuid(),
+                ProblemId = problem.Id,
+                DocumentType = DocumentType.Statement,
+                MarkdownText = "Zadanie o mnohouholníku.",
+                Language = Language.SK,
+                DateModified = DateTime.UtcNow,
+                IsOriginal = true
+            });
+
+            // The problem's solution, with the word
+            problem.Texts.Add(new ProblemText
+            {
+                Id = Guid.NewGuid(),
+                ProblemId = problem.Id,
+                DocumentType = DocumentType.Solution,
+                MarkdownText = "Riešenie využíva mocninovú indukciu.",
+                Language = Language.SK,
+                DateModified = DateTime.UtcNow,
+                IsOriginal = true
+            });
+
+            // Commit the problem so the service under test sees it
+            context.Problems.Add(problem);
+            await context.SaveChangesAsync();
+        });
+
+        // Search through the service under test
+        await RunTestAsync(async service =>
+        {
+            // The solution's word, spelled without accents, searched in statements alone
+            var statementsOnly = EverythingQuery();
+            statementsOnly = statementsOnly with
+            {
+                Query = statementsOnly.Query with
+                {
+                    Parameters = statementsOnly.Query.Parameters with { SearchText = "mocninovu" }
+                }
+            };
+
+            // The same word, searched in solutions too
+            var withSolutions = statementsOnly with
+            {
+                Query = statementsOnly.Query with
+                {
+                    Parameters = statementsOnly.Query.Parameters with { SearchInSolution = true }
+                }
+            };
+
+            // Act - run both searches
+            var (statementsResult, _) = await service.FilterAsync(statementsOnly);
+            var (solutionsResult, _) = await service.FilterAsync(withSolutions);
+
+            // Assert - the statements-only search misses the problem
+            Assert.DoesNotContain(statementsResult.Problems.Items, problem => problem.Slug == "solution-search-1");
+
+            // Assert - the search reaching into solutions finds it
+            Assert.Contains(solutionsResult.Problems.Items, problem => problem.Slug == "solution-search-1");
+        });
+    }
+
+    /// <summary>
     /// Verifies that filtering by a single author returns all problems authored by that person.
     /// This test ensures the author filtering functionality works correctly and returns the
     /// expected number of problems for a specific author in our test dataset.
