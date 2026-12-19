@@ -27,6 +27,9 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
     /// <summary>Universal seasons (e.g., 2024/2025) used as the primary timeline.</summary>
     public DbSet<Season> Seasons => Set<Season>();
 
+    /// <summary>The texts of the competitions the site hosts, one per node and language.</summary>
+    public DbSet<CompetitionText> CompetitionTexts => Set<CompetitionText>();
+
     /// <summary>Rounds (sittings of one competition in one season), which problems hang off.</summary>
     public DbSet<Round> Rounds => Set<Round>();
 
@@ -339,6 +342,30 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
         });
 
         #endregion Competition
+
+        #region CompetitionText
+
+        modelBuilder.Entity<CompetitionText>(e =>
+        {
+            // One text per node and language.
+            e.HasKey(text => new { text.CompetitionPath, text.Language });
+
+            e.ToTable(t =>
+            {
+                // A name nobody can read is no name.
+                t.HasCheckConstraint(
+                    "ck_competition_text_names_not_blank",
+                    $"{CarriesText("short_name")} AND {CarriesText("full_name")}");
+
+                // A URL name and a description are either there or null, never blank.
+                t.HasCheckConstraint(
+                    "ck_competition_text_optional_not_blank",
+                    $"(url_slug IS NULL OR {CarriesText("url_slug")}) "
+                    + $"AND (description IS NULL OR {CarriesText("description")})");
+            });
+        });
+
+        #endregion CompetitionText
 
         #region Season
 

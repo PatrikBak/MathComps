@@ -8,14 +8,14 @@ namespace MathComps.Domain.Taxonomy;
 /// What one locale says about a competition node: what it is shown as, short and full, what it is addressed by in a
 /// URL, and what it is. Carried by every node, whatever depth it sits at.
 /// </summary>
-/// <param name="ShortName">Abbreviated name for compact displays (e.g., "MO" for "Matematická olympiáda").</param>
-/// <param name="FullName">Complete official name for formal contexts.</param>
+/// <param name="ShortName">The name shown where space is short.</param>
+/// <param name="FullName">The name shown where there is room for it.</param>
 /// <param name="UrlSlug">
-/// What the node is called in a URL, in this locale, ASCII and lowercase (e.g. <c>pokrocila-september</c>). Carried
-/// only by the nodes the site addresses by name, which are the rounds it hosts itself.</param>
+/// What the competition is called in a URL in this language: ASCII, lowercase, words joined by hyphens. Null for a
+/// node nothing addresses by name.
+/// </param>
 /// <param name="Description">
-/// What the competition is, in a sentence or two. Carried only by a contest the site hosts in its own right, whose
-/// name alone does not say what it is for.
+/// What the competition is, in a sentence or two. Null for a node whose name already says it.
 /// </param>
 public record LocalizedNode(string ShortName, string FullName, string? UrlSlug = null, string? Description = null);
 
