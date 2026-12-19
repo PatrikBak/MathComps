@@ -18,7 +18,7 @@ namespace MathComps.Infrastructure.Services.GradeMessages;
 /// later mail. The time since somebody's last mail is read through the notices it claimed.
 /// </summary>
 /// <param name="dbContextFactory">The factory minting a context per operation.</param>
-/// <param name="localization">The names and addresses the taxonomy gives the competitions.</param>
+/// <param name="localization">The source of the taxonomy that names and addresses the competitions.</param>
 /// <param name="logger">The logger.</param>
 /// <param name="siteSettings">Where the mail's links point.</param>
 /// <param name="gradeMessageMailSettings">How long somebody's news waits before their mail is written.</param>
@@ -217,13 +217,16 @@ public sealed class GradeMessageMailer(
             .Select(conversation => conversation.ToList())
             .ToList();
 
+        // The taxonomy as it stands, which names the rounds and addresses their pages.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The conversations still out to their student, each as the mail tells it
         return await conversations
             .ToAsyncEnumerable()
             .Where(async (conversation, token) =>
                 await HostedGrading.IsOutToStudentAsync(
                     dbContext, conversation[0].EntryId, conversation[0].ProblemId, now, token))
-            .Select(conversation => ToNews(conversation, recipientId, language))
+            .Select(conversation => ToNews(conversation, registry, recipientId, language))
             .ToListAsync(cancellationToken);
     }
 
@@ -231,10 +234,12 @@ public sealed class GradeMessageMailer(
     /// Tells what is new in one conversation, with the link into it from the recipient's side.
     /// </summary>
     /// <param name="messages">The conversation's new messages, at least one.</param>
+    /// <param name="registry">The taxonomy that names the round and addresses its page.</param>
     /// <param name="recipientId">Who the mail goes to.</param>
     /// <param name="language">The language the recipient is written to in.</param>
     /// <returns>The conversation's news.</returns>
-    private GradeThreadNews ToNews(IReadOnlyList<NoticedMessage> messages, Guid recipientId, Language language)
+    private GradeThreadNews ToNews(
+        IReadOnlyList<NoticedMessage> messages, TaxonomyRegistry registry, Guid recipientId, Language language)
     {
         // Where the conversation sits, which every one of its messages shares
         var conversation = messages[0];
@@ -249,7 +254,7 @@ public sealed class GradeMessageMailer(
         var link = recipientId == conversation.StudentId
             ? links.StudentThread(
                 HostedRoundSlug.Build(
-                    localization.GetNodeUrlSlugs(conversation.CompetitionPath)[language],
+                    registry.GetNodeUrlSlugs(conversation.CompetitionPath)[language],
                     conversation.SeasonStartYear),
                 conversation.ProblemId)
             : links.GraderThread(conversation.GroupSlug, category, conversation.StudentId, conversation.ProblemId);
@@ -257,7 +262,7 @@ public sealed class GradeMessageMailer(
         // The news, naming the round and the student to a grader
         return new GradeThreadNews(
             Round: HostedRoundName.Of(
-                localization, language, conversation.CompetitionPath, conversation.SeasonStartYear),
+                registry, language, conversation.CompetitionPath, conversation.SeasonStartYear),
             ProblemNumber: conversation.ProblemNumber,
             Student: recipientId == conversation.StudentId ? null : new GradeThreadStudent(conversation.StudentName),
             MessageCount: messages.Count,

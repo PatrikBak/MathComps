@@ -359,17 +359,12 @@ public class GradeMessageMailerPostgresTests(PostgresContainerFixture fixture)
         // A pass once both sides have gone quiet
         await PassAsync(mailer, writtenAt.AddMinutes(20));
 
-        // What addresses the competition in Czech, under the year its season started
-        var czechSlug = string.Empty;
-        await QueryAsync<IMetadataLocalizationService>((_, localization) =>
-        {
-            // The Czech node slug with the season's year
-            czechSlug = HostedRoundSlug.Build(
-                localization.GetNodeUrlSlugs("mathcomps-advanced-september")[Language.CS], 2026);
+        // The taxonomy as it stands, which names the competition
+        var registry = await ReadRegistryAsync();
 
-            // Nothing more to read
-            return Task.CompletedTask;
-        });
+        // What addresses the competition in Czech, under the year its season started
+        var czechSlug = HostedRoundSlug.Build(
+            registry.GetNodeUrlSlugs("mathcomps-advanced-september")[Language.CS], 2026);
 
         // The student's mail, opening the conversation on their competition's Czech page
         var studentMail = Assert.Single(_sender.Sent, sent => sent.To == "student@example.com");
@@ -483,7 +478,7 @@ public class GradeMessageMailerPostgresTests(PostgresContainerFixture fixture)
         var html = Assert.Single(_sender.Sent).Mail.Html;
 
         // The competition's name in Slovak, the grader's language
-        var name = new MetadataLocalizationService().GetNodeShortName(Language.SK, "mathcomps-practice");
+        var name = (await ReadRegistryAsync()).GetNodeShortName(Language.SK, "mathcomps-practice");
 
         // Headed by the competition and its school year, with no level between them
         Assert.Contains($">{name} (2026/27)<", html);

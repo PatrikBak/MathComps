@@ -1,4 +1,6 @@
 using MathComps.Domain.EfCoreEntities;
+using MathComps.Domain.Localization;
+using MathComps.Domain.Taxonomy;
 
 namespace MathComps.Infrastructure.Services.Competitions;
 
@@ -24,11 +26,33 @@ public record HostedGroupManifest(
     IReadOnlyList<HostedGroupRoundRef> Rounds);
 
 /// <summary>
-/// Names one of the rounds a group runs, which declaring the group raises when no draft has raised it yet. Its
-/// problems may still be on their way: a round stands empty until the ones it will ask are picked.
+/// Names one of the rounds a group runs, which declaring the group raises when no draft has raised it yet, and says
+/// what the node it hangs off is called. Its problems may still be on their way: a round stands empty until the ones
+/// it will ask are picked.
 /// </summary>
 /// <param name="CompetitionPath">
-/// The path of the node the round hangs off (e.g. <c>mathcomps-advanced-november</c>).
+/// The path of the node the round hangs off.
 /// </param>
 /// <param name="SeasonYear">The calendar year the round's season starts in.</param>
-public record HostedGroupRoundRef(string CompetitionPath, int SeasonYear);
+/// <param name="Names">
+/// What each language says about the node: its names, its URL name and what it is.
+/// </param>
+public record HostedGroupRoundRef(
+    string CompetitionPath, int SeasonYear, IReadOnlyDictionary<Language, LocalizedNode> Names)
+{
+    /// <summary>
+    /// The node's texts as the rows the taxonomy keeps them in, one per language.
+    /// </summary>
+    public IReadOnlyList<CompetitionText> Texts =>
+        [.. Names.Select(named => new CompetitionText
+        {
+            CompetitionPath = CompetitionPath,
+            Language = named.Key,
+            ShortName = named.Value.ShortName,
+            FullName = named.Value.FullName,
+            UrlSlug = named.Value.UrlSlug,
+
+            // A blank description is stored as none
+            Description = string.IsNullOrWhiteSpace(named.Value.Description) ? null : named.Value.Description,
+        })];
+}

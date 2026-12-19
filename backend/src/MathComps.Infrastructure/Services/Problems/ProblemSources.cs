@@ -17,11 +17,11 @@ public static class ProblemSources
     /// Spells out where a problem comes from: when it ran, what it ran in, and where in that.
     /// </summary>
     /// <remarks>
-    /// Static, and handed the localization service instead of reading a field, because the archive calls it
-    /// from inside an expression tree: an instance member puts that service into the tree as a constant,
-    /// which EF refuses to compile.
+    /// Static, and handed the registry instead of reading a field, because the archive calls it from inside an
+    /// expression tree: an instance member puts its own instance into the tree as a constant, which EF refuses to
+    /// compile.
     /// </remarks>
-    /// <param name="localization">The resolver of localized display names.</param>
+    /// <param name="registry">The taxonomy that names the season and the competitions.</param>
     /// <param name="editionNumber">The season's edition number.</param>
     /// <param name="startYear">The calendar year the season started.</param>
     /// <param name="competitionPath">The path of the competition the problem sits in.</param>
@@ -29,7 +29,7 @@ public static class ProblemSources
     /// <param name="language">The language to label everything in.</param>
     /// <returns>The problem's source.</returns>
     public static ProblemSource Build(
-        IMetadataLocalizationService localization,
+        TaxonomyRegistry registry,
         int editionNumber,
         int startYear,
         string competitionPath,
@@ -39,15 +39,15 @@ public static class ProblemSources
         // The season, labelled from its own template.
         var season = new LabeledSlug(
             editionNumber.ToString(),
-            localization.GetSeasonLabel(language, editionNumber, startYear));
+            registry.GetSeasonLabel(language, editionNumber, startYear));
 
         // The competition spelled out as every competition down to it, each addressed by its own path, which is what
         // its localized names are keyed by.
         var competition = CompetitionTree.Descend(competitionPath)
             .Select(node => new LabeledSlug(
                 node.Path,
-                localization.GetNodeShortName(language, node.Path),
-                localization.GetNodeFullName(language, node.Path)))
+                registry.GetNodeShortName(language, node.Path),
+                registry.GetNodeFullName(language, node.Path)))
             .ToImmutableList();
 
         // Which pins the problem down: when it ran, what it ran in, and where in that.

@@ -12,9 +12,8 @@ namespace MathComps.Infrastructure.Services.Defense;
 
 /// <summary>
 /// Names the problem a defense conversation was held against or a photo handoff sends to, for the surfaces that show
-/// it. The naming happens once the rows are in hand rather than in the query, since it reads the taxonomy and the
-/// database knows nothing of it. The proposals among the rows' problems are read in one query of their own, by the
-/// problems the rows name.
+/// it. The naming runs on the rows once they are in hand, against the taxonomy. The proposals among the rows'
+/// problems are read in one query of their own, by the problems the rows name.
 /// </summary>
 public static class NamedDefenseTargets
 {
@@ -111,14 +110,14 @@ public static class NamedDefenseTargets
     /// <summary>
     /// Names a defense problem, in the reader's language.
     /// </summary>
-    /// <param name="localization">The resolver of localized display names.</param>
+    /// <param name="registry">The taxonomy that names the competition and the season.</param>
     /// <param name="language">The language to name it in.</param>
     /// <param name="columns"><inheritdoc cref="Columns" path="/summary"/></param>
     /// <param name="proposals">The proposals among the problems being named, as
     /// <see cref="LoadProposalsAsync"/> reads them.</param>
     /// <returns>The problem as a surface reading conversations back names it.</returns>
     public static NamedDefenseTarget Build(
-        IMetadataLocalizationService localization,
+        TaxonomyRegistry registry,
         Language language,
         Columns columns,
         IReadOnlyDictionary<Guid, NamedProposalTarget> proposals)
@@ -144,11 +143,11 @@ public static class NamedDefenseTargets
         {
             // Where it comes from: when it ran, what it ran in, and where in that.
             var source = ProblemSources.Build(
-                localization, editionNumber, startYear, competitionPath, number, language);
+                registry, editionNumber, startYear, competitionPath, number, language);
 
             // What addresses the competition it was set in, in the language being named in.
             var competitionSlug = HostedRoundSlug.Build(
-                localization.GetNodeUrlSlugs(competitionPath)[language], startYear);
+                registry.GetNodeUrlSlugs(competitionPath)[language], startYear);
 
             // The problem, addressed by its id and by the competition and archive slugs.
             return new NamedProblemTarget(problemId, competitionSlug, slug, source);

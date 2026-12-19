@@ -18,7 +18,7 @@ namespace MathComps.Infrastructure.Services.Selection;
 /// rounds.
 /// </summary>
 /// <param name="dbContextFactory">Creates the context each read runs on.</param>
-/// <param name="localization">The names the taxonomy gives the groups' nodes.</param>
+/// <param name="localization">The source of the taxonomy that names the groups' nodes.</param>
 /// <param name="members">Reads which categories the reader leads.</param>
 public sealed class ProblemSelectionService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
@@ -134,10 +134,13 @@ public sealed class ProblemSelectionService(
             })
             .ToListAsync(cancellationToken);
 
+        // The taxonomy as it stands, which names the groups' nodes.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // Each group's name in the language asked for, keyed by the group.
         var groupNames = groups.ToDictionary(
             group => group.Id,
-            group => HostedGroupName.Of(localization, group.Rounds.FirstOrDefault()?.CompetitionPath)[language]);
+            group => HostedGroupName.Of(registry, group.Rounds.FirstOrDefault()?.CompetitionPath)[language]);
 
         // The proposals in the selection.
         var selected = proposals

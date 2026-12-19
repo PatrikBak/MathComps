@@ -32,7 +32,7 @@ namespace MathComps.Infrastructure.Services.Defense;
 /// <param name="turnGate">Serializes a single user's turns.</param>
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
 /// <param name="examiner">The engine that produces the examiner's reply.</param>
-/// <param name="localization">Resolves the localized names a competition problem is listed under.</param>
+/// <param name="localization">The source of the taxonomy that names the competition a problem is listed under.</param>
 /// <param name="members">Reads when a student started preparing the competitions.</param>
 /// <param name="photoFiles">The files of the photos a message was sent with: the links to them and to the drawings cut
 /// out of them, and those drawings read back.</param>
@@ -437,6 +437,9 @@ public class DefenseSessionService(
                     .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
+        // The taxonomy as it stands, which names the competitions the problems come from.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The proposals among the sessions' problems.
         var proposals = await NamedDefenseTargets.LoadProposalsAsync(
             dbContext, rows.Select(row => row.Target), cancellationToken);
@@ -449,7 +452,7 @@ public class DefenseSessionService(
         [
             .. rows.Select(row => new DefenseSessionListItemDto(
                 row.Id,
-                NamedDefenseTargets.Build(localization, language, row.Target, proposals),
+                NamedDefenseTargets.Build(registry, language, row.Target, proposals),
                 row.Statement,
                 row.LastActivityAt,
                 row.LastStudentMessage,

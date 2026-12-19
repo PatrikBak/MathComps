@@ -12,21 +12,25 @@ namespace MathComps.Infrastructure.Services.ResultsMails;
 /// <summary>
 /// An <see cref="IResultsMailWriter"/> naming the round from the taxonomy and linking into the site.
 /// </summary>
-/// <param name="localization">The names and addresses the taxonomy gives the competitions.</param>
+/// <param name="localization">The source of the taxonomy that names and addresses the competitions.</param>
 /// <param name="siteSettings">Where the mail's links point, the Discord invite, and the zone its dates are in.</param>
 public sealed class ResultsMailWriter(
     IMetadataLocalizationService localization,
     IOptions<SiteSettings> siteSettings) : IResultsMailWriter
 {
     /// <inheritdoc/>
-    public RenderedMail Write(CompletedEntry entry, DateTimeOffset now)
+    public async Task<RenderedMail> WriteAsync(
+        CompletedEntry entry, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         // The language the student is written to in
         var language = Language.OfCountry(entry.CountryCode);
 
+        // The taxonomy as it stands, which names the round and addresses its page
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // What addresses the round's page in that language
         var roundSlug = HostedRoundSlug.Build(
-            localization.GetNodeUrlSlugs(entry.CompetitionPath)[language], entry.SeasonStartYear);
+            registry.GetNodeUrlSlugs(entry.CompetitionPath)[language], entry.SeasonStartYear);
 
         // The day the round closes where the site's dates are kept, while that is still ahead
         var closesOn = entry.ClosesAt > now ? entry.ClosesAt.DateIn(siteSettings.Value.TimeZone) : (DateOnly?)null;
@@ -35,7 +39,7 @@ public sealed class ResultsMailWriter(
         var content = new ResultsMailContent(
             language,
             entry.Username,
-            HostedRoundName.Of(localization, language, entry.CompetitionPath, entry.SeasonStartYear),
+            HostedRoundName.Of(registry, language, entry.CompetitionPath, entry.SeasonStartYear),
             entry.Total,
             new SiteLinks(siteSettings.Value.Url, language).Competition(roundSlug),
             siteSettings.Value.DiscordInvite,

@@ -80,6 +80,7 @@ public record SharedMetadata(ImmutableArray<SharedNode> Nodes)
 /// <param name="Slug">The node's own slug, one path segment (e.g. "csmo", "a", "iii").</param>
 /// <param name="Children">
 /// The nodes one level down, in sort order, or null at a leaf — which is what a competition running as one flat
-/// sitting (IMO, EGMO) looks like, and what a round looks like until something nests below it.
+/// sitting (IMO, EGMO) looks like, and what a round looks like until something nests below it. An empty array is a
+/// container that leaves its sittings to the database (the hosted ones), so it lists none of them.
 /// </param>
 public record SharedNode(string Slug, ImmutableArray<SharedNode>? Children);

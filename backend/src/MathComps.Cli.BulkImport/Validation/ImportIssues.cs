@@ -22,13 +22,13 @@ public static class ImportIssues
     /// <returns>One issue per refusal, empty when the database takes the draft.</returns>
     public static IReadOnlyList<VerdictError> From(DraftImportOutcome outcome, string? organization) => outcome switch
     {
-        // A stored competition node the registry can't place blocks the import — its sort order can't be reconciled,
+        // A stored competition node the registry can't place blocks the import. Its sort order can't be reconciled,
         // and leaving it risks the very collision the re-sequencing exists to prevent
         DraftImportStoppedAtOrphans stopped =>
         [
             .. stopped.Orphans.Select(orphan => Refusal("taxonomy-orphan",
-                $"competition '{orphan.Path}' exists in the DB but not in metadata.shared.json — register it (or "
-                + "remove the row) before importing"))
+                $"competition '{orphan.Path}' exists in the DB but has {NoPlaceClause(orphan.Path)}. "
+                + "Register it (or remove the row) before importing"))
         ],
 
         // Every refusal an import that went through the draft found
@@ -210,6 +210,15 @@ public static class ImportIssues
         // A blocking issue, attributed to the folder like everything else the database surfaces.
         return Refusal(rule, message);
     }
+
+    /// <summary>
+    /// Says why a competition node has no place in the taxonomy, in the words every registry gap uses.
+    /// </summary>
+    /// <param name="path">The competition's path.</param>
+    /// <returns>The clause.</returns>
+    private static string NoPlaceClause(string path) =>
+        // A registry gap that is only the missing place, which reads as that clause alone
+        new TaxonomyRegistryIssue(path, NotPlaced: true, MissingLocales: [], CarriesNestedCompetitions: false).Gaps;
 
     /// <summary>
     /// A blocking issue the database raised, attributed to the folder's <c>_meta.yaml</c>.

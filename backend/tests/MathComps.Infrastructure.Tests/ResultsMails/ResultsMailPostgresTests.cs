@@ -402,9 +402,13 @@ public class ResultsMailPostgresTests(PostgresContainerFixture fixture)
     /// <param name="competitionPath">The path of the competition the round ran under.</param>
     /// <param name="language">The language.</param>
     /// <returns>The address.</returns>
-    private Task<string> RoundLinkAsync(string competitionPath, Language language) =>
+    private async Task<string> RoundLinkAsync(string competitionPath, Language language)
+    {
+        // The taxonomy as it stands, which gives the node its slug
+        var registry = await ReadRegistryAsync();
+
         // The node's slug in the language with the season's year, on the test site
-        QueryValueAsync<IMetadataLocalizationService, string>((_, localization) => Task.FromResult(
-            new SiteLinks(TestSite.Url, language).Competition(
-                HostedRoundSlug.Build(localization.GetNodeUrlSlugs(competitionPath)[language], 2026))));
+        return new SiteLinks(TestSite.Url, language).Competition(
+            HostedRoundSlug.Build(registry.GetNodeUrlSlugs(competitionPath)[language], 2026));
+    }
 }

@@ -8,7 +8,6 @@ using MathComps.Domain.Localization;
 using MathComps.Infrastructure.Extensions;
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Comments;
-using MathComps.Infrastructure.Services.Localization;
 using MathComps.Infrastructure.Services.Selection;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -598,17 +597,10 @@ public class ProblemSelectionServicePostgresTests(PostgresContainerFixture fixtu
                 .SingleAsync()),
             cycle?.OpensAt);
 
-        // Named in Slovak
-        await QueryAsync<IMetadataLocalizationService>((_, localization) =>
-        {
-            // The name the taxonomy gives its first round's node
-            Assert.Equal(
-                localization.GetNodeShortName(Language.SK, SelectionSeed.RoundPaths("october")[0]),
-                cycle?.Name);
-
-            // Nothing further to check
-            return Task.CompletedTask;
-        });
+        // Named in Slovak, the way the taxonomy names its first round's node
+        Assert.Equal(
+            (await ReadRegistryAsync()).GetNodeShortName(Language.SK, SelectionSeed.RoundPaths("october")[0]),
+            cycle?.Name);
     });
 
     /// <summary>

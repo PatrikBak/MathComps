@@ -1,15 +1,20 @@
 using MathComps.Domain.Localization;
-using MathComps.Infrastructure.Services.Localization;
+using MathComps.Infrastructure.Extensions;
+using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MathComps.Infrastructure.Tests.ResultsMails;
 
 /// <summary>
-/// Unit tests for the mail about a graded round as it is written: the whole mail as it looks, while the round is still
-/// open and once it has closed.
+/// Tests for the mail about a graded round as it is written: the whole mail as it looks, while the round is still
+/// open and once it has closed. The round is named from the taxonomy, whose hosted names the migrations leave in the
+/// database.
 /// </summary>
-public class ResultsMailTests
+/// <param name="fixture">The shared PostgreSQL container fixture.</param>
+public class ResultsMailTests(PostgresContainerFixture fixture) : PostgresTestBase<IResultsMailWriter>(fixture)
 {
     /// <summary>
     /// When every mail here is written: before the October round closes, and long after last school year's warm-up for
@@ -50,18 +55,32 @@ public class ResultsMailTests
     /// <returns>The comparison with the committed snapshot.</returns>
     [Theory]
     [MemberData(nameof(Scenarios))]
-    public Task The_mail_as_it_renders(MailScenario scenario, Language language)
+    public Task The_mail_as_it_renders(MailScenario scenario, Language language) => RunTestAsync(async writer =>
     {
-        // The writer over the real taxonomy and the test site
-        var writer = new ResultsMailWriter(
-            new MetadataLocalizationService(), Microsoft.Extensions.Options.Options.Create(TestSite.Settings));
-
         // The mail the scenario describes
-        var mail = writer.Write(ScenarioEntry(scenario, language), _now);
+        var mail = await writer.WriteAsync(ScenarioEntry(scenario, language), _now);
 
         // The document against its snapshot
-        return Verify(mail.Html, "html").UseDirectory("Snapshots").UseParameters(scenario, language);
+        await Verify(mail.Html, "html").UseDirectory("Snapshots").UseParameters(scenario, language);
+    });
+
+    /// <inheritdoc/>
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        // The taxonomy the round is named from
+        services.AddLocalization();
+
+        // The test site the mail links into
+        services.AddSiteSettings(new ConfigurationBuilder().AddInMemoryCollection(TestSite.Configuration).Build());
+
+        // The writer under test
+        services.AddScoped<IResultsMailWriter, ResultsMailWriter>();
     }
+
+    /// <inheritdoc/>
+    protected override Task SeedDataAsync(MathCompsDbContext context) =>
+        // The mail reads nothing but the taxonomy, whose hosted names the migrations seed
+        Task.CompletedTask;
 
     /// <summary>
     /// Builds the entry a mail of one scenario is written about.

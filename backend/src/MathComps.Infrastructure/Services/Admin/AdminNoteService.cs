@@ -20,7 +20,7 @@ namespace MathComps.Infrastructure.Services.Admin;
 /// Implements <see cref="IAdminNoteService"/> over the database.
 /// </summary>
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
-/// <param name="localization">The resolver of localized display names.</param>
+/// <param name="localization">The source of the taxonomy that names the competitions.</param>
 /// <param name="members">Reads the organizations a reviewer is a member of.</param>
 /// <param name="paginationOptions">The bounds a page of the feed is cut by.</param>
 public class AdminNoteService(
@@ -111,15 +111,18 @@ public class AdminNoteService(
                 note.Turn == null ? null : note.Turn.Sequence))
             .ToListAsync(cancellationToken);
 
+        // The taxonomy as it stands, which names the competitions the problems come from.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The proposals among the page's problems.
         var proposals = await NamedDefenseTargets.LoadProposalsAsync(
             dbContext, rows.Select(row => row.Target), cancellationToken);
 
-        // Each note with its conversation's problem named, which takes the taxonomy the database knows nothing of.
+        // Each note with its conversation's problem named.
         var items = rows
             .Select(row => new AdminNoteFeedItemDto(
                 row.Note,
-                NamedDefenseTargets.Build(localization, language, row.Target, proposals),
+                NamedDefenseTargets.Build(registry, language, row.Target, proposals),
                 row.User,
                 row.TurnSequence))
             .ToList();

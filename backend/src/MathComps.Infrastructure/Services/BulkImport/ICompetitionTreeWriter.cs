@@ -1,5 +1,6 @@
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Infrastructure.Persistence;
+using MathComps.Infrastructure.Services.Localization;
 
 namespace MathComps.Infrastructure.Services.BulkImport;
 
@@ -11,21 +12,24 @@ namespace MathComps.Infrastructure.Services.BulkImport;
 public interface ICompetitionTreeWriter
 {
     /// <summary>
-    /// Raises every competition node on a path — the root, whatever sits between, and the node itself — each
+    /// Raises every competition node on a path (the root, whatever sits between, and the node itself), each
     /// created if missing, and renumbers each generation it descends through to its registry positions first, so a
-    /// mid-list insertion frees the slot the newcomer claims instead of colliding with a stored order. A node is
-    /// born with its sort path already stamped: the walk runs root-down, so its parent's is known, and a row
-    /// committed without one would be a node the readers throw on.
+    /// mid-list insertion frees the slot the newcomer claims. A node the registry places without listing it, which
+    /// is a hosted competition, takes the slot after the last one its generation holds. A node is born with its sort
+    /// path already stamped: the walk runs root-down, so its parent's is known, and a row committed without one
+    /// would be a node the readers throw on.
     /// </summary>
     /// <remarks>
     /// The rows land as the walk descends rather than all at the end, so a caller that needs the whole operation
     /// to be undoable holds a transaction around it.
     /// </remarks>
     /// <param name="context">The tracking write context.</param>
+    /// <param name="registry">The taxonomy that decides which nodes have a place.</param>
     /// <param name="path">The competition path to raise.</param>
     /// <returns>The node the path addresses, one resolution per node on it, and every node renumbered.</returns>
     /// <exception cref="InvalidOperationException">The registry cannot place a node on the path.</exception>
-    Task<CompetitionNodeResolution> ResolveNodeAsync(MathCompsDbContext context, string path);
+    Task<CompetitionNodeResolution> ResolveNodeAsync(
+        MathCompsDbContext context, TaxonomyRegistry registry, string path);
 
     /// <summary>
     /// Get-or-creates the season by start year, deriving a new row's <see cref="Season.EditionNumber"/> via

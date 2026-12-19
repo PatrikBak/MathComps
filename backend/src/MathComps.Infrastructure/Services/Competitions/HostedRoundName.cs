@@ -19,23 +19,23 @@ public sealed record HostedRoundName(string CompetitionName, string? CategoryNam
     /// <summary>
     /// Reads what a round is called in one language from the names the taxonomy gives its nodes.
     /// </summary>
-    /// <param name="localization">The names the taxonomy gives the nodes.</param>
+    /// <param name="registry">The taxonomy that names the nodes.</param>
     /// <param name="language">The language to name the round in.</param>
     /// <param name="competitionPath">The path of the competition the round ran under.</param>
     /// <param name="seasonStartYear"><inheritdoc cref="Season.StartYear" path="/summary"/></param>
     /// <returns>The round's name.</returns>
     public static HostedRoundName Of(
-        IMetadataLocalizationService localization,
+        TaxonomyRegistry registry,
         Language language,
         string competitionPath,
         int seasonStartYear) =>
         // The competition, its level where it runs at one, which is the node one below the root on its path, and
         // the season
         new(
-            localization.GetNodeShortName(language, competitionPath),
+            registry.GetNodeShortName(language, competitionPath),
             HostedTaxonomy.CategoryOf(competitionPath) is null
                 ? null
-                : localization.GetNodeShortName(language, CompetitionTree.Descend(competitionPath).ElementAt(1).Path),
+                : registry.GetNodeShortName(language, CompetitionTree.Descend(competitionPath).ElementAt(1).Path),
             seasonStartYear);
 
     /// <summary>

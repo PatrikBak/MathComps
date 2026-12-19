@@ -25,7 +25,7 @@ namespace MathComps.Infrastructure.Services.Admin;
 /// can't drift apart.
 /// </summary>
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
-/// <param name="localization">The resolver of localized display names.</param>
+/// <param name="localization">The source of the taxonomy that names the competitions.</param>
 /// <param name="members">
 /// Reads the organizations a reviewer is a member of, and when a student started preparing the competitions.
 /// </param>
@@ -163,6 +163,9 @@ public class AdminDefenseReviewService(
                     session.Feedback != null))
             .ToListAsync(cancellationToken);
 
+        // The taxonomy as it stands, which names the competitions the problems come from.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The proposals among the page's problems.
         var proposals = await NamedDefenseTargets.LoadProposalsAsync(
             dbContext, page.Select(row => row.Target), cancellationToken);
@@ -177,7 +180,7 @@ public class AdminDefenseReviewService(
             .ThenBy(row => row.Id.ToString(), StringComparer.Ordinal)
             .Select(row => new AdminDefenseConversationDto(
                 row.Id,
-                NamedDefenseTargets.Build(localization, language, row.Target, proposals),
+                NamedDefenseTargets.Build(registry, language, row.Target, proposals),
                 row.User,
                 row.LastStudentMessage,
                 row.StudentMessageCount,
@@ -286,6 +289,9 @@ public class AdminDefenseReviewService(
             .Select(row => new AdminDefenseProblemOptionDto(
                 new NamedHandoutTarget(row.HandoutContentId, row.EnvironmentId), row.ConversationCount));
 
+        // The taxonomy as it stands, which names the competitions the problems come from.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The proposals among the archive problems.
         var proposals = await NamedDefenseTargets.LoadProposalsAsync(
             dbContext, archiveRows.Select(row => row.Target), cancellationToken);
@@ -293,7 +299,7 @@ public class AdminDefenseReviewService(
         // The archive problems, each named where it comes from.
         var archiveProblems = archiveRows
             .Select(row => new AdminDefenseProblemOptionDto(
-                NamedDefenseTargets.Build(localization, language, row.Target, proposals), row.ConversationCount));
+                NamedDefenseTargets.Build(registry, language, row.Target, proposals), row.ConversationCount));
 
         // Both kinds in one list, the busiest first, ties broken by whatever addresses the problem so that two
         // with the same count keep one order between reads.

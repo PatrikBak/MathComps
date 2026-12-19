@@ -22,7 +22,7 @@ namespace MathComps.Infrastructure.Services.Competitions;
 /// </summary>
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
 /// <param name="localization">
-/// The node a competition runs under: its localized name, and the URL name it is addressed by.
+/// The source of the taxonomy: the localized name and the URL name of the node a competition runs under.
 /// </param>
 /// <param name="members">Reads whether a student prepares the competitions, and since when.</param>
 /// <param name="noteWindow"><inheritdoc cref="IHostedNoteWindow" path="/summary"/></param>
@@ -105,16 +105,20 @@ public sealed class HostedCompetitionService(
             now,
             cancellationToken);
 
+        // The taxonomy as it stands, which names every node the groups' rounds run under. Read after the groups, so
+        // every group listed above already has its names in it.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The view, one group at a time.
         return new HostedCompetitionsViewDto(
             [
             .. groups.Select(group => new HostedGroupDto(
                 group.Id,
                 group.Slug,
-                HostedGroupName.Of(localization, group.Rounds.FirstOrDefault()?.CompetitionPath),
-                // What it is, off its first round's node, since every round of it runs under a node saying the same
+                HostedGroupName.Of(registry, group.Rounds.FirstOrDefault()?.CompetitionPath),
+                // What the group is, read off its first round's node like its name
                 group.Rounds.FirstOrDefault()?.CompetitionPath is { } firstRoundPath
-                    ? localization.GetNodeDescriptions(firstRoundPath)
+                    ? registry.GetNodeDescriptions(firstRoundPath)
                     // A group with no rounds yet has no node to read it from
                     : null,
                 group.ProblemCount,
@@ -123,7 +127,7 @@ public sealed class HostedCompetitionService(
                 group.ClosesAt,
                 [
                     .. group.Rounds.Select(round => new HostedCompetitionDto(
-                        SlugOf(round.CompetitionPath, round.SeasonStartYear),
+                        SlugOf(registry, round.CompetitionPath, round.SeasonStartYear),
                         HostedTaxonomy.CategoryOf(round.CompetitionPath),
                         entries.GetValueOrDefault(round.Id) is { } entry
                             ? ToEntryDto(entry, cells.GetValueOrDefault(round.Id))
@@ -981,11 +985,13 @@ public sealed class HostedCompetitionService(
     /// <summary>
     /// Builds what one round is addressed by, in every language the site is read in.
     /// </summary>
+    /// <param name="registry">The taxonomy that gives the node its URL names.</param>
     /// <param name="competitionPath">The path of the node the round runs under.</param>
     /// <param name="seasonStartYear">The year the round's season starts in.</param>
     /// <returns>The slug in each language.</returns>
-    private IReadOnlyDictionary<Language, string> SlugOf(string competitionPath, int seasonStartYear) =>
-        localization.GetNodeUrlSlugs(competitionPath).ToDictionary(
+    private static IReadOnlyDictionary<Language, string> SlugOf(
+        TaxonomyRegistry registry, string competitionPath, int seasonStartYear) =>
+        registry.GetNodeUrlSlugs(competitionPath).ToDictionary(
             urlSlug => urlSlug.Key,
             urlSlug => HostedRoundSlug.Build(urlSlug.Value, seasonStartYear));
 
@@ -1003,10 +1009,13 @@ public sealed class HostedCompetitionService(
     private async Task<Guid> ResolveRoundIdAsync(
         MathCompsDbContext dbContext, string competitionSlug, CancellationToken cancellationToken)
     {
+        // The taxonomy as it stands, which says what each URL name addresses.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // A slug not shaped like one this builds, or whose first half names no node in any language, addresses
         // nothing.
         if (!HostedRoundSlug.TryParse(competitionSlug, out var nodeUrlSlug, out var seasonStartYear)
-            || localization.FindNodePathByUrlSlug(nodeUrlSlug) is not { } competitionPath)
+            || registry.FindNodePathByUrlSlug(nodeUrlSlug) is not { } competitionPath)
             throw new HostedCompetitionNotFoundException();
 
         // The one round that node ran in that season, which is one row: the index over the pair says so.

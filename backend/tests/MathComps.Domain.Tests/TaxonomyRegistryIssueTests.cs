@@ -4,23 +4,26 @@ using MathComps.Domain.Taxonomy;
 namespace MathComps.Domain.Tests;
 
 /// <summary>
-/// Tests the clause a registry gap renders as. Everything that refuses an unregistered competition — the draft
-/// preflight and the group declaration alike — quotes it verbatim, so it is the sentence an author acts on. The
-/// gap detection itself lives in (and is tested against the real resources by) the metadata service.
+/// Tests the clause a registry gap renders as. Everything that refuses an unregistered competition, the draft
+/// preflight and the group declaration alike, quotes it verbatim, so it is the sentence an author acts on. The gap
+/// detection itself lives in the taxonomy registry, which is tested against the real resources.
 /// </summary>
 public class TaxonomyRegistryIssueTests
 {
     /// <summary>
-    /// A competition absent from the structural backbone says so, naming the file to add it to.
+    /// A competition the taxonomy gives no place says so, naming the file that lists the nodes.
     /// </summary>
     [Fact]
-    public void A_structural_gap_names_the_shared_file()
+    public void A_placement_gap_names_the_shared_file()
     {
-        // A competition absent from the backbone, present in every locale.
+        // A competition the taxonomy places nowhere, present in every locale.
         var issue = new TaxonomyRegistryIssue(
-            "csmo", MissingFromSharedStructure: true, MissingLocales: [], CarriesNestedCompetitions: false);
+            "csmo", NotPlaced: true, MissingLocales: [], CarriesNestedCompetitions: false);
 
-        Assert.Equal("no structural entry in metadata.shared.json", issue.Gaps);
+        // The clause names the file that lists the nodes
+        Assert.Equal(
+            "no place in the taxonomy (not in metadata.shared.json, and no container in it leaves it to the database)",
+            issue.Gaps);
     }
 
     /// <summary>
@@ -29,11 +32,12 @@ public class TaxonomyRegistryIssueTests
     [Fact]
     public void A_locale_gap_lists_the_missing_locales()
     {
-        // Structurally present, missing Czech and English names.
+        // Placed, missing Czech and English names.
         var issue = new TaxonomyRegistryIssue(
-            "csmo-a-iii", MissingFromSharedStructure: false, MissingLocales: [Language.CS, Language.EN],
+            "csmo-a-iii", NotPlaced: false, MissingLocales: [Language.CS, Language.EN],
             CarriesNestedCompetitions: false);
 
+        // Only the missing languages are listed
         Assert.Equal("no localized name in cs, en", issue.Gaps);
     }
 
@@ -46,9 +50,10 @@ public class TaxonomyRegistryIssueTests
     {
         // A category, fully registered, named as though it were a sitting.
         var issue = new TaxonomyRegistryIssue(
-            "csmo-a", MissingFromSharedStructure: false, MissingLocales: [],
+            "csmo-a", NotPlaced: false, MissingLocales: [],
             CarriesNestedCompetitions: true);
 
+        // The clause says to name one of the competitions below
         Assert.Equal("competitions nested below it, so one of those is named instead", issue.Gaps);
     }
 
@@ -59,12 +64,15 @@ public class TaxonomyRegistryIssueTests
     [Fact]
     public void Several_gaps_at_once_are_all_reported()
     {
-        // No shared entry and no Slovak name.
+        // No place and no Slovak name.
         var issue = new TaxonomyRegistryIssue(
-            "x", MissingFromSharedStructure: true, MissingLocales: [Language.SK],
+            "x", NotPlaced: true, MissingLocales: [Language.SK],
             CarriesNestedCompetitions: false);
 
-        // Both phrasings present, structural first.
-        Assert.Equal("no structural entry in metadata.shared.json; no localized name in sk", issue.Gaps);
+        // Both phrasings present, placement first.
+        Assert.Equal(
+            "no place in the taxonomy (not in metadata.shared.json, and no container in it leaves it to the database); "
+            + "no localized name in sk",
+            issue.Gaps);
     }
 }

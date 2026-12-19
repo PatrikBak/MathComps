@@ -26,7 +26,7 @@ namespace MathComps.Infrastructure.Services.BulkImport;
 /// Remote storage for the problem images, skipping ones unchanged since their last upload. Built only once a real
 /// import is about to land, so a dry run needs no storage settings and leaves the upload ledger alone.
 /// </param>
-/// <param name="metadata">The metadata holding the taxonomy registry.</param>
+/// <param name="metadata">The source of the taxonomy registry.</param>
 public class DraftImportService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
     ICompetitionTreeWriter tree,
@@ -50,8 +50,11 @@ public class DraftImportService(
         // until the very end, which a refused run and a dry run never reach.
         await using var transaction = await context.Database.BeginTransactionAsync();
 
+        // The taxonomy as it stands, which places and orders every node the draft's path runs through.
+        var registry = await metadata.ReadRegistryAsync();
+
         // The stored nodes the registry can't place, in every generation the draft's path runs through.
-        var orphans = await FindOrphansAsync(context, target.CompetitionPath);
+        var orphans = await FindOrphansAsync(context, registry, target.CompetitionPath);
 
         // Stop at any of them, since one stalls renumbering its generation and nothing below it can be raised.
         if (DraftImportStoppedAtOrphans.IfAny(orphans) is { } stopped)
@@ -62,7 +65,8 @@ public class DraftImportService(
 
         // Raise every node on the competition's path, renumbering each generation to the registry on the way down. The
         // renumbering runs before anything is created, so a mid-list insertion frees the slot the newcomer claims.
-        var (competition, chain, sortOrderChanges) = await tree.ResolveNodeAsync(context, target.CompetitionPath);
+        var (competition, chain, sortOrderChanges) = await tree.ResolveNodeAsync(
+            context, registry, target.CompetitionPath);
         entities.AddRange(chain);
 
         // Season by start year.
@@ -232,10 +236,11 @@ public class DraftImportService(
     /// through: the generations whose renumbering an unplaceable row could collide with.
     /// </summary>
     /// <param name="context">The write context.</param>
+    /// <param name="registry">The taxonomy that decides which stored nodes it places.</param>
     /// <param name="competitionPath">The path the draft names its competition by, whose chain is the scope.</param>
     /// <returns>The unregistered rows, empty in the normal case.</returns>
-    private async Task<ImmutableArray<TaxonomyOrphan>> FindOrphansAsync(
-        MathCompsDbContext context, string competitionPath)
+    private static async Task<ImmutableArray<TaxonomyOrphan>> FindOrphansAsync(
+        MathCompsDbContext context, TaxonomyRegistry registry, string competitionPath)
     {
         // The unplaceable rows, across every generation the walk touches.
         var orphans = ImmutableArray.CreateBuilder<TaxonomyOrphan>();
@@ -250,12 +255,9 @@ public class DraftImportService(
                 .Select(node => node.Path)
                 .ToListAsync();
 
-            // A function giving where the registry puts a sibling, null for one it can't place.
-            var registryOrderOf = TaxonomyResequencer.ChildOrder(metadata.Shared, parentPath);
-
-            // Collect the siblings the registry can't place.
+            // Collect the siblings the registry doesn't place.
             orphans.AddRange(siblingPaths
-                .Where(path => registryOrderOf(path) is null)
+                .Where(path => !registry.IsPlaced(path))
                 .Select(path => new TaxonomyOrphan(path)));
         }
 

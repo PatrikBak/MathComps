@@ -18,7 +18,7 @@ namespace MathComps.Infrastructure.Services.Defense;
 /// <param name="targetGuard">Says whether a student may argue what the target names.</param>
 /// <param name="photoService">Reads and keeps a photo for a student's defense.</param>
 /// <param name="photoFiles">The links to the kept photos.</param>
-/// <param name="localization">The resolver of localized display names.</param>
+/// <param name="localization">The source of the taxonomy that names the competitions.</param>
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
 /// <param name="defensePhotoHandoffSettings">How long a code works.</param>
 public class DefensePhotoHandoffService(
@@ -167,9 +167,9 @@ public class DefensePhotoHandoffService(
         // Save the page even once the phone has left, since the reading is paid for.
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
-        // The reading and the problem it went to, named
+        // The reading and the problem it went to, named even once the phone has left
         return new DefensePhotoHandoffReadingDto(
-            reading, await NameAsync(dbContext, handoff.Columns, language, cancellationToken));
+            reading, await NameAsync(dbContext, handoff.Columns, language, CancellationToken.None));
     }
 
     /// <inheritdoc/>
@@ -292,11 +292,14 @@ public class DefensePhotoHandoffService(
         Language language,
         CancellationToken cancellationToken)
     {
+        // The taxonomy as it stands, which names the competition the problem comes from.
+        var registry = await localization.ReadRegistryAsync(cancellationToken);
+
         // The proposal the problem is, if the selection holds it.
         var proposals = await NamedDefenseTargets.LoadProposalsAsync(dbContext, [columns], cancellationToken);
 
         // The problem, named in the language asked for
-        return NamedDefenseTargets.Build(localization, language, columns, proposals);
+        return NamedDefenseTargets.Build(registry, language, columns, proposals);
     }
 
     /// <summary>

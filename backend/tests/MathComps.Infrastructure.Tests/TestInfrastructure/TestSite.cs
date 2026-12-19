@@ -22,17 +22,6 @@ internal static class TestSite
     private const string TimeZoneName = "Europe/Bratislava";
 
     /// <summary>
-    /// The site's settings, as the <c>Site</c> section binds them.
-    /// </summary>
-    public static SiteSettings Settings => new()
-    {
-        Url = Url,
-        ContactAddress = ContactAddress,
-        DiscordInvite = DiscordInvite,
-        TimeZone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneName),
-    };
-
-    /// <summary>
     /// The site's <c>Site</c> section as configuration entries.
     /// </summary>
     public static IReadOnlyDictionary<string, string?> Configuration { get; } = new Dictionary<string, string?>

@@ -20,9 +20,16 @@ public static class HostedTaxonomy
     /// name that reads on its own. One under <c>special</c> also says what the contest is, in a description. A
     /// group node is shared across every season it runs in, so its registered name has to be season-independent:
     /// <c>November</c>, never <c>November 2026</c>. Which year a group ran in is its round's season, and a name
-    /// carrying a year would be wrong for every season but the first.
+    /// carrying a year would be wrong for every season but the first. The names of every node under the root are
+    /// rows of <see cref="EfCoreEntities.CompetitionText"/>.
     /// </remarks>
     public const string RootSlug = "mathcomps";
+
+    /// <summary>
+    /// The node every group of a single competition hangs off, bar the practice one, which sits right under the
+    /// root.
+    /// </summary>
+    public const string SpecialPath = $"{RootSlug}-special";
 
     /// <summary>
     /// The node holding problems none of the site's competitions run.
