@@ -21,6 +21,18 @@ public class ProblemText
         text => text.Language == readerLanguage ? 0 : text.IsOriginal ? 1 : 2;
 
     /// <summary>
+    /// Whether the archive may show a text of a problem it serves. A statement it always may. Any other text, such as
+    /// a solution, waits for its round's <see cref="Round.SolutionsVisibleSince"/> when the round sets one.
+    /// </summary>
+    /// <param name="asOf">The instant to judge the round's solutions at.</param>
+    /// <returns>The condition, for a query over the texts.</returns>
+    public static Expression<Func<ProblemText, bool>> ArchiveShows(DateTimeOffset asOf) =>
+        // A statement, or a text of a round whose solutions show by now
+        text => text.DocumentType == DocumentType.Statement
+            || text.Problem.Round.SolutionsVisibleSince == null
+            || text.Problem.Round.SolutionsVisibleSince <= asOf;
+
+    /// <summary>
     /// Primary key.
     /// </summary>
     public Guid Id { get; set; } = Guid.CreateVersion7();

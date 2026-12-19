@@ -151,4 +151,15 @@ public static class StringExtensions
         => DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date
             : null;
+
+    /// <summary>
+    /// Reads an instant written the ISO way, <c>2026-09-14T18:00:00+02:00</c>, as the same instant at offset zero. A
+    /// text carrying no offset reads at the machine's own.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The instant in UTC.</returns>
+    /// <exception cref="FormatException">The text holds no date and time.</exception>
+    public static DateTimeOffset ToUtcInstant(this string text)
+        // Read it at whatever offset it carries, then move it to zero
+        => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind).ToUniversalTime();
 }

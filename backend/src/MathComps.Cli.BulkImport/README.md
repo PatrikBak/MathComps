@@ -44,6 +44,8 @@ A `visibleSince` in `_meta.yaml` holds a round back until the instant it names, 
 
 On a round a hosted group runs, the embargo stops being the draft's to move: the import refuses unless the draft's `visibleSince` equals the instant already stored on the round (`hosted-embargo`), and the refusal names that instant. Declaring the group stamps it from its `closesAt`, but the check reads the stored value, not the manifest.
 
+A `solutionsVisibleSince` holds back the solutions alone. Until that instant the archive serves the round's problems with their statements only, and a search in solutions passes them by, while the AI examiner reads the solutions all along. The draft owns it the same way. A hosted round or the pool ignores it, since the archive serves neither.
+
 Figures go to public storage the moment a real import runs, under the problem's slug and a hash of the figure's bytes (`problems/75-csmo-a-iii-1-3f2a9c1b7d4e8a60`). Public storage lists nothing, and the name can't be worked out without the file, so an embargoed round's figures stay out of reach until its texts show them.
 
 ## Filling the pool

@@ -380,6 +380,7 @@
       "title": "Ukončiť súťaž?"
     },
     "finishedRoundsHeading": "Ukončené",
+    "finishedRoundsTotals": "Za sebou máme {rounds, plural, one {<n>#</n> kolo} few {<n>#</n> kolá} other {<n>#</n> kôl}} a {problems, plural, one {<n>#</n> úlohu} few {<n>#</n> úlohy} other {<n>#</n> úloh}}. {students, plural, one {Zapojil sa <n>#</n> študent} few {Zapojili sa <n>#</n> študenti} other {Zapojilo sa <n>#</n> študentov}} a s Mathildou rozobrali {solutions, plural, one {<n>#</n> riešenie} few {<n>#</n> riešenia} other {<n>#</n> riešení}}.",
     "finishEntry": "Ukončiť súťaž",
     "finishError": "Súťaž sa nepodarilo ukončiť. Skús to prosím znova.",
     "forfeitError": "Súťaž sa nepodarilo vzdať.",

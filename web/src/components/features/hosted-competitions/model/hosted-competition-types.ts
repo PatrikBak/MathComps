@@ -364,6 +364,37 @@ export type HostedCompetitionsView = {
 }
 
 /**
+ * What the finished groups of one school year left behind.
+ */
+type SchoolYearStats = {
+  /** The calendar year the school year starts in. */
+  startYear: number
+  /**
+   * The students who held a conversation about a problem inside a graded entry, in any finished group of the
+   * year, each counted once however many groups they sat.
+   */
+  students: number
+  /**
+   * The problems students wrote about inside a graded entry, counted once per student and problem, marked or
+   * not.
+   */
+  solutions: number
+}
+
+/**
+ * What the program's finished groups left behind, a school year at a time, and which groups are still being
+ * marked.
+ */
+export type HostedStats = {
+  /** Every school year holding a finished group, the newest first. */
+  schoolYears: SchoolYearStats[]
+  /**
+   * The slugs of the finished groups in which some problem a student wrote about still waits on its final mark.
+   */
+  groupsBeingMarked: string[]
+}
+
+/**
  * Whether a student has everything an entry needs of them.
  *
  * A result has to name a student and reach them, so these are asked for before the clock rather than after.

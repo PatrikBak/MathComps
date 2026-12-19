@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 
 import { cn } from '@/components/shared/utils/css-utils'
 import type { Locale } from '@/i18n/i18n'
@@ -14,6 +15,7 @@ import { useShownRound } from '../hooks/use-shown-round'
 import type { GroupPhase, SchoolYearRun } from '../model/hosted-competition-state'
 import { derivePhase } from '../model/hosted-competition-state'
 import type { HostedCompetitionGroup, PendingEntry } from '../model/hosted-competition-types'
+import { FinishedRoundsTotals } from './FinishedRoundsTotals'
 import { HostedCompetitionGroupPanel } from './HostedCompetitionGroupPanel'
 import { RoundRow } from './RoundRow'
 import { SchoolYearMenu } from './SchoolYearMenu'
@@ -50,11 +52,13 @@ const PART_OF_PHASE: Record<GroupPhase, RoundListPartKind | null> = {
 }
 
 /**
- * One part of the list: a heading over the rounds it holds.
+ * One part of the list: a heading, what stands under it, and the rounds it holds.
  */
 type RoundListPart = {
   /** What the part is. */
   heading: string
+  /** What stands under the heading before the rounds, or null where nothing does. */
+  lead: ReactNode
   /** Its rounds, in the order they are drawn. */
   rounds: HostedCompetitionGroup[]
 }
@@ -112,11 +116,18 @@ export function RoundList({
   const roundsOf = (kind: RoundListPartKind) =>
     shownYear.groups.filter((group) => PART_OF_PHASE[derivePhase(group, now)] === kind)
 
+  // The finished rounds, newest first
+  const finishedRounds = roundsOf('finished').toReversed()
+
   // The parts of the list, the ones with no rounds left out: the rounds taking entries and the ones to come,
-  // in the order they open, then the finished ones, newest first
+  // in the order they open, then the finished ones, with what they left behind said under their heading
   const parts: RoundListPart[] = [
-    { heading: t('scheduledRoundsHeading'), rounds: roundsOf('scheduled') },
-    { heading: t('finishedRoundsHeading'), rounds: roundsOf('finished').toReversed() },
+    { heading: t('scheduledRoundsHeading'), lead: null, rounds: roundsOf('scheduled') },
+    {
+      heading: t('finishedRoundsHeading'),
+      lead: <FinishedRoundsTotals groups={finishedRounds} startYear={shownYear.startYear} />,
+      rounds: finishedRounds,
+    },
   ].filter((part) => part.rounds.length > 0)
 
   /**
@@ -195,6 +206,9 @@ export function RoundList({
             <SchoolYearMenu years={years} shownYear={shownYear} onPick={pickYear} />
           )}
         </div>
+
+        {/* What stands under the heading */}
+        {part.lead}
 
         {/* The rounds, each over its own rule, and the part's closing rule unless a card closes it */}
         <div

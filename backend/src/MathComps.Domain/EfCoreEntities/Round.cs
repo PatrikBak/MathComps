@@ -49,6 +49,16 @@ public class Round
     public DateTimeOffset? VisibleSince { get; set; }
 
     /// <summary>
+    /// The instant the archive starts showing this round's solutions, or null when they show with its problems. Until
+    /// it passes, the archive serves the problems with their statements alone.
+    /// </summary>
+    /// <remarks>
+    /// It governs the archive alone. A round the site hosts shows its solutions by its group's rules, and the
+    /// examiner reads a solution all along.
+    /// </remarks>
+    public DateTimeOffset? SolutionsVisibleSince { get; set; }
+
+    /// <summary>
     /// Foreign key to the hosted group this round runs in, or null for a round the site did not host.
     /// </summary>
     public Guid? HostedGroupId { get; set; }
