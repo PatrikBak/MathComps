@@ -97,6 +97,8 @@ export type SimilarProblem = {
 
 /** One problem in the archive, in full. */
 export type Problem = {
+  /** The problem's id. */
+  id: string
   /** URL-safe identifier, unique across the archive. */
   slug: string
   /**
@@ -109,6 +111,8 @@ export type Problem = {
    * translation, and in the original otherwise; null for a problem with no solution text.
    */
   solutionMarkdown: string | null
+  /** Whether a student can argue it with Mathilda. */
+  isArguable: boolean
   /** Where it comes from. */
   source: ProblemSource
   /** What it is about, and how it is solved. */

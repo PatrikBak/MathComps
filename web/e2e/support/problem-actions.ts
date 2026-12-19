@@ -19,6 +19,10 @@ import { BACKEND_ORIGIN, refuse, SEARCH_PATH } from './backend-routes'
  * How a problem served here differs from the one the fixture carries.
  */
 export type ProblemTraits = {
+  /** The problem's id. */
+  id?: string
+  /** Whether a student can argue it with Mathilda. */
+  isArguable?: boolean
   /** Whether the reader has liked it. */
   liked?: boolean
   /** Whether the reader has marked it. */
