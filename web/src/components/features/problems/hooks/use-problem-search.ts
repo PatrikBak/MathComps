@@ -22,7 +22,7 @@ import type { QueryUiState } from '@/lib/query-ui-state'
 
 import { ACTIVE_FILTERS_CONSTANTS } from '../constants/filter-constants'
 import { SEARCH_TIMING } from '../constants/timing-constants'
-import { getProblemsPageUrl, hasProblemId } from '../services/problem-routes'
+import { getProblemsPageUrl, hasProblemId, PROBLEM_ID_PARAM } from '../services/problem-routes'
 import type { FilterOptionsWithCounts, SearchFiltersState } from '../types/problem-library-types'
 import { buildCompetitionTree } from '../utils/competition-tree'
 import { countActiveFilters } from '../utils/filter-validation'
@@ -142,7 +142,7 @@ export const useProblemSearch = (): UseProblemSearchReturn => {
   const [, startTransition] = useTransition()
 
   // The problem the URL singles out, null while the library is being browsed
-  const problemId = hasProblemId(searchParams) ? searchParams.get('id') : null
+  const problemId = hasProblemId(searchParams) ? searchParams.get(PROBLEM_ID_PARAM) : null
 
   // Who is signed in, and whether that is settled yet
   const { userId, isLoaded: isUserDataLoaded } = useAuth()

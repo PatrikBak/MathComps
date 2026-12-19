@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 
 import { ROUTES } from '@/i18n/i18n'
 
+import { PROBLEM_ID_PARAM } from '../services/problem-routes'
+
 /**
  * Hook for copying problem permalinks to the clipboard.
  *
@@ -23,7 +25,7 @@ export const useProblemPermalink = () => {
   return useCallback(
     (slug: string) => {
       // Generate locale-aware permalink with query param
-      const url = `${window.location.origin}/${locale}${ROUTES.PROBLEMS}?id=${slug}`
+      const url = `${window.location.origin}/${locale}${ROUTES.PROBLEMS}?${PROBLEM_ID_PARAM}=${slug}`
 
       // Copy to clipboard and show toast
       clipboard.copy(url)
