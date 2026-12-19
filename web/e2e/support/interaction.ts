@@ -407,6 +407,21 @@ export async function scrollWindowTo(page: Page, top: number): Promise<void> {
 }
 
 /**
+ * Scrolls the window to the very end of the page and waits until the page has settled there.
+ *
+ * @param page - The page.
+ */
+export async function scrollWindowToEnd(page: Page): Promise<void> {
+  // Jumped to the end, since the site otherwise scrolls smoothly
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+  )
+
+  // Settled there
+  await twoFramesLater(page)
+}
+
+/**
  * Waits until the page is two frames on, by which time it has painted whatever the last step set off.
  *
  * @param page - The page.
