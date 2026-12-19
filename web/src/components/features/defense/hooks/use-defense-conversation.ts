@@ -267,8 +267,10 @@ export function useDefenseConversation({
     <Outcome>(
       run: (services: DefenseConversationServices) => Promise<Outcome>
     ): Promise<Outcome | typeof NOT_READY_OUTCOME> => {
-      // A not-ready client has no services to run against
+      // The services the action runs against, absent while the client is not ready
       const services = buildServices()
+
+      // A not-ready client has no services to run against
       if (services === null) {
         return Promise.resolve(NOT_READY_OUTCOME)
       }
