@@ -2203,6 +2203,10 @@ namespace MathComps.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("season_id");
 
+                    b.Property<DateTimeOffset?>("SolutionsVisibleSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("solutions_visible_since");
+
                     b.Property<DateTimeOffset?>("VisibleSince")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("visible_since");
