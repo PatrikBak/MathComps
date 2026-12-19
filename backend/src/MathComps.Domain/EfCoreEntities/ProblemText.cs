@@ -53,22 +53,10 @@ public class ProblemText
     public required DocumentType DocumentType { get; set; }
 
     /// <summary>
-    /// The raw text content (TeX/markup) from the original source. Potentially large, stored as TEXT.
+    /// The text content as Markdown+TeX.
     /// </summary>
     [Column(TypeName = "text")]
-    public string? RawText { get; set; }
-
-    /// <summary>
-    /// Parsed text as a JSON string (optional).
-    /// </summary>
-    [Column(TypeName = "jsonb")]
-    public string? ParsedText { get; set; }
-
-    /// <summary>
-    /// The text content rendered to Markdown+TeX. Null on rows not yet migrated from the JSON AST.
-    /// </summary>
-    [Column(TypeName = "text")]
-    public string? MarkdownText { get; set; }
+    public required string MarkdownText { get; set; }
 
     /// <summary>
     /// The language of this text.

@@ -246,9 +246,7 @@ public class BoardFinalizationServicePostgresTests(PostgresContainerFixture fixt
                 .Where(text => text.ProblemId == Proposals[4]
                     && text.DocumentType == DocumentType.Solution
                     && text.Language == Language.CS)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(text => text.MarkdownText, " ")
-                    .SetProperty(text => text.RawText, (string?)null)));
+                .ExecuteUpdateAsync(setters => setters.SetProperty(text => text.MarkdownText, " ")));
 
         // Refused like a missing one
         await Assert.ThrowsAsync<SelectionProblemIncompleteException>(

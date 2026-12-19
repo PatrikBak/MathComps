@@ -668,8 +668,8 @@ public class DraftImportService(
         DocumentType documentType,
         DraftTextContent text,
         string markdown) =>
-        // Markdown-native imports store only MarkdownText — there's no TeX original, so RawText stays null. A document
-        // a problem keeps once is its original in whichever language file it came from.
+        // Add the text as a new row. A document a problem keeps once is its original in whichever language
+        // file it came from.
         context.ProblemTexts.Add(new ProblemText
         {
             ProblemId = problemId,

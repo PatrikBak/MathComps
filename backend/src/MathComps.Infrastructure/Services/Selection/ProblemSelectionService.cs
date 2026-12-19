@@ -31,10 +31,8 @@ public sealed class ProblemSelectionService(
     /// </summary>
     /// <param name="DocumentType"><inheritdoc cref="ProblemText.DocumentType" path="/summary"/></param>
     /// <param name="Language"><inheritdoc cref="ProblemText.Language" path="/summary"/></param>
-    /// <param name="Body">
-    /// The text as markdown, the raw source standing in on a row that carries none; null on a row holding neither.
-    /// </param>
-    private sealed record ProblemBody(DocumentType DocumentType, Language Language, string? Body);
+    /// <param name="Body"><inheritdoc cref="ProblemText.MarkdownText" path="/summary"/></param>
+    private sealed record ProblemBody(DocumentType DocumentType, Language Language, string Body);
 
     /// <inheritdoc/>
     public async Task<SelectionDto> GetSelectionAsync(
@@ -109,8 +107,7 @@ public sealed class ProblemSelectionService(
                 CompetitionPath = proposal.Problem.Round.Competition.Path,
                 IsHosted = proposal.Problem.Round.HostedGroupId != null,
                 Texts = proposal.Problem.Texts
-                    .Select(text => new ProblemBody(
-                        text.DocumentType, text.Language, text.MarkdownText ?? text.RawText))
+                    .Select(text => new ProblemBody(text.DocumentType, text.Language, text.MarkdownText))
                     .ToList(),
                 OriginalLanguage = proposal.Problem.Texts
                     .Where(text => text.DocumentType == DocumentType.Statement && text.IsOriginal)
@@ -164,7 +161,7 @@ public sealed class ProblemSelectionService(
                 defense.DefenseSession.CreatedAt,
                 defense.DefenseSession.Turns.Count,
                 !defense.Problem.Texts.Any(text => text.DocumentType == DocumentType.Statement
-                    && (text.MarkdownText ?? text.RawText) == defense.DefenseSession.ProblemStatement)))
+                    && text.MarkdownText == defense.DefenseSession.ProblemStatement)))
             .ToListAsync(cancellationToken);
 
         // Every board of the organization with its papers, each paper's category and slot rows, oldest first.
@@ -326,8 +323,8 @@ public sealed class ProblemSelectionService(
         // One entry per language the problem has a statement in
         bodies
             .SelectMany<ProblemBody, KeyValuePair<Language, ProposalTextDto>>(body =>
-                // Only a statement carrying a body gives its language an entry
-                body is { DocumentType: DocumentType.Statement, Body: { } statement }
+                // Only a statement gives its language an entry
+                body is { DocumentType: DocumentType.Statement, Body: var statement }
                     // The entry, with the solution and hints in the statement's language
                     ?
                     [
