@@ -19,7 +19,8 @@ public abstract record DefenseTarget;
 public sealed record HandoutEnvironmentTarget(string HandoutContentId, string EnvironmentId) : DefenseTarget;
 
 /// <summary>
-/// The archive problem a defense is held against. One id is enough, a problem belonging to exactly one round.
+/// The problem a defense is held against, wherever in the taxonomy it hangs. One id is enough, a problem belonging
+/// to exactly one round.
 /// </summary>
 /// <param name="ProblemId">The problem's identifier.</param>
 public sealed record ProblemTarget(Guid ProblemId) : DefenseTarget;

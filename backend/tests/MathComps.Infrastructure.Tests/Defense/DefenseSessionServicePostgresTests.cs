@@ -148,6 +148,11 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
     private readonly Guid _proposedProblemId = Guid.CreateVersion7();
 
     /// <summary>
+    /// A problem of the archive with hints and a solution, in a round no group runs.
+    /// </summary>
+    private readonly Guid _archiveProblemId = Guid.CreateVersion7();
+
+    /// <summary>
     /// The private store the photos' files are kept in, holding a file for every drawing a test keeps.
     /// </summary>
     private readonly FakePrivateObjectStore _store = new();
@@ -346,6 +351,33 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
             Title = "Proposal 21",
             Area = ProposalArea.Algebra,
         });
+
+        // The root an archive competition hangs off.
+        CompetitionTreeSeed.Root(context, "imo", 1);
+
+        // An archive round, open and run by no group.
+        var archiveRoundId = Guid.CreateVersion7();
+        context.Rounds.Add(new Round
+        {
+            Id = archiveRoundId,
+            CompetitionId = CompetitionTreeSeed.Chain(context, "imo").Id,
+            SeasonId = season.Id,
+            Date = new DateOnly(2026, 7, 1),
+        });
+
+        // Its problem, the one the archive conversations argue, with the solution and hints that open it to anybody.
+        context.Problems.Add(new Problem
+        {
+            Id = _archiveProblemId,
+            RoundId = archiveRoundId,
+            Number = 3,
+            Slug = "imo-2026-3",
+        });
+
+        // Its solution and hints.
+        context.ProblemTexts.AddRange(
+            SelectionSeed.NewText(_archiveProblemId, DocumentType.Solution, Language.EN, 1),
+            SelectionSeed.NewText(_archiveProblemId, DocumentType.Hints, Language.EN, 1));
 
         // Commit the seed.
         await context.SaveChangesAsync();
@@ -754,7 +786,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         Assert.Equal([competition.Id, handout.Id], sessions.Select(session => session.Id));
 
         // The competition one names a problem rather than a handout environment
-        var target = Assert.IsType<NamedProblemTarget>(sessions[0].Target);
+        var target = Assert.IsType<NamedCompetitionTarget>(sessions[0].Target);
 
         // Carrying what addresses the problem
         Assert.Equal(_problemId, target.ProblemId);
@@ -784,6 +816,46 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
     });
 
     /// <summary>
+    /// A conversation about an archive problem is listed beside a competition one and named apart from it: by the
+    /// problem's archive slug and where it comes from, with no competition of the site's to address.
+    /// </summary>
+    [Fact]
+    public Task ListAll_names_an_archive_conversation_apart_from_a_competition_one() => RunTestAsync(async service =>
+    {
+        // The owner's conversation about an archive problem with hints
+        var archive = await service.StartAsync(_ownerId, ProblemRequest(_archiveProblemId, "my defense"));
+
+        // And one about the hosted problem the seeded entry lets them argue
+        var competition = await service.StartAsync(_ownerId, ProblemRequest(_problemId, "my defense"));
+
+        // Listing the owner's conversations
+        var sessions = await service.ListAllAsync(_ownerId, Language.EN);
+
+        // Which holds both, the later one first
+        Assert.Equal([competition.Id, archive.Id], sessions.Select(session => session.Id));
+
+        // The competition one is still named by its competition
+        Assert.IsType<NamedCompetitionTarget>(sessions[0].Target);
+
+        // The archive one is named as the archive's
+        var target = Assert.IsType<NamedArchiveTarget>(sessions[1].Target);
+
+        // Carrying what addresses the problem
+        Assert.Equal(_archiveProblemId, target.ProblemId);
+        Assert.Equal("imo-2026-3", target.Slug);
+
+        // Named as the competition that set it, in the language asked for
+        Assert.Equal(["IMO"], target.Source.Competition.Select(node => node.DisplayName));
+
+        // Along with the season's own year and the problem's place in the competition
+        Assert.Equal(2026, target.Source.StartYear);
+        Assert.Equal(3, target.Source.Number);
+
+        // And nobody grades it, there being no round anybody entered
+        Assert.False(sessions[1].IsGraded);
+    });
+
+    /// <summary>
     /// A conversation about a proposal is listed beside the competition ones, named by the number and the working
     /// name the reviewers quote it by, since no competition has set it.
     /// </summary>
@@ -806,7 +878,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         Assert.Equal([competition.Id, proposal.Id], sessions.Select(session => session.Id));
 
         // The competition one is still named by its competition
-        Assert.IsType<NamedProblemTarget>(sessions[0].Target);
+        Assert.IsType<NamedCompetitionTarget>(sessions[0].Target);
 
         // And the proposal one by the proposal filing its problem
         Assert.Equal(
@@ -847,7 +919,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var sessions = await service.ListAllAsync(_ownerId, Language.EN);
 
         // Which names the problem by its competition rather than by the proposal
-        Assert.IsType<NamedProblemTarget>(Assert.Single(sessions).Target);
+        Assert.IsType<NamedCompetitionTarget>(Assert.Single(sessions).Target);
     });
 
     /// <summary>
@@ -1512,7 +1584,7 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
         var listed = Assert.Single(await service.ListAllAsync(_ownerId, Language.EN));
 
         // Which names the problem by its competition now
-        var target = Assert.IsType<NamedProblemTarget>(listed.Target);
+        var target = Assert.IsType<NamedCompetitionTarget>(listed.Target);
         Assert.Equal(_proposedProblemId, target.ProblemId);
 
         // And still reports it as nobody's to grade

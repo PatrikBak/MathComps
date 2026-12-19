@@ -6,7 +6,7 @@ namespace MathComps.Infrastructure.Tests.ConversationReview;
 
 /// <summary>
 /// The conversations notes are written about: one shaped like a real conversation with a reply to write against, a
-/// second whose reply a note about the first may not reach, one with nothing behind it, one against an archive
+/// second whose reply a note about the first may not reach, one with nothing behind it, one against a competition
 /// problem and one against a proposal.
 /// </summary>
 public static class ReviewNoteSeed
@@ -42,10 +42,10 @@ public static class ReviewNoteSeed
     public static readonly Guid UntargetedSessionId = Guid.Parse("00000000-0000-0000-0000-0000000000a3");
 
     /// <summary>
-    /// A conversation held against an archive problem, which the feed names from the taxonomy rather than from
+    /// A conversation held against a competition problem, which the feed names from the taxonomy rather than from
     /// handout content.
     /// </summary>
-    public static readonly Guid ArchiveSessionId = Guid.Parse("00000000-0000-0000-0000-0000000000a4");
+    public static readonly Guid CompetitionSessionId = Guid.Parse("00000000-0000-0000-0000-0000000000a4");
 
     /// <summary>
     /// A conversation held against a proposal, which the feed names by the proposal rather than by a competition.
@@ -53,19 +53,19 @@ public static class ReviewNoteSeed
     public static readonly Guid ProposalSessionId = Guid.Parse("00000000-0000-0000-0000-0000000000a5");
 
     /// <summary>
-    /// The archive problem that conversation was held against.
+    /// The problem that conversation was held against.
     /// </summary>
-    private static readonly Guid _archiveProblemId = Guid.Parse("00000000-0000-0000-0000-0000000000d1");
+    private static readonly Guid _competitionProblemId = Guid.Parse("00000000-0000-0000-0000-0000000000d1");
 
     /// <summary>
     /// How the archive addresses that problem.
     /// </summary>
-    public const string ArchiveProblemSlug = "76-mathcomps-advanced-september-2";
+    public const string CompetitionProblemSlug = "76-mathcomps-advanced-september-2";
 
     /// <summary>
     /// The competition it was set in, which has to be one the taxonomy knows for its names to resolve.
     /// </summary>
-    private const string ArchiveCompetitionPath = "mathcomps-advanced-september";
+    private const string HostedCompetitionPath = "mathcomps-advanced-september";
 
     /// <summary>
     /// The reply the notes are written against.
@@ -102,7 +102,7 @@ public static class ReviewNoteSeed
         context.HandoutEnvironments.Add(
             new HandoutEnvironment { Id = environmentId, HandoutId = handoutId, ContentId = "problem-one" });
 
-        // The competition an archive problem was set in, and the season it ran in.
+        // The competition a problem was set in, and the season it ran in.
         var competitionId = Guid.CreateVersion7();
         var season = new Season { Id = Guid.CreateVersion7(), StartYear = 2026, EditionNumber = 76 };
         var roundId = Guid.CreateVersion7();
@@ -110,26 +110,34 @@ public static class ReviewNoteSeed
         {
             Id = competitionId,
             Slug = "1",
-            Path = ArchiveCompetitionPath,
-            SortPath = ArchiveCompetitionPath,
+            Path = HostedCompetitionPath,
+            SortPath = HostedCompetitionPath,
             SortOrder = 1,
         });
         context.Seasons.Add(season);
+
+        // The group the site ran the round in, which makes its problem a hosted competition's.
+        var group = HostedSeed.NewGroup(
+            context, "september", opensAt: new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+            closesAt: new DateTimeOffset(2026, 9, 28, 0, 0, 0, TimeSpan.Zero));
+
+        // The round itself.
         context.Rounds.Add(new Round
         {
             Id = roundId,
             CompetitionId = competitionId,
             SeasonId = season.Id,
             Date = new DateOnly(2026, 9, 28),
+            HostedGroupId = group.Id,
         });
 
         // And the problem itself, which the feed names by where it comes from.
         context.Problems.Add(new Problem
         {
-            Id = _archiveProblemId,
+            Id = _competitionProblemId,
             RoundId = roundId,
             Number = 2,
-            Slug = ArchiveProblemSlug,
+            Slug = CompetitionProblemSlug,
         });
 
         // A problem parked among the proposals, quoted by a number its own row doesn't share.
@@ -141,7 +149,7 @@ public static class ReviewNoteSeed
             NewSession(SessionId),
             NewSession(_otherSessionId),
             NewSession(UntargetedSessionId),
-            NewSession(ArchiveSessionId, DefenseTargetKind.Problem),
+            NewSession(CompetitionSessionId, DefenseTargetKind.Problem),
             NewSession(ProposalSessionId, DefenseTargetKind.Problem));
 
         // The turns of the conversation under test.
@@ -168,9 +176,9 @@ public static class ReviewNoteSeed
                 HandoutEnvironmentId = environmentId,
             });
 
-        // The problems the archive conversation and the proposal one were held against.
+        // The problems the competition conversation and the proposal one were held against.
         context.ProblemDefenses.AddRange(
-            new ProblemDefense { DefenseSessionId = ArchiveSessionId, ProblemId = _archiveProblemId },
+            new ProblemDefense { DefenseSessionId = CompetitionSessionId, ProblemId = _competitionProblemId },
             new ProblemDefense { DefenseSessionId = ProposalSessionId, ProblemId = proposedProblemId });
 
         // Commit the seed.

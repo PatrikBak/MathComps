@@ -37,12 +37,12 @@ public class DefensePhotoHandoffServicePostgresTests(PostgresContainerFixture fi
     private static readonly Guid _otherId = Guid.Parse("00000000-0000-0000-0000-000000000002");
 
     /// <summary>
-    /// The seeded archive problem's id.
+    /// The seeded competition problem's id.
     /// </summary>
     private static readonly Guid _problemId = Guid.Parse("00000000-0000-0000-0000-0000000000a1");
 
     /// <summary>
-    /// The archive problem as a defense names it.
+    /// The competition problem as a defense names it.
     /// </summary>
     private static readonly ProblemTarget _problem = new(_problemId);
 
@@ -146,7 +146,7 @@ public class DefensePhotoHandoffServicePostgresTests(PostgresContainerFixture fi
             new User { Id = _ownerId, ExternalId = "ext-owner", Username = "Owner" },
             new User { Id = _otherId, ExternalId = "ext-other", Username = "Other" });
 
-        // One archive problem, which a code can point at as well as a handout, built from its season up.
+        // One competition problem, which a code can point at as well as a handout, built from its season up.
 
         // The season the round sits in.
         var season = new Season { Id = Guid.NewGuid(), StartYear = 2026, EditionNumber = 76 };
@@ -155,6 +155,11 @@ public class DefensePhotoHandoffServicePostgresTests(PostgresContainerFixture fi
         // The root the competition node hangs off.
         CompetitionTreeSeed.Root(context, "mathcomps", 100);
 
+        // The group the site ran the round in, which makes the problem a hosted competition's.
+        var group = HostedSeed.NewGroup(
+            context, "september", opensAt: new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+            closesAt: new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero));
+
         // The round the problem was set in.
         var round = new Round
         {
@@ -162,6 +167,7 @@ public class DefensePhotoHandoffServicePostgresTests(PostgresContainerFixture fi
             CompetitionId = CompetitionTreeSeed.Chain(context, "mathcomps-advanced-september").Id,
             SeasonId = season.Id,
             Date = new DateOnly(2026, 10, 1),
+            HostedGroupId = group.Id,
         };
         context.Rounds.Add(round);
 
@@ -200,7 +206,7 @@ public class DefensePhotoHandoffServicePostgresTests(PostgresContainerFixture fi
 
     /// <summary>
     /// Asking again hands back the code the student already has, so the QR their phone scanned keeps working, and
-    /// moves it to the new problem, from a handout environment to an archive problem without keeping both.
+    /// moves it to the new problem, from a handout environment to a competition problem without keeping both.
     /// </summary>
     [Fact]
     public Task A_second_point_hands_back_the_live_code_moved_to_the_new_problem() =>
@@ -224,7 +230,7 @@ public class DefensePhotoHandoffServicePostgresTests(PostgresContainerFixture fi
         var check = await service.CheckAsync(second.Code, Language.EN);
 
         // The problem
-        Assert.Equal(_problemId, Assert.IsType<NamedProblemTarget>(check.Target).ProblemId);
+        Assert.Equal(_problemId, Assert.IsType<NamedCompetitionTarget>(check.Target).ProblemId);
 
         // And the handoff holds the problem alone
         await QueryAsync(async context =>
@@ -386,7 +392,7 @@ public class DefensePhotoHandoffServicePostgresTests(PostgresContainerFixture fi
         var sent = await SendAsync(service, code.Code);
 
         // The send says the page went to the problem
-        Assert.Equal(_problemId, Assert.IsType<NamedProblemTarget>(sent.Target).ProblemId);
+        Assert.Equal(_problemId, Assert.IsType<NamedCompetitionTarget>(sent.Target).ProblemId);
 
         // Nothing waits under the handout
         Assert.Empty((await service.TakeAsync(_ownerId, _handout)).Pages);

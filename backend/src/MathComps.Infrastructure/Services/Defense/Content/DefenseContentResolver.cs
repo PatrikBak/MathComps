@@ -8,7 +8,7 @@ namespace MathComps.Infrastructure.Services.Defense.Content;
 /// which kind it was given and hands the lookup to the resolver that knows that source.
 /// </summary>
 /// <param name="handoutResolver">Resolves handout environments.</param>
-/// <param name="problemResolver">Resolves archive problems.</param>
+/// <param name="problemResolver">Resolves problems from the taxonomy.</param>
 public sealed class DefenseContentResolver(
     IDefenseContentResolver<HandoutEnvironmentTarget> handoutResolver,
     IDefenseContentResolver<ProblemTarget> problemResolver)

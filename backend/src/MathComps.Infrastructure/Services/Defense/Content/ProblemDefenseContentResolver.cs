@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 namespace MathComps.Infrastructure.Services.Defense.Content;
 
 /// <summary>
-/// An <see cref="IDefenseContentResolver{TTarget}"/> for archive problems, reading a problem's texts straight from the
-/// database. Nothing is cached: a problem is read once per conversation opened, and an embargoed one must never be
-/// served from a cache that outlives an edit made while its competition is still running.
+/// An <see cref="IDefenseContentResolver{TTarget}"/> for problems from the taxonomy, reading a problem's texts
+/// straight from the database. Nothing is cached: a problem is read once per conversation opened, and an embargoed one
+/// must never be served from a cache that outlives an edit made while its competition is still running.
 /// </summary>
 /// <remarks>
 /// A problem resolves to content only in a language holding both its statement and its solution: the student's

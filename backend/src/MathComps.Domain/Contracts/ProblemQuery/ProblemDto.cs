@@ -6,6 +6,7 @@ namespace MathComps.Domain.Contracts.ProblemQuery;
 /// <summary>
 /// A single problem presented to the UI.
 /// </summary>
+/// <param name="Id">The problem's stable identifier.</param>
 /// <param name="Slug">URL-safe unique identifier for the problem.</param>
 /// <param name="StatementMarkdown">Problem statement as a Markdown+TeX string, in the requested language
 /// where a translation exists and in the original otherwise.</param>
@@ -21,7 +22,9 @@ namespace MathComps.Domain.Contracts.ProblemQuery;
 /// <param name="LikeCount">Total number of likes for this problem.</param>
 /// <param name="CommentCount">Total number of comments for this problem.</param>
 /// <param name="ListContentIds">Content IDs of the user's lists that contain this problem. Empty for anonymous users.</param>
+/// <param name="IsArguable">Whether a student may argue the problem with the examiner.</param>
 public record ProblemDto(
+    Guid Id,
     string Slug,
     string StatementMarkdown,
     string? SolutionMarkdown,
@@ -33,5 +36,6 @@ public record ProblemDto(
     bool Marked,
     int LikeCount,
     int CommentCount,
-    ImmutableList<string> ListContentIds
+    ImmutableList<string> ListContentIds,
+    bool IsArguable
 );

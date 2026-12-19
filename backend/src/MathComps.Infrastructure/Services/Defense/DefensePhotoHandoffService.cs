@@ -257,7 +257,8 @@ public class DefensePhotoHandoffService(
                     handoff.Problem!.Number,
                     handoff.Problem!.Round.Competition.Path,
                     handoff.Problem!.Round.Season.EditionNumber,
-                    handoff.Problem!.Round.Season.StartYear)))
+                    handoff.Problem!.Round.Season.StartYear,
+                    handoff.Problem!.Round.HostedGroupId)))
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new DefensePhotoHandoffNotFoundException();
 

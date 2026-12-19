@@ -92,6 +92,9 @@ public class ProblemFilterService(
         // Get total count
         var totalCount = await filteredQuery.CountAsync();
 
+        // Every problem a student may argue with the examiner, judged at this request's instant
+        var arguableProblems = dbContext.Problems.WhereArguableInArchive(now);
+
         // The filtered problems, each shaped into its DTO
         var dtoQuery = filteredQuery
             // Apply consistent sorting for predictable pagination results
@@ -122,6 +125,9 @@ public class ProblemFilterService(
             })
             // Build the DTO from it
             .Select(data => new ProblemDto(
+                // What identifies the problem
+                data.problem.Id,
+
                 // How the problem is addressed
                 data.problem.Slug,
 
@@ -221,7 +227,10 @@ public class ProblemFilterService(
                         .Where(item => item.List.UserId == userId)
                         .Select(item => item.List.ContentId)
                         .ToImmutableList()
-                    : ImmutableList<string>.Empty
+                    : ImmutableList<string>.Empty,
+
+                // IsArguable
+                arguableProblems.Any(arguable => arguable.Id == data.problem.Id)
             ));
 
         // Retrieve the current page of DTOs

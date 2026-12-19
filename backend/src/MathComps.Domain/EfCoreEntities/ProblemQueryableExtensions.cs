@@ -53,6 +53,25 @@ public static class ProblemQueryableExtensions
             && (problem.Round.VisibleSince == null || problem.Round.VisibleSince <= asOf))
         // And nothing parked among the proposals
         .Where(_isOutsideProposals);
+
+    /// <summary>
+    /// Narrows to the archive problems a student may argue with the examiner: those the archive serves
+    /// (<see cref="WhereArchiveServes"/>) whose author wrote them a hint ladder, in any language, and that hold a
+    /// solution in their original language. The ladder is what turns a problem on, so a problem gains the examiner
+    /// the moment its hints land, and loses it with them. The examiner falls back on the original language wherever
+    /// the student's lacks a solution, so a solution there opens the problem in every language.
+    /// </summary>
+    /// <param name="source">The source queryable of problems.</param>
+    /// <param name="asOf">The instant to judge each round's visibility at.</param>
+    /// <returns>The queryable narrowed to the problems a student may argue at that instant.</returns>
+    public static IQueryable<Problem> WhereArguableInArchive(this IQueryable<Problem> source, DateTimeOffset asOf) =>
+        source
+            // Problems the archive serves at that instant
+            .WhereArchiveServes(asOf)
+            // That carry the author's hints
+            .Where(problem => problem.Texts.Any(text => text.DocumentType == DocumentType.Hints))
+            // And a solution in the language each was first written in
+            .Where(problem => problem.Texts.Any(text => text.IsOriginal && text.DocumentType == DocumentType.Solution));
 }
 
 

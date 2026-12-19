@@ -17,7 +17,7 @@ namespace MathComps.Domain.Contracts.Admin;
 /// <paramref name="HandoutContentId"/>, since an environment's id is unique only within its own handout.
 /// </param>
 /// <param name="ProblemSlug">
-/// Which archive problem's conversations to show, or null for every problem's. Exclusive with
+/// Which problem's conversations to show, or null for every problem's. Exclusive with
 /// <paramref name="HandoutContentId"/>: a conversation is held against one or the other.
 /// </param>
 /// <param name="WithinDays">

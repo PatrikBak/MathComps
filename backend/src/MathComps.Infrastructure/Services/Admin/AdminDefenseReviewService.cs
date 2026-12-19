@@ -140,7 +140,8 @@ public class AdminDefenseReviewService(
                         session.ProblemTarget!.Problem.Number,
                         session.ProblemTarget!.Problem.Round.Competition.Path,
                         session.ProblemTarget!.Problem.Round.Season.EditionNumber,
-                        session.ProblemTarget!.Problem.Round.Season.StartYear),
+                        session.ProblemTarget!.Problem.Round.Season.StartYear,
+                        session.ProblemTarget!.Problem.Round.HostedGroupId),
                     new UserIdentityDto(
                         session.User.Id,
                         session.User.IsDeleted ? null : session.User.Username,
@@ -249,9 +250,9 @@ public class AdminDefenseReviewService(
             })
             .ToListAsync(cancellationToken);
 
-        // And every archive problem a conversation the reviewer reads was held against, carrying what naming it
-        // takes: nothing on the reader's side can name a competition still under embargo.
-        var archiveRows = await dbContext.ProblemDefenses
+        // And every problem from the taxonomy that a conversation the reviewer reads was held against, carrying
+        // what naming it takes: nothing on the reader's side can name a competition still under embargo.
+        var problemRows = await dbContext.ProblemDefenses
             .AsNoTracking()
             .Where(defense => reviewable.Any(session => session.Id == defense.DefenseSessionId))
             .GroupBy(defense => new
@@ -262,6 +263,7 @@ public class AdminDefenseReviewService(
                 CompetitionPath = defense.Problem.Round.Competition.Path,
                 defense.Problem.Round.Season.EditionNumber,
                 defense.Problem.Round.Season.StartYear,
+                defense.Problem.Round.HostedGroupId,
             })
             .Select(group => new
             {
@@ -273,7 +275,8 @@ public class AdminDefenseReviewService(
                     group.Key.Number,
                     group.Key.CompetitionPath,
                     group.Key.EditionNumber,
-                    group.Key.StartYear),
+                    group.Key.StartYear,
+                    group.Key.HostedGroupId),
                 ConversationCount = group.Count(),
             })
             .ToListAsync(cancellationToken);
@@ -292,19 +295,19 @@ public class AdminDefenseReviewService(
         // The taxonomy as it stands, which names the competitions the problems come from.
         var registry = await localization.ReadRegistryAsync(cancellationToken);
 
-        // The proposals among the archive problems.
+        // The proposals among the problems from the taxonomy.
         var proposals = await NamedDefenseTargets.LoadProposalsAsync(
-            dbContext, archiveRows.Select(row => row.Target), cancellationToken);
+            dbContext, problemRows.Select(row => row.Target), cancellationToken);
 
-        // The archive problems, each named where it comes from.
-        var archiveProblems = archiveRows
+        // The problems from the taxonomy, each named where it comes from.
+        var otherProblems = problemRows
             .Select(row => new AdminDefenseProblemOptionDto(
                 NamedDefenseTargets.Build(registry, language, row.Target, proposals), row.ConversationCount));
 
-        // Both kinds in one list, the busiest first, ties broken by whatever addresses the problem so that two
+        // Every kind in one list, the busiest first, ties broken by whatever addresses the problem so that two
         // with the same count keep one order between reads.
         var problems = handoutProblems
-            .Concat(archiveProblems)
+            .Concat(otherProblems)
             .OrderByDescending(option => option.ConversationCount)
             .ThenBy(option => NamedDefenseTargets.Key(option.Target), StringComparer.Ordinal)
             .ToList();
@@ -339,7 +342,7 @@ public class AdminDefenseReviewService(
         // How the student is graded on the target.
         var grading = target switch
         {
-            // An archive problem, graded where the student sat it under an entry somebody grades.
+            // A problem from the taxonomy, graded where the student sat it under an entry somebody grades.
             ProblemTarget problem =>
                 await ReadGradingAsync(dbContext, problem.ProblemId, userId, conversations, cancellationToken),
 
@@ -441,7 +444,7 @@ public class AdminDefenseReviewService(
             sessions = sessions.Where(session =>
                 session.EnvironmentTarget!.HandoutEnvironment.ContentId == environmentId);
 
-        // Or which archive problem, which one id addresses on its own.
+        // Or which problem from the taxonomy, which its slug addresses on its own.
         if (filter.ProblemSlug is { } problemSlug)
             sessions = sessions.Where(session => session.ProblemTarget!.Problem.Slug == problemSlug);
 
@@ -517,7 +520,7 @@ public class AdminDefenseReviewService(
     }
 
     /// <summary>
-    /// Reads how one student is graded on one archive problem.
+    /// Reads how one student is graded on one problem from the taxonomy.
     /// </summary>
     /// <param name="dbContext">The operation's database context.</param>
     /// <param name="problemId">The problem.</param>

@@ -168,7 +168,7 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
     /// <summary>The mails the site sends, and the record of each.</summary>
     public DbSet<OutgoingMail> OutgoingMails => Set<OutgoingMail>();
 
-    /// <summary>Links from a defense session to the archive problem it defends.</summary>
+    /// <summary>Links from a defense session to the problem it defends.</summary>
     public DbSet<ProblemDefense> ProblemDefenses => Set<ProblemDefense>();
 
     /// <summary>What students say about their own solutions, one claim per student per problem.</summary>
@@ -1982,7 +1982,7 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
              .HasForeignKey(handoff => handoff.HandoutEnvironmentId)
              .OnDelete(DeleteBehavior.Restrict);
 
-            // The archive problem photos go to now, restricted as a session's is.
+            // The problem photos go to now, restricted as a session's is.
             e.HasOne(handoff => handoff.Problem)
              .WithMany()
              .HasForeignKey(handoff => handoff.ProblemId)
@@ -1993,7 +1993,7 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
              .IsUnique()
              .HasDatabaseName("ux_defense_photo_handoff_code");
 
-            // Photos go to exactly one problem: a handout environment or an archive problem.
+            // Photos go to exactly one problem: a handout environment or one from the taxonomy.
             e.ToTable(t => t.HasCheckConstraint(
                 "ck_defense_photo_handoff_one_target",
                 "num_nonnulls(\"handout_environment_id\", \"problem_id\") = 1"));
@@ -2020,13 +2020,13 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
              .HasForeignKey(page => page.HandoutEnvironmentId)
              .OnDelete(DeleteBehavior.Cascade);
 
-            // The archive problem the page went to, restricted as a session's target is.
+            // The problem the page went to, restricted as a session's target is.
             e.HasOne(page => page.Problem)
              .WithMany()
              .HasForeignKey(page => page.ProblemId)
              .OnDelete(DeleteBehavior.Restrict);
 
-            // A page went to exactly one problem: a handout environment or an archive problem.
+            // A page went to exactly one problem: a handout environment or one from the taxonomy.
             e.ToTable(t => t.HasCheckConstraint(
                 "ck_defense_photo_handoff_page_one_target",
                 "num_nonnulls(\"handout_environment_id\", \"problem_id\") = 1"));

@@ -38,7 +38,7 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
         [OldestSessionId] = "oldest",
         [NewerSessionId] = "newer",
         [NewestSessionId] = "newest",
-        [ArchiveSessionId] = "competition",
+        [CompetitionSessionId] = "competition",
     };
 
     /// <summary>
@@ -54,7 +54,7 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
 
         // All four came back, yesterday's leading and the one from ten days ago last
         Assert.Equal(
-            [NewestSessionId, ArchiveSessionId, NewerSessionId, OldestSessionId],
+            [NewestSessionId, CompetitionSessionId, NewerSessionId, OldestSessionId],
             queue.Items.Select(conversation => conversation.Id));
 
         // Counted in the same unit the page is cut in
@@ -89,7 +89,7 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
 
             // The first page holds the two most recent, in order
             Assert.Equal(
-                [NewestSessionId, ArchiveSessionId],
+                [NewestSessionId, CompetitionSessionId],
                 first.Items.Select(conversation => conversation.Id));
 
             // The second carries on with the rest rather than repeating anything
@@ -576,7 +576,7 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
             var newestReply = NewTurn(
                 NewestSessionId, TranscriptRole.Examiner, "a last reply", 4, DateTimeOffset.UtcNow);
             var competitionReply = NewTurn(
-                ArchiveSessionId, TranscriptRole.Examiner, "follow the reference", 2, Now.AddDays(-3));
+                CompetitionSessionId, TranscriptRole.Examiner, "follow the reference", 2, Now.AddDays(-3));
 
             // Each added to its conversation
             context.DefenseTurns.AddRange(oldestReply, newerReply, newestReply, competitionReply);
@@ -619,9 +619,9 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
             // The competition one drifted out of the student's language, and its rewrite took over their route and
             // went out anyway once the revisions ran out, so its takeover sits on no draft that was sent back
             context.DefenseTurnAttempts.AddRange(
-                NewAttempt(ArchiveSessionId, competitionReply.Id, attemptIndex: 0, "a drifted draft",
+                NewAttempt(CompetitionSessionId, competitionReply.Id, attemptIndex: 0, "a drifted draft",
                     switchesLanguage: true),
-                NewAttempt(ArchiveSessionId, competitionReply.Id, attemptIndex: 1, "follow the reference",
+                NewAttempt(CompetitionSessionId, competitionReply.Id, attemptIndex: 1, "follow the reference",
                     takesOver: true));
 
             // Commit them
@@ -641,8 +641,8 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
                 new AdminDefenseQueueFilter(HandoutContentId: "no-such-handout"), 0, ""),
             ("two were held against the shared environment",
                 new AdminDefenseQueueFilter(EnvironmentId: "problem-one"), 2, "newer, oldest"),
-            ("the archive problem leaves the one held against it",
-                new AdminDefenseQueueFilter(ProblemSlug: ArchiveProblemSlug), 1, "competition"),
+            ("the competition problem leaves the one held against it",
+                new AdminDefenseQueueFilter(ProblemSlug: CompetitionProblemSlug), 1, "competition"),
             ("a problem nothing was held against leaves nothing",
                 new AdminDefenseQueueFilter(ProblemSlug: "no-such-problem"), 0, ""),
             ("one has been written about", new AdminDefenseQueueFilter(HasNotes: true), 1, "newest"),
@@ -694,22 +694,22 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
     });
 
     /// <summary>
-    /// A conversation held against an archive problem reaches the queue alongside the handout ones, named by the
+    /// A conversation held against a competition problem reaches the queue alongside the handout ones, named by the
     /// competition it was set in rather than by an id the reviewer's side has nothing to resolve.
     /// </summary>
     [Fact]
-    public Task An_archive_problem_reads_back_named_by_where_it_comes_from() => RunTestAsync(async service =>
+    public Task A_competition_problem_reads_back_named_by_where_it_comes_from() => RunTestAsync(async service =>
     {
         // The whole queue, which holds conversations of both kinds
         var queue = await service.GetQueueAsync(ReviewerId, new AdminDefenseQueueFilter(), 1, Language.EN);
 
-        // The competition one, which the queue carries as an archive problem rather than a handout one
+        // The competition one, which the queue carries as a competition problem rather than a handout one
         var conversation = Assert.Single(
-            queue.Items.Where(candidate => candidate.Id == ArchiveSessionId));
+            queue.Items.Where(candidate => candidate.Id == CompetitionSessionId));
 
         // Named by the problem's slug and where the problem comes from
-        var target = Assert.IsType<NamedProblemTarget>(conversation.Target);
-        Assert.Equal(ArchiveProblemSlug, target.Slug);
+        var target = Assert.IsType<NamedCompetitionTarget>(conversation.Target);
+        Assert.Equal(CompetitionProblemSlug, target.Slug);
 
         // Which is every competition down to the one that set it, each named in the language asked for
         Assert.Equal(
@@ -722,21 +722,21 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
     });
 
     /// <summary>
-    /// The queue narrows to one archive problem by its slug, which addresses it on its own.
+    /// The queue narrows to one competition problem by its slug, which addresses it on its own.
     /// </summary>
     [Fact]
     public Task The_queue_narrows_to_one_archive_problem() => RunTestAsync(async service =>
     {
         // Narrowed to the one problem out of the archive
         var queue = await service.GetQueueAsync(
-            ReviewerId, new AdminDefenseQueueFilter(ProblemSlug: ArchiveProblemSlug), 1, Language.EN);
+            ReviewerId, new AdminDefenseQueueFilter(ProblemSlug: CompetitionProblemSlug), 1, Language.EN);
 
         // Which leaves the one conversation held against it
-        Assert.Equal([ArchiveSessionId], queue.Items.Select(conversation => conversation.Id));
+        Assert.Equal([CompetitionSessionId], queue.Items.Select(conversation => conversation.Id));
     });
 
     /// <summary>
-    /// An archive problem is offered as a filter option beside the handout ones, so the facet reaches both kinds.
+    /// A competition problem is offered as a filter option beside the handout ones, so the facet reaches both kinds.
     /// </summary>
     [Fact]
     public Task Filter_options_name_the_archive_problem_too() => RunTestAsync(async service =>
@@ -744,13 +744,13 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
         // What the filters can be set to
         var options = await service.GetFilterOptionsAsync(ReviewerId, Language.EN);
 
-        // The archive problem among them, carrying the one conversation held against it
+        // The competition problem among them, carrying the one conversation held against it
         var option = Assert.Single(
-            options.Problems.Where(candidate => candidate.Target is NamedProblemTarget));
+            options.Problems.Where(candidate => candidate.Target is NamedCompetitionTarget));
         Assert.Equal(1, option.ConversationCount);
 
         // Named the same way the queue names it
-        Assert.Equal(ArchiveProblemSlug, Assert.IsType<NamedProblemTarget>(option.Target).Slug);
+        Assert.Equal(CompetitionProblemSlug, Assert.IsType<NamedCompetitionTarget>(option.Target).Slug);
     });
 
     /// <summary>
@@ -827,7 +827,7 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
     /// A conversation held against a proposal goes by the proposal wherever the review surface names it: its row in
     /// the queue, its option among the filters, and the conversation opened in full. Each of those reads the problem
     /// on its own, so one naming it right says nothing of the others. Its slug narrows the queue to it the way an
-    /// archive problem's does.
+    /// competition problem's does.
     /// </summary>
     [Fact]
     public Task A_proposals_conversation_goes_by_the_proposal() => RunTestAsync(async service =>

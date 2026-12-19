@@ -12,7 +12,7 @@ namespace MathComps.Infrastructure.Tests.ConversationReview;
 /// <summary>
 /// Integration tests for <see cref="ConversationReviewService"/> against a real PostgreSQL database: that a
 /// conversation reads back whole, with the drafts behind each reply, what its author said about it and its own notes
-/// alone, that its messages link the photos they went out with, that an archive problem is named by where it comes
+/// alone, that its messages link the photos they went out with, that a competition problem is named by where it comes
 /// from, and that a conversation that isn't there can't be read or marked.
 /// </summary>
 /// <param name="fixture">The shared PostgreSQL container fixture.</param>
@@ -326,15 +326,15 @@ public class ConversationReviewServicePostgresTests(PostgresContainerFixture fix
     /// own projection over the same columns, so the queue naming one is no evidence that the modal does.
     /// </summary>
     [Fact]
-    public Task The_detail_of_an_archive_conversation_names_where_its_problem_comes_from() =>
+    public Task The_detail_of_a_competition_conversation_names_where_its_problem_comes_from() =>
         RunTestAsync(async service =>
         {
             // The competition conversation, read in full
-            var detail = await service.GetDetailAsync(ReviewerId, ArchiveSessionId, Language.EN);
+            var detail = await service.GetDetailAsync(ReviewerId, CompetitionSessionId, Language.EN);
 
-            // Which names an archive problem rather than a handout one
-            var target = Assert.IsType<NamedProblemTarget>(detail.Target);
-            Assert.Equal(ArchiveProblemSlug, target.Slug);
+            // Which names a competition problem rather than a handout one
+            var target = Assert.IsType<NamedCompetitionTarget>(detail.Target);
+            Assert.Equal(CompetitionProblemSlug, target.Slug);
 
             // Which is every competition down to the one that set it, each named in the language asked for
             Assert.Equal(
