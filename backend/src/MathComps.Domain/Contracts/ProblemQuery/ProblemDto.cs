@@ -10,7 +10,8 @@ namespace MathComps.Domain.Contracts.ProblemQuery;
 /// <param name="StatementMarkdown">Problem statement as a Markdown+TeX string, in the requested language
 /// where a translation exists and in the original otherwise.</param>
 /// <param name="SolutionMarkdown">Problem solution as a Markdown+TeX string, in the requested language where a
-/// translation exists and in the original otherwise. Null when the problem has no solution in Markdown.</param>
+/// translation exists and in the original otherwise. Null when the problem has no solution in Markdown, or while its
+/// round holds its solutions back.</param>
 /// <param name="Source"><inheritdoc cref="ProblemSource" path="/summary"/></param>
 /// <param name="Tags">Associated tags with type categorization.</param>
 /// <param name="Authors">Associated authors.</param>

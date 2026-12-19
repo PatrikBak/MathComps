@@ -66,7 +66,8 @@ public class ProblemFilterService(
             var matchingProblemIds = await GetMatchingProblemIdsByTextSearchAsync(
                 dbContext,
                 parameters.SearchText,
-                parameters.SearchInSolution);
+                parameters.SearchInSolution,
+                now);
 
             // Narrow to the problems those ids name. The search reads the texts directly, so this intersection is
             // what keeps an embargoed problem out of a search that would otherwise have matched its statement.
@@ -109,11 +110,13 @@ public class ProblemFilterService(
                     .Select(text => text.MarkdownText!)
                     .First(),
 
-                // The Markdown solution in the reader's language, else the original, null when there is none
+                // The Markdown solution in the reader's language, else the original, null when there is none or
+                // while its round still holds its solutions back
                 Solution = problem.Texts.AsQueryable()
                     .Where(text =>
                         text.DocumentType == DocumentType.Solution &&
                         text.MarkdownText != null)
+                    .Where(ProblemText.ArchiveShows(now))
                     .OrderBy(ProblemText.ReadersLanguageThenOriginal(language))
                     .Select(text => text.MarkdownText)
                     .FirstOrDefault()
@@ -772,11 +775,13 @@ public class ProblemFilterService(
     /// <param name="dbContext">Database context for accessing problem texts</param>
     /// <param name="searchText">Text to search for (will be normalized for accent-insensitive matching)</param>
     /// <param name="searchInSolution">Whether to also search in solution texts or only statements</param>
+    /// <param name="asOf">The instant to judge whether each round shows its solutions at</param>
     /// <returns>List of distinct problem IDs that contain the search text</returns>
     private static async Task<List<Guid>> GetMatchingProblemIdsByTextSearchAsync(
         MathCompsDbContext dbContext,
         string searchText,
-        bool searchInSolution)
+        bool searchInSolution,
+        DateTimeOffset asOf)
     {
         // Extract and normalize the search term for accent-insensitive matching
         var normalizedSearchTerm = $"%{searchText.RemoveAccents()}%";
@@ -793,13 +798,14 @@ public class ProblemFilterService(
         // If solution search is enabled...
         if (searchInSolution)
         {
-            // We also want the problems that have the search term in their solution texts
+            // We also want the problems that have the search term in a solution the archive already shows
             textSearchQuery = textSearchQuery.Union(
                 dbContext.ProblemTexts
                     .Where(text =>
                         text.DocumentType == DocumentType.Solution &&
                         EF.Functions.ILike(
                             PostgresDbFunctions.Unaccent((text.MarkdownText ?? text.RawText)!), normalizedSearchTerm))
+                    .Where(ProblemText.ArchiveShows(asOf))
             );
         }
 

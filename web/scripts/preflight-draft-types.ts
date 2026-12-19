@@ -36,6 +36,11 @@ export type ManifestMeta = {
    */
   visibleSince: string | null
   /**
+   * The instant the archive starts showing the round's solutions, as an ISO-8601 timestamp carrying an explicit
+   * offset, or `null` when they show with its problems.
+   */
+  solutionsVisibleSince: string | null
+  /**
    * The slug of the organization whose pool the draft files its problems in, or `null` for a draft filing none.
    */
   organization: string | null

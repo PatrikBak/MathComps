@@ -104,7 +104,9 @@ public class ImportReportTests
         // Log the report for a Slovak draft of the csmo-a-iii 2024 round.
         ImportReport.Render(
             logger,
-            new ManifestMeta("csmo-a-iii", new ManifestSeason(2024), "2024-03-15", null, null, Language.SK),
+            new ManifestMeta(
+                "csmo-a-iii", new ManifestSeason(2024), "2024-03-15", VisibleSince: null, SolutionsVisibleSince: null,
+                Organization: null, Language.SK),
             result, dryRun: true);
 
         // What the report logged.

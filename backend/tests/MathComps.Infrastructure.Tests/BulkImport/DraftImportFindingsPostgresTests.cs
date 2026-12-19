@@ -582,12 +582,15 @@ public class DraftImportFindingsPostgresTests(PostgresContainerFixture fixture)
     {
         // A draft naming no embargo at all.
         var open = Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            PoolTarget(), SeededDate, visibleSince: null, [Pick(8, number: 14)], Path.GetTempPath(), dryRun: true));
+            PoolTarget(), new DraftRound(SeededDate, VisibleSince: null, SolutionsVisibleSince: null),
+            [Pick(8, number: 14)], Path.GetTempPath(), dryRun: true));
 
         // A draft naming a competition's closing instant.
         var moved = Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            PoolTarget(), SeededDate, new DateTimeOffset(2026, 10, 19, 22, 0, 0, TimeSpan.Zero), [Pick(8, number: 14)],
-            Path.GetTempPath(), dryRun: true));
+            PoolTarget(),
+            new DraftRound(
+                SeededDate, new DateTimeOffset(2026, 10, 19, 22, 0, 0, TimeSpan.Zero), SolutionsVisibleSince: null),
+            [Pick(8, number: 14)], Path.GetTempPath(), dryRun: true));
 
         // Both are refused.
         Assert.True(open.Findings.MovesProposalsEmbargo);
@@ -840,7 +843,8 @@ public class DraftImportFindingsPostgresTests(PostgresContainerFixture fixture)
         IDraftImportService service, DraftTarget target, params DraftProblemContent[] problems) =>
         // What the dry run found, going through the whole draft
         Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            target, SeededDate, HostedTaxonomy.ProposalsVisibleSince, problems, Path.GetTempPath(), dryRun: true))
+            target, new DraftRound(SeededDate, HostedTaxonomy.ProposalsVisibleSince, SolutionsVisibleSince: null),
+            problems, Path.GetTempPath(), dryRun: true))
             .Findings;
 
     /// <summary>
@@ -880,7 +884,8 @@ public class DraftImportFindingsPostgresTests(PostgresContainerFixture fixture)
         IDraftImportService service, DraftTarget target, DraftProblemContent problem, DateOnly? date = null) =>
         // What the dry run found, going through the whole draft
         Assert.IsType<DraftImportFinished>(await service.ImportAsync(
-            target, date ?? SeededDate, visibleSince: null, [problem], Path.GetTempPath(), dryRun: true))
+            target, new DraftRound(date ?? SeededDate, VisibleSince: null, SolutionsVisibleSince: null), [problem],
+            Path.GetTempPath(), dryRun: true))
             .Findings;
 
     /// <summary>
@@ -892,8 +897,8 @@ public class DraftImportFindingsPostgresTests(PostgresContainerFixture fixture)
     private static async Task<DraftImportStoppedAtOrphans> DryRunStoppedAsync(IDraftImportService service) =>
         // The dry run, which stopped at the orphans
         Assert.IsType<DraftImportStoppedAtOrphans>(await service.ImportAsync(
-            SeededTarget(), SeededDate, visibleSince: null, [Problem(1, Original(Language.SK))], Path.GetTempPath(),
-            dryRun: true));
+            SeededTarget(), new DraftRound(SeededDate, VisibleSince: null, SolutionsVisibleSince: null),
+            [Problem(1, Original(Language.SK))], Path.GetTempPath(), dryRun: true));
 
     /// <summary>
     /// Builds a draft problem from its order and text variants, carrying no images and (by default) a metadata
