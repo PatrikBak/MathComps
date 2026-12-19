@@ -49,17 +49,18 @@ function HandoutTargetLink({ target, emphasis }: HandoutTargetLinkProps) {
 
 /**
  * Which problem a conversation was held against, as its own row: a link for a handout problem, the plain line
- * for an archive one or a proposal.
+ * for a problem of the archive or a proposal.
  */
 export function DefenseTargetRef({ target, emphasis }: DefenseTargetRefProps) {
   // Point at the problem the way its kind is reached
   switch (target.kind) {
-    // The handout arm is the only one anything on the site can send the reader to
+    // A handout problem, which links to its place in the handout
     case 'handout':
       return <HandoutTargetLink target={target} emphasis={emphasis} />
 
     // The rest read as the line alone, on a row of their own so they sit where the link's would
     case 'problem':
+    case 'archive':
     case 'proposal':
       return (
         <span className="flex min-w-0 items-baseline gap-2">

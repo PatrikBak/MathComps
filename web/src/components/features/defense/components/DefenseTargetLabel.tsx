@@ -79,8 +79,10 @@ export function DefenseTargetLabel({ target, emphasis }: DefenseTargetLabelProps
     case 'handout':
       return <HandoutTarget target={target} emphasis={emphasis} />
 
-    // An archive problem, which arrives already named: where it was set, when, and which problem of it
-    case 'problem': {
+    // A problem of the archive, hosted or not, which arrives already named: where it was set, when, and which
+    // problem of it
+    case 'problem':
+    case 'archive': {
       // The three parts it reads in
       const label = describeProblemRef(target.source, tHandouts('environments.problem'))
 

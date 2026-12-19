@@ -4,7 +4,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 
-import type { NamedProblemTarget } from '@/components/features/defense/model/defense-types'
+import type { NamedCompetitionTarget } from '@/components/features/defense/model/defense-types'
 
 import { studentConversationsQueryKey } from '../../../conversation/hooks/conversation-cache'
 import type { StudentConversations } from '../../../conversation/model/student-conversations'
@@ -37,7 +37,7 @@ const CLAIM: GradeClaim = {
 }
 
 /** The first group's problem as a conversation names it, with everything a reader sees it by. */
-const NAMED_PROBLEM: NamedProblemTarget = {
+const NAMED_PROBLEM: NamedCompetitionTarget = {
   kind: 'problem',
   problemId: 'p1',
   competitionSlug: 'mathilding',

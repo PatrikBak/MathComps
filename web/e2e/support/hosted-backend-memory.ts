@@ -4,7 +4,7 @@ import type {
   DefenseSessionListItem,
   DefenseSessionTarget,
   DefenseTurnPhoto,
-  NamedProblemTarget,
+  NamedCompetitionTarget,
   StoredTurn,
 } from '@/components/features/defense/model/defense-types'
 import { MAX_MARK } from '@/components/features/hosted-competitions/model/hosted-competition-score'
@@ -118,7 +118,7 @@ export function namedProblemOf(
   competitionSlug: string,
   position: number,
   competitionName: string
-): NamedProblemTarget {
+): NamedCompetitionTarget {
   // The problem's id, which addresses it too
   const problemId = problemIdOf(competitionSlug, position)
 

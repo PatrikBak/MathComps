@@ -208,8 +208,9 @@ export function useDefenseConversation({
               invalidateSelection(queryClient)
               break
 
-            // A handout's conversations live in the defense lists alone
+            // A handout's conversations and an archive problem's live in the defense lists alone
             case 'handout':
+            case 'archive':
               break
 
             // Every target is handled above

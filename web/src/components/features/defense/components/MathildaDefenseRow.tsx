@@ -9,6 +9,7 @@ import { useHandoutProblemLabel } from '@/components/features/handouts/hooks/use
 import { useIsCurrentHandout } from '@/components/features/handouts/hooks/use-is-current-handout'
 import { competitionAreaHref } from '@/components/features/hosted-competitions/services/hosted-competition-routes'
 import { detailHref } from '@/components/features/problem-selection/model/selection-routes'
+import { archiveProblemHref } from '@/components/features/problems/services/problem-routes'
 import { AppLink } from '@/components/shared/components/AppLink'
 import { Button } from '@/components/shared/components/Button'
 import { assertNever } from '@/components/shared/utils/assert-never'
@@ -17,8 +18,9 @@ import { toPlainTextPreview } from '@/components/shared/utils/string-utils'
 
 import type {
   DefenseSessionListItem,
+  NamedArchiveTarget,
+  NamedCompetitionTarget,
   NamedHandoutTarget,
-  NamedProblemTarget,
   NamedProposalTarget,
 } from '../model/defense-types'
 import { DefenseTargetLabel } from './DefenseTargetLabel'
@@ -61,7 +63,15 @@ type HandoutDefenseRowProps = MathildaDefenseRowProps & {
  */
 type CompetitionDefenseRowProps = MathildaDefenseRowProps & {
   /** The competition problem the defense was about. */
-  target: NamedProblemTarget
+  target: NamedCompetitionTarget
+}
+
+/**
+ * Props for the {@link ArchiveDefenseRow} component.
+ */
+type ArchiveDefenseRowProps = MathildaDefenseRowProps & {
+  /** The problem of the archive the defense was about. */
+  target: NamedArchiveTarget
 }
 
 /**
@@ -296,6 +306,40 @@ function CompetitionDefenseRow({
 }
 
 /**
+ * A row for a defense about a problem of the archive outside any hosted competition: named on the way in, and
+ * jumping to the problem's own card in the archive. Nobody is graded on such a conversation, so the drop is always
+ * offered.
+ */
+function ArchiveDefenseRow({
+  defense,
+  target,
+  openRef,
+  onOpen,
+  onDelete,
+  onClose,
+}: ArchiveDefenseRowProps) {
+  // Problems library copy
+  const tProblems = useTranslations('problems')
+
+  return (
+    <DefenseRowShell
+      defense={defense}
+      openRef={openRef}
+      onOpen={onOpen}
+      onDelete={onDelete}
+      label={<DefenseTargetLabel target={target} emphasis="strong" />}
+      jump={
+        <RowJump
+          href={archiveProblemHref(target.slug)}
+          label={tProblems('goToArchive')}
+          onClick={onClose}
+        />
+      }
+    />
+  )
+}
+
+/**
  * A row for a defense about a proposal: named on the way in, since only the problem selection reads the
  * proposals and this list opens on any page, and jumping to the proposal opened in the problem selection.
  */
@@ -349,6 +393,10 @@ export function MathildaDefenseRow(props: MathildaDefenseRowProps) {
     // A competition problem
     case 'problem':
       return <CompetitionDefenseRow {...props} target={target} />
+
+    // A problem of the archive
+    case 'archive':
+      return <ArchiveDefenseRow {...props} target={target} />
 
     // A proposal
     case 'proposal':

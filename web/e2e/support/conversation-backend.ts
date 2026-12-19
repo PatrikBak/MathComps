@@ -67,8 +67,9 @@ function isHeldAgainst(
         target.environmentId === url.searchParams.get('environmentId')
       )
 
-    // An archive problem or a proposed one, which the path names
+    // A problem of the archive, hosted or not, or a proposed one, which the path names
     case 'problem':
+    case 'archive':
     case 'proposal':
       return target.problemId === problemId
 
