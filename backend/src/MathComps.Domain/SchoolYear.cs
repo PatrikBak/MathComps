@@ -40,6 +40,16 @@ public static class SchoolYear
     }
 
     /// <summary>
+    /// The calendar year the school year holding an instant starts in, the year turning on the first of July, read
+    /// in UTC.
+    /// </summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The year its school year starts in.</returns>
+    public static int StartYearOf(DateTimeOffset instant) =>
+        // One before the year it ends in
+        EndingYearOf(instant) - 1;
+
+    /// <summary>
     /// The earliest maturita a student may give: that of the first school year the competition ran. Anybody who
     /// finished before it answers <see cref="User.HasLeftHighSchool"/> instead.
     /// </summary>

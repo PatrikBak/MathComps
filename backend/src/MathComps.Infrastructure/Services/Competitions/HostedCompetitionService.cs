@@ -369,7 +369,7 @@ public sealed class HostedCompetitionService(
                     entry.CountryCode,
                     SchoolYear.GradeAt(entry.GraduationYear, entry.HasLeftHighSchool, round.OpensAt)),
                 IsReader: entry.UserId == userId,
-                [.. round.ProblemIds.Select(problemId => gradings.Of(entry.Id, problemId).Cell)],
+                gradings.CellsOf(entry.Id, round.ProblemIds),
                 gradings.FinishedAfter(entry.Id)))
             .ToList();
 
@@ -1088,11 +1088,7 @@ public sealed class HostedCompetitionService(
             .Where(entryInRound => gradings.IsGraded(entryInRound.Entry.Id))
             .ToDictionary(
                 entryInRound => entryInRound.Entry.RoundId,
-                IReadOnlyList<ResultCellDto> (entryInRound) =>
-                [
-                    .. entryInRound.Round.ProblemIds.Select(problemId =>
-                        gradings.Of(entryInRound.Entry.Id, problemId).Cell),
-                ]);
+                entryInRound => gradings.CellsOf(entryInRound.Entry.Id, entryInRound.Round.ProblemIds));
     }
 
     /// <summary>
