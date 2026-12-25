@@ -6,6 +6,7 @@ export const EXAMINER_STEPS = [
   'mathCheck',
   'leakCheck',
   'languageCheck',
+  // Deprecated: the examiner doesn't run it, only old calls and settings hold it
   'routeCheck',
 ] as const
 
@@ -70,7 +71,11 @@ export type ExaminerNotesSnapshot = {
   languageSwitch?: ExaminerNoteSnapshot
   /** The instruction for a reply that took the conversation's author for a man or a woman. */
   genderedAddress?: ExaminerNoteSnapshot
-  /** The instruction for a reply that left the conversation author's argument for the examiner's own. */
+  /**
+   * The instruction for a reply that left the conversation author's argument for the examiner's own.
+   *
+   * @deprecated Only a conversation recorded while the examiner ran the route check holds it.
+   */
   route?: ExaminerNoteSnapshot
   /** The instruction a draft that outlasted the revision cap was replaced under. */
   safeHold?: ExaminerNoteSnapshot
@@ -95,7 +100,11 @@ export type ExaminerConfigSnapshot = {
   leakCheck?: ExaminerStepSnapshot
   /** The step that checks the reply is in the conversation author's language. */
   languageCheck?: ExaminerStepSnapshot
-  /** The step that checks the reply presses the conversation author's own argument. */
+  /**
+   * The step that checked the reply pressed the conversation author's own argument.
+   *
+   * @deprecated Only a conversation recorded while the examiner ran the route check holds it.
+   */
   routeCheck?: ExaminerStepSnapshot
   /** The notes the examiner read. */
   notes?: ExaminerNotesSnapshot

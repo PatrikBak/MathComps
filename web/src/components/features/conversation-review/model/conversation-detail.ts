@@ -150,12 +150,6 @@ export type DefenseTurnAttempt = {
   candidateLanguage: string
   /** Whether a word in the reply took the conversation's author for a man or a woman. */
   gendersTheReader: boolean
-  /** Whether the reply left the conversation author's argument to walk them through the examiner's own. */
-  takesOver: boolean
-  /** The conversation author's own work; empty when they had brought nothing. */
-  candidateWork: string
-  /** The reference sentence the reply's question fished for; empty when its answer is nowhere in the reference. */
-  restatedReferenceStep: string
   /** Whether this attempt is the constrained fallback the revision cap fell back to. */
   isSafeFallback: boolean
   /** The model calls this attempt made. */

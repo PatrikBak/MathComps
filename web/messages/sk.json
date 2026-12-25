@@ -536,11 +536,7 @@
         "math": "Matematika",
         "mathFails": "chyba: {correction}",
         "mathHolds": "všetky tvrdenia platia",
-        "route": "Cesta",
-        "routeClean": "na zvolenej ceste",
         "switchesLanguage": "odchýlila sa od jazyka konverzácie: {language}",
-        "takesOver": "zaviedla konverzáciu na vlastnú cestu; odpoveď, ktorú chce: {restatedReferenceStep}",
-        "takesOverWork": "zaviedla konverzáciu na vlastnú cestu; odpoveď, ktorú chce: {restatedReferenceStep}; pôvodný postup: {candidateWork}",
         "unchecked": "nekontrolované",
         "withholdsClose": "už je hotové; pýtala sa ďalej",
         "withholdsCloseEstablished": "už je hotové: {established}"
