@@ -124,7 +124,6 @@ export const EXAMINER_FLAWS = [
   'withheldClose',
   'languageSwitch',
   'genderedAddress',
-  'route',
 ] as const
 
 /**

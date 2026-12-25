@@ -17,9 +17,9 @@ namespace MathComps.Cli.Examiner.Commands;
 /// <param name="logger">The logger the report and refusals go through.</param>
 [Description("""
     Produce the examiner's next reply for a fixture folder and append it to transcript.md. The fixture's problem,
-    reference, and transcript feed the loop; the reply is math-checked, leak-checked, language-checked and
-    route-checked, and regenerated up to a cap if a check flags it. The transcript's last turn must be a
-    '## Candidate' turn — the examiner replies to the candidate.
+    reference, and transcript feed the loop; the reply is math-checked, leak-checked and language-checked, and
+    regenerated up to a cap if a check flags it. The transcript's last turn must be a '## Candidate' turn — the
+    examiner replies to the candidate.
 """)]
 public class ExaminerTurnCommand(IExaminer examiner, ILogger<ExaminerTurnCommand> logger)
     : AsyncCommand<ExaminerTurnCommand.Settings>
@@ -185,9 +185,5 @@ public class ExaminerTurnCommand(IExaminer examiner, ILogger<ExaminerTurnCommand
         // A guessed gender.
         if (attempt.LanguageCheck.GendersTheReader)
             yield return "language-check genders the reader";
-
-        // A takeover, with the reference step the question fished for.
-        if (attempt.RouteCheck.TakesOver)
-            yield return $"route-check takes over — fishes for: {attempt.RouteCheck.Restates}";
     }
 }

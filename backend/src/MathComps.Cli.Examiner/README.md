@@ -12,11 +12,10 @@ One turn is a loop, not one call.
 2. **Math-check** verifies every claim in it against the reference. It also says whether the candidate's solution is complete yet and whether the reply ends the conversation. An ending while a step is still owed goes back as an early close, and a solution on which the check lists nothing owed counts as complete. A reply that keeps asking on a solution the check calls complete ships as drafted.
 3. **Leak-check** looks for a step handed over unearned.
 4. **Language-check** says whether the reply drifted out of the language the candidate wrote in, and whether a word in it takes the candidate for a man or a woman.
-5. **Route-check** says whether the question left the candidate's own work to ask for a reference step.
 
 The guards run concurrently on every reply. When one flags it, the reply is regenerated with that flaw named and checked again, up to `Examiner.MaxRevisions` times. Each retry first sees every earlier draft of the turn with every check's verdict on it.
 
-What ships when the cap runs out depends on the flag. A wrong claim, a leak or an early close gets a constrained holding reply in place of the flagged draft, and that reply ships whatever the checks say of it. A language switch, a guessed gender or a route takeover ships the last draft as it stands, so its challenge still carries the exam forward.
+What ships when the cap runs out depends on the flag. A wrong claim, a leak or an early close gets a constrained holding reply in place of the flagged draft, and that reply ships whatever the checks say of it. A language switch or a guessed gender ships the last draft as it stands, so its challenge still carries the exam forward.
 
 ### Per-step models
 
@@ -124,9 +123,9 @@ The config files are required at startup: [`appsettings.examiner.json`](../MathC
 
 ## Prompts
 
-The examiner has one template per step in [`Prompts/`](../MathComps.Infrastructure/Prompts): `generate.txt`, `math-check.txt`, `leak-check.txt`, `language-check.txt` and `route-check.txt`. Each is that step's system message.
+The examiner has one template per step in [`Prompts/`](../MathComps.Infrastructure/Prompts): `generate.txt`, `math-check.txt`, `leak-check.txt` and `language-check.txt`. Each is that step's system message.
 
-The user message is the conversation so far, each drawing right after the text of the turn it came with, numbered from 1 in each turn (`Their drawing 1:`). The math-, leak- and route-checks get the proposed reply appended to it. The language check gets the candidate's latest turn and the proposed reply as text, and nothing else.
+The user message is the conversation so far, each drawing right after the text of the turn it came with, numbered from 1 in each turn (`Their drawing 1:`). The math- and leak-checks get the proposed reply appended to it. The language check gets the candidate's latest turn and the proposed reply as text, and nothing else.
 
 [`Prompts/Notes/`](../MathComps.Infrastructure/Prompts/Notes) holds the shorter pieces that fill the generate prompt: one instruction per flaw a guard can raise, the wrapper that marks them to the examiner as a revision, the wording a retry shows the turn's earlier drafts and every check's verdict on each in, the holding note a draft that outlasted the cap is replaced with, and the guidance for a reference carrying an `## AUTHOR'S HINTS` section.
 

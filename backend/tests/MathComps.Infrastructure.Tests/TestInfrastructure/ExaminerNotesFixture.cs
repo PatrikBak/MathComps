@@ -4,8 +4,7 @@ namespace MathComps.Infrastructure.Tests.TestInfrastructure;
 
 /// <summary>
 /// Builds settings pointing at the shipped notes under <c>Prompts/Notes/</c>, so a test exercising the real engine
-/// reads
-/// the notes it actually ships with.
+/// reads the notes it actually ships with.
 /// </summary>
 internal static class ExaminerNotesFixture
 {
@@ -22,7 +21,6 @@ internal static class ExaminerNotesFixture
         EarlyClose = Note("early-close.txt"),
         LanguageSwitch = Note("language-switch.txt"),
         GenderedAddress = Note("gendered-address.txt"),
-        Route = Note("route.txt"),
         SafeHold = Note("safe-hold.txt"),
         AuthorHints = Note("author-hints.txt"),
     };

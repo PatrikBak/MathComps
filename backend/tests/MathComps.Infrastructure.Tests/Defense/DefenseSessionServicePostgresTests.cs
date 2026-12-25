@@ -181,7 +181,6 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
             examiner.LeakCheck = new ChatStepSettings { Prompt = "Prompts/leak-check.txt", Model = "fake/model" };
             examiner.LanguageCheck =
                 new ChatStepSettings { Prompt = "Prompts/language-check.txt", Model = "fake/model" };
-            examiner.RouteCheck = new ChatStepSettings { Prompt = "Prompts/route-check.txt", Model = "fake/model" };
             examiner.Notes = ExaminerNotesFixture.Shipped();
             examiner.MaxRevisions = 3;
         });
@@ -3217,7 +3216,6 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
                 new MathCheckResult(Holds: true, Correction: "", Closes: true, Owed: "", Complete: true),
                 new LeakCheckResult(Leaks: true, WhatLeaked: "the counterexample"),
                 new LanguageCheckResult(false, "English", false),
-                new RouteCheckResult("", "", "", false),
                 [_draftCall],
                 _draftDurationsMs[0]);
 
@@ -3239,7 +3237,6 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
                     Holds: true, Correction: "", Closes: false, Owed: "the whole argument", Complete: false),
                 new LeakCheckResult(Leaks: false, WhatLeaked: ""),
                 new LanguageCheckResult(false, "English", false),
-                new RouteCheckResult("", "", "", false),
                 [_draftCall],
                 _draftDurationsMs[2]);
 
@@ -3336,7 +3333,6 @@ public class DefenseSessionServicePostgresTests(PostgresContainerFixture fixture
                     Holds: true, Correction: "", Closes: Closes, Owed: "", Complete: Closes),
                 new LeakCheckResult(Leaks: false, WhatLeaked: ""),
                 new LanguageCheckResult(false, "English", false),
-                new RouteCheckResult("", "", "", false),
                 Calls: [],
                 DurationMs: 0);
 

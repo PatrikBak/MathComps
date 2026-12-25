@@ -536,11 +536,7 @@
         "math": "Math",
         "mathFails": "wrong: {correction}",
         "mathHolds": "every claim holds",
-        "route": "Route",
-        "routeClean": "on their own route",
         "switchesLanguage": "drifted; they wrote in {language}",
-        "takesOver": "walked them onto her own route; the answer she wants: {restatedReferenceStep}",
-        "takesOverWork": "walked them onto her own route; the answer she wants: {restatedReferenceStep}; their own work: {candidateWork}",
         "unchecked": "not checked",
         "withholdsClose": "already complete; she asked on",
         "withholdsCloseEstablished": "already complete: {established}"

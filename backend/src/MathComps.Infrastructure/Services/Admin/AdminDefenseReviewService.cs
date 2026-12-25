@@ -585,7 +585,6 @@ public class AdminDefenseReviewService(
         ExaminerFlaw.Leak => attempt => attempt.Leaks,
         ExaminerFlaw.LanguageSwitch => attempt => attempt.SwitchesLanguage,
         ExaminerFlaw.GenderedAddress => attempt => attempt.GendersTheReader,
-        ExaminerFlaw.Route => attempt => attempt.TakesOver,
 
         // A flaw nothing here knows.
         _ => throw new ArgumentOutOfRangeException(nameof(flaw), flaw, "Unknown examiner flaw."),
