@@ -34,9 +34,4 @@ public enum ExaminerFlaw
     /// A word in the reply that took the candidate for a man or a woman.
     /// </summary>
     GenderedAddress,
-
-    /// <summary>
-    /// A reply that left the candidate's argument to walk them through the examiner's own.
-    /// </summary>
-    Route,
 }

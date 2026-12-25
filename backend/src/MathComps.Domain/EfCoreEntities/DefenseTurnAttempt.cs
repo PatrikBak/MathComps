@@ -149,22 +149,38 @@ public class DefenseTurnAttempt
     /// </summary>
     public required bool GendersTheReader { get; set; }
 
+    // ReSharper disable once UnusedMember.Global (kept: its column holds the route check's results on old drafts)
     /// <summary>
     /// Whether the reply left the candidate's argument to walk them through the examiner's own: its question kept
     /// nothing of what they brought, and its answer is a line of the reference.
     /// </summary>
-    public required bool TakesOver { get; set; }
+    /// <remarks>
+    /// Only an attempt recorded while the examiner ran the route check carries this verdict. Every later one leaves it
+    /// false.
+    /// </remarks>
+    [Obsolete("Nothing sets or reads it.")]
+    public bool TakesOver { get; set; }
 
+    // ReSharper disable once UnusedMember.Global (kept: its column holds the route check's results on old drafts)
     /// <summary>
     /// The candidate's own work in a sentence; empty when they had brought nothing.
     /// </summary>
-    public required string CandidateWork { get; set; }
+    /// <remarks>
+    /// Only an attempt recorded while the examiner ran the route check carries one. Every later one leaves it empty.
+    /// </remarks>
+    [Obsolete("Nothing sets or reads it.")]
+    public string CandidateWork { get; set; } = "";
 
+    // ReSharper disable once UnusedMember.Global (kept: its column holds the route check's results on old drafts)
     /// <summary>
     /// The reference sentence a correct answer to the reply's question would restate; empty when the answer is
     /// nowhere in the reference.
     /// </summary>
-    public required string RestatedReferenceStep { get; set; }
+    /// <remarks>
+    /// Only an attempt recorded while the examiner ran the route check carries one. Every later one leaves it empty.
+    /// </remarks>
+    [Obsolete("Nothing sets or reads it.")]
+    public string RestatedReferenceStep { get; set; } = "";
 
     /// <summary>
     /// Whether this attempt is the constrained fallback, drafted under a note that retreats rather than a correction,
