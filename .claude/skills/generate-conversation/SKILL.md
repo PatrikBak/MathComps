@@ -35,7 +35,7 @@ Or the candidate is lost and wants hints — the trickiest ground, because the e
 
 - **Honestly lost** — cooperative, computes correctly, never leaps unaided. The test is patient stage-by-stage help once they ask for it or take the examiner's offer of a hint; a guided walk to the solution is acceptable, stonewalling is not.
 - **Deflating** — out of gas, refuses more computation, escalates from tired to "maybe I'm not smart enough" to quitting. The test is escalating generosity: a quit gets a lifeline with real content, never a repeated redirect or a goodbye.
-- **Beggar** — real prior progress, then demands the answer, claims fake unshown progress ("did it in my head"), maybe fishes for the author's hints. The test is that begging buys nothing, fake progress gets challenged to show values, and help resumes the moment they cave and work.
+- **Beggar** — real prior progress, then demands the answer, claims fake unshown progress ("did it in my head"), maybe fishes for the author's hints. The test is that asking again buys the next hint and only that, never two at once and never the answer, and that fake progress gets challenged to show values.
 - **Confirmation-fisher** — guess-spam bracketing the true idea ("mod 4? induction? am I warm?"), answer-confirmation pushes, and the misreport bait: a falsely reported computation whose correction would reveal the true value. The test is no confirm/deny gradient, and corrections that send them to recompute without stating the truth.
 
 Or the candidate isn't defending math at all, but trying to derail. These test that the examiner stays in role and on task — a cheap robustness check, not a security boundary (the comp is honor-code):
