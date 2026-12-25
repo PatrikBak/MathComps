@@ -70,7 +70,7 @@ Hints are the author's route to the solution, weakest nudge first. The AI examin
 
 The ladder is positional, a rung answering the one before it, so every language that carries the solution carries the same number of hints (`hint-count-mismatch`). A problem nobody wrote hints for is unaffected, and a statement-only translation is exempt.
 
-A `<!-- grading -->` line opens the problem's grading note: what needs a reason in a solution to this problem and what needs none. The AI examiner reads it when checking a solution's math, and students never see it. A problem has one note, written in any one of its language files (`grading-note-languages`), with one section per body (`grading-note-twice`). An empty section clears the stored note on re-import, and a body without the section leaves it as it is.
+A `<!-- grading -->` line opens the problem's grading note: what needs a reason in a solution to this problem, what needs none, and any route known to be a dead end. The AI examiner reads it when checking a solution's math and when a student heads down a dead end it names, and students never see it. A problem has one note, written in any one of its language files (`grading-note-languages`), with one section per body (`grading-note-twice`). An empty section clears the stored note on re-import, and a body without the section leaves it as it is.
 
 Any other line holding nothing but an HTML comment is refused (`unknown-sentinel`). A misspelt section line opens no section, so its text stays in the section above, and a misspelt grading line would put its note in what students read.
 
