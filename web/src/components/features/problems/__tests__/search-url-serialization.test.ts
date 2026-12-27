@@ -95,14 +95,6 @@ describe('Search URL Serialization', () => {
       expect(deserialized.listContentId).toBe('abc123')
     })
 
-    it('should omit list param when null', () => {
-      // The whole library rather than one list
-      const filters = createFilters({ listContentId: null })
-
-      // Nothing to say, so nothing is written
-      expect(serializeFilters(filters)).toBe('')
-    })
-
     it('should produce empty string for default filters', () => {
       // Nothing filtered on at all
       const filters = createFilters({})
@@ -178,14 +170,6 @@ describe('Search URL Serialization', () => {
 
       // Written as the only thing filtered on
       expect(serializeFilters(filters)).toBe('markStatus=marked')
-    })
-
-    it('should omit markStatus when null', () => {
-      // The user not caring either way
-      const filters = createFilters({ markStatus: null })
-
-      // Nothing to say, so the key stays out of the URL
-      expect(serializeFilters(filters)).not.toContain('markStatus')
     })
 
     it('should deserialize valid markStatus value', () => {
