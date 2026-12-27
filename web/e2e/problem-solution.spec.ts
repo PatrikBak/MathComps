@@ -250,8 +250,8 @@ test.describe('problem solutions', () => {
       searchAnswerWith({ [LISTED_PROBLEM]: { solutionMarkdown: LISTED_SOLUTION } })
     )
 
-    // Open a link carrying a key the archive does not know
-    await page.goto(`${PROBLEMS_PATH}?bogus=1`)
+    // Open a link naming a season that is not a number
+    await page.goto(`${PROBLEMS_PATH}?${URL_PARAMS.SEASONS}=abc`)
 
     // A function which counts the times the reader has been told the address was not applied
     const warnings = () =>

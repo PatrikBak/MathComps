@@ -262,8 +262,8 @@ describe('reading filters back out of a URL', () => {
         new URLSearchParams(`competitions=${goldenCase.value}`)
       )
 
-      // A path the taxonomy has since dropped costs the URL just as an unreadable key does, only it
-      // is found out later, once the archive has answered with the taxonomy to check against
+      // A path the taxonomy has since dropped costs the URL just as an unreadable season does, only
+      // it is found out later, once the archive has answered with the taxonomy to check against
       const isInvalid = result.hasInvalidParams || !namesOnlyKnownCompetitions(result.filters, tree)
 
       // An approved deviation reads as a broken URL, whatever the capture recorded
@@ -276,7 +276,7 @@ describe('reading filters back out of a URL', () => {
       // The paths the parse carried through
       const parsedPaths = result.filters.competitionSelection
 
-      // Nothing here names an unreadable key or season, so the parse itself always understands the URL
+      // Nothing here names an unreadable season, so the parse itself always understands the URL
       expect(result.hasInvalidParams).toBe(false)
 
       // The parse carries every path the URL named, in order, whether or not the taxonomy still

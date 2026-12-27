@@ -53,10 +53,9 @@ describe('Search URL Serialization', () => {
       expect(serialized).toContain('favoritesOnly=true')
 
       // And the term, the tags and the competition read back as they went in
-      expect(deserialized).not.toBeNull()
-      expect(deserialized?.searchText).toBe('algebra')
-      expect(deserialized?.tags.map((tag) => tag.slug)).toEqual(['combinatorics', 'geometry'])
-      expect(deserialized?.competitionPaths).toEqual(['imo-a-finals'])
+      expect(deserialized.searchText).toBe('algebra')
+      expect(deserialized.tags.map((tag) => tag.slug)).toEqual(['combinatorics', 'geometry'])
+      expect(deserialized.competitionPaths).toEqual(['imo-a-finals'])
     })
 
     it('should omit default values from URL', () => {
@@ -93,7 +92,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters(serialized)
 
       // Naming the list it went in as
-      expect(deserialized?.listContentId).toBe('abc123')
+      expect(deserialized.listContentId).toBe('abc123')
     })
 
     it('should omit list param when null', () => {
@@ -129,7 +128,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('competitions=imo,imo-a,imo-a-i-navodne-x')
 
       // Each path carried through whole, with nothing read into how deep it runs
-      expect(deserialized?.competitionPaths).toEqual(['imo', 'imo-a', 'imo-a-i-navodne-x'])
+      expect(deserialized.competitionPaths).toEqual(['imo', 'imo-a', 'imo-a-i-navodne-x'])
     })
 
     it('should drop empty segments so a hand-edited path still names its node', () => {
@@ -137,7 +136,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('competitions=imo--a,-,imo-')
 
       // Squeezed back to the nodes they were reaching for, and the empty one left off
-      expect(deserialized?.competitionPaths).toEqual(['imo-a', 'imo'])
+      expect(deserialized.competitionPaths).toEqual(['imo-a', 'imo'])
     })
   })
 
@@ -172,31 +171,6 @@ describe('Search URL Serialization', () => {
     })
   })
 
-  describe('Invalid parameter rejection', () => {
-    it('should reject unknown parameters', () => {
-      // A key no filter answers to, which condemns the whole URL
-      expect(deserializeFilters('unknownParam=value')).toBeNull()
-    })
-
-    it('should reject case variations (params are case-sensitive)', () => {
-      // The term's own key, in the wrong case
-      expect(deserializeFilters('Q=algebra')).toBeNull()
-    })
-
-    it('should reject the id param, which names no filter', () => {
-      // A link to one problem rather than to a filtered library
-      expect(deserializeFilters('id=75-a-i-5')).toBeNull()
-    })
-
-    it('keeps the filters of a URL that also says how the library is drawn', () => {
-      // A tag filtered on, with the cards drawn compact and the competition browser open
-      const filters = deserializeFilters('tags=algebra&view=compact&browseCompetitions=true')
-
-      // The tag stands, the view and browser keys accepted as the library's own
-      expect(filters?.tags.map((tag) => tag.slug)).toEqual(['algebra'])
-    })
-  })
-
   describe('Mark status serialization', () => {
     it('should serialize markStatus=marked to URL', () => {
       // Narrowed to what the user has marked
@@ -219,7 +193,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('markStatus=unmarked')
 
       // Taken as it stands
-      expect(deserialized?.markStatus).toBe('unmarked')
+      expect(deserialized.markStatus).toBe('unmarked')
     })
 
     it('should reject invalid markStatus value', () => {
@@ -227,7 +201,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('markStatus=invalid')
 
       // Read as not caring, rather than as a URL nobody can honour
-      expect(deserialized?.markStatus).toBeNull()
+      expect(deserialized.markStatus).toBeNull()
     })
   })
 
@@ -237,7 +211,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('q=' + encodeURIComponent('x + y = z'))
 
       // Decoded back to exactly what was typed
-      expect(deserialized?.searchText).toBe('x + y = z')
+      expect(deserialized.searchText).toBe('x + y = z')
     })
 
     it('should filter out non-numeric problem numbers', () => {
@@ -245,7 +219,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('problemNumbers=1,abc,3')
 
       // The numbers survive and the word is dropped
-      expect(deserialized?.problemNumbers).toEqual([1, 3])
+      expect(deserialized.problemNumbers).toEqual([1, 3])
     })
 
     it('drops an empty problem number rather than reading it as zero', () => {
@@ -253,7 +227,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('problemNumbers=1,,2')
 
       // An empty segment names no position, so it is dropped
-      expect(deserialized?.problemNumbers).toEqual([1, 2])
+      expect(deserialized.problemNumbers).toEqual([1, 2])
     })
 
     it('drops a segment that is a number but not a position', () => {
@@ -261,7 +235,7 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('problemNumbers=1,1.5,-2,0,Infinity,3')
 
       // A position is a whole number counting from one, and the API takes nothing else
-      expect(deserialized?.problemNumbers).toEqual([1, 3])
+      expect(deserialized.problemNumbers).toEqual([1, 3])
     })
 
     it('reads a logic mode the filter does not offer as the default', () => {
@@ -269,8 +243,8 @@ describe('Search URL Serialization', () => {
       const deserialized = deserializeFilters('tagLogic=whatever&authorLogic=17')
 
       // Neither names a mode, so both fall back to matching any
-      expect(deserialized?.tagLogic).toBe('or')
-      expect(deserialized?.authorLogic).toBe('or')
+      expect(deserialized.tagLogic).toBe('or')
+      expect(deserialized.authorLogic).toBe('or')
     })
 
     it('writes the search term without the padding around it', () => {

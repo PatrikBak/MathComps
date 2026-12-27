@@ -35,7 +35,7 @@ const UI_STATE_PARAMS = {
 } as const
 
 /**
- * Every key the library recognizes in the URL.
+ * The keys of the filters and the keys saying how the library is drawn, together.
  */
 export const URL_PARAMS = {
   ...FILTER_PARAMS,
@@ -185,26 +185,14 @@ export const spellTheSameUrl = (first: SearchFiltersState, second: SearchFilters
 
 /**
  * Reads the URL's query string into the filters, with the competition paths left as written.
- * Validates that all URL parameters are recognized.
+ * A key that names no filter is skipped, since other sites add keys of their own to the links shared on them.
  *
  * @param queryString - URL query string to parse
- * @returns Parsed URL query state with the competition paths left unresolved, or null if a param is unrecognized
+ * @returns Parsed URL query state with the competition paths left unresolved
  */
-export const deserializeFilters = (queryString: string): UrlQueryState | null => {
+export const deserializeFilters = (queryString: string): UrlQueryState => {
   // The URL read as the keys it names
   const params = new URLSearchParams(queryString)
-
-  // The keys the library knows
-  const validKeys = Object.values(URL_PARAMS) as string[]
-
-  // Anything the library does not know
-  const hasInvalidParams = Array.from(params.keys()).some((key) => !validKeys.includes(key))
-
-  // One unrecognized key condemns the whole URL
-  if (hasInvalidParams) {
-    // Nothing is read, so the caller can fall back wholesale
-    return null
-  }
 
   // The filters as the URL names them, competition paths still unresolved
   return {

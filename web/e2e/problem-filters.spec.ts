@@ -230,10 +230,10 @@ test.describe('problem library filters across a sign-in change', () => {
     // Nothing should reach the rule here either
     const searches = await stubProblemSearch(page, () => null)
 
-    // A URL naming favorites beside a key the library does not know. The unknown key costs the
-    // whole URL, favorites included, so by the time anyone is weighed there is no filter left to
-    // refuse — and a reader sent to sign in for one would be signing in for nothing.
-    await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true&bogus=1`)
+    // A URL naming favorites beside a season that is not a number. The broken season costs the whole
+    // URL, favorites included, so no filter is left to refuse. A reader sent to sign in for one would
+    // be signing in for nothing.
+    await page.goto(`${PROBLEMS_PATH}?favoritesOnly=true&seasons=abc`)
 
     // They are told the URL was not applied
     await expect
@@ -246,7 +246,7 @@ test.describe('problem library filters across a sign-in change', () => {
     // And nothing offers them an account for a filter that was already gone
     expect(notices()).not.toContain(loginPromptFor(filtersCopy.viewFavoritesAuthReason))
 
-    // Nor is the offer taken on their behalf, which is the older shape of the same mistake
+    // Nor are they sent to the sign-in page without being asked
     await expect(page).toHaveURL(/\/en\/problems/)
 
     // The library they get is the whole one, since none of that URL survived
