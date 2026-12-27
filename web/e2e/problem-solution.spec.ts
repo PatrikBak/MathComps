@@ -118,7 +118,7 @@ test.describe('problem solutions', () => {
     // Which the archive was asked for with the sender's search term
     expect(searches().map((query) => query.parameters.searchText)).toContain(SEARCH_TERM)
 
-    // With nothing said about the address, such as part of it being ignored
+    // With nothing said about the address, such as its filters not being applied
     expect(notices()).toEqual([])
   })
 
@@ -250,8 +250,8 @@ test.describe('problem solutions', () => {
       searchAnswerWith({ [LISTED_PROBLEM]: { solutionMarkdown: LISTED_SOLUTION } })
     )
 
-    // Open a link carrying a key the archive does not know
-    await page.goto(`${PROBLEMS_PATH}?bogus=1`)
+    // Open a link naming a season that is not a number
+    await page.goto(`${PROBLEMS_PATH}?${URL_PARAMS.SEASONS}=abc`)
 
     // A function which counts the times the reader has been told the address was not applied
     const warnings = () =>

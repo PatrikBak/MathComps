@@ -102,16 +102,19 @@ describe('holding a URL against the taxonomy once it has arrived', () => {
   })
 })
 
-describe('a URL the app cannot honour', () => {
-  it('rejects a parameter it does not recognise', () => {
-    // A parameter no filter answers to, which usually means a hand-edited or stale link
-    const params = new URLSearchParams({ unknownParam: 'value' })
+describe('a URL carrying a key that names no filter', () => {
+  it('keeps the filters beside it and reports nothing', () => {
+    // A link to one season, with the key Facebook puts on every link shared there
+    const params = new URLSearchParams({ seasons: '76', fbclid: 'abc' })
 
     // The URL read
     const result = initializeFiltersFromUrlOrDefaults(params)
 
-    // One key nobody recognises condemns the whole URL
-    expect(result.hasInvalidParams).toBe(true)
+    // The season stands
+    expect(result.filters.seasons.map((season) => season.slug)).toEqual(['76'])
+
+    // The URL itself reads as sound
+    expect(result.hasInvalidParams).toBe(false)
   })
 })
 

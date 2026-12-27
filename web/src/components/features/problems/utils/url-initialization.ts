@@ -30,7 +30,7 @@ export const createDefaultFilters = (): SearchFiltersState => ({
 type UrlInitializationResult = {
   /** The filters the library starts out under. */
   filters: SearchFiltersState
-  /** Whether the URL named something the library could not read, so none of it was applied. */
+  /** Whether the URL named a season that is not a number, so none of it was applied. */
   hasInvalidParams: boolean
   /** Whether the URL carried more filters than the library will apply at once. */
   hasTooManyFilters: boolean
@@ -38,8 +38,8 @@ type UrlInitializationResult = {
 
 /**
  * Reads a URL into the filters the library starts under, without a taxonomy to hand. A URL that is
- * empty, that the library cannot read in full, or that carries more filters than it will apply at
- * once all fall back to the defaults.
+ * empty, that names a season that is not a number, or that carries more filters than the library will
+ * apply at once falls back to the defaults. A key that names no filter is skipped.
  *
  * The competition paths it returns are the ones the URL was written with, still unproven: only
  * {@link namesOnlyKnownCompetitions} can say whether the taxonomy still answers to them, and it needs
@@ -47,7 +47,7 @@ type UrlInitializationResult = {
  *
  * @param searchParams - The URL search parameters
  *
- * @returns The starting filters, alongside what the URL asked for and what it got wrong
+ * @returns The starting filters, and why the URL was refused, if it was
  */
 export function initializeFiltersFromUrlOrDefaults(
   searchParams: URLSearchParams
@@ -62,10 +62,10 @@ export function initializeFiltersFromUrlOrDefaults(
     }
   }
 
-  // The URL as filters, null when any part of it could not be read
+  // The URL as filters, null when a season in it is not a number
   const parsedFilters = parseAndInterpretFilters(searchParams)
 
-  // A URL the library could not read in full
+  // A URL naming a season that is not a number
   if (parsedFilters === null) {
     // All of it is dropped rather than half of it applied
     return {
@@ -85,7 +85,7 @@ export function initializeFiltersFromUrlOrDefaults(
     }
   }
 
-  // A URL read in full and within the limit
+  // The filters the URL named, within the limit
   return {
     filters: parsedFilters,
     hasInvalidParams: false,
@@ -94,19 +94,15 @@ export function initializeFiltersFromUrlOrDefaults(
 }
 
 /**
- * Reads a URL into the filters it names. A key the library does not recognize and a season no edition
- * answers to each cost the whole URL.
+ * Reads a URL into the filters it names. A season that is not a number costs the whole URL.
  *
  * @param searchParams - The URL search parameters.
  *
- * @returns The {@link SearchFiltersState} the URL names, or null when any part of it could not be read.
+ * @returns The {@link SearchFiltersState} the URL names, or null when a season in it is not a number.
  */
 function parseAndInterpretFilters(searchParams: URLSearchParams): SearchFiltersState | null {
   // The filters as the URL names them
   const rawUrlState = deserializeFilters(searchParams.toString())
-
-  // A key the library does not recognize costs the whole URL
-  if (rawUrlState === null) return null
 
   // A school year is named by its edition number, so anything else names no season at all
   if (rawUrlState.seasons.some((season) => !/^[0-9]+$/.test(season.slug))) return null

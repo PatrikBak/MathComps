@@ -1205,7 +1205,7 @@
       "searchFailedHint": "The server did not respond.",
       "solutionLoadFailed": "Failed to load the solution",
       "unexpectedError": "An unexpected error occurred.",
-      "urlFiltersIgnored": "Some URL parameters were ignored",
+      "urlFiltersIgnored": "Failed to apply the filters from the link",
       "urlTooManyFilters": "URL contains too many filters (maximum {max})"
     },
     "favorites": {
