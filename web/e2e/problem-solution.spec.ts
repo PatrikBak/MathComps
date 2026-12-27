@@ -118,7 +118,7 @@ test.describe('problem solutions', () => {
     // Which the archive was asked for with the sender's search term
     expect(searches().map((query) => query.parameters.searchText)).toContain(SEARCH_TERM)
 
-    // With nothing said about the address, such as part of it being ignored
+    // With nothing said about the address, such as its filters not being applied
     expect(notices()).toEqual([])
   })
 

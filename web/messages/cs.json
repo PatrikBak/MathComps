@@ -1205,7 +1205,7 @@
       "searchFailedHint": "Server neodpověděl.",
       "solutionLoadFailed": "Nepodařilo se načíst řešení",
       "unexpectedError": "Došlo k neočekávané chybě.",
-      "urlFiltersIgnored": "Některé parametry v URL byly ignorovány",
+      "urlFiltersIgnored": "Filtry z odkazu se nepodařilo použít",
       "urlTooManyFilters": "URL obsahuje příliš mnoho filtrů (maximálně {max})"
     },
     "favorites": {
