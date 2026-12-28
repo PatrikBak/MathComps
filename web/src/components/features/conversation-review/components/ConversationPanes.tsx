@@ -55,6 +55,7 @@ export function ConversationPanes({
   // What each side panel's tab is called
   const sideLabels: Record<SidePanelId, string> = {
     grade: t('tabs.grade'),
+    ai: t('tabs.ai'),
     feedback: t('tabs.feedback'),
     reference: t('tabs.reference'),
     notes: tNotes('tab'),
@@ -100,8 +101,9 @@ export function ConversationPanes({
         </div>
       )}
 
-      {/* Everything else read or written against it, wide enough for every tab's name in every language */}
-      <div className="flex min-h-0 w-[34rem] shrink-0 flex-col border-l border-hairline">
+      {/* Everything else read or written against it, wide enough for every tab's name in every language, so
+          wider while the reference is one of the tabs */}
+      <div className="flex min-h-0 w-[37rem] shrink-0 flex-col border-l border-hairline 2xl:w-[34rem]">
         <Tabs<SidePanelId>
           ariaLabel={t('tabsLabel')}
           selectedId={panels.sideTabId}

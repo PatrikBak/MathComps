@@ -29,6 +29,11 @@ public enum DefenseReportCategory
     MissedTheMistake,
 
     /// <summary>
+    /// The reply asked for a reason for something obvious, or asked something nobody can sensibly answer.
+    /// </summary>
+    PointlessQuestion,
+
+    /// <summary>
     /// The reply's manner is off, however sound its content.
     /// </summary>
     Tone,

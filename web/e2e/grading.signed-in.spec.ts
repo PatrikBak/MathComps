@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 
+import { TURN_ID_ATTRIBUTE } from '@/components/features/defense/hooks/use-reveal-pointed-turn'
 import { ROUND_ATTRIBUTE } from '@/components/features/hosted-competitions/constants/round-list-attributes'
 import { MINUTE_MS } from '@/components/shared/utils/time-units'
 
@@ -8,8 +9,8 @@ import { addressOf } from './support/address'
 import { LIST_PATH, showRound } from './support/competitions'
 import { expectDialogFor, expectOnlyNotCounting } from './support/conversation-review'
 import { installGradingBackend } from './support/grading-backend'
-import { BOARD_PATH, cellOf, GROUP_SLUG, openGrade } from './support/grading-board'
-import { GROUP_NAME } from './support/grading-fixture'
+import { BOARD_PATH, cellOf, GROUP_SLUG, openCell, openGrade } from './support/grading-board'
+import { FOLLOW_UP_ID, GROUP_NAME, LATE_REPLY_ID, PROPOSAL } from './support/grading-fixture'
 import {
   CLOSED_ROUND_SLUG,
   installHostedBackend,
@@ -29,6 +30,9 @@ const gradeCopy = messages.admin.grades
 
 /** The copy of the conversation dialog, in English. */
 const conversationCopy = messages.conversationReview
+
+/** The copy of what the AI suggests for a grade, in English. */
+const proposalCopy = messages.admin.grades.proposal
 
 /** The name of the step forward through the pairs. */
 const NEXT = conversationCopy.next
@@ -704,6 +708,175 @@ test.describe("the board's address", () => {
       expect(dialogs()).toBe(0)
     })
   }
+})
+
+test.describe("the AI's suggestion", () => {
+  test('reads beside the grade, its scheme folded until asked for', async ({ page }) => {
+    // A backend serving the test group's board
+    await installGradingBackend(page, GROUP_SLUG)
+
+    // Ada's first problem, which the AI suggested something on
+    const dialog = await openGrade(page, 'Ada', 1)
+
+    // The suggestion, picked among the side tabs
+    await dialog.getByRole('tab', { name: conversationCopy.tabs.ai, exact: true }).click()
+
+    // The mark it comes to, with the part from Mathilda
+    await expect(
+      dialog.getByText(
+        proposalCopy.suggests
+          .replace('{mark}', String(PROPOSAL.mark))
+          .replace('{help}', String(PROPOSAL.help))
+      )
+    ).toBeVisible()
+
+    // What it says about the solution and about Mathilda
+    await expect(dialog.getByText(PROPOSAL.summary)).toBeVisible()
+    await expect(dialog.getByText(PROPOSAL.missing[0].text)).toBeVisible()
+    await expect(dialog.getByText(PROPOSAL.needsDecision!)).toBeVisible()
+    await expect(dialog.getByText(PROPOSAL.feedbackIdeas!)).toBeVisible()
+    await expect(dialog.getByText(PROPOSAL.remarks[0].text)).toBeVisible()
+
+    // The remark headed in the graders' words for it, among the suggestion's own
+    await expect(
+      dialog
+        .getByRole('tabpanel', { name: conversationCopy.tabs.ai })
+        .getByText(conversationCopy.notes.categories.gaveAway, { exact: true })
+    ).toBeVisible()
+
+    // The scheme it graded by, folded
+    const scheme = dialog.getByText('One for the parity.')
+    await expect(scheme).toBeHidden()
+
+    // Unfolded on request
+    await dialog.getByText(proposalCopy.scheme, { exact: true }).click()
+    await expect(scheme).toBeVisible()
+  })
+
+  test('jumps to a linked message, in another conversation too, and again once scrolled away', async ({
+    page,
+  }) => {
+    // A backend whose second conversation of Ada's runs long
+    await installGradingBackend(page, GROUP_SLUG, { longConversationId: 'ada-p1-2' })
+
+    // Ada's first problem, open on her first conversation
+    const dialog = await openGrade(page, 'Ada', 1)
+
+    // The suggestion, picked
+    await dialog.getByRole('tab', { name: conversationCopy.tabs.ai, exact: true }).click()
+
+    // A link to a reply late in the second conversation
+    const replyLink = dialog.getByRole('button', {
+      name: 'Conversation 2 Reply 19',
+      exact: true,
+    })
+
+    // Followed
+    await replyLink.click()
+
+    // The reply, on screen and ringed
+    const reply = dialog.locator(TURN_ID_ATTRIBUTE.selectorFor(LATE_REPLY_ID))
+    await expect(reply).toBeInViewport()
+    await expect(reply).not.toHaveCSS('box-shadow', 'none')
+
+    // Scrolled off, to the conversation's start
+    await dialog.getByText('Turn 1.').scrollIntoViewIfNeeded()
+    await expect(reply).not.toBeInViewport()
+
+    // The same link again
+    await replyLink.click()
+
+    // Back on screen
+    await expect(reply).toBeInViewport()
+
+    // A link to a message of hers in the first conversation
+    await dialog.getByRole('button', { name: 'Conversation 1 Message 2', exact: true }).click()
+
+    // Which shows that conversation, at the message
+    const followUp = dialog.locator(TURN_ID_ATTRIBUTE.selectorFor(FOLLOW_UP_ID))
+    await expect(followUp).toBeInViewport()
+    await expect(followUp).not.toHaveCSS('box-shadow', 'none')
+
+    // Under the notes, where a ring names the reply a note is about, the jump is over
+    await dialog.getByRole('tab', { name: new RegExp(`^${conversationCopy.notes.tab}`) }).click()
+    await expect(followUp).toHaveCSS('box-shadow', 'none')
+
+    // And it stays over once the notes are left
+    await dialog.getByRole('tab', { name: conversationCopy.tabs.grade, exact: true }).click()
+    await expect(followUp).toHaveCSS('box-shadow', 'none')
+  })
+
+  test('shows the grade on a solution it suggested nothing on', async ({ page }) => {
+    // A phone, where a pick of a part that is gone would leave the transcript showing
+    await page.setViewportSize({ width: 390, height: 844 })
+
+    // A backend serving the test group's board
+    await installGradingBackend(page, GROUP_SLUG)
+
+    // Ada's first problem, open on her conversation
+    const dialog = await openCell(page, 'Ada', 1)
+
+    // The suggestion, picked
+    const suggestionTab = dialog.getByRole('tab', {
+      name: conversationCopy.tabs.ai,
+      exact: true,
+    })
+    await suggestionTab.click({ timeout: SETTLE_TIMEOUT_MS })
+
+    // On to Bruno, whose solution it suggested nothing on
+    await page.keyboard.press('j')
+    await expectDialogFor(dialog, 'Bruno')
+
+    // The grade, with no tab of suggestions left
+    await expect(
+      dialog.getByRole('tab', { name: conversationCopy.tabs.grade, exact: true })
+    ).toHaveAttribute('aria-selected', 'true')
+    await expect(suggestionTab).toHaveCount(0)
+
+    // Back to Ada, whose suggestion is picked again
+    await page.keyboard.press('k')
+    await expectDialogFor(dialog, 'Ada')
+    await expect(suggestionTab).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('lands on the transcript from a link where each part is a tab', async ({ page }) => {
+    // A short phone, where the message linked sits below the fold
+    await page.setViewportSize({ width: 390, height: 500 })
+
+    // A backend serving the test group's board
+    await installGradingBackend(page, GROUP_SLUG)
+
+    // Ada's first problem, open on her conversation
+    const dialog = await openCell(page, 'Ada', 1)
+
+    // The suggestion, picked, which hides the transcript
+    await dialog
+      .getByRole('tab', { name: conversationCopy.tabs.ai, exact: true })
+      .click({ timeout: SETTLE_TIMEOUT_MS })
+
+    // On to Bruno and back, so Ada's transcript is drawn anew while hidden
+    await page.keyboard.press('j')
+    await expectDialogFor(dialog, 'Bruno')
+    await page.keyboard.press('k')
+    await expectDialogFor(dialog, 'Ada')
+
+    // A link to a message of hers, followed
+    await dialog.getByRole('button', { name: 'Conversation 1 Message 2', exact: true }).click()
+
+    // The transcript's tab
+    const transcriptTab = dialog.getByRole('tab', {
+      name: new RegExp(`^${conversationCopy.tabs.conversation}`),
+    })
+
+    // Picked, and holding the focus the link had
+    await expect(transcriptTab).toHaveAttribute('aria-selected', 'true')
+    await expect(transcriptTab).toBeFocused()
+
+    // The message, on screen and ringed
+    const followUp = dialog.locator(TURN_ID_ATTRIBUTE.selectorFor(FOLLOW_UP_ID))
+    await expect(followUp).toBeInViewport()
+    await expect(followUp).not.toHaveCSS('box-shadow', 'none')
+  })
 })
 
 test.describe('a grade', () => {

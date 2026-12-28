@@ -267,6 +267,33 @@ export function replyNumber(sequence: number): number {
 }
 
 /**
+ * A turn as a reader names it: whose it is, and the number it goes by.
+ */
+export type TurnName = {
+  /** Who wrote it. */
+  role: TurnRole
+  /** Which of the student's messages it is, or answers, 1-based; 0 for the opener. */
+  number: number
+}
+
+/**
+ * Names the turn at one place in a conversation, so a student's message and the reply to it share a number.
+ *
+ * Leans on the same alternation as {@link replyNumber}: the student's messages sit at the odd places.
+ *
+ * @param sequence - The turn's 0-based place in the conversation.
+ *
+ * @returns Whose turn it is and its number.
+ */
+export function turnNameOf(sequence: number): TurnName {
+  // The student writes at the odd places
+  const role = sequence % 2 === 1 ? 'candidate' : 'examiner'
+
+  // Both halves of an exchange round up to the same number
+  return { role, number: Math.ceil(sequence / 2) }
+}
+
+/**
  * Finds the first turn to have arrived after a given moment, which is where a reader coming back to the
  * conversation picks up.
  *

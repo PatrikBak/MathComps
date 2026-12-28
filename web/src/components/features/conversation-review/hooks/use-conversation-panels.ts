@@ -2,12 +2,15 @@ import { useCallback, useState } from 'react'
 
 import { useMinWidth } from '@/hooks/use-breakpoint'
 
+/** Every side panel, in the order their tabs read. */
+const SIDE_PANELS = ['grade', 'ai', 'feedback', 'reference', 'notes', 'config'] as const
+
 /**
- * A part that can stand beside a conversation rather than in place of it: the grade, the graders' conversation
- * with the student about the grade, the solution it is judged against, what has been written about it, or the settings
- * the examiner ran on.
+ * A part that can stand beside a conversation rather than in place of it: the grade, what the AI suggests for it,
+ * the graders' conversation with the student about the grade, the solution it is judged against, what has been
+ * written about it, or the settings the examiner ran on.
  */
-export type SidePanelId = 'grade' | 'feedback' | 'reference' | 'notes' | 'config'
+export type SidePanelId = (typeof SIDE_PANELS)[number]
 
 /**
  * One of the parts a conversation is read in. The conversation itself is never beside anything, since it is what
@@ -19,7 +22,7 @@ export type ConversationPanelId = 'conversation' | SidePanelId
  * What {@link useConversationPanels} hands back.
  */
 export type UseConversationPanelsResult = {
-  /** Which part of the conversation the reader picked last. */
+  /** The part picked last, the grade standing in for AI suggestions that aren't there. */
   selectedTabId: ConversationPanelId
   /** Which of the side panels is showing, which is never the conversation or a panel with a column of its own. */
   sideTabId: SidePanelId
@@ -35,13 +38,25 @@ export type UseConversationPanelsResult = {
   reset: () => void
 }
 
-/** The side panels every conversation has, in the order their tabs read. */
-const SIDE_PANELS: readonly SidePanelId[] = ['reference', 'notes', 'config']
+/**
+ * A grade there is to give beside the conversation.
+ */
+type GradeToGive = {
+  /** Whether the AI suggests something for it. */
+  hasProposal: boolean
+}
 
 /**
- * The side panels where there is a grade to give, the grade first and the conversation with the student after it.
+ * What {@link useConversationPanels} is told about the conversation.
  */
-const GRADED_SIDE_PANELS: readonly SidePanelId[] = ['grade', 'feedback', ...SIDE_PANELS]
+type UseConversationPanelsOptions = {
+  /** The grade there is to give on the problem; null where there is none. */
+  gradeToGive: GradeToGive | null
+  /** The note the reader was sent to; null when they came in for the conversation itself. */
+  landingNoteId: string | null
+  /** The part the dialog's first opening starts on; null for the conversation. */
+  initialTabId: SidePanelId | null
+}
 
 /**
  * Decides how much of a conversation stands on screen at once, and which part the reader is looking at.
@@ -49,24 +64,21 @@ const GRADED_SIDE_PANELS: readonly SidePanelId[] = ['grade', 'feedback', ...SIDE
  * Which part stands beside the conversation is not simply the part the reader picked, since what the viewport
  * can give changes which parts are tabs at all: a reader who picked the reference on a narrow screen is looking
  * straight at it on a wide one, so the side falls to the first tab left. The grade stands first wherever there is
- * one, the conversation with the student right behind it, and a pick of either falls the same way where there
- * isn't.
+ * one, and a pick of any part that goes with a grade falls the same way where there isn't one. A pick of the AI's
+ * suggestions reads as the grade where it suggested nothing, and comes back once it did.
  *
  * The pick is held for as long as the dialog stays up, so stepping to the next item stays on the part being read.
- * Being sent to a note turns to the notes.
+ * Being sent to a note turns to the notes. Every later opening starts on the conversation.
  *
- * @param hasGradeToGive - Whether there is a grade to give on the problem.
- * @param landingNoteId - The note the reader was sent to; null when they came in for the conversation itself.
- * @param initialTabId - The part the dialog's first opening starts on; null for the conversation. Every later
- * opening starts on the conversation.
+ * @param options - What the panels depend on.
  *
  * @returns The layout as described by {@link UseConversationPanelsResult}.
  */
-export function useConversationPanels(
-  hasGradeToGive: boolean,
-  landingNoteId: string | null,
-  initialTabId: SidePanelId | null
-): UseConversationPanelsResult {
+export function useConversationPanels({
+  gradeToGive,
+  landingNoteId,
+  initialTabId,
+}: UseConversationPanelsOptions): UseConversationPanelsResult {
   // The part the reader picked, starting where the first opening was sent
   const [selectedTabId, setSelectedTabId] = useState<ConversationPanelId>(
     initialTabId ?? 'conversation'
@@ -92,20 +104,31 @@ export function useConversationPanels(
   // judgement is made from
   const hasReferenceColumn = useMinWidth('2xl')
 
-  // The side panels that are still tabs, the reference dropping out once it has a column
-  const sideTabIds = (hasGradeToGive ? GRADED_SIDE_PANELS : SIDE_PANELS).filter(
-    (id) => !hasReferenceColumn || id !== 'reference'
-  )
+  // Which of the panels have something to show as a tab, the reference having none once it has a column
+  const isTab: Record<SidePanelId, boolean> = {
+    grade: gradeToGive !== null,
+    ai: gradeToGive?.hasProposal === true,
+    feedback: gradeToGive !== null,
+    reference: !hasReferenceColumn,
+    notes: true,
+    config: true,
+  }
+
+  // The side panels that are tabs, in order
+  const sideTabIds = SIDE_PANELS.filter((id) => isTab[id])
+
+  // The part picked, a pick of the AI's suggestions reading as the grade where there are none
+  const shownTabId = selectedTabId === 'ai' && !isTab.ai ? 'grade' : selectedTabId
 
   // The side panel showing: the one picked while it is still a tab, and the first tab otherwise
-  const sideTabId = sideTabIds.find((id) => id === selectedTabId) ?? sideTabIds[0]
+  const sideTabId = sideTabIds.find((id) => id === shownTabId) ?? sideTabIds[0]
 
   // A function which puts the reader back on the conversation
   const reset = useCallback(() => setSelectedTabId('conversation'), [setSelectedTabId])
 
   // What stands on screen, and the way to show something else
   return {
-    selectedTabId,
+    selectedTabId: shownTabId,
     sideTabId,
     sideTabIds,
     selectTab: setSelectedTabId,

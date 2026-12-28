@@ -15,6 +15,7 @@ import type { UseSteppedSelectionResult } from '@/hooks/use-stepped-selection'
 
 import { useConversationDialog } from '../hooks/use-conversation-dialog'
 import type { SidePanelId } from '../hooks/use-conversation-panels'
+import { useTurnJump } from '../hooks/use-turn-jump'
 import type { AuthorConversationsResult } from '../model/conversation-detail'
 import type { ConversationListSync } from '../model/conversation-list-sync'
 import { ActionLabel } from './ActionLabel'
@@ -138,16 +139,17 @@ export function ConversationDialog({
     setNoteTurnId,
     selectConversation,
     handleClosed,
-  } = useConversationDialog(
-    selection.openId,
+  } = useConversationDialog({
+    openId: selection.openId,
     conversationList,
-    ITEMS_ARE_CONVERSATIONS[items],
-    grading?.window ?? null,
+    itemsAreConversations: ITEMS_ARE_CONVERSATIONS[items],
+    grading:
+      grading === null ? null : { window: grading.window, hasProposal: grading.aiPanel !== null },
     listSync,
     landingNoteId,
     initialTabId,
-    onClosed
-  )
+    onClosed,
+  })
 
   // The author's name, once whose item is open is known
   const authorName = author === null ? null : describeUser(author, tProfile('defaultUser'))
@@ -155,6 +157,13 @@ export function ConversationDialog({
   // A function which shows another of the author's conversations: as the list's item where the switch opens
   // items, or else within the item open
   const showConversation = SWITCH_OPENS_ITEM[items] ? selection.open : selectConversation
+
+  // Jumping to a turn something beside the conversation links to
+  const { jumpedTo, jumpTo, switchConversation } = useTurnJump({
+    openId: selection.openId,
+    panels,
+    showConversation,
+  })
 
   return (
     <Modal
@@ -304,7 +313,9 @@ export function ConversationDialog({
           noteTurnId={noteTurnId}
           onNoteTurnIdChange={setNoteTurnId}
           landingNoteId={landingNoteId}
-          onSelectConversation={showConversation}
+          onSelectConversation={switchConversation}
+          jumpedTo={jumpedTo}
+          onJumpToTurn={jumpTo}
         />
       )}
     </Modal>

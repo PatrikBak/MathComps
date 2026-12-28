@@ -92,6 +92,17 @@
         "score": "Score",
         "selfAssessment": "Student's comment"
       },
+      "proposal": {
+        "examinerHelp": "Mathilda's help",
+        "feedbackIdeas": "Ideas for feedback",
+        "missing": "Missing",
+        "needsDecision": "Needs your decision",
+        "region": "AI suggestions",
+        "scheme": "Marking scheme",
+        "suggests": "Suggests {mark}, {help} of it from Mathilda",
+        "summary": "Summary",
+        "theirWork": "Their own work"
+      },
       "saveFailed": "Couldn't save the grade",
       "studentSeesOnceFinal": "The student sees this once they have finished and the grade is final."
     },
@@ -592,6 +603,7 @@
     "markRead": "Mark as read",
     "markUnread": "Mark as unread",
     "markUnreadFromTurn": "Mark as unread from here",
+    "messageNumber": "Message {number}",
     "next": "Next",
     "notCounting": "doesn't count",
     "notes": {
@@ -601,6 +613,7 @@
         "missedTheMistake": "Missed the mistake",
         "misunderstood": "Misunderstood",
         "other": "Other",
+        "pointlessQuestion": "Pointless question",
         "praise": "Good reply",
         "saidSomethingWrong": "Said something wrong",
         "tone": "Tone"
@@ -633,6 +646,7 @@
       "statement": "Statement"
     },
     "tabs": {
+      "ai": "AI",
       "config": "Settings",
       "conversation": "Conversation",
       "feedback": "Feedback",
@@ -749,6 +763,7 @@
       "missedTheMistake": "She didn't spot my mistake",
       "misunderstood": "She didn't understand my solution",
       "other": "Something else",
+      "pointlessQuestion": "She asked a pointless question",
       "praise": "This helped me",
       "saidSomethingWrong": "She said something incorrect",
       "tone": "I didn't like her tone"

@@ -49,31 +49,57 @@ export type UseConversationDialogResult = {
 }
 
 /**
+ * A grade on the problem, as far as the dialog's own state depends on it.
+ */
+type DialogGrading = {
+  /** Which of the conversations the grade is read from, and up to when. */
+  window: CountingWindow
+  /** Whether the AI suggests something for the grade. */
+  hasProposal: boolean
+}
+
+/**
+ * What {@link useConversationDialog} is told about the dialog.
+ */
+type UseConversationDialogOptions = {
+  /** Which item of the page's list is open; null while none is. */
+  openId: string | null
+  /** Every conversation the author held about the open item's problem, as far as reading them has got. */
+  conversationList: AuthorConversationsResult
+  /**
+   * Whether each item is itself one of an author's conversations, which the dialog then starts on rather than
+   * on the first they held.
+   */
+  itemsAreConversations: boolean
+  /** The grade on the problem; null where nobody grades the author. */
+  grading: DialogGrading | null
+  /** The lists the page holds conversations and their notes in. */
+  listSync: ConversationListSync
+  /** The note the reader was sent to; null when they came in for the conversation itself. */
+  landingNoteId: string | null
+  /** The part the dialog's first opening starts on; null for the conversation. */
+  initialTabId: SidePanelId | null
+  /** Runs once the dialog has finished leaving, after focus has gone back to the page. */
+  onClosed: (() => void) | undefined
+}
+
+/**
  * Everything the conversation dialog reads and does: which of the author's conversations is on screen, reading
  * it, and closing.
  *
- * @param openId - Which item of the page's list is open; null while none is.
- * @param conversationList - Every conversation the author held about the open item's problem, as far as reading
- * them has got.
- * @param itemsAreConversations - Whether each item is itself one of an author's conversations, which the dialog
- * then starts on rather than on the first they held.
- * @param countingWindow - Which of the conversations a grade is read from; null where nobody grades the author.
- * @param listSync - The lists the page holds conversations and their notes in.
- * @param landingNoteId - The note the reader was sent to; null when they came in for the conversation itself.
- * @param initialTabId - The part the dialog's first opening starts on; null for the conversation.
- * @param onClosed - Runs once the dialog has finished leaving, after focus has gone back to the page.
+ * @param options - The open item and what the page holds about it.
  * @returns The dialog's state as described by {@link UseConversationDialogResult}.
  */
-export function useConversationDialog(
-  openId: string | null,
-  conversationList: AuthorConversationsResult,
-  itemsAreConversations: boolean,
-  countingWindow: CountingWindow | null,
-  listSync: ConversationListSync,
-  landingNoteId: string | null,
-  initialTabId: SidePanelId | null,
-  onClosed: (() => void) | undefined
-): UseConversationDialogResult {
+export function useConversationDialog({
+  openId,
+  conversationList,
+  itemsAreConversations,
+  grading,
+  listSync,
+  landingNoteId,
+  initialTabId,
+  onClosed,
+}: UseConversationDialogOptions): UseConversationDialogResult {
   // Every conversation the author held about the problem, and how far reading them has got
   const { conversations, uiState: listUiState } = conversationList
 
@@ -99,12 +125,16 @@ export function useConversationDialog(
   // switch the reader pressed stays under their finger. Dropped once the one asked for fails, so that shows.
   const detail = arrived ?? (detailUiState.kind === 'failed' ? null : lastArrived)
 
-  // Whether there is a grade to give: the author is graded, and something they said counts toward it
-  const hasGradeToGive =
-    countingWindow !== null && countingWindow.countingConversationIds.length > 0
+  // The grade there is to give: the author is graded, and something they said counts toward it
+  const gradeToGive =
+    grading !== null && grading.window.countingConversationIds.length > 0 ? grading : null
 
   // How much of the conversation stands on screen at once, and which part the reader is looking at
-  const panels = useConversationPanels(hasGradeToGive, landingNoteId, initialTabId)
+  const panels = useConversationPanels({
+    gradeToGive,
+    landingNoteId,
+    initialTabId,
+  })
 
   // Recording which conversations have been read
   const { markRead, markUnread, markUnreadFrom } = useConversationReadState(listSync)

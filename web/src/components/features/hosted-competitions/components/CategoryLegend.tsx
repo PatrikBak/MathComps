@@ -9,11 +9,11 @@ import {
   type HostedCompetitionCategory,
 } from '@/components/domain/hosted-competition-category/hosted-competition-category'
 import { ProseContactLink } from '@/components/features/contact/ProseContactLink'
+import { LinkDisclosure } from '@/components/shared/components/LinkDisclosure'
 import { assertNever } from '@/components/shared/utils/assert-never'
 
 import { CategoryBadge } from './CategoryBadge'
 import { DisclosureNote } from './DisclosureNote'
-import { HeaderDisclosure } from './HeaderDisclosure'
 
 /**
  * What each level is, said once in the header for every group on the page.
@@ -50,7 +50,7 @@ export function CategoryLegend() {
   }
 
   return (
-    <HeaderDisclosure label={t('categoryToggle')}>
+    <LinkDisclosure label={t('categoryToggle')}>
       {/* One level per line, the badges in a column of their own */}
       <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-2.5 text-sm">
         {HOSTED_COMPETITION_CATEGORIES.map((category) => (
@@ -72,6 +72,6 @@ export function CategoryLegend() {
           link: (chunks) => <ProseContactLink reason="featureIdeas">{chunks}</ProseContactLink>,
         })}
       </DisclosureNote>
-    </HeaderDisclosure>
+    </LinkDisclosure>
   )
 }
