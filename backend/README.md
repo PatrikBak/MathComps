@@ -269,6 +269,7 @@ env 'Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command=Informati
 - **[Bulk Import](src/MathComps.Cli.BulkImport/README.md)** – Dry-runs problem-draft folders against the database, or imports them with `--write`
 - **[Competitions](src/MathComps.Cli.Competitions/README.md)** – Declares a hosted group from its manifest: raises the rounds it runs and sets the terms
 - **[User Sync](src/MathComps.Cli.UserSync/README.md)** – Syncs every Clerk user into the database
+- **[Grading](src/MathComps.Cli.Grading/README.md)** – Lists a group's solutions and exports them for AI pre-grading
 
 ### AI-Powered Tools
 
