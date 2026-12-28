@@ -29,6 +29,18 @@ public class AdminSolutionService(
         var gradings = await HostedGrading.ReadProblemGradingsAsync(
             dbContext, members, [.. group.Entries.Select(entry => entry.Spent)], cancellationToken);
 
+        // The ids of the group's problems.
+        var problemIds = group.Problems.Select(problem => problem.Id).ToList();
+
+        // The solutions the AI has a proposal for, each by its problem and entry.
+        var proposed = (await dbContext.GradeProposals
+                .AsNoTracking()
+                .Where(proposal => problemIds.Contains(proposal.PreGrading.ProblemId))
+                .Select(proposal => new { proposal.PreGrading.ProblemId, proposal.EntryId })
+                .ToListAsync(cancellationToken))
+            .Select(proposal => (proposal.ProblemId, proposal.EntryId))
+            .ToHashSet();
+
         // The instant each clock is read against.
         var now = DateTimeOffset.UtcNow;
 
@@ -44,7 +56,8 @@ public class AdminSolutionService(
                         .Select(entry => new SolutionStanding(
                             entry.Spent.Id,
                             entry.Student,
-                            StateOf(entry.Spent, gradings.Of(entry.Spent.Id, problem.Id).Grade, now))),
+                            StateOf(entry.Spent, gradings.Of(entry.Spent.Id, problem.Id).Grade, now),
+                            proposed.Contains((problem.Id, entry.Spent.Id)))),
                 ])),
         ];
     }

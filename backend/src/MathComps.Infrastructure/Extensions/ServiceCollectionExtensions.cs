@@ -26,6 +26,7 @@ using MathComps.Infrastructure.Services.Localization;
 using MathComps.Infrastructure.Services.Mail;
 using MathComps.Infrastructure.Services.Organizations;
 using MathComps.Infrastructure.Services.Photos;
+using MathComps.Infrastructure.Services.PreGradings;
 using MathComps.Infrastructure.Services.Problems;
 using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Infrastructure.Services.Selection;
@@ -412,6 +413,24 @@ public static class ServiceCollectionExtensions
 
         // The writer that raises the competition node and season a draft names.
         services.AddCompetitionTreeWriter();
+
+        // Builder pattern
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the service that uploads the AI graders' results, with the reader whose numbering they are written
+    /// in. Expects the DbContext from <see cref="AddMathCompsDbContext"/>.
+    /// </summary>
+    /// <param name="services">The service collection to add the uploader to.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddPreGradingUpload(this IServiceCollection services)
+    {
+        // The reader of the solutions the results are about.
+        services.AddAdminSolutions();
+
+        // The upload itself, dry runs included.
+        services.TryAddScoped<IPreGradingUploadService, PreGradingUploadService>();
 
         // Builder pattern
         return services;

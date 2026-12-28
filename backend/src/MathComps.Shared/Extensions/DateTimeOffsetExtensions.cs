@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace MathComps.Shared.Extensions;
 /// <summary>
 /// Provides extension methods for <see cref="DateTimeOffset"/>.
@@ -22,6 +24,15 @@ public static class DateTimeOffsetExtensions
     public static DateTimeOffset TruncateToMilliseconds(this DateTimeOffset instant) =>
         // The remainder is everything below a whole millisecond
         instant.AddTicks(-(instant.Ticks % TimeSpan.TicksPerMillisecond));
+
+    /// <summary>
+    /// Writes an instant to the minute in UTC, the same text on every machine.
+    /// </summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The instant as text.</returns>
+    public static string ToUtcMinute(this DateTimeOffset instant) =>
+        // To the minute, the zone named
+        instant.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Reads the day an instant falls on where a time zone's clocks are.

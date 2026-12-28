@@ -12,6 +12,9 @@ return await CliApp.Create<Program>()
 
         // The reader of a group's solutions.
         services.AddAdminSolutions();
+
+        // What puts the AI graders' results in the database.
+        services.AddPreGradingUpload();
     })
     .RunAsync<StatusCommand>(args, configurator =>
     {
@@ -20,4 +23,7 @@ return await CliApp.Create<Program>()
 
         // The finished solutions, written out as files.
         configurator.AddCommand<ExportCommand>("export");
+
+        // The AI graders' results, put in the database.
+        configurator.AddCommand<UploadCommand>("upload");
     });
