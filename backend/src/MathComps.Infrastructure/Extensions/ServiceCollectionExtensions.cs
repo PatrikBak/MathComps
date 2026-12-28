@@ -203,6 +203,24 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers what reads a graded group's solutions, with the membership reader it asks who prepares the
+    /// competitions. Expects the DbContext from <see cref="AddMathCompsDbContext"/>.
+    /// </summary>
+    /// <param name="services">The service collection to add the reader to.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddAdminSolutions(this IServiceCollection services)
+    {
+        // Who prepares the competitions, whose entries nobody grades.
+        services.AddOrganizationMembers();
+
+        // The reader itself.
+        services.TryAddScoped<IAdminSolutionService, AdminSolutionService>();
+
+        // Builder pattern
+        return services;
+    }
+
+    /// <summary>
     /// Registers the user account services — the user manager, the user's saved problems and lists, and comments.
     /// Pulls in <see cref="AddClerkApi"/> since the user manager reads upstream users through the Clerk client, and
     /// <see cref="AddStorage"/> for the files a comment names. Expects the DbContext from

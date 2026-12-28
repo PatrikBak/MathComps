@@ -562,7 +562,17 @@ internal static class HostedGrading
         DateTimeOffset? StartedAt,
         DateTimeOffset? FinishedAt,
         DateTimeOffset? ClosesAt,
-        int ClockMinutes);
+        int ClockMinutes)
+    {
+        /// <summary>
+        /// Whether the entry is over at an instant, by the rule of <see cref="HostedEntryRules.HasEnded"/>.
+        /// </summary>
+        /// <param name="now">The instant to read the clock against.</param>
+        /// <returns>Whether it is.</returns>
+        public bool HasEnded(DateTimeOffset now) =>
+            // The site's one rule, asked of this entry's clock
+            HostedEntryRules.HasEnded(StartedAt, FinishedAt, ClockMinutes, now);
+    }
 
     /// <summary>
     /// An entry that is graded, with the window its conversations count in.
