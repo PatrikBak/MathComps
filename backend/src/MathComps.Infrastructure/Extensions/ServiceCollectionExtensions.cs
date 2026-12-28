@@ -420,7 +420,8 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Registers the service that uploads the AI graders' results, with the reader whose numbering they are written
-    /// in. Expects the DbContext from <see cref="AddMathCompsDbContext"/>.
+    /// in. Expects the DbContext from <see cref="AddMathCompsDbContext"/> and the host's own
+    /// <see cref="IPreGradingRenderCheck"/>.
     /// </summary>
     /// <param name="services">The service collection to add the uploader to.</param>
     /// <returns>The service collection for chaining.</returns>

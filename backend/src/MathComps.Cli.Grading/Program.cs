@@ -1,6 +1,9 @@
 using MathComps.Cli.Grading.Commands;
+using MathComps.Cli.Grading.RenderCheck;
 using MathComps.Infrastructure.Extensions;
+using MathComps.Infrastructure.Services.PreGradings;
 using MathComps.Shared.Cli.Commands;
+using Microsoft.Extensions.DependencyInjection;
 
 // Bootstrap the tool and run one of its commands, status when none is named.
 return await CliApp.Create<Program>()
@@ -15,6 +18,9 @@ return await CliApp.Create<Program>()
 
         // What puts the AI graders' results in the database.
         services.AddPreGradingUpload();
+
+        // The site's renderer, which every text of the results has to get through.
+        services.AddSingleton<IPreGradingRenderCheck, WebPreGradingRenderCheck>();
     })
     .RunAsync<StatusCommand>(args, configurator =>
     {

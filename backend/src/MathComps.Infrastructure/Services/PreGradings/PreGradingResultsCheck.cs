@@ -25,8 +25,10 @@ internal static class PreGradingResultsCheck
     /// </summary>
     /// <param name="results">The results.</param>
     /// <param name="problem">The problem's finished solutions, their messages numbered.</param>
+    /// <param name="unrendered">The texts of the results which the site cannot draw.</param>
     /// <returns>The rows to write, or every reason not to write any.</returns>
-    public static CheckedResults Check(PreGradingResults results, ProblemSolutions problem)
+    public static CheckedResults Check(
+        PreGradingResults results, ProblemSolutions problem, IReadOnlyList<UnrenderedText> unrendered)
     {
         // Everything found wrong so far.
         var refusals = new List<UploadRefusal>();
@@ -72,6 +74,9 @@ internal static class PreGradingResultsCheck
             else
                 proposals.Add(CheckProposal(proposal, preGrading.Id, solution, refusals));
         }
+
+        // Every text has to render.
+        refusals.AddRange(unrendered.Select(text => new TextWontRender(PlaceOf(text, solutions), text.Reason)));
 
         // Anything wrong keeps the whole problem out.
         return refusals.Count > 0
@@ -262,6 +267,25 @@ internal static class PreGradingResultsCheck
         // Blank says nothing
         if (string.IsNullOrWhiteSpace(text))
             refusals.Add(new BlankText(place));
+    }
+
+    /// <summary>
+    /// Names a text the site cannot draw in a refusal.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="solutions">The problem's solutions by entry.</param>
+    /// <returns>The path to the text, behind its solution where it is in a proposal.</returns>
+    private static string PlaceOf(UnrenderedText text, Dictionary<Guid, StudentSolution> solutions)
+    {
+        // The scheme belongs to no solution
+        if (text.EntryId is not { } entryId)
+            return text.Field;
+
+        // An entry with no solution of the problem goes by its id
+        var name = solutions.TryGetValue(entryId, out var solution) ? NameOf(solution) : entryId.ToString();
+
+        // The same shape as every other place in a proposal
+        return $"{name} {text.Field}";
     }
 
     /// <summary>
