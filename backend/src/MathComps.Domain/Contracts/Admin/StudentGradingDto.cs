@@ -1,7 +1,7 @@
 namespace MathComps.Domain.Contracts.Admin;
 
 /// <summary>
-/// One student's grade on one problem with what it is read from.
+/// One student's grade on one problem with what it is read from, and what the AI proposes for it.
 /// </summary>
 /// <param name="CountingConversationIds">
 /// The conversations the grade is read from: those the student started while their entry counted.
@@ -15,9 +15,11 @@ namespace MathComps.Domain.Contracts.Admin;
 /// <param name="SelfAssessment">
 /// What the student said about their own solution, or null when they said nothing.
 /// </param>
+/// <param name="Proposal">What the AI proposes for the solution, or null when it proposes nothing.</param>
 public record StudentGradingDto(
     IReadOnlyList<Guid> CountingConversationIds,
     DateTimeOffset EndedAt,
     DateTimeOffset NotesCloseAt,
     GradeStandingDto Standing,
-    SelfAssessmentDto? SelfAssessment);
+    SelfAssessmentDto? SelfAssessment,
+    GradeProposalDto? Proposal);
