@@ -12,9 +12,6 @@ import { countPageLoads, recordHeadings } from './support/watchers'
  */
 const HANDOUTS_PATH = `/en${ROUTES.HANDOUTS}`
 
-/** A string only the contact form's chunk holds: the address it sends a message to. */
-const CONTACT_FORM_MARKER = '/api/contact'
-
 /** The copy the page reads in. */
 const copy = {
   /** The link in the handouts outro that opens the contact form. */
@@ -26,85 +23,33 @@ const copy = {
 } as const
 
 /**
- * Finds the address of the contact form's chunk. The page opens the form once, and of the scripts it then
- * holds, the chunk is the one carrying the form's marker. Each script is read straight from the server, so
- * no page is loading it while it is read.
+ * Takes the loaded page's deployment away, as happens to a page kept open past skew protection. From then on
+ * each script of the app the page asks for answers 410, while a document it loads later gets its scripts.
+ * All of them are refused, since which files a click asks for can differ from one load to the next.
  *
- * @param page - The page that opens the form.
- *
- * @returns The chunk's address.
+ * @param page - The page, already loaded.
  */
-async function findContactFormChunk(page: Page): Promise<string> {
-  // The handouts page
-  await page.goto(HANDOUTS_PATH)
+async function expireDeployment(page: Page): Promise<void> {
+  // Whether the page still shows the document whose deployment is gone
+  let isExpired = true
 
-  // The form, opened
-  await page.getByRole('button', { name: copy.open }).click()
+  // The page's requests, watched for its next document
+  page.on('request', (request) => {
+    // A new document for the page itself, asked for ahead of any of that document's scripts
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) isExpired = false
+  })
 
-  // With its chunk loaded
-  await expect(page.getByLabel(copy.formField)).toBeVisible()
-
-  // Every script the page downloaded
-  const scripts = await page.evaluate(() =>
-    performance
-      .getEntriesByType('resource')
-      .map((entry) => entry.name)
-      .filter((address) => new URL(address).pathname.endsWith('.js'))
-  )
-
-  // Each script's text, as the server sends it
-  const bodies = await Promise.all(
-    scripts.map(async (address) => ({
-      address,
-      text: await (await page.request.get(address)).text(),
-    }))
-  )
-
-  // The script holding the form
-  const chunk = bodies.find(({ text }) => text.includes(CONTACT_FORM_MARKER))
-
-  // A build that moved the form's marker out of its chunk leaves nothing to fail
-  if (chunk === undefined) throw new Error(`No script holds ${CONTACT_FORM_MARKER}`)
-
-  // The chunk's address
-  return chunk.address
-}
-
-/**
- * Answers every download of the contact form's chunk with the 410 a deployment gone past skew protection
- * gives, until told to stop. The page is left on the handouts page, with the form open.
- *
- * @param page - The page that downloads the chunk.
- *
- * @returns A function which lets the chunk arrive from then on, as it does for a page of the current
- * deployment.
- */
-async function failContactFormChunk(page: Page): Promise<() => void> {
-  // The chunk's address
-  const chunkAddress = await findContactFormChunk(page)
-
-  // Whether the chunk's downloads still fail
-  let isFailing = true
-
-  // The chunk's downloads, refused while they fail
+  // The app's scripts, refused while the old document shows
   await page.route(
-    (url) => url.href === chunkAddress,
+    (url) => url.pathname.startsWith('/_next/static/') && url.pathname.endsWith('.js'),
     async (route) => {
       // Gone, as an expired deployment answers
-      if (isFailing) {
-        await route.fulfill({ status: 410 })
-        return
-      }
+      if (isExpired) return route.fulfill({ status: 410 })
 
-      // From the server once it arrives again
-      await route.fallback()
+      // From the server for the next document
+      return route.fallback()
     }
   )
-
-  // The switch that lets the chunk arrive
-  return () => {
-    isFailing = false
-  }
 }
 
 test.describe('a chunk that fails to load', () => {
@@ -112,14 +57,14 @@ test.describe('a chunk that fails to load', () => {
     // Every heading the page shows
     const headings = await recordHeadings(page)
 
-    // The form's chunk gone, as for a page kept open past a deploy
-    const letChunkArrive = await failContactFormChunk(page)
-
-    // Every document the page loads from here on
+    // Every document the page loads
     const pageLoads = countPageLoads(page)
 
-    // The handouts page, fresh
+    // The handouts page
     await page.goto(HANDOUTS_PATH)
+
+    // The page's deployment gone, as after a deploy under a page kept open
+    await expireDeployment(page)
 
     // The reload, awaited from before the click that causes it
     const reloaded = page.waitForEvent('load')
@@ -130,10 +75,7 @@ test.describe('a chunk that fails to load', () => {
     // The page reloaded itself
     await reloaded
 
-    // The chunk there for the fresh page, as for a page of the current deployment
-    letChunkArrive()
-
-    // The form asked for again
+    // The form asked for again, on the fresh page
     await page.getByRole('button', { name: copy.open }).click()
 
     // The form, there
@@ -147,14 +89,14 @@ test.describe('a chunk that fails to load', () => {
   })
 
   test('shows the error page once it still fails after the reload', async ({ page }) => {
-    // The form's chunk gone for good
-    await failContactFormChunk(page)
-
-    // Every document the page loads from here on
+    // Every document the page loads
     const pageLoads = countPageLoads(page)
 
-    // The handouts page, fresh
+    // The handouts page
     await page.goto(HANDOUTS_PATH)
+
+    // The page's deployment gone
+    await expireDeployment(page)
 
     // The reload, awaited from before the click that causes it
     const reloaded = page.waitForEvent('load')
@@ -164,6 +106,9 @@ test.describe('a chunk that fails to load', () => {
 
     // The page reloaded itself
     await reloaded
+
+    // The fresh page's deployment gone too
+    await expireDeployment(page)
 
     // The form asked for again, whose chunk fails again
     await page.getByRole('button', { name: copy.open }).click()
@@ -181,14 +126,14 @@ test.describe('a chunk that fails to load', () => {
     // A tab whose session storage is full
     await fillSessionStorage(page)
 
-    // The form's chunk gone for good
-    await failContactFormChunk(page)
-
-    // Every document the page loads from here on
+    // Every document the page loads
     const pageLoads = countPageLoads(page)
 
-    // The handouts page, fresh
+    // The handouts page
     await page.goto(HANDOUTS_PATH)
+
+    // The page's deployment gone
+    await expireDeployment(page)
 
     // The form asked for, whose chunk fails
     await page.getByRole('button', { name: copy.open }).click()
