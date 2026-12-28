@@ -59,11 +59,7 @@ export function BoardFooter({ board, onFinalize }: BoardFooterProps) {
           {blockers.unready.map(({ proposal, languages }) => (
             <li key={proposal.id} className="flex gap-1.5">
               {/* The problem's number, opening it in full */}
-              <ProposalLink
-                proposalId={proposal.id}
-                className="text-link hover:text-link-hover"
-                plain
-              >
+              <ProposalLink proposalId={proposal.id} className="standalone-link" plain>
                 {`#${proposal.number}`}
               </ProposalLink>
 

@@ -401,7 +401,7 @@ export function CommentItem({
             <button
               ref={foldFocus.focusRef}
               onClick={handleToggleCollapse}
-              className="flex items-center gap-1.5 py-2 text-xs text-link hover:text-link-hover transition-colors"
+              className="flex items-center gap-1.5 py-2 text-xs standalone-link transition-colors"
             >
               <ChevronDown size={14} />
               <span>
