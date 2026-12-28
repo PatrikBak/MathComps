@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 
-import { AppLink } from '@/components/shared/components/AppLink'
 import { PageHeader } from '@/components/shared/components/PageHeader'
+import { ProseLink } from '@/components/shared/components/ProseLink'
 import { getRequiredEnv } from '@/components/shared/utils/env-utils'
 
 /**
@@ -23,17 +23,13 @@ export default function PrivacyPage() {
       <p className="text-muted mb-8 italic">{t('lastUpdated')}</p>
 
       {/* Main content */}
-      <div className="space-y-8 text-muted-foreground leading-relaxed hyphens-none [&_section]:space-y-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground [&_a]:text-link [&_a]:hover:text-link-hover [&_a]:hover:underline [&_a]:transition-colors [&_a]:duration-300">
+      <div className="space-y-8 text-muted-foreground leading-relaxed hyphens-none [&_section]:space-y-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground">
         {/* Intro & age */}
         <section>
           <h2>{t('sections.intro.title')}</h2>
           <p>
             {t.rich('sections.intro.operator', {
-              email: () => (
-                <AppLink href={`mailto:${contactEmail}`} plain>
-                  {contactEmail}
-                </AppLink>
-              ),
+              email: () => <ProseLink href={`mailto:${contactEmail}`}>{contactEmail}</ProseLink>,
               strong: (chunks) => <strong>{chunks}</strong>,
             })}
           </p>
@@ -61,9 +57,9 @@ export default function PrivacyPage() {
           <p>
             {t.rich('sections.data.processor', {
               link: (chunks) => (
-                <AppLink href="https://clerk.com" newTab plain>
+                <ProseLink href="https://clerk.com" newTab>
                   {chunks}
-                </AppLink>
+                </ProseLink>
               ),
             })}
           </p>
@@ -83,11 +79,7 @@ export default function PrivacyPage() {
           <h2>{t('sections.deletion.title')}</h2>
           <p>
             {t.rich('sections.deletion.text', {
-              email: () => (
-                <AppLink href={`mailto:${contactEmail}`} plain>
-                  {contactEmail}
-                </AppLink>
-              ),
+              email: () => <ProseLink href={`mailto:${contactEmail}`}>{contactEmail}</ProseLink>,
             })}
           </p>
         </section>

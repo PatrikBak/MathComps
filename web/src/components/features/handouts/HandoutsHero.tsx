@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl'
 
-import ContactButton from '@/components/features/contact/ContactButton'
-import { AppLink } from '@/components/shared/components/AppLink'
+import { ProseContactLink } from '@/components/features/contact/ProseContactLink'
 import { PageHeader } from '@/components/shared/components/PageHeader'
+import { ProseLink } from '@/components/shared/components/ProseLink'
 import { MATIKA_CESKU_URL } from '@/constants/links'
 
 /**
@@ -20,14 +20,9 @@ export function HandoutsHero() {
         {t.rich('body1', {
           // Link out to the circles' enrollment page
           link: (chunks) => (
-            <AppLink
-              href={MATIKA_CESKU_URL}
-              external
-              newTab
-              className="text-link hover:text-link-hover"
-            >
+            <ProseLink href={MATIKA_CESKU_URL} newTab>
               {chunks}
-            </AppLink>
+            </ProseLink>
           ),
         })}
       </p>
@@ -36,11 +31,7 @@ export function HandoutsHero() {
       <p>
         {t.rich('outro', {
           // Link that opens the contact modal
-          feedback: (chunks) => (
-            <ContactButton reason="feedback" className="text-link hover:text-link-hover">
-              {chunks}
-            </ContactButton>
-          ),
+          feedback: (chunks) => <ProseContactLink reason="feedback">{chunks}</ProseContactLink>,
         })}
       </p>
     </PageHeader>
