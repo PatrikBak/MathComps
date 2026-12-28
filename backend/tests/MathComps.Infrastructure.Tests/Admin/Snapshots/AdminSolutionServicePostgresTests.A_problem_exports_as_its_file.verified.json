@@ -1,0 +1,96 @@
+﻿{
+  "problem": "mathcomps-elementary-september-1",
+  "texts": [
+    {
+      "type": "Statement",
+      "language": "SK",
+      "isOriginal": true,
+      "text": "Zadanie"
+    },
+    {
+      "type": "Statement",
+      "language": "EN",
+      "isOriginal": false,
+      "text": "Statement"
+    },
+    {
+      "type": "GradingNote",
+      "language": "EN",
+      "isOriginal": true,
+      "text": "- Needs none: parity"
+    },
+    {
+      "type": "Solution",
+      "language": "SK",
+      "isOriginal": true,
+      "text": "Riešenie"
+    }
+  ],
+  "solutions": [
+    {
+      "entryId": "Guid_1",
+      "student": "Alice",
+      "selfAssessment": "The last step is shaky",
+      "conversations": [
+        {
+          "number": 2,
+          "messages": [
+            {
+              "number": 0,
+              "role": "Candidate",
+              "text": "line",
+              "photoTexts": [],
+              "drawings": 0
+            },
+            {
+              "number": 1,
+              "role": "Examiner",
+              "text": "Why is it odd?",
+              "photoTexts": [],
+              "drawings": 0
+            },
+            {
+              "number": 2,
+              "role": "Candidate",
+              "text": "The page, corrected",
+              "photoTexts": [
+                "The page as read"
+              ],
+              "drawings": 1
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "messages": [
+            {
+              "number": 0,
+              "role": "Candidate",
+              "text": "line",
+              "photoTexts": [],
+              "drawings": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "entryId": "Guid_2",
+      "student": "Bob",
+      "conversations": [
+        {
+          "number": 1,
+          "messages": [
+            {
+              "number": 0,
+              "role": "Candidate",
+              "text": "line",
+              "photoTexts": [],
+              "drawings": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
