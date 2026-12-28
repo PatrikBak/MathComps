@@ -1,5 +1,20 @@
 [
   {
+    "id": "kIlExYpitAXCYhYjazAW-",
+    "slug": "olympiad-preparation",
+    "title": {
+      "sk": "Príprava na olympiádu",
+      "cs": "Příprava na olympiádu",
+      "en": "Olympiad prep"
+    },
+    "date": "2026-12-29",
+    "category": "competitions",
+    "cover": {
+      "kind": "icon",
+      "name": "school"
+    }
+  },
+  {
     "id": "lvAV_8DiACejTjLfEJbQ-",
     "slug": "mathilding-november-results",
     "title": {
