@@ -32,7 +32,8 @@ Commands:
   sync-users     - Sync all users from Clerk
   bulk-import    - Import problem drafts (e.g. bulk-import ./my-draft --write; a dry run without it)
   competitions   - Declare a hosted group from its manifest (e.g. competitions ./my-group.group.json --write; a dry run without it)
-  grading        - Read a group's solutions (e.g. grading status mc-2026-5; grading export mc-2026-5 <folder>)
+  grading        - AI pre-grading of a group (grading status mc-2026-5; grading export mc-2026-5 <folder>;
+                   grading upload mc-2026-5 <folder> --write; a dry run without it)
 EOF
 }
 

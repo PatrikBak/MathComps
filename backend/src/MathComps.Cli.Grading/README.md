@@ -1,12 +1,13 @@
 # Grading CLI
 
-Reads a Mathilding group out of the database for AI pre-grading. It only reads.
+Reads a Mathilding group out of the database for AI pre-grading, and uploads what the AI graders propose. Only `upload --write` changes the database.
 
 ## How It Works
 
 1. A solution is one student's entry and one problem they started a conversation about while the entry's clock ran. A preparer's run is nobody's to grade, so it never shows.
 2. `status` says how far each solution has got.
 3. `export` writes the finished ones out, one file per problem, with nothing a grader wrote: no marks, comments, claims or notes. Whoever reads the files grades without having seen anybody's grade.
+4. `upload` checks the AI graders' results and puts them where the people grading see them. A proposal is never a grade.
 
 ## Command Reference
 
@@ -16,7 +17,7 @@ Reads a Mathilding group out of the database for AI pre-grading. It only reads.
 dotnet run --project backend/src/MathComps.Cli.Grading -- status mc-2026-5
 ```
 
-Per problem, a count of its solutions in each state, then one line per solution: state, entry id, username. The states are `running` (the clock is still going), `finished` (no mark yet), `marked` (a grader gave a mark) and `final`. No mark is printed.
+Per problem, a count of its solutions in each state, with how many have a proposal, then one line per solution: state, entry id, username, and whether it has a proposal. The states are `running` (the clock is still going), `finished` (no mark yet), `marked` (a grader gave a mark) and `final`. No mark is printed.
 
 Exits `0`, or `1` when no graded group goes by the slug.
 
@@ -58,6 +59,47 @@ Writes `<folder>/problems/<slug>.json`, replacing what an earlier export left. A
 - `student` is absent for a deleted account.
 
 Exits `0`, or `1` when no graded group goes by the slug.
+
+### upload
+
+```bash
+dotnet run --project backend/src/MathComps.Cli.Grading -- upload mc-2026-5 plans/pre-grading/mc-2026-5
+```
+
+Reads `<folder>/results/<slug>.json`, one file per problem, or only the problems whose slugs follow the folder. A plain run is a dry run: it makes every check and write and keeps nothing. `--write` uploads.
+
+```json
+{
+  "problem": "76-mathcomps-elementary-december-1",
+  "gitCommit": "<the full 40 hex digits>",
+  "finishedAt": "2026-12-29T02:10:00+01:00",
+  "scheme": "...",
+  "proposals": [
+    {
+      "entryId": "...",
+      "summary": "...",
+      "needsDecision": "Could be 3, if you accept the last step.",
+      "theirWork": [{ "points": 2, "text": "...", "messages": [{ "conversation": 1, "message": 19 }] }],
+      "help": [{ "points": 1, "text": "...", "messages": [{ "conversation": 1, "message": 16 }] }],
+      "missing": [{ "text": "...", "messages": [{ "conversation": 1, "message": 17 }] }],
+      "feedbackIdeas": "...",
+      "remarks": [{ "message": { "conversation": 1, "message": 16 }, "category": "GaveAway", "text": "..." }]
+    }
+  ]
+}
+```
+
+`conversation` and `message` are the numbers `export` writes. A proposal's suggested mark is the points of `theirWork` and `help` together. A remark's `category` is a `DefenseReportCategory`.
+
+A problem's upload replaces everything the problem had, in one transaction. A file with anything wrong changes nothing and says what is wrong, and the other files still go. Refused:
+
+- points adding up past 6, or a line worth less than 1;
+- a line with no text or no message, or a message that doesn't exist or doesn't count;
+- a remark that isn't on one of Mathilda's replies, is filed as praise or names no known category;
+- an entry that holds no finished solution of the problem, or two proposals for one;
+- any blank text (leave `needsDecision` and `feedbackIdeas` out or null), a commit that isn't the full 40 hex digits, a missing, unknown or repeated JSON property, a file not named by its problem, a problem the group doesn't have.
+
+Exits `0` when every file was taken, and `1` otherwise.
 
 ## Setup
 
