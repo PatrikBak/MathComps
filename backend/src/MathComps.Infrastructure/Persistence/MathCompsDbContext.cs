@@ -162,6 +162,31 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
     /// <summary>Join table: comments in the conversations between graders and a student about one problem.</summary>
     public DbSet<HostedGradeComment> HostedGradeComments => Set<HostedGradeComment>();
 
+    /// <summary>
+    /// What the AI made of each problem it graded ahead of the graders.
+    /// </summary>
+    public DbSet<PreGrading> PreGradings => Set<PreGrading>();
+
+    /// <summary>
+    /// What the AI proposes to graders for each solution.
+    /// </summary>
+    public DbSet<GradeProposal> GradeProposals => Set<GradeProposal>();
+
+    /// <summary>
+    /// The points of the grade proposals.
+    /// </summary>
+    public DbSet<GradeProposalPoint> GradeProposalPoints => Set<GradeProposalPoint>();
+
+    /// <summary>
+    /// The messages the proposals' points rest on.
+    /// </summary>
+    public DbSet<GradeProposalPointTurn> GradeProposalPointTurns => Set<GradeProposalPointTurn>();
+
+    /// <summary>
+    /// What the grade proposals say the examiner got wrong.
+    /// </summary>
+    public DbSet<GradeProposalRemark> GradeProposalRemarks => Set<GradeProposalRemark>();
+
     /// <summary>The notices of new messages in grade conversations, each waiting for a mail to claim it.</summary>
     public DbSet<GradeMessageNotice> GradeMessageNotices => Set<GradeMessageNotice>();
 
@@ -1194,6 +1219,168 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
 
         #endregion HostedGradeComment
 
+        #region PreGrading
+
+        modelBuilder.Entity<PreGrading>(e =>
+        {
+            // The problem graded, cascading, since a suggestion means nothing without it.
+            e.HasOne(preGrading => preGrading.Problem)
+             .WithMany()
+             .HasForeignKey(preGrading => preGrading.ProblemId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // A problem holds one run's result at a time.
+            e.HasIndex(preGrading => preGrading.ProblemId)
+             .IsUnique()
+             .HasDatabaseName("ux_pre_grading_problem_id");
+
+            // DB-side invariants
+            e.ToTable(t =>
+            {
+                // A scheme that says something
+                t.HasCheckConstraint("ck_pre_grading_scheme_carries_text", CarriesText("scheme"));
+
+                // A commit's full hash, which still names one commit however far the repository grows
+                t.HasCheckConstraint("ck_pre_grading_git_commit_is_full_hash", "git_commit ~ '^[0-9a-f]{40}$'");
+            });
+        });
+
+        #endregion PreGrading
+
+        #region GradeProposal
+
+        modelBuilder.Entity<GradeProposal>(e =>
+        {
+            // The run the proposal came out of, cascading so a replaced run takes its proposals with it.
+            e.HasOne(proposal => proposal.PreGrading)
+             .WithMany()
+             .HasForeignKey(proposal => proposal.PreGradingId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The entry it is about, cascading like the grade does.
+            e.HasOne(proposal => proposal.Entry)
+             .WithMany()
+             .HasForeignKey(proposal => proposal.EntryId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // One proposal per solution of a run.
+            e.HasIndex(proposal => new { proposal.PreGradingId, proposal.EntryId })
+             .IsUnique()
+             .HasDatabaseName("ux_grade_proposal_pre_grading_id_entry_id");
+
+            // DB-side invariants
+            e.ToTable(t =>
+            {
+                // A summary that says something
+                t.HasCheckConstraint("ck_grade_proposal_summary_carries_text", CarriesText("summary"));
+
+                // Nothing to decide is stored as null, so a blank never flags a solution
+                t.HasCheckConstraint(
+                    "ck_grade_proposal_needs_decision_carries_text",
+                    $"needs_decision IS NULL OR {CarriesText("needs_decision")}");
+
+                // Nothing to tell the student is stored as null too
+                t.HasCheckConstraint(
+                    "ck_grade_proposal_feedback_ideas_carries_text",
+                    $"feedback_ideas IS NULL OR {CarriesText("feedback_ideas")}");
+            });
+        });
+
+        #endregion GradeProposal
+
+        #region GradeProposalPoint
+
+        modelBuilder.Entity<GradeProposalPoint>(e =>
+        {
+            // The proposal the point belongs to, its points going with it.
+            e.HasOne<GradeProposal>()
+             .WithMany(proposal => proposal.Points)
+             .HasForeignKey(point => point.ProposalId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // Points read back in order, no two of a proposal's in one place.
+            e.HasIndex(point => new { point.ProposalId, point.Position })
+             .IsUnique()
+             .HasDatabaseName("ux_grade_proposal_point_proposal_id_position");
+
+            // DB-side invariants
+            e.ToTable(t =>
+            {
+                // Places count from 0
+                t.HasCheckConstraint("ck_grade_proposal_point_position_not_negative", "position >= 0");
+
+                // What is missing is worth nothing, and every other point says what it is worth
+                t.HasCheckConstraint(
+                    "ck_grade_proposal_point_points_match_kind", "(kind = 'missing') = (points IS NULL)");
+
+                // A point that scores is worth something, up to the ceiling a mark has
+                t.HasCheckConstraint(
+                    "ck_grade_proposal_point_points_in_range", $"points BETWEEN 1 AND {HostedGrade.MaxMark}");
+
+                // A point says what it is about
+                t.HasCheckConstraint("ck_grade_proposal_point_text_carries_text", CarriesText("text"));
+            });
+        });
+
+        #endregion GradeProposalPoint
+
+        #region GradeProposalPointTurn
+
+        modelBuilder.Entity<GradeProposalPointTurn>(e =>
+        {
+            // A point names a message once.
+            e.HasKey(link => new { link.PointId, link.TurnId });
+
+            // The point resting on the message.
+            e.HasOne<GradeProposalPoint>()
+             .WithMany(point => point.Turns)
+             .HasForeignKey(link => link.PointId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The message rested on, the link going with it.
+            e.HasOne(link => link.Turn)
+             .WithMany()
+             .HasForeignKey(link => link.TurnId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        #endregion GradeProposalPointTurn
+
+        #region GradeProposalRemark
+
+        modelBuilder.Entity<GradeProposalRemark>(e =>
+        {
+            // The proposal the remark belongs to, its remarks going with it.
+            e.HasOne<GradeProposal>()
+             .WithMany(proposal => proposal.Remarks)
+             .HasForeignKey(remark => remark.ProposalId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // Who the reply was by, a column only the database fills in, always the examiner.
+            const string turnRole = "TurnRole";
+            e.Property<TranscriptRole>(turnRole)
+             .HasComputedColumnSql("'examiner'::transcript_role", stored: true);
+
+            // The reply remarked on, matched on who it was by too, so a remark sits only on an examiner's reply.
+            e.HasOne(remark => remark.Turn)
+             .WithMany()
+             .HasForeignKey(nameof(GradeProposalRemark.TurnId), turnRole)
+             .HasPrincipalKey(nameof(DefenseTurn.Id), nameof(DefenseTurn.Role))
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // DB-side invariants
+            e.ToTable(t =>
+            {
+                // A remark names a way the reply went wrong
+                t.HasCheckConstraint("ck_grade_proposal_remark_category_is_failure", "category <> 'praise'");
+
+                // A remark says what went wrong
+                t.HasCheckConstraint("ck_grade_proposal_remark_text_carries_text", CarriesText("text"));
+            });
+        });
+
+        #endregion GradeProposalRemark
+
         #region GradeMessageNotice
 
         modelBuilder.Entity<GradeMessageNotice>(e =>
@@ -1859,6 +2046,11 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
 
         modelBuilder.Entity<DefenseTurn>(e =>
         {
+            // The turn's id with who spoke it, a key a row points at to say which side's turn it may sit on. EF then
+            // refuses to change a tracked turn's role.
+            e.HasAlternateKey(turn => new { turn.Id, turn.Role })
+             .HasName("ak_defense_turn_id_role");
+
             // Turns read back in their explicit conversation order; unique so racing turns can't corrupt it.
             e.HasIndex(turn => new { turn.SessionId, turn.Sequence })
              .IsUnique()

@@ -34,6 +34,7 @@ namespace MathComps.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "defense_report_category", new[] { "gave_away", "missed_the_mistake", "misunderstood", "other", "praise", "said_something_wrong", "tone" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "document_type", new[] { "grading_note", "hints", "solution", "statement" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "examiner_step", new[] { "generate", "language_check", "leak_check", "math_check", "route_check" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "grade_proposal_point_kind", new[] { "help", "missing", "their_work" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "hosted_competition_category", new[] { "advanced", "elementary", "intermediate" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "language", new[] { "cs", "en", "sk" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "model_run_output", new[] { "notes", "tags" });
@@ -753,6 +754,9 @@ namespace MathComps.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_defense_turns");
 
+                    b.HasAlternateKey("Id", "Role")
+                        .HasName("ak_defense_turn_id_role");
+
                     b.HasAlternateKey("SessionId", "Id")
                         .HasName("ak_defense_turns_session_id_id");
 
@@ -970,6 +974,164 @@ namespace MathComps.Infrastructure.Migrations
                         .HasFilter("\"mail_id\" IS NULL");
 
                     b.ToTable("grade_message_notices", (string)null);
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entry_id");
+
+                    b.Property<string>("FeedbackIdeas")
+                        .HasColumnType("text")
+                        .HasColumnName("feedback_ideas");
+
+                    b.Property<string>("NeedsDecision")
+                        .HasColumnType("text")
+                        .HasColumnName("needs_decision");
+
+                    b.Property<Guid>("PreGradingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pre_grading_id");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("summary");
+
+                    b.HasKey("Id")
+                        .HasName("pk_grade_proposals");
+
+                    b.HasIndex("EntryId")
+                        .HasDatabaseName("ix_grade_proposals_entry_id");
+
+                    b.HasIndex("PreGradingId", "EntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_grade_proposal_pre_grading_id_entry_id");
+
+                    b.ToTable("grade_proposals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_grade_proposal_feedback_ideas_carries_text", "feedback_ideas IS NULL OR coalesce(btrim(feedback_ideas, E' \\t\\n\\r\\f'), '') <> ''");
+
+                            t.HasCheckConstraint("ck_grade_proposal_needs_decision_carries_text", "needs_decision IS NULL OR coalesce(btrim(needs_decision, E' \\t\\n\\r\\f'), '') <> ''");
+
+                            t.HasCheckConstraint("ck_grade_proposal_summary_carries_text", "coalesce(btrim(summary, E' \\t\\n\\r\\f'), '') <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposalPoint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<GradeProposalPointKind>("Kind")
+                        .HasColumnType("grade_proposal_point_kind")
+                        .HasColumnName("kind");
+
+                    b.Property<int?>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_grade_proposal_points");
+
+                    b.HasIndex("ProposalId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ux_grade_proposal_point_proposal_id_position");
+
+                    b.ToTable("grade_proposal_points", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_grade_proposal_point_points_in_range", "points BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_grade_proposal_point_points_match_kind", "(kind = 'missing') = (points IS NULL)");
+
+                            t.HasCheckConstraint("ck_grade_proposal_point_position_not_negative", "position >= 0");
+
+                            t.HasCheckConstraint("ck_grade_proposal_point_text_carries_text", "coalesce(btrim(text, E' \\t\\n\\r\\f'), '') <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposalPointTurn", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<Guid>("TurnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("turn_id");
+
+                    b.HasKey("PointId", "TurnId")
+                        .HasName("pk_grade_proposal_point_turns");
+
+                    b.HasIndex("TurnId")
+                        .HasDatabaseName("ix_grade_proposal_point_turns_turn_id");
+
+                    b.ToTable("grade_proposal_point_turns", (string)null);
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposalRemark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DefenseReportCategory>("Category")
+                        .HasColumnType("defense_report_category")
+                        .HasColumnName("category");
+
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("TurnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("turn_id");
+
+                    b.Property<TranscriptRole>("TurnRole")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("transcript_role")
+                        .HasColumnName("turn_role")
+                        .HasComputedColumnSql("'examiner'::transcript_role", true);
+
+                    b.HasKey("Id")
+                        .HasName("pk_grade_proposal_remarks");
+
+                    b.HasIndex("ProposalId")
+                        .HasDatabaseName("ix_grade_proposal_remarks_proposal_id");
+
+                    b.HasIndex("TurnId", "TurnRole")
+                        .HasDatabaseName("ix_grade_proposal_remarks_turn_id_turn_role");
+
+                    b.ToTable("grade_proposal_remarks", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_grade_proposal_remark_category_is_failure", "category <> 'praise'");
+
+                            t.HasCheckConstraint("ck_grade_proposal_remark_text_carries_text", "coalesce(btrim(text, E' \\t\\n\\r\\f'), '') <> ''");
+                        });
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.Handout", b =>
@@ -1553,6 +1715,45 @@ namespace MathComps.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_outgoing_mail_provider_id_when_sent", "\"status\" = 'sent' OR \"provider_id\" IS NULL");
 
                             t.HasCheckConstraint("ck_outgoing_mail_sent_at_when_sent", "(\"status\" = 'sent') = (\"sent_at\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.PreGrading", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("GitCommit")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("git_commit");
+
+                    b.Property<Guid>("ProblemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("problem_id");
+
+                    b.Property<string>("Scheme")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("scheme");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pre_gradings");
+
+                    b.HasIndex("ProblemId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_pre_grading_problem_id");
+
+                    b.ToTable("pre_gradings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_pre_grading_git_commit_is_full_hash", "git_commit ~ '^[0-9a-f]{40}$'");
+
+                            t.HasCheckConstraint("ck_pre_grading_scheme_carries_text", "coalesce(btrim(scheme, E' \\t\\n\\r\\f'), '') <> ''");
                         });
                 });
 
@@ -2993,6 +3194,76 @@ namespace MathComps.Infrastructure.Migrations
                     b.Navigation("Recipient");
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposal", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.HostedEntry", "Entry")
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_proposals_hosted_entries_entry_id");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.PreGrading", "PreGrading")
+                        .WithMany()
+                        .HasForeignKey("PreGradingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_proposals_pre_gradings_pre_grading_id");
+
+                    b.Navigation("Entry");
+
+                    b.Navigation("PreGrading");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposalPoint", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.GradeProposal", null)
+                        .WithMany("Points")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_proposal_points_grade_proposals_proposal_id");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposalPointTurn", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.GradeProposalPoint", null)
+                        .WithMany("Turns")
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_proposal_point_turns_grade_proposal_points_point_id");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.DefenseTurn", "Turn")
+                        .WithMany()
+                        .HasForeignKey("TurnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_proposal_point_turns_defense_turns_turn_id");
+
+                    b.Navigation("Turn");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposalRemark", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.GradeProposal", null)
+                        .WithMany("Remarks")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_proposal_remarks_grade_proposals_proposal_id");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.DefenseTurn", "Turn")
+                        .WithMany()
+                        .HasForeignKey("TurnId", "TurnRole")
+                        .HasPrincipalKey("Id", "Role")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_proposal_remarks_defense_turns_turn_id_turn_role");
+
+                    b.Navigation("Turn");
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.HandoutComment", b =>
                 {
                     b.HasOne("MathComps.Domain.EfCoreEntities.Comment", "Comment")
@@ -3202,6 +3473,18 @@ namespace MathComps.Infrastructure.Migrations
                         .HasConstraintName("fk_organization_members_organizations_organization_id");
 
                     b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.PreGrading", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Problem", "Problem")
+                        .WithMany()
+                        .HasForeignKey("ProblemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pre_gradings_problems_problem_id");
+
+                    b.Navigation("Problem");
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.Problem", b =>
@@ -3905,6 +4188,18 @@ namespace MathComps.Infrastructure.Migrations
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.DefenseTurnAttempt", b =>
                 {
                     b.Navigation("Calls");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposal", b =>
+                {
+                    b.Navigation("Points");
+
+                    b.Navigation("Remarks");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeProposalPoint", b =>
+                {
+                    b.Navigation("Turns");
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.Handout", b =>
