@@ -21,6 +21,18 @@ export type AuthorConversation = {
 }
 
 /**
+ * One turn of any of an author's conversations about a problem, named from outside the conversation.
+ */
+export type LinkedTurn = {
+  /** The conversation holding it. */
+  conversationId: string
+  /** The turn itself. */
+  turnId: string
+  /** Its place in the conversation, 0-based. */
+  sequence: number
+}
+
+/**
  * One conversation as a reviewer reads it back: everything its author saw, everything the examiner was given, the
  * settings it ran on, the drafts behind each reply, what the author made of it, and what has already been written
  * about it.

@@ -9,6 +9,7 @@ import { assertNever } from '@/components/shared/utils/assert-never'
 
 import { GradeConversation } from '../../grades/components/GradeConversation'
 import { GradePanel } from '../../grades/components/GradePanel'
+import { GradeProposalPanel } from '../../grades/components/GradeProposalPanel'
 import { useUpdateGrade } from '../../grades/hooks/use-update-grade'
 import { type PairIds, pairKey } from '../../grades/model/grade-types'
 import { useReviewQueueAndNoteFeedSync } from '../hooks/use-review-queue-and-note-feed-sync'
@@ -57,8 +58,8 @@ type AdminConversationDialogProps = Omit<
 
 /**
  * The conversation dialog as an admin works through it: every conversation the student held about the problem,
- * the grade on it where the student is graded, and the review queue and the notes feed kept in step with whatever
- * is marked or written.
+ * the grade on it and what the AI suggests for it where the student is graded, and the review queue and the notes
+ * feed kept in step with whatever is marked or written.
  *
  * Grades are changed from here rather than from the panel showing the grade, since the panel comes and goes with
  * the conversation on screen while a change made in it may still be settling.
@@ -76,6 +77,9 @@ export function AdminConversationDialog({
   // Changing grades
   const { changeGrade } = useUpdateGrade()
 
+  // What the AI suggests for the grade; null where it suggests nothing
+  const proposal = grading?.proposal ?? null
+
   // The grade with the parts it is given and talked over in, where the student is graded on an archive problem
   const conversationGrading: ConversationGrading | null =
     grading === null || pair === null
@@ -92,6 +96,18 @@ export function AdminConversationDialog({
               onChange={(change) => changeGrade(pair.userId, pair.problemId, change)}
             />
           ),
+          // The suggestion where there is one, tied to the student and problem, so moving to another folds the
+          // scheme again and starts at the top
+          aiPanel:
+            proposal === null
+              ? null
+              : (renderTurnLink) => (
+                  <GradeProposalPanel
+                    key={pairKey(pair.userId, pair.problemId)}
+                    proposal={proposal}
+                    renderTurnLink={renderTurnLink}
+                  />
+                ),
           // Tied to the student and problem, so moving to another starts a fresh reply to the student
           feedbackPanel: (
             <GradeConversation

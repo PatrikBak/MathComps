@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 
 import { ProseContactLink } from '@/components/features/contact/ProseContactLink'
 import { FetchStatePlaceholder } from '@/components/shared/components/FetchStatePlaceholder'
+import { LinkDisclosure } from '@/components/shared/components/LinkDisclosure'
 import { PageHeader } from '@/components/shared/components/PageHeader'
 import { ProseLink } from '@/components/shared/components/ProseLink'
 import { DISCORD_URL } from '@/constants/links'
@@ -17,7 +18,6 @@ import { CategoryLegend } from './CategoryLegend'
 import { CompetitionResultsModal } from './CompetitionResults'
 import { DisclosureNote } from './DisclosureNote'
 import { EntryGate } from './EntryGate'
-import { HeaderDisclosure } from './HeaderDisclosure'
 import { HostedCompetitionEntryDialog } from './HostedCompetitionEntryDialog'
 import { HowItWorks } from './HowItWorks'
 import { PracticeBar } from './PracticeBar'
@@ -84,7 +84,7 @@ export function HostedCompetitionsBoard({ entryIntentSlug }: HostedCompetitionsB
           <CategoryLegend />
 
           {/* The rules, readable without going near an irreversible press */}
-          <HeaderDisclosure label={t('rulesButton')}>
+          <LinkDisclosure label={t('rulesButton')}>
             {/* The terms themselves */}
             <RulesList />
 
@@ -99,7 +99,7 @@ export function HostedCompetitionsBoard({ entryIntentSlug }: HostedCompetitionsB
                 link: (chunks) => <ProseContactLink reason="other">{chunks}</ProseContactLink>,
               })}
             </DisclosureNote>
-          </HeaderDisclosure>
+          </LinkDisclosure>
         </div>
 
         {/* What the reader still owes, said before they reach for a button */}

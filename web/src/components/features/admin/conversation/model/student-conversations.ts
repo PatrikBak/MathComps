@@ -3,6 +3,7 @@ import type {
   CountingWindow,
 } from '@/components/features/conversation-review/model/conversation-detail'
 
+import type { GradeProposal } from '../../grades/model/grade-proposal-types'
 import type { GradeStanding, SelfAssessment } from '../../grades/model/grade-types'
 
 /**
@@ -15,6 +16,8 @@ export type StudentGrading = CountingWindow & {
   standing: GradeStanding
   /** What the student said about their own solution; null when they said nothing. */
   selfAssessment: SelfAssessment | null
+  /** What the AI suggests for the grade; null where it suggests nothing. */
+  proposal: GradeProposal | null
 }
 
 /**

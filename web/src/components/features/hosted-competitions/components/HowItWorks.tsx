@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 
-import { HeaderDisclosure } from './HeaderDisclosure'
+import { LinkDisclosure } from '@/components/shared/components/LinkDisclosure'
 
 /**
  * What happens between pressing the button and reading a result, which is the shape of the thing rather
@@ -16,12 +16,12 @@ export function HowItWorks() {
   const steps = t.raw('steps') as string[]
 
   return (
-    <HeaderDisclosure label={t('title')}>
+    <LinkDisclosure label={t('title')}>
       <ol className="list-outside list-decimal space-y-2 pl-5 text-sm text-muted">
         {steps.map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
-    </HeaderDisclosure>
+    </LinkDisclosure>
   )
 }

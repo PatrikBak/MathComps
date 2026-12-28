@@ -9,6 +9,7 @@ import {
   type DefenseConversationServices,
   findFirstTurnAfter,
   findReadPassBefore,
+  turnNameOf,
 } from '../defense-conversation-model'
 import { toWireTarget } from '../defense-target'
 import type { DefenseTurnRequest, SubmittedMessage } from '../defense-turn-request'
@@ -1536,5 +1537,18 @@ describe('findReadPassBefore', () => {
 
     // Which names no moment to stop on
     expect(boundary).toEqual({ readAt: null, firstNewTurnId: 't1', unreadStudentMessageCount: 2 })
+  })
+})
+
+describe('turnNameOf', () => {
+  it("gives a student's message and the reply to it one number", () => {
+    // The opener, then two exchanges
+    expect([0, 1, 2, 3, 4].map(turnNameOf)).toEqual([
+      { role: 'examiner', number: 0 },
+      { role: 'candidate', number: 1 },
+      { role: 'examiner', number: 1 },
+      { role: 'candidate', number: 2 },
+      { role: 'examiner', number: 2 },
+    ])
   })
 })

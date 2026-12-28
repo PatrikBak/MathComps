@@ -126,6 +126,7 @@ function cacheConversations(queryClient: QueryClient, userId: string): void {
       notesCloseAt: '2026-09-02T12:30:00Z',
       standing: UNGRADED,
       selfAssessment: null,
+      proposal: null,
     },
   }
 

@@ -92,6 +92,17 @@
         "score": "Skóre",
         "selfAssessment": "Komentár študenta"
       },
+      "proposal": {
+        "examinerHelp": "Pomoc od Mathildy",
+        "feedbackIdeas": "Nápady na spätnú väzbu",
+        "missing": "Chýba",
+        "needsDecision": "Na tvoje rozhodnutie",
+        "region": "Návrhy od AI",
+        "scheme": "Bodovacia schéma",
+        "suggests": "Navrhuje {mark}, z toho {help} od Mathildy",
+        "summary": "Zhrnutie",
+        "theirWork": "Vlastná práca"
+      },
       "saveFailed": "Hodnotenie sa nepodarilo uložiť",
       "studentSeesOnceFinal": "Študent to uvidí, keď dorieši a hodnotenie bude finálne."
     },
@@ -592,6 +603,7 @@
     "markRead": "Označiť ako prečítané",
     "markUnread": "Označiť ako neprečítané",
     "markUnreadFromTurn": "Označiť ako neprečítané odtiaľto",
+    "messageNumber": "Správa {number}",
     "next": "Nasledujúca",
     "notCounting": "nepočíta sa",
     "notes": {
@@ -634,6 +646,7 @@
       "statement": "Zadanie"
     },
     "tabs": {
+      "ai": "AI",
       "config": "Nastavenia",
       "conversation": "Konverzácia",
       "feedback": "Spätná väzba",
