@@ -13,7 +13,8 @@ public sealed record ProblemStandings(string Problem, IReadOnlyList<SolutionStan
 /// <param name="EntryId"><inheritdoc cref="StudentSolution" path="/param[@name='EntryId']"/></param>
 /// <param name="Student"><inheritdoc cref="StudentSolution" path="/param[@name='Student']"/></param>
 /// <param name="State">How far the solution has got.</param>
-public sealed record SolutionStanding(Guid EntryId, string? Student, SolutionState State);
+/// <param name="HasProposal">Whether it has a grade proposal.</param>
+public sealed record SolutionStanding(Guid EntryId, string? Student, SolutionState State, bool HasProposal);
 
 /// <summary>
 /// How far a solution has got on its way to a final grade.

@@ -7,11 +7,11 @@ using Spectre.Console.Cli;
 namespace MathComps.Cli.Grading.Commands;
 
 /// <summary>
-/// Lists a group's solutions by problem with how far each has got. It prints no mark.
+/// Lists a group's solutions by problem, with how far each has got and whether it has a proposal. It prints no mark.
 /// </summary>
 /// <param name="solutions">The reader of the group's solutions.</param>
 /// <param name="logger">The logger the list goes through.</param>
-[Description("List a group's solutions by problem: still running, finished, marked by a grader, final.")]
+[Description("List a group's solutions by problem: how far each has got, and which have a proposal.")]
 public class StatusCommand(IAdminSolutionService solutions, ILogger<StatusCommand> logger)
     : AsyncCommand<GroupSettings>
 {
@@ -31,13 +31,16 @@ public class StatusCommand(IAdminSolutionService solutions, ILogger<StatusComman
                     .ToJoinedString();
 
                 // The problem's line.
-                logger.LogInformation("{Problem}: {Counts}", problem.Problem, counts);
+                logger.LogInformation(
+                    "{Problem}: {Counts}, {Proposed} with a proposal",
+                    problem.Problem, counts, problem.Solutions.Count(solution => solution.HasProposal));
 
                 // One line per solution under it.
                 foreach (var solution in problem.Solutions)
                     logger.LogInformation(
-                        "  {State} {EntryId} {Student}",
-                        Word(solution.State), solution.EntryId, solution.Student ?? "(no username)");
+                        "  {State} {EntryId} {Student}{Proposal}",
+                        Word(solution.State), solution.EntryId, solution.Student ?? "(no username)",
+                        solution.HasProposal ? ", has a proposal" : "");
             }
 
             // Listed.
