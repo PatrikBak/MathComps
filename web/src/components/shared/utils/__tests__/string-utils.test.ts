@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { shortenYouTubeUrls, toPlainTextPreview } from '../string-utils'
+import { doubleControlEscapes, shortenYouTubeUrls, toPlainTextPreview } from '../string-utils'
 
 describe('shortenYouTubeUrls', () => {
   describe('YouTube.com URLs', () => {
@@ -241,5 +241,15 @@ describe('toPlainTextPreview', () => {
 
     // One line, single-spaced
     expect(preview).toBe('first line second line')
+  })
+})
+
+describe('doubleControlEscapes', () => {
+  it('leaves an escaped backslash and a newline as they are', () => {
+    // A command written correctly, and a line break
+    const sound = String.raw`"\\frac{1}{2}\n"`
+
+    // Nothing to repair
+    expect(doubleControlEscapes(sound)).toBe(sound)
   })
 })
