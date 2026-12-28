@@ -83,6 +83,7 @@ export type DefenseReportCategory =
   | 'saidSomethingWrong'
   | 'gaveAway'
   | 'missedTheMistake'
+  | 'pointlessQuestion'
   | 'tone'
   | 'other'
 

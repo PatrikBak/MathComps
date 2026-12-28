@@ -31,7 +31,7 @@ type TranscriptPaneProps = {
   onMarkUnreadFrom: (turnId: string) => void
   /** Starts a note about one of the examiner's replies. */
   onStartNote: (turnId: string) => void
-  /** The reply a note is being written against; null when none is. */
+  /** The turn marked and kept in view; null when none is. */
   pointedAtTurnId: string | null
 }
 

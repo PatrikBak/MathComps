@@ -92,6 +92,17 @@
         "score": "Skóre",
         "selfAssessment": "Komentář studenta"
       },
+      "proposal": {
+        "examinerHelp": "Pomoc od Mathildy",
+        "feedbackIdeas": "Nápady na zpětnou vazbu",
+        "missing": "Chybí",
+        "needsDecision": "K tvému rozhodnutí",
+        "region": "Návrhy od AI",
+        "scheme": "Bodovací schéma",
+        "suggests": "Navrhuje {mark}, z toho {help} od Mathildy",
+        "summary": "Shrnutí",
+        "theirWork": "Vlastní práce"
+      },
       "saveFailed": "Hodnocení se nepodařilo uložit",
       "studentSeesOnceFinal": "Student to uvidí, až dořeší a hodnocení bude finální."
     },
@@ -592,6 +603,7 @@
     "markRead": "Označit jako přečtené",
     "markUnread": "Označit jako nepřečtené",
     "markUnreadFromTurn": "Označit jako nepřečtené odsud",
+    "messageNumber": "Zpráva {number}",
     "next": "Následující",
     "notCounting": "nepočítá se",
     "notes": {
@@ -601,6 +613,7 @@
         "missedTheMistake": "Přehlédla chybu",
         "misunderstood": "Nepochopila",
         "other": "Jiné",
+        "pointlessQuestion": "Zbytečná otázka",
         "praise": "Dobrá odpověď",
         "saidSomethingWrong": "Řekla nepravdu",
         "tone": "Tón"
@@ -633,6 +646,7 @@
       "statement": "Zadání"
     },
     "tabs": {
+      "ai": "AI",
       "config": "Nastavení",
       "conversation": "Konverzace",
       "feedback": "Zpětná vazba",
@@ -749,6 +763,7 @@
       "missedTheMistake": "Nevšimla si mé chyby",
       "misunderstood": "Nepochopila mé řešení",
       "other": "Jiné",
+      "pointlessQuestion": "Položila zbytečnou otázku",
       "praise": "Tohle mi pomohlo",
       "saidSomethingWrong": "Řekla něco nesprávného",
       "tone": "Nelíbil se mi její tón"

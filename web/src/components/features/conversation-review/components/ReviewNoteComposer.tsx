@@ -16,7 +16,7 @@ import { NoteChoiceChip } from './NoteChoiceChip'
 import { NoteChoiceRow } from './NoteChoiceRow'
 
 /**
- * Every way a note can mark its reply, in the order the chips offer them: neither, then each category a
+ * Every way a note can mark its reply, in the order the chips offer them: no category, then each category a
  * conversation's author can report, in their order.
  *
  * The categories come from the author's own list rather than being written out again, which is what lets what a

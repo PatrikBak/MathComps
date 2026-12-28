@@ -6,7 +6,7 @@ export const PAGE_PAIRS: readonly Pair[] = [
     'text-muted': 'RulesList, GradingBoard',
     'text-muted-foreground': 'DefenseReviewQueue, FacetControl',
     'text-foreground': 'Tabs, RoundList, RoundRow',
-    'text-link': 'HeaderDisclosure',
+    'text-link': 'LinkDisclosure',
     'text-brand-light': 'Tabs, use-round-status',
     'text-problem-light': 'DefenseTargetLabel, PhotoHandoffPage',
     'text-theorem-light': 'HandoutProblemRefLabel, PhotoHandoffPage',

@@ -32,6 +32,31 @@ export function cellOf(page: Page, student: string, problemNumber: number): Loca
 }
 
 /**
+ * Opens the dialog of one student's cell from the test group's board, without waiting for what it shows: where
+ * every part is a tab, the grade is not the part it opens on.
+ *
+ * @param page - The page.
+ * @param student - The student's name.
+ * @param problemNumber - Which problem, by its place in the competition.
+ *
+ * @returns The dialog the cell opens.
+ */
+export async function openCell(
+  page: Page,
+  student: string,
+  problemNumber: number
+): Promise<Locator> {
+  // The board
+  await page.goto(BOARD_PATH)
+
+  // The cell, pressed once the board is up
+  await cellOf(page, student, problemNumber).click({ timeout: SETTLE_TIMEOUT_MS })
+
+  // The dialog it opens
+  return page.getByRole('dialog')
+}
+
+/**
  * Opens one student's grade on one problem from the test group's board.
  *
  * @param page - The page.
@@ -45,14 +70,8 @@ export async function openGrade(
   student: string,
   problemNumber: number
 ): Promise<Locator> {
-  // The board
-  await page.goto(BOARD_PATH)
-
-  // The grade, opened from its cell
-  await cellOf(page, student, problemNumber).click({ timeout: SETTLE_TIMEOUT_MS })
-
   // The dialog the grade opens in
-  const dialog = page.getByRole('dialog')
+  const dialog = await openCell(page, student, problemNumber)
 
   // Waited on until the grade's controls are up
   await expect(dialog.getByRole('group', { name: messages.admin.grades.panel.mark })).toBeVisible({

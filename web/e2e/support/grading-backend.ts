@@ -24,7 +24,15 @@ import type { ConversationDetail } from '@/components/features/conversation-revi
 import { createAnswerGate } from './answer-gate'
 import { BACKEND_ORIGIN, refuse } from './backend-routes'
 import { type ConversationBackend, installConversationBackend } from './conversation-backend'
-import { BOARD, conversationsOf, GRADER, PRE_GRADED, UNGRADED_CELL } from './grading-fixture'
+import { partlyReadConversationOf } from './conversation-review'
+import {
+  BOARD,
+  conversationsOf,
+  GRADER,
+  PRE_GRADED,
+  PROPOSAL,
+  UNGRADED_CELL,
+} from './grading-fixture'
 
 /**
  * One change the page sent, and which grade it was sent to.
@@ -90,6 +98,8 @@ type GradingBackendOptions = {
    * while it runs every competition of the board at its level.
    */
   soleCompetitionAtNoLevel?: boolean
+  /** A conversation made long and read halfway, by its id. Absent while every one is short. */
+  longConversationId?: string
 }
 
 /**
@@ -195,13 +205,15 @@ function gradingOf(
   // A pair the board doesn't hold is nobody's to grade
   if (summary === undefined || entrant === undefined) return null
 
+  // Whether this is Ada's first solution, the one with something said about it
+  const isAdasFirst = userId === 'ada' && problemId === 'p1'
+
   // Ada said something about her first solution, and nobody else said anything
-  const selfAssessment =
-    userId === 'ada' && problemId === 'p1'
-      ? // What she said
-        { comment: 'I think it is complete.', updatedAt: '2026-09-21T11:00:00Z' }
-      : // Nothing, from everyone else
-        null
+  const selfAssessment = isAdasFirst
+    ? // What she said
+      { comment: 'I think it is complete.', updatedAt: '2026-09-21T11:00:00Z' }
+    : // Nothing, from everyone else
+      null
 
   // The grade as it stands, read from the conversations the entry counted
   return {
@@ -213,6 +225,8 @@ function gradingOf(
     notesCloseAt: entrant.notesCloseAt,
     standing: standingOf(summary.cell),
     selfAssessment,
+    // The AI suggests something for that solution alone
+    proposal: isAdasFirst ? PROPOSAL : null,
   }
 }
 
@@ -262,8 +276,14 @@ export async function installGradingBackend(
   // Every conversation the board's students held, by the pair it belongs to
   const conversationsByPair = conversationsOf(board)
 
-  // Every conversation, in one list
-  const conversations = [...conversationsByPair.values()].flat()
+  // Every conversation, in one list, the one asked for made long
+  const conversations = [...conversationsByPair.values()]
+    .flat()
+    .map((conversation) =>
+      conversation.id === options.longConversationId
+        ? partlyReadConversationOf(conversation)
+        : conversation
+    )
 
   // Every change sent, in the order it arrived
   const sent: SentChange[] = []

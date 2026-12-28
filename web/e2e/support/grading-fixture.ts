@@ -1,4 +1,5 @@
 import type { GradeCell } from '@/components/features/admin/grades/model/grade-cell'
+import type { GradeProposal } from '@/components/features/admin/grades/model/grade-proposal-types'
 import { type Grade, pairKey } from '@/components/features/admin/grades/model/grade-types'
 import type { GradingBoard } from '@/components/features/admin/grading-board/model/grading-types'
 import type { ConversationDetail } from '@/components/features/conversation-review/model/conversation-detail'
@@ -17,6 +18,52 @@ export const PRE_GRADED: Grade = {
   updatedBy: GRADER,
 }
 
+/** A message Mathilda wrote late in Ada's second conversation about her first problem, once it runs long. */
+export const LATE_REPLY_ID = 'ada-p1-2-long-39'
+
+/** Ada's second message in her first conversation about her first problem. */
+export const FOLLOW_UP_ID = 'ada-p1-1-follow-up'
+
+/**
+ * What the AI suggests for Ada's first problem, its links reaching into both conversations her entry counted, the
+ * second of them as it reads once it runs long.
+ */
+export const PROPOSAL: GradeProposal = {
+  scheme: 'Two points for the pair.\nOne for the parity.',
+  mark: 3,
+  help: 1,
+  summary: 'Finds the pair and leaves the reason for three open.',
+  theirWork: [
+    {
+      points: 2,
+      text: 'Shows $a = 17$ and $b = 19$ give 125.',
+      turns: [{ conversationId: 'ada-p1-1', turnId: 'ada-p1-1-answer', sequence: 1 }],
+    },
+  ],
+  examinerHelp: [
+    {
+      points: 1,
+      text: 'Three cannot divide the sum.',
+      turns: [{ conversationId: 'ada-p1-2', turnId: LATE_REPLY_ID, sequence: 38 }],
+    },
+  ],
+  missing: [
+    {
+      text: 'Why three cannot divide it.',
+      turns: [{ conversationId: 'ada-p1-1', turnId: FOLLOW_UP_ID, sequence: 3 }],
+    },
+  ],
+  needsDecision: 'Could be 4, if the parity step counts.',
+  feedbackIdeas: 'The reason for three was all that was left.',
+  remarks: [
+    {
+      turn: { conversationId: 'ada-p1-1', turnId: 'ada-p1-1-reply', sequence: 2 },
+      category: 'gaveAway',
+      text: 'Gave the direction away.',
+    },
+  ],
+}
+
 /** The board's cell for a grade nobody has given or holds. */
 export const UNGRADED_CELL: GradeCell = { kind: 'open', grade: null, claim: null }
 
@@ -25,10 +72,11 @@ export const GROUP_NAME = 'September round'
 
 /**
  * The board the fake opens on: two competitions, the first with three students on two problems. Ada spoke about
- * her first problem twice while her entry counted and once more after she handed in, and was pre-graded on her
- * second; Bruno was graded final on his first and never spoke about his second; and Cyril is not graded yet. The
- * second competition holds Dora, who spoke about its problem twice, and Ada again, who entered it too and spoke
- * about it once, so four students made five entries. Nobody holds any of their grades to begin with.
+ * her first problem twice while her entry counted and once more after she handed in, has the AI's suggestion on
+ * it, and was pre-graded on her second; Bruno was graded final on his first and never spoke about his second;
+ * and Cyril is not graded yet. The second competition holds Dora, who spoke about its problem twice, and Ada
+ * again, who entered it too and spoke about it once, so four students made five entries. Nobody holds any of
+ * their grades to begin with.
  */
 export const BOARD: GradingBoard = {
   name: { sk: 'Septembrové kolo', cs: 'Zářijové kolo', en: GROUP_NAME },

@@ -328,6 +328,7 @@ test.describe('the conversation dialog', () => {
             notesCloseAt: '2026-09-27T09:31:00Z',
             standing: { kind: 'open', grade: null },
             selfAssessment: null,
+            proposal: null,
           },
         },
       }
@@ -399,6 +400,7 @@ test.describe('the conversation dialog', () => {
             notesCloseAt: '2026-09-27T12:30:00Z',
             standing: { kind: 'open', grade: null },
             selfAssessment: null,
+            proposal: null,
           },
         },
       }
@@ -450,6 +452,7 @@ test.describe('the conversation dialog', () => {
             notesCloseAt: '2026-09-27T09:30:00Z',
             standing: { kind: 'open', grade: null },
             selfAssessment: null,
+            proposal: null,
           },
         },
       }
