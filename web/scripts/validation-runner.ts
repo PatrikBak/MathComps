@@ -1,6 +1,6 @@
 /**
- * Shared runtime for the content validators: the orphan-file scan and the announce/print/exit
- * harness. The pure, environment-agnostic field checks live in
+ * Shared runtime for the CLI validators: the orphan-file scan, the announce/print/exit harness and
+ * the JSON answer another program reads. The pure, environment-agnostic field checks live in
  * `src/lib/content-validation.ts`; this module owns the filesystem + process concerns the CLI scripts
  * share.
  */
@@ -85,4 +85,16 @@ export function runValidator(messages: ValidatorMessages, validate: () => string
   console.log(`\n⚠️  ${messages.failure}`)
   // Exit non-zero
   process.exit(1)
+}
+
+/**
+ * Writes a script's answer to stdout as JSON and exits. A pipe is written asynchronously, so the exit
+ * waits for the write to flush, or a large answer would arrive cut off.
+ *
+ * @param answer - What the script found.
+ * @param exitCode - The status to exit with.
+ */
+export function writeJsonAndExit(answer: unknown, exitCode: number): void {
+  // Exit only once the whole answer is out
+  process.stdout.write(`${JSON.stringify(answer, null, 2)}\n`, () => process.exit(exitCode))
 }
