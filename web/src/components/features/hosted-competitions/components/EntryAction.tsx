@@ -3,7 +3,7 @@ import { ArrowRight, FileText, NotebookPen, Play, RotateCcw, Trophy } from 'luci
 import { useLocale, useTranslations } from 'next-intl'
 import type { ComponentProps } from 'react'
 
-import { AppLink } from '@/components/shared/components/AppLink'
+import type { AppLink } from '@/components/shared/components/AppLink'
 import { Button } from '@/components/shared/components/Button'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import type { Locale } from '@/i18n/i18n'
@@ -25,16 +25,14 @@ type AreaLinkProps = {
 }
 
 /**
- * A way into a competition's own area, worded the way the presses beside it are.
+ * A way into a competition's own area, drawn like the presses beside it.
  */
 function AreaLink({ href, icon: Icon, label }: AreaLinkProps) {
   return (
-    <AppLink href={href} plain className="text-link">
-      <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-        <Icon size={15} />
-        {label}
-      </span>
-    </AppLink>
+    <Button variant="link" href={href}>
+      <Icon size={15} />
+      {label}
+    </Button>
   )
 }
 
