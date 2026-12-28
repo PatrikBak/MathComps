@@ -32,6 +32,7 @@ Commands:
   sync-users     - Sync all users from Clerk
   bulk-import    - Import problem drafts (e.g. bulk-import ./my-draft --write; a dry run without it)
   competitions   - Declare a hosted group from its manifest (e.g. competitions ./my-group.group.json --write; a dry run without it)
+  grading        - Read a group's solutions (e.g. grading status mc-2026-5; grading export mc-2026-5 <folder>)
 EOF
 }
 
@@ -121,6 +122,7 @@ case "$tool_command" in
         # Run the import.
         run_tool "MathComps.Cli.BulkImport" ;;
     competitions) run_tool "MathComps.Cli.Competitions" ;;
+    grading)      run_tool "MathComps.Cli.Grading" ;;
     *) echo "Unknown command: $tool_command" >&2; usage; exit 1 ;;
 esac
 status=$?
