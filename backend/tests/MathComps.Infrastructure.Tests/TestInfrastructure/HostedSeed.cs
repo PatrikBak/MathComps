@@ -219,9 +219,10 @@ public static class HostedSeed
     /// <param name="sequence"><inheritdoc cref="DefenseTurn.Sequence" path="/summary"/></param>
     /// <param name="role"><inheritdoc cref="DefenseTurn.Role" path="/summary"/></param>
     /// <param name="createdAt"><inheritdoc cref="DefenseTurn.CreatedAt" path="/summary"/></param>
-    public static void NewTurn(
+    /// <returns>The tracked line.</returns>
+    public static DefenseTurn NewTurn(
         MathCompsDbContext context, Guid sessionId, int sequence, TranscriptRole role, DateTimeOffset createdAt) =>
-        // The line, saying nothing anybody reads
+        // The line, with stand-in words a test can overwrite
         context.DefenseTurns.Add(new DefenseTurn
         {
             Id = Guid.CreateVersion7(),
@@ -230,5 +231,5 @@ public static class HostedSeed
             Content = "line",
             Sequence = sequence,
             CreatedAt = createdAt,
-        });
+        }).Entity;
 }

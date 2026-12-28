@@ -561,8 +561,12 @@ public class AdminDefenseReviewService(
         // When the student can no longer add to the entry.
         var notesCloseAt = noteWindow.ClosesAt(entry.Window.EndedAt);
 
+        // What the AI proposes for the solution, if anything.
+        var proposal = await GradeProposals.ReadAsync(dbContext, entry.Id, problemId, cancellationToken);
+
         // The grading.
-        return new StudentGradingDto(countingIds, entry.Window.EndedAt, notesCloseAt, standing, selfAssessment);
+        return new StudentGradingDto(
+            countingIds, entry.Window.EndedAt, notesCloseAt, standing, selfAssessment, proposal);
     }
 
     /// <summary>

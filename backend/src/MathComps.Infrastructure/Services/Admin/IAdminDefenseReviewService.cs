@@ -46,8 +46,8 @@ public interface IAdminDefenseReviewService
 
     /// <summary>
     /// Reads the conversations one student held against one problem, oldest first. Where somebody grades them on
-    /// it, which of the conversations count toward the grade comes along, with where the grade stands and what they
-    /// said about their solution.
+    /// it, which of the conversations count toward the grade comes along, with where the grade stands, what they
+    /// said about their solution and what the AI proposes for it.
     /// </summary>
     /// <param name="reviewerId">Whose organizations decide which proposals' conversations show.</param>
     /// <param name="userId">The student.</param>

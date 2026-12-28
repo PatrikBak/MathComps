@@ -88,6 +88,7 @@ public static class ServiceCollectionExtensions
                     .MapEnum<HostedCompetitionCategory>("hosted_competition_category")
                     .MapEnum<OutgoingMailStatus>("outgoing_mail_status")
                     .MapEnum<ModelRunOutput>("model_run_output")
+                    .MapEnum<GradeProposalPointKind>("grade_proposal_point_kind")
             )
         );
 
