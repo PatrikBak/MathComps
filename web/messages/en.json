@@ -601,6 +601,7 @@
         "missedTheMistake": "Missed the mistake",
         "misunderstood": "Misunderstood",
         "other": "Other",
+        "pointlessQuestion": "Pointless question",
         "praise": "Good reply",
         "saidSomethingWrong": "Said something wrong",
         "tone": "Tone"
@@ -749,6 +750,7 @@
       "missedTheMistake": "She didn't spot my mistake",
       "misunderstood": "She didn't understand my solution",
       "other": "Something else",
+      "pointlessQuestion": "She asked a pointless question",
       "praise": "This helped me",
       "saidSomethingWrong": "She said something incorrect",
       "tone": "I didn't like her tone"

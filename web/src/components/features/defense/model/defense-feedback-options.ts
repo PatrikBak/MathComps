@@ -30,6 +30,7 @@ export const FAILURE_CATEGORY_KEYS = {
   saidSomethingWrong: 'reportCategories.saidSomethingWrong',
   gaveAway: 'reportCategories.gaveAway',
   missedTheMistake: 'reportCategories.missedTheMistake',
+  pointlessQuestion: 'reportCategories.pointlessQuestion',
   tone: 'reportCategories.tone',
   other: 'reportCategories.other',
 } satisfies Record<DefenseFailureCategory, ReportCategoryLabelKey>
