@@ -36,9 +36,3 @@ Language check: flagged. You weren't writing in the student's language.
 
 [language-gendered]
 Language check: flagged. One of your words takes the student for a man or a woman.
-
-[route-passed]
-Route check: passed.
-
-[route-took-over]
-Route check: flagged. You led them onto a route of your own. What they actually brought: {work}

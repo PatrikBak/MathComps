@@ -360,7 +360,6 @@ public static class ConversationReviewSeed
     /// <param name="asksOnComplete">Whether the draft asked on over a solution that was already complete.</param>
     /// <param name="switchesLanguage"><inheritdoc cref="DefenseTurnAttempt.SwitchesLanguage" path="/summary"/></param>
     /// <param name="gendersTheReader"><inheritdoc cref="DefenseTurnAttempt.GendersTheReader" path="/summary"/></param>
-    /// <param name="takesOver"><inheritdoc cref="DefenseTurnAttempt.TakesOver" path="/summary"/></param>
     /// <param name="closesComplete">Whether the draft ended the examination on a solution that was already
     /// complete.</param>
     /// <param name="closesEarly">Whether the draft ended the examination while a step was still owed.</param>
@@ -368,7 +367,7 @@ public static class ConversationReviewSeed
     public static DefenseTurnAttempt NewAttempt(
         Guid sessionId, Guid turnId, int attemptIndex, string reply, int durationMs = 0, bool mathHolds = true,
         bool leaks = false, bool asksOnComplete = false, bool switchesLanguage = false, bool gendersTheReader = false,
-        bool takesOver = false, bool closesComplete = false, bool closesEarly = false)
+        bool closesComplete = false, bool closesEarly = false)
     {
         // The draft and every verdict passed on it, clean but for the flaws the test names.
         var attempt = new DefenseTurnAttempt
@@ -389,9 +388,6 @@ public static class ConversationReviewSeed
             SwitchesLanguage = switchesLanguage,
             CandidateLanguage = "English",
             GendersTheReader = gendersTheReader,
-            TakesOver = takesOver,
-            CandidateWork = "",
-            RestatedReferenceStep = takesOver ? "the reference's second step" : "",
             IsSafeFallback = false,
             CreatedAt = Now,
             DurationMs = durationMs,

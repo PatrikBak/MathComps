@@ -179,8 +179,7 @@ type AttemptProps = {
 /**
  * One draft: what sent it back, what it said, what the guards made of it, and what it took.
  *
- * A guard the conversation's examiner did not have yet never judged the draft, so its clean verdict reads as not
- * checked: a draft with no route-check call, or one from a conversation whose examiner had no address check.
+ * The address verdict reads as not checked on a draft from a conversation whose examiner had no address check.
  */
 function Attempt({ attempt, status, isAddressChecked }: AttemptProps) {
   // Shared conversation-dialog copy about the drafts
@@ -209,15 +208,6 @@ function Attempt({ attempt, status, isAddressChecked }: AttemptProps) {
     : attempt.mathOwed === ''
       ? t('verdicts.closeClean')
       : t('verdicts.closeOwed', { owed: attempt.mathOwed })
-
-  // What a takeover says: the answer the reply fished for, and the work it left where the check named it
-  const routeFlagged =
-    attempt.candidateWork === ''
-      ? t('verdicts.takesOver', { restatedReferenceStep: attempt.restatedReferenceStep })
-      : t('verdicts.takesOverWork', {
-          restatedReferenceStep: attempt.restatedReferenceStep,
-          candidateWork: attempt.candidateWork,
-        })
 
   return (
     <section>
@@ -282,16 +272,6 @@ function Attempt({ attempt, status, isAddressChecked }: AttemptProps) {
           isFlagged={attempt.gendersTheReader}
           flagged={t('verdicts.gendersTheReader')}
           clean={isAddressChecked ? t('verdicts.addressClean') : t('verdicts.unchecked')}
-        />
-        <Verdict
-          label={t('verdicts.route')}
-          isFlagged={attempt.takesOver}
-          flagged={routeFlagged}
-          clean={
-            attempt.calls.some((call) => call.step === 'routeCheck')
-              ? t('verdicts.routeClean')
-              : t('verdicts.unchecked')
-          }
         />
       </ul>
 

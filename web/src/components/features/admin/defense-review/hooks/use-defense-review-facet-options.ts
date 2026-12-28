@@ -33,7 +33,6 @@ const FLAW_LABEL_KEYS = {
   withheldClose: 'config.notes.withheldClose',
   languageSwitch: 'attempts.verdicts.language',
   genderedAddress: 'attempts.verdicts.address',
-  route: 'attempts.verdicts.route',
 } as const satisfies Record<ExaminerFlaw, string>
 
 /**

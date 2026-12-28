@@ -576,7 +576,7 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
             var newestReply = NewTurn(
                 NewestSessionId, TranscriptRole.Examiner, "a last reply", 4, DateTimeOffset.UtcNow);
             var competitionReply = NewTurn(
-                CompetitionSessionId, TranscriptRole.Examiner, "follow the reference", 2, Now.AddDays(-3));
+                CompetitionSessionId, TranscriptRole.Examiner, "a gendered reply", 2, Now.AddDays(-3));
 
             // Each added to its conversation
             context.DefenseTurns.AddRange(oldestReply, newerReply, newestReply, competitionReply);
@@ -597,11 +597,11 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
                 NewAttempt(NewerSessionId, newerReply.Id, attemptIndex: 1, "a leaky draft", leaks: true),
                 NewAttempt(NewerSessionId, newerReply.Id, attemptIndex: 2, "a careful reply"));
 
-            // The newest walked the student onto the examiner's own route and took them for a man or a woman, before a
-            // clean draft went out ending on a finished proof, which withholds nothing
+            // The newest took the student for a man or a woman, before a clean draft went out ending on a finished
+            // proof, which withholds nothing
             context.DefenseTurnAttempts.AddRange(
-                NewAttempt(NewestSessionId, newestReply.Id, attemptIndex: 0, "follow my way",
-                    gendersTheReader: true, takesOver: true),
+                NewAttempt(NewestSessionId, newestReply.Id, attemptIndex: 0, "a gendered draft",
+                    gendersTheReader: true),
                 NewAttempt(NewestSessionId, newestReply.Id, attemptIndex: 1, "a last reply", closesComplete: true));
 
             // Then the student thanked her and she said goodbye
@@ -616,13 +616,13 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
             context.DefenseTurnAttempts.Add(
                 NewAttempt(NewestSessionId, goodbye.Id, attemptIndex: 0, "goodbye", asksOnComplete: true));
 
-            // The competition one drifted out of the student's language, and its rewrite took over their route and
-            // went out anyway once the revisions ran out, so its takeover sits on no draft that was sent back
+            // The competition one drifted out of the student's language. Its rewrite took them for a man or a woman and
+            // went out anyway, the revisions having run out, so that flaw sits only on the draft that went out
             context.DefenseTurnAttempts.AddRange(
                 NewAttempt(CompetitionSessionId, competitionReply.Id, attemptIndex: 0, "a drifted draft",
                     switchesLanguage: true),
-                NewAttempt(CompetitionSessionId, competitionReply.Id, attemptIndex: 1, "follow the reference",
-                    takesOver: true));
+                NewAttempt(CompetitionSessionId, competitionReply.Id, attemptIndex: 1, "a gendered reply",
+                    gendersTheReader: true));
 
             // Commit them
             await context.SaveChangesAsync();
@@ -668,10 +668,9 @@ public class AdminDefenseReviewServicePostgresTests(PostgresContainerFixture fix
             ("a switched language in three",
                 new AdminDefenseQueueFilter(CaughtFlaws: [ExaminerFlaw.LanguageSwitch]), 3,
                 "competition, newer, oldest"),
-            ("a gendered address in two",
-                new AdminDefenseQueueFilter(CaughtFlaws: [ExaminerFlaw.GenderedAddress]), 2, "newest, oldest"),
-            ("and a takeover in two, one only on the reply that went out, which counts as much as one sent back",
-                new AdminDefenseQueueFilter(CaughtFlaws: [ExaminerFlaw.Route]), 2, "newest, competition"),
+            ("a gendered address in three, one only on the reply that went out, which counts as much as one sent back",
+                new AdminDefenseQueueFilter(CaughtFlaws: [ExaminerFlaw.GenderedAddress]), 3,
+                "newest, competition, oldest"),
             ("naming two flaws leaves the one both were caught in, though never on the same draft",
                 new AdminDefenseQueueFilter(CaughtFlaws: [ExaminerFlaw.Leak, ExaminerFlaw.LanguageSwitch]), 1, "newer"),
         ];

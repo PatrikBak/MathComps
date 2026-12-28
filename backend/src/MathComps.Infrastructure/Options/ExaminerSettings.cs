@@ -33,17 +33,10 @@ public class ExaminerSettings
 
     /// <summary>
     /// The language-check step: reads the reply against the candidate's latest turn alone and says whether it drifted
-    /// out of their language.
+    /// out of their language, and whether it assumes their gender.
     /// </summary>
     [Required]
     public required ChatStepSettings LanguageCheck { get; set; }
-
-    /// <summary>
-    /// The route-check step: reads the reply against the whole transcript and says whether it presses the argument
-    /// the candidate brought or walks them through the examiner's own.
-    /// </summary>
-    [Required]
-    public required ChatStepSettings RouteCheck { get; set; }
 
     /// <summary>
     /// Every chat step this class holds, by its path in the configuration.
@@ -56,7 +49,6 @@ public class ExaminerSettings
             [$"{SectionName}:{nameof(MathCheck)}"] = MathCheck,
             [$"{SectionName}:{nameof(LeakCheck)}"] = LeakCheck,
             [$"{SectionName}:{nameof(LanguageCheck)}"] = LanguageCheck,
-            [$"{SectionName}:{nameof(RouteCheck)}"] = RouteCheck,
         };
 
     /// <inheritdoc cref="ExaminerNotesSettings" path="/summary"/>
@@ -64,8 +56,8 @@ public class ExaminerSettings
     public required ExaminerNotesSettings Notes { get; set; }
 
     /// <summary>
-    /// How many times a flagged reply is regenerated before the last attempt ships regardless. The cap stops a
-    /// stubborn flaw or noisy checker from looping forever.
+    /// How many times a flagged reply is regenerated before the turn settles for what it has. The cap stops a stubborn
+    /// flaw or noisy checker from looping forever.
     /// </summary>
     [Range(0, int.MaxValue)]
     public required int MaxRevisions { get; set; }

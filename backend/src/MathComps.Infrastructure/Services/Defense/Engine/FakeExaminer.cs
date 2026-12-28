@@ -87,7 +87,6 @@ public class FakeExaminer(ModelUsage usage = default)
                 Holds: true, Correction: "", Closes: false, Owed: "the rest of the solution", Complete: false),
             new LeakCheckResult(Leaks: false, WhatLeaked: ""),
             new LanguageCheckResult(false, "", false),
-            new RouteCheckResult("", "", "", false),
             [],
             DurationMs: 0);
 }

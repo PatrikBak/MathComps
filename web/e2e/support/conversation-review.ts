@@ -116,9 +116,6 @@ function draftOf(
     switchesLanguage: false,
     candidateLanguage: 'English',
     gendersTheReader: false,
-    takesOver: false,
-    candidateWork: '',
-    restatedReferenceStep: '',
     isSafeFallback: false,
     calls: [
       {

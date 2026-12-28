@@ -68,14 +68,23 @@ export function ExaminerConfigPanel({ config }: ExaminerConfigPanelProps) {
 
       {/* What each step ran on, and the way into what it was told */}
       <div className="mt-5 flex flex-col gap-5">
-        {EXAMINER_STEPS.map((step) => (
-          <StepSettings
-            key={step}
-            step={step}
-            snapshot={config[step]}
-            onOpenPrompt={setOpenPrompt}
-          />
-        ))}
+        {EXAMINER_STEPS.map((step) => {
+          // What was recorded for the step. A step the examiner didn't have when the conversation started recorded
+          // nothing, so it isn't listed
+          const snapshot = config[step]
+
+          // The step's settings, where it recorded any
+          return (
+            snapshot !== undefined && (
+              <StepSettings
+                key={step}
+                step={step}
+                snapshot={snapshot}
+                onOpenPrompt={setOpenPrompt}
+              />
+            )
+          )
+        })}
 
         {/* The notes the examiner read, for a conversation that recorded them */}
         {config.notes !== undefined && (
@@ -99,8 +108,8 @@ export function ExaminerConfigPanel({ config }: ExaminerConfigPanelProps) {
 type StepSettingsProps = {
   /** Which step it is. */
   step: ExaminerStep
-  /** What was recorded for it; absent for a step the snapshot never held. */
-  snapshot: ExaminerStepSnapshot | undefined
+  /** What was recorded for it. */
+  snapshot: ExaminerStepSnapshot
   /** Opens a piece of the instructions for reading. */
   onOpenPrompt: (prompt: OpenPromptText) => void
 }
@@ -116,7 +125,7 @@ function StepSettings({ step, snapshot, onOpenPrompt }: StepSettingsProps) {
   const tExaminer = useTranslations('conversationReview.examiner')
 
   // What it was told, absent for a step recorded before the templates were kept
-  const promptText = snapshot?.promptText
+  const promptText = snapshot.promptText
 
   return (
     <section>
@@ -128,39 +137,31 @@ function StepSettings({ step, snapshot, onOpenPrompt }: StepSettingsProps) {
       {/* What it ran on, label against value */}
       <dl className="grid grid-cols-[minmax(0,7rem)_1fr] gap-x-3 gap-y-1 text-sm">
         {/* The model */}
-        <SettingEntry label={tExaminer('model')} value={snapshot?.model} />
+        <SettingEntry label={tExaminer('model')} value={snapshot.model} />
 
         {/* Where it was routed when the primary failed, where an empty chain means nowhere */}
         <SettingEntry
           label={t('fallbackModels')}
           value={
-            snapshot === undefined
-              ? undefined
-              : snapshot.fallbackModels === undefined || snapshot.fallbackModels.length === 0
-                ? t('fallbackModelsNone')
-                : snapshot.fallbackModels.join(', ')
+            snapshot.fallbackModels === undefined || snapshot.fallbackModels.length === 0
+              ? t('fallbackModelsNone')
+              : snapshot.fallbackModels.join(', ')
           }
         />
 
         {/* How hard it was told to think, where no effort recorded means it ran at none */}
         <SettingEntry
           label={tExaminer('reasoningEffort')}
-          value={
-            snapshot === undefined
-              ? undefined
-              : (snapshot.reasoningEffort ?? tExaminer('reasoningEffortNone'))
-          }
+          value={snapshot.reasoningEffort ?? tExaminer('reasoningEffortNone')}
         />
 
         {/* How much it could say, where no cap recorded means whatever the model gives */}
         <SettingEntry
           label={t('maxOutputTokens')}
           value={
-            snapshot === undefined
-              ? undefined
-              : snapshot.maxOutputTokens === undefined
-                ? t('modelDefault')
-                : String(snapshot.maxOutputTokens)
+            snapshot.maxOutputTokens === undefined
+              ? t('modelDefault')
+              : String(snapshot.maxOutputTokens)
           }
         />
       </dl>

@@ -144,7 +144,6 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
             guards.Math.Verdict,
             guards.Leak.Verdict,
             guards.Language.Verdict,
-            guards.Route.Verdict,
             guards.Calls,
             (int)stopwatch.ElapsedMilliseconds);
     }
@@ -191,7 +190,6 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
             guards.Math.Verdict,
             guards.Leak.Verdict,
             guards.Language.Verdict,
-            guards.Route.Verdict,
             [generateCall, .. guards.Calls],
             (int)stopwatch.ElapsedMilliseconds);
     }
@@ -224,13 +222,8 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
         // Start the language check against the candidate's latest turn, concurrent with the others.
         var languageCheckTask = RunLanguageGuardAsync(candidateTurn, reply, usage, cancellationToken);
 
-        // Check whether the reply follows the candidate's argument.
-        var routeCheckTask = RunGuardAsync<RouteCheckResult>(
-            ExaminerStep.RouteCheck, _settings.RouteCheck, problem, reference, conversation, reply, usage,
-            cancellationToken);
-
         // Await them all before reading their results.
-        await Task.WhenAll(mathCheckTask, leakCheckTask, languageCheckTask, routeCheckTask);
+        await Task.WhenAll(mathCheckTask, leakCheckTask, languageCheckTask);
 
         // The math-check's run as it came back.
         var mathRun = mathCheckTask.Result;
@@ -247,8 +240,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
         };
 
         // Hand back every guard's run.
-        return new GuardRuns(
-            reconciledMathRun, leakCheckTask.Result, languageCheckTask.Result, routeCheckTask.Result);
+        return new GuardRuns(reconciledMathRun, leakCheckTask.Result, languageCheckTask.Result);
     }
 
     /// <summary>
@@ -257,17 +249,15 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
     /// <param name="Math">The math-check's run.</param>
     /// <param name="Leak">The leak-check's run.</param>
     /// <param name="Language">The language check's run.</param>
-    /// <param name="Route">The route-check's run.</param>
     private sealed record GuardRuns(
         GuardRun<MathCheckResult> Math,
         GuardRun<LeakCheckResult> Leak,
-        GuardRun<LanguageCheckResult> Language,
-        GuardRun<RouteCheckResult> Route)
+        GuardRun<LanguageCheckResult> Language)
     {
         /// <summary>
         /// The call each guard made, in the order the guards were started.
         /// </summary>
-        public IReadOnlyList<ExaminerStepCall> Calls => [Math.Call, Leak.Call, Language.Call, Route.Call];
+        public IReadOnlyList<ExaminerStepCall> Calls => [Math.Call, Leak.Call, Language.Call];
     }
 
     /// <summary>
@@ -290,7 +280,6 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
     /// owed.</param>
     /// <param name="LanguageSwitch">The instruction for a reply that drifted out of the candidate's language.</param>
     /// <param name="GenderedAddress">The instruction for a reply whose wording assumes the candidate's gender.</param>
-    /// <param name="Route">The revision instruction for a takeover.</param>
     /// <param name="SafeHold">The instruction a draft that outlasted the revision cap is replaced under.</param>
     /// <param name="AuthorHints">The guidance for using the author's staged hints.</param>
     private sealed record Notes(
@@ -301,7 +290,6 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
         string EarlyClose,
         string LanguageSwitch,
         string GenderedAddress,
-        string Route,
         string SafeHold,
         string AuthorHints);
 
@@ -320,8 +308,6 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
     /// <param name="LanguagePassed">The line for a draft the language check cleared.</param>
     /// <param name="LanguageSwitched">The line for a draft that drifted out of the candidate's language.</param>
     /// <param name="LanguageGendered">The line for a draft whose wording assumed the candidate's gender.</param>
-    /// <param name="RoutePassed">The line for a draft the route check cleared.</param>
-    /// <param name="RouteTookOver">The line for a draft that left the candidate's argument for its own.</param>
     private sealed record TurnSoFarNote(
         string Turn,
         string Draft,
@@ -332,9 +318,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
         string LeakGaveAway,
         string LanguagePassed,
         string LanguageSwitched,
-        string LanguageGendered,
-        string RoutePassed,
-        string RouteTookOver);
+        string LanguageGendered);
 
     /// <summary>
     /// Runs the generate step: the persona prompt (problem, reference, the author's-hints guidance when the reference
@@ -555,7 +539,6 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
             await ReadNoteAsync(paths.EarlyClose, ["owed"], cancellationToken),
             await ReadNoteAsync(paths.LanguageSwitch, [], cancellationToken),
             await ReadNoteAsync(paths.GenderedAddress, [], cancellationToken),
-            await ReadNoteAsync(paths.Route, ["work"], cancellationToken),
             await ReadNoteAsync(paths.SafeHold, [], cancellationToken),
             await ReadNoteAsync(paths.AuthorHints, [], cancellationToken));
     }
@@ -606,9 +589,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
             Section("leak-gave-away", "what_leaked"),
             Section("language-passed"),
             Section("language-switched"),
-            Section("language-gendered"),
-            Section("route-passed"),
-            Section("route-took-over", "work"));
+            Section("language-gendered"));
 
         // A section left over is a misspelt name or one nothing reads.
         if (sections.Keys.FirstOrDefault() is { } unread)
@@ -704,7 +685,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
     private static string? BuildRevisionNote(ExaminerAttempt attempt, Notes notes)
     {
         // Pull the verdicts the note reads.
-        var (_, _, mathCheck, leakCheck, languageCheck, routeCheck, _, _) = attempt;
+        var (_, _, mathCheck, leakCheck, languageCheck, _, _) = attempt;
 
         // Gather an instruction per flag raised; a turn can trip more than one.
         var flagged = new List<string>();
@@ -731,13 +712,6 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
             flagged.Add(FillTemplate(notes.EarlyClose, new Dictionary<string, string>
             {
                 ["owed"] = mathCheck.Owed.EnsureSentenceEnd(),
-            }));
-
-        // Bring a takeover back to the candidate's own work.
-        if (routeCheck.TakesOver)
-            flagged.Add(FillTemplate(notes.Route, new Dictionary<string, string>
-            {
-                ["work"] = routeCheck.Work.EnsureSentenceEnd(),
             }));
 
         // A switched language leaves the candidate reading a reply they may not understand, so send it back.
@@ -806,7 +780,7 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
     private static string DescribeVerdicts(ExaminerAttempt attempt, TurnSoFarNote note, bool flagsShown)
     {
         // Pull the verdicts the lines read.
-        var (_, _, mathCheck, leakCheck, languageCheck, routeCheck, _, _) = attempt;
+        var (_, _, mathCheck, leakCheck, languageCheck, _, _) = attempt;
 
         // What the math-check flagged. A draft can trip both of its flags.
         var math = new List<string>();
@@ -846,23 +820,12 @@ public class Examiner(ILlmChatCaller chatCaller, IOptions<ExaminerSettings> sett
         if (languageCheck.GendersTheReader)
             language.Add(note.LanguageGendered);
 
-        // What the route check flagged.
-        var route = new List<string>();
-
-        // A takeover, with what the candidate actually brought.
-        if (routeCheck.TakesOver)
-            route.Add(FillTemplate(note.RouteTookOver, new Dictionary<string, string>
-            {
-                ["work"] = routeCheck.Work.EnsureSentenceEnd(),
-            }));
-
         // Each check's flags beside its passing line, in the order the checks run.
         var checks = new[]
         {
             (Flags: math, Passed: note.MathPassed),
             (Flags: leak, Passed: note.LeakPassed),
             (Flags: language, Passed: note.LanguagePassed),
-            (Flags: route, Passed: note.RoutePassed),
         };
 
         // Hidden flags still show when no check passed, so the draft never stands over an empty list.

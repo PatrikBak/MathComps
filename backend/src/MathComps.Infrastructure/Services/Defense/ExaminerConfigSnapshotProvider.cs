@@ -26,7 +26,6 @@ public class ExaminerConfigSnapshotProvider(IOptions<ExaminerSettings> settings)
         BuildStepSnapshot(settings.MathCheck),
         BuildStepSnapshot(settings.LeakCheck),
         BuildStepSnapshot(settings.LanguageCheck),
-        BuildStepSnapshot(settings.RouteCheck),
         BuildNotesSnapshot(settings.Notes),
         settings.MaxRevisions);
 
@@ -61,7 +60,6 @@ public class ExaminerConfigSnapshotProvider(IOptions<ExaminerSettings> settings)
             ["earlyClose"] = BuildNoteSnapshot(notes.EarlyClose),
             ["languageSwitch"] = BuildNoteSnapshot(notes.LanguageSwitch),
             ["genderedAddress"] = BuildNoteSnapshot(notes.GenderedAddress),
-            ["route"] = BuildNoteSnapshot(notes.Route),
             ["safeHold"] = BuildNoteSnapshot(notes.SafeHold),
             ["authorHints"] = BuildNoteSnapshot(notes.AuthorHints),
         };

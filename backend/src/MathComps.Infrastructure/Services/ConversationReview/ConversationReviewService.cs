@@ -101,9 +101,6 @@ public class ConversationReviewService(
                         attempt.SwitchesLanguage,
                         attempt.CandidateLanguage,
                         attempt.GendersTheReader,
-                        attempt.TakesOver,
-                        attempt.CandidateWork,
-                        attempt.RestatedReferenceStep,
                         attempt.IsSafeFallback,
                         attempt.Calls
                             .Select(call => new DefenseAttemptCallDto(

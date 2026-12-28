@@ -34,7 +34,7 @@ const FULLY_NARROWED: FullyNarrowedQueue = {
     environmentId: 'problem-1',
     withinDays: 30,
     promptVersion: 'abc123',
-    caughtFlaws: ['wrongClaim', 'route'],
+    caughtFlaws: ['wrongClaim', 'genderedAddress'],
   },
   openId: 'session-1',
 }

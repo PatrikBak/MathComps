@@ -54,7 +54,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -64,17 +63,14 @@ public class ExaminerTests
         VerifyStepCalled<MathCheckResult>(caller, Times.Once());
         VerifyStepCalled<LeakCheckResult>(caller, Times.Once());
         VerifyStepCalled<LanguageCheckResult>(caller, Times.Once());
-        VerifyStepCalled<RouteCheckResult>(caller, Times.Once());
         Assert.True(outcome.Shipped.MathCheck.Holds);
         Assert.False(outcome.Shipped.LeakCheck.Leaks);
         Assert.False(outcome.Shipped.LanguageCheck.SwitchesLanguage);
-        Assert.False(outcome.Shipped.RouteCheck.TakesOver);
         Assert.Equal(0, outcome.Revisions);
 
         // Every step a turn runs, generate first and the guards in the order they start.
         ExaminerStep[] steps =
-            [ExaminerStep.Generate, ExaminerStep.MathCheck, ExaminerStep.LeakCheck, ExaminerStep.LanguageCheck,
-                ExaminerStep.RouteCheck];
+            [ExaminerStep.Generate, ExaminerStep.MathCheck, ExaminerStep.LeakCheck, ExaminerStep.LanguageCheck];
 
         // The shipped draft records a call for each of them, in that order.
         Assert.Equal(steps, outcome.Shipped.Calls.Select(call => call.Step));
@@ -93,7 +89,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -125,7 +120,6 @@ public class ExaminerTests
             .ReturnsAsync(Result(CleanMath()));
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -159,7 +153,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath() with { Holds = false, Correction = "the bound is at most 1/2" });
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -189,7 +182,6 @@ public class ExaminerTests
             .ReturnsAsync(Result(CleanLeak() with { Leaks = true, WhatLeaked = "named the two-corners counterexample" }))
             .ReturnsAsync(Result(CleanLeak()));
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -220,7 +212,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak() with { Leaks = true, WhatLeaked = "still gives away the counterexample" });
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -259,7 +250,6 @@ public class ExaminerTests
             .ReturnsAsync(Result(CleanMath()));
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -289,7 +279,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath() with { Closes = true });
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -320,7 +309,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath() with { Closes = closes, Complete = true, Owed = "" });
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -343,7 +331,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath() with { Closes = true, Complete = false, Owed = "" });
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -378,7 +365,6 @@ public class ExaminerTests
                 It.IsAny<ChatCallRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result(CleanLanguage() with { SwitchesLanguage = true, CandidateLanguage = "Slovak" }))
             .ReturnsAsync(Result(CleanLanguage()));
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -409,7 +395,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage() with { SwitchesLanguage = true, CandidateLanguage = "Slovak" });
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -448,7 +433,6 @@ public class ExaminerTests
                 It.IsAny<ChatCallRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result(CleanLanguage() with { GendersTheReader = true, CandidateLanguage = "Slovak" }))
             .ReturnsAsync(Result(CleanLanguage()));
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -479,7 +463,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage() with { GendersTheReader = true, CandidateLanguage = "Slovak" });
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -491,84 +474,6 @@ public class ExaminerTests
         Assert.Equal(RevisionCap, outcome.Revisions);
         Assert.False(outcome.SafeFallback);
         Assert.True(outcome.Shipped.LanguageCheck.GendersTheReader);
-    }
-
-    /// <summary>
-    /// A takeover regenerates under a note naming the candidate's own work.
-    /// </summary>
-    [Fact]
-    public async Task A_takeover_regenerates_under_a_note_naming_the_candidates_own_work()
-    {
-        // The captured generation requests.
-        var generateRequests = new List<ChatCallRequest>();
-
-        // The scripted chat caller.
-        var caller = new Mock<ILlmChatCaller>();
-
-        // A takeover followed by a question about the candidate's list.
-        caller.SetupSequence(mock => mock.CompleteTextAsync(
-                Capture.In(generateRequests), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result("what must hold for the last digit?"))
-            .ReturnsAsync(Result("read me the ones on your list ending in four."));
-
-        // The other guards clear each draft.
-        SetupStep(caller, CleanMath());
-        SetupStep(caller, CleanLeak());
-        SetupStep(caller, CleanLanguage());
-
-        // The route check flags the takeover and clears the revision.
-        caller.SetupSequence(mock => mock.CompleteAsync<RouteCheckResult>(
-                It.IsAny<ChatCallRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result(CleanRoute() with
-            {
-                Taken = "",
-                Restates = "a number is even exactly when its last digit is",
-                TakesOver = true,
-            }))
-            .ReturnsAsync(Result(CleanRoute()));
-
-        // Run the turn.
-        var outcome = await RunAsync(caller);
-
-        // One revision ships the reply about the candidate's list.
-        Assert.Equal(1, outcome.Revisions);
-        Assert.Equal("read me the ones on your list ending in four.", outcome.Shipped.Reply);
-        Assert.False(outcome.Shipped.RouteCheck.TakesOver);
-
-        // The revision instruction names the candidate's own work.
-        Assert.Contains("listed every case and counted.", generateRequests[1].SystemPrompt);
-    }
-
-    /// <summary>
-    /// A persistent takeover ships the last draft after exhausting the revision cap.
-    /// </summary>
-    [Fact]
-    public async Task A_persistent_takeover_ships_the_reply_without_the_fallback()
-    {
-        // The scripted chat caller.
-        var caller = new Mock<ILlmChatCaller>();
-
-        // A reply that always leaves the candidate's argument.
-        SetupTextStep(caller, "what must hold for the last digit?");
-
-        // The other guards clear each draft.
-        SetupStep(caller, CleanMath());
-        SetupStep(caller, CleanLeak());
-        SetupStep(caller, CleanLanguage());
-
-        // The route check flags every draft.
-        SetupStep(caller, CleanRoute() with { Taken = "", Restates = "the last digit is even", TakesOver = true });
-
-        // Run the turn.
-        var outcome = await RunAsync(caller);
-
-        // Generation stops after the initial attempt and the capped revisions.
-        VerifyTextStepCalled(caller, Times.Exactly(RevisionCap + 1));
-
-        // The reply itself shipped, still carrying the flagged verdict.
-        Assert.Equal(RevisionCap, outcome.Revisions);
-        Assert.False(outcome.SafeFallback);
-        Assert.True(outcome.Shipped.RouteCheck.TakesOver);
     }
 
     /// <summary>
@@ -597,7 +502,6 @@ public class ExaminerTests
             .ReturnsAsync(Result(CleanLeak() with { Leaks = true, WhatLeaked = "named the two-corners counterexample" }))
             .ReturnsAsync(Result(CleanLeak()));
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -638,7 +542,6 @@ public class ExaminerTests
             turn draft 1 first draft math-wrong-claim the bound is at most 1/2.
             leak-passed
             language-gendered
-            route-passed
 
             draft 2 second draft math-passed
             language-passed {outcome.Attempts[2].RevisionNote}
@@ -666,17 +569,14 @@ public class ExaminerTests
             turn draft 1 first draft math-wrong-claim the bound is at most 1/2.
             leak-passed
             language-gendered
-            route-passed
 
             draft 2 second draft math-passed
             leak-gave-away the pairing.
             language-passed
-            route-took-over listed every case and counted.
 
             draft 3 third draft math-passed
             leak-gave-away the pairing again.
-            language-passed
-            route-took-over listed every case and counted. {outcome.Attempts[3].RevisionNote}
+            language-passed {outcome.Attempts[3].RevisionNote}
             """, requests[3].SystemPrompt);
 
         // The fallback records the holding instruction alone.
@@ -722,11 +622,6 @@ public class ExaminerTests
             .ReturnsAsync(Result(CleanLanguage() with { SwitchesLanguage = true, GendersTheReader = true }))
             .ReturnsAsync(Result(CleanLanguage()))
             .ReturnsAsync(Result(CleanLanguage()));
-        caller.SetupSequence(mock => mock.CompleteAsync<RouteCheckResult>(
-                It.IsAny<ChatCallRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result(CleanRoute() with { TakesOver = true }))
-            .ReturnsAsync(Result(CleanRoute()))
-            .ReturnsAsync(Result(CleanRoute()));
 
         // Run the turn.
         await RunAsync(caller, turnSoFarNote: MarkedTurnSoFar());
@@ -738,17 +633,15 @@ public class ExaminerTests
             leak-gave-away the pairing.
             language-switched
             language-gendered
-            route-took-over listed every case and counted.
             """, generateRequests[1].SystemPrompt);
 
-        // The third try shows the first draft with a line for each of the six flaws, and none saying a check passed.
+        // The third try shows the first draft with a line for every flaw, and none saying a check passed.
         Assert.Contains("""
             draft 1 a draft with everything wrong. math-wrong-claim the bound is at most 1/2.
             math-ended-early why the pairing covers every block.
             leak-gave-away the pairing.
             language-switched
             language-gendered
-            route-took-over listed every case and counted.
 
             draft 2
             """, generateRequests[2].SystemPrompt);
@@ -807,7 +700,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // A minimal transcript ending on a candidate turn.
         var transcript = Transcript.Parse("## Candidate\n\nmy defense");
@@ -872,7 +764,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath() with { Closes = true });
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         await RunAsync(caller);
@@ -900,7 +791,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // The reference the site builds for a problem whose author wrote a hint ladder.
         var reference = DefenseReferenceBuilder.BuildReference(
@@ -936,7 +826,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // The reference a problem with no hints gets, which the builder hands back untouched.
         var reference = DefenseReferenceBuilder.BuildReference(
@@ -988,7 +877,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath(), cost: 0.02m, promptTokens: 200, completionTokens: 30);
         SetupStep(caller, CleanLeak(), cost: 0.03m, promptTokens: 300, completionTokens: 40);
         SetupStep(caller, CleanLanguage(), cost: 0.04m, promptTokens: 400, completionTokens: 50);
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -1013,7 +901,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Run the turn.
         var outcome = await RunAsync(caller);
@@ -1075,7 +962,6 @@ public class ExaminerTests
         caller.Setup(mock => mock.CompleteAsync<LanguageCheckResult>(
                 Capture.In(languageRequests), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result(CleanLanguage()));
-        SetupStep(caller, CleanRoute());
 
         // A conversation holding an earlier exchange before the candidate's latest turn, which the reply answers.
         var transcript = Transcript.Parse(
@@ -1105,8 +991,7 @@ public class ExaminerTests
         Assert.DoesNotContain("an earlier question", languageText);
 
         // Every guard's step, in the order the guards start.
-        ExaminerStep[] steps =
-            [ExaminerStep.MathCheck, ExaminerStep.LeakCheck, ExaminerStep.LanguageCheck, ExaminerStep.RouteCheck];
+        ExaminerStep[] steps = [ExaminerStep.MathCheck, ExaminerStep.LeakCheck, ExaminerStep.LanguageCheck];
 
         // The attempt records a call for each guard and no generate call.
         Assert.Equal(steps, attempt.Calls.Select(call => call.Step));
@@ -1140,7 +1025,6 @@ public class ExaminerTests
         // Every reference guard reads the conversation and the reply as one text.
         Assert.Equal<ChatPart>([new ChatText(judged)], messages[nameof(ExaminerStep.MathCheck)]);
         Assert.Equal<ChatPart>([new ChatText(judged)], messages[nameof(ExaminerStep.LeakCheck)]);
-        Assert.Equal<ChatPart>([new ChatText(judged)], messages[nameof(ExaminerStep.RouteCheck)]);
 
         // The language check reads the candidate's latest turn and the reply, as one text.
         Assert.Equal<ChatPart>(
@@ -1182,7 +1066,6 @@ public class ExaminerTests
         // Every reference guard reads exactly those parts.
         Assert.Equal(judged, messages[nameof(ExaminerStep.MathCheck)]);
         Assert.Equal(judged, messages[nameof(ExaminerStep.LeakCheck)]);
-        Assert.Equal(judged, messages[nameof(ExaminerStep.RouteCheck)]);
 
         // The language check reads the candidate's text and the reply, without the drawing.
         Assert.Equal<ChatPart>(
@@ -1236,7 +1119,6 @@ public class ExaminerTests
         SetupStep(caller, CleanMath());
         SetupStep(caller, CleanLeak());
         SetupStep(caller, CleanLanguage());
-        SetupStep(caller, CleanRoute());
 
         // Make the call under throwaway prompt templates.
         await WithTempSettingsAsync(async settings =>
@@ -1288,8 +1170,8 @@ public class ExaminerTests
     }
 
     /// <summary>
-    /// Runs a turn whose first three drafts are each sent back for different flaws, so the revision cap runs out and the
-    /// holding fallback is written as a fourth generation. The marked note stands in for the shipped turn-so-far note.
+    /// Runs a turn whose first three drafts are all sent back, so the revision cap runs out and the holding fallback is
+    /// written as a fourth generation. The marked note stands in for the shipped turn-so-far note.
     /// </summary>
     /// <returns>The turn's outcome and the request behind each generation, in order.</returns>
     private static async Task<(ExaminerTurnOutcome Outcome, List<ChatCallRequest> Requests)> RunFlaggedTurnAsync()
@@ -1304,8 +1186,7 @@ public class ExaminerTests
             .ReturnsAsync(Result("third draft"))
             .ReturnsAsync(Result("holding reply"));
 
-        // The first draft has a wrong claim and a guessed gender, the next two leak and take over, and the fallback is
-        // clean.
+        // The first draft has a wrong claim and a guessed gender, the next two leak, and the fallback is clean.
         caller.SetupSequence(mock => mock.CompleteAsync<MathCheckResult>(
                 It.IsAny<ChatCallRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result(CleanMath() with { Holds = false, Correction = "the bound is at most 1/2" }))
@@ -1324,12 +1205,6 @@ public class ExaminerTests
             .ReturnsAsync(Result(CleanLanguage()))
             .ReturnsAsync(Result(CleanLanguage()))
             .ReturnsAsync(Result(CleanLanguage()));
-        caller.SetupSequence(mock => mock.CompleteAsync<RouteCheckResult>(
-                It.IsAny<ChatCallRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result(CleanRoute()))
-            .ReturnsAsync(Result(CleanRoute() with { TakesOver = true }))
-            .ReturnsAsync(Result(CleanRoute() with { TakesOver = true }))
-            .ReturnsAsync(Result(CleanRoute()));
 
         // Run the turn and hand back the outcome beside the requests.
         return (await RunAsync(caller, turnSoFarNote: MarkedTurnSoFar()), requests);
@@ -1395,7 +1270,6 @@ public class ExaminerTests
                 MathCheck = Step("math-check.txt"),
                 LeakCheck = Step("leak-check.txt"),
                 LanguageCheck = Step("language-check.txt"),
-                RouteCheck = Step("route-check.txt"),
                 Notes = ExaminerNotesFixture.Shipped(),
                 MaxRevisions = RevisionCap,
             };
@@ -1483,13 +1357,6 @@ public class ExaminerTests
     /// <returns>The clean verdict.</returns>
     private static LanguageCheckResult CleanLanguage() =>
         new(SwitchesLanguage: false, CandidateLanguage: "English", GendersTheReader: false);
-
-    /// <summary>
-    /// A route-check verdict that finds the reply on the candidate's own route.
-    /// </summary>
-    /// <returns>The clean verdict.</returns>
-    private static RouteCheckResult CleanRoute() =>
-        new(Work: "listed every case and counted", Taken: "every case", Restates: "", TakesOver: false);
 
     /// <summary>
     /// Wraps a value in a chat-call result carrying the given cost and tokens, the shape a caller hands back.

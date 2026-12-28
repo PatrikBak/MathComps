@@ -17,17 +17,23 @@ public enum ExaminerStep
     MathCheck,
 
     /// <summary>
-    /// Judges whether the reply mis-pays the progress the candidate has earned.
+    /// Judges whether the reply hands the candidate progress they should have reached themselves.
     /// </summary>
     LeakCheck,
 
     /// <summary>
-    /// Judges whether the reply is written in the language the candidate is writing in.
+    /// Judges whether the reply is written in the language the candidate is writing in, and whether it assumes their
+    /// gender.
     /// </summary>
     LanguageCheck,
 
+    // ReSharper disable once UnusedMember.Global (kept: old calls in the database hold it)
     /// <summary>
-    /// Judges whether the reply presses the argument the candidate brought or walks them through the examiner's own.
+    /// Judged whether the reply pressed the argument the candidate brought or walked them through the examiner's own.
     /// </summary>
+    /// <remarks>
+    /// Only calls recorded while the examiner ran the route check carry this step.
+    /// </remarks>
+    [Obsolete("The examiner doesn't run it.")]
     RouteCheck,
 }

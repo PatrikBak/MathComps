@@ -212,11 +212,11 @@ describe('readSignalSelection', () => {
 describe('toCaughtFlaws', () => {
   it('lists the flaws in display order whichever was picked first, so one set keys one query', () => {
     // Picked the other way round from how they are listed
-    const flaws = toCaughtFlaws(['route', 'wrongClaim'])
+    const flaws = toCaughtFlaws(['genderedAddress', 'wrongClaim'])
 
     // The same flaws in the same order as picking them the other way round
-    expect(flaws).toEqual(toCaughtFlaws(['wrongClaim', 'route']))
-    expect(flaws).toEqual(['wrongClaim', 'route'])
+    expect(flaws).toEqual(toCaughtFlaws(['wrongClaim', 'genderedAddress']))
+    expect(flaws).toEqual(['wrongClaim', 'genderedAddress'])
   })
 
   it('drops an id naming no flaw and a flaw named twice, narrowing nothing once none is left', () => {

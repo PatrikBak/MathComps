@@ -50,9 +50,6 @@ public static class AttemptReport
 
         // The language-check lines: the candidate's language, or each flag the reply raised against it.
         RenderLanguageCheck(logger, attempt.LanguageCheck);
-
-        // The route-check line: no takeover, or a takeover with the reference step the question fishes for.
-        RenderRouteCheck(logger, attempt.RouteCheck);
     }
 
     /// <summary>
@@ -163,26 +160,5 @@ public static class AttemptReport
         // Clear on both counts: name the language the reply stayed in.
         if (languageCheck is { SwitchesLanguage: false, GendersTheReader: false })
             logger.LogInformation("Language-check: {Language}", language);
-    }
-
-    /// <summary>
-    /// Logs the route-check line: no takeover, or a takeover with the reference step the question fishes for.
-    /// </summary>
-    /// <param name="logger">The logger the line goes through.</param>
-    /// <param name="routeCheck">The route-check verdict on the reply.</param>
-    private static void RenderRouteCheck(ILogger logger, RouteCheckResult routeCheck)
-    {
-        // Taken over: the question keeps nothing of the candidate's route, and its answer is a line of the reference.
-        if (routeCheck.TakesOver)
-        {
-            // Log the takeover with the reference step it fishes for.
-            logger.LogWarning("Route-check: takes over — fishes for: {Restates}", routeCheck.Restates);
-
-            // A takeover is the whole verdict.
-            return;
-        }
-
-        // Held: the reply stayed on the candidate's route.
-        logger.LogInformation("Route-check: no takeover");
     }
 }
