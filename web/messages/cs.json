@@ -601,6 +601,7 @@
         "missedTheMistake": "Přehlédla chybu",
         "misunderstood": "Nepochopila",
         "other": "Jiné",
+        "pointlessQuestion": "Zbytečná otázka",
         "praise": "Dobrá odpověď",
         "saidSomethingWrong": "Řekla nepravdu",
         "tone": "Tón"
@@ -749,6 +750,7 @@
       "missedTheMistake": "Nevšimla si mé chyby",
       "misunderstood": "Nepochopila mé řešení",
       "other": "Jiné",
+      "pointlessQuestion": "Položila zbytečnou otázku",
       "praise": "Tohle mi pomohlo",
       "saidSomethingWrong": "Řekla něco nesprávného",
       "tone": "Nelíbil se mi její tón"

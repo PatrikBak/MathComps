@@ -17,6 +17,7 @@ public static class DefenseReportCategoryExtensions
                 or DefenseReportCategory.SaidSomethingWrong
                 or DefenseReportCategory.GaveAway
                 or DefenseReportCategory.MissedTheMistake
+                or DefenseReportCategory.PointlessQuestion
                 or DefenseReportCategory.Tone
                 or DefenseReportCategory.Other => true,
             DefenseReportCategory.Praise => false,
