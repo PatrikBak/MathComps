@@ -329,13 +329,11 @@ public class AdminDefenseReviewService(
         // The organizations the reviewer is a member of.
         var organizationIds = await members.GetOrganizationIdsAsync(reviewerId, cancellationToken);
 
-        // The student's conversations against the target the reviewer reads, oldest first. The ids break ties so
-        // that two started in the same instant keep one order between reads.
+        // The student's conversations against the target the reviewer reads, in the order they are numbered.
         var conversations = await ReviewableSessions(dbContext, organizationIds)
             .Where(session => session.UserId == userId)
             .Where(DefenseTargets.HeldAgainst(target))
-            .OrderBy(session => session.CreatedAt)
-            .ThenBy(session => session.Id)
+            .InNumberOrder()
             .Select(session => new AuthorConversationDto(session.Id, session.CreatedAt))
             .ToListAsync(cancellationToken);
 

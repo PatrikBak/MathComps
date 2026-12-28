@@ -111,6 +111,38 @@ internal static class HostedGrading
     }
 
     /// <summary>
+    /// Reads which spent entries anybody grades, each with the window its conversations count in.
+    /// </summary>
+    /// <param name="members"><inheritdoc cref="FindGradedEntryAsync" path="/param[@name='members']"/></param>
+    /// <param name="entries"><inheritdoc cref="ReadProblemGradingsAsync" path="/param[@name='entries']"/></param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The graded ones among them.</returns>
+    public static async Task<List<GradedEntry>> ReadGradedEntriesAsync(
+        IOrganizationMemberService members,
+        IReadOnlyCollection<SpentEntry> entries,
+        CancellationToken cancellationToken)
+    {
+        // No entries, nothing to read.
+        if (entries.Count == 0)
+            return [];
+
+        // When each entrant who prepares the competitions started doing so.
+        var preparerSince = await members.GetMemberSinceAsync(
+            [.. entries.Select(entry => entry.UserId).Distinct()],
+            Organization.MathCompsSlug,
+            cancellationToken);
+
+        // The entries anybody grades
+        return
+        [
+            .. entries
+                .Select(entry => GradedEntry.Of(
+                    entry, preparerSince.TryGetValue(entry.UserId, out var since) ? since : null))
+                .OfType<GradedEntry>(),
+        ];
+    }
+
+    /// <summary>
     /// Reads where spent entries stand on the problems of their rounds: which of them anybody grades, and for those,
     /// how many of the student's conversations about each problem count, the grade on it, and how far into their own
     /// clock they last wrote about it.
@@ -130,22 +162,8 @@ internal static class HostedGrading
         IReadOnlyCollection<SpentEntry> entries,
         CancellationToken cancellationToken)
     {
-        // No entries, nothing to read.
-        if (entries.Count == 0)
-            return ProblemGradings.None;
-
-        // When each entrant who prepares the competitions started doing so.
-        var preparerSince = await members.GetMemberSinceAsync(
-            [.. entries.Select(entry => entry.UserId).Distinct()],
-            Organization.MathCompsSlug,
-            cancellationToken);
-
         // The entries anybody grades, each with the window its conversations count in.
-        var graded = entries
-            .Select(entry => GradedEntry.Of(
-                entry, preparerSince.TryGetValue(entry.UserId, out var since) ? since : null))
-            .OfType<GradedEntry>()
-            .ToList();
+        var graded = await ReadGradedEntriesAsync(members, entries, cancellationToken);
 
         // None of them graded, nothing more to read.
         if (graded.Count == 0)
