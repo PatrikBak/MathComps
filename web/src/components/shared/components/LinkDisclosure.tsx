@@ -6,9 +6,9 @@ import type { ReactNode } from 'react'
 import { cn } from '@/components/shared/utils/css-utils'
 
 /**
- * Props for the {@link HeaderDisclosure} component.
+ * Props for the {@link LinkDisclosure} component.
  */
-type HeaderDisclosureProps = {
+type LinkDisclosureProps = {
   /** What the row reads while folded, and what the reader clicks to unfold it. */
   label: string
   /** What unfolds under the row. */
@@ -16,11 +16,11 @@ type HeaderDisclosureProps = {
 }
 
 /**
- * One row in the page header, folded away until somebody opens it.
+ * A row reading as a link, folded away until somebody opens it.
  *
  * A native disclosure, so it works before any script does.
  */
-export function HeaderDisclosure({ label, children }: HeaderDisclosureProps) {
+export function LinkDisclosure({ label, children }: LinkDisclosureProps) {
   return (
     <details className="group open:pb-3">
       <summary
