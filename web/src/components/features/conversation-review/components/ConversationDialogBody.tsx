@@ -13,6 +13,7 @@ import type {
   AuthorConversation,
   ConversationDetail,
   CountingWindow,
+  LinkedTurn,
 } from '../model/conversation-detail'
 import type { ConversationListSync } from '../model/conversation-list-sync'
 import { ConversationPanes } from './ConversationPanes'
@@ -20,6 +21,7 @@ import { ExaminerConfigPanel } from './ExaminerConfigPanel'
 import { NotesPanel } from './NotesPanel'
 import { ReferencePane } from './ReferencePane'
 import { TranscriptPane } from './TranscriptPane'
+import { TurnJumpLink } from './TurnJumpLink'
 
 /**
  * Where the images of a conversation's statement and reference are kept, by what it was held against.
@@ -36,11 +38,17 @@ const IMAGE_CONTEXTS = {
  */
 const WRITES_NOTES = {
   grade: false,
+  ai: false,
   feedback: false,
   reference: false,
   notes: true,
   config: false,
 } as const satisfies Record<SidePanelId, boolean>
+
+/**
+ * Draws the link which jumps to one turn of the author's conversations.
+ */
+export type RenderTurnLink = (turn: LinkedTurn) => ReactNode
 
 /**
  * A grade on the problem an author's conversations are about: which of them it is read from, and the parts it is
@@ -51,6 +59,8 @@ export type ConversationGrading = {
   window: CountingWindow
   /** Where the grade is given. */
   gradePanel: ReactNode
+  /** What the AI suggests for the grade, handed the way to link a turn; null where it suggests nothing. */
+  aiPanel: ((renderTurnLink: RenderTurnLink) => ReactNode) | null
   /** The graders' conversation with the author about the grade. */
   feedbackPanel: ReactNode
 }
@@ -83,12 +93,17 @@ type ConversationDialogBodyProps = {
   landingNoteId: string | null
   /** Shows another of the author's conversations about the problem. */
   onSelectConversation: (conversationId: string) => void
+  /** The turn last jumped to; null while none was. */
+  jumpedTo: LinkedTurn | null
+  /** Shows a linked turn, in whichever of the conversations holds it. */
+  onJumpToTurn: (turn: LinkedTurn) => void
 }
 
 /**
  * One conversation as it is read: the exchange itself with the author's other conversations about the problem a
- * switch away, the grade and the graders' conversation with the author about it where there is one to give, the
- * solution it is judged against, what has been written about it, and what the examiner was running on.
+ * switch away, the grade, what the AI suggests for it and the graders' conversation with the author about it
+ * where there is one to give, the solution it is judged against, what has been written about it, and what the
+ * examiner was running on.
  *
  * Where the author is graded, a conversation started outside their entry's window is marked as not counting
  * toward the grade, and one the author kept talking in after the entry ended marks where it did.
@@ -106,6 +121,8 @@ export function ConversationDialogBody({
   onNoteTurnIdChange,
   landingNoteId,
   onSelectConversation,
+  jumpedTo,
+  onJumpToTurn,
 }: ConversationDialogBodyProps) {
   // Shared conversation-dialog copy
   const t = useTranslations('conversationReview')
@@ -166,6 +183,27 @@ export function ConversationDialogBody({
     </div>
   )
 
+  // A function which draws the link to one turn, naming its conversation where the author held several
+  const renderTurnLink: RenderTurnLink = (turn) => (
+    <TurnJumpLink
+      key={turn.turnId}
+      turn={turn}
+      conversationNumber={
+        conversations.length > 1
+          ? conversations.findIndex((conversation) => conversation.id === turn.conversationId) + 1
+          : null
+      }
+      onJump={onJumpToTurn}
+    />
+  )
+
+  // The reply a note is being written against, but only while writing it is what the reader is doing: a chip
+  // left selected under another panel points at nothing they can see
+  const notedTurnId = WRITES_NOTES[panels.sideTabId] ? noteTurnId : null
+
+  // The turn jumped to, named only once its conversation is on screen, so the transcript moves as it arrives
+  const jumpedTurnId = jumpedTo?.conversationId === detail.id ? jumpedTo.turnId : null
+
   return (
     // The conversation and everything read or written against it, laid out by the room there is
     <ConversationPanes
@@ -181,14 +219,14 @@ export function ConversationDialogBody({
           countsUntil={countingWindow !== null && counts(detail.id) ? countingWindow.endedAt : null}
           onMarkUnreadFrom={onMarkUnreadFrom}
           onStartNote={startNoteOn}
-          // The reply a note is being written against is marked, but only while that is what the reader is
-          // doing: a chip left selected under another panel points at nothing they can see
-          pointedAtTurnId={WRITES_NOTES[panels.sideTabId] ? noteTurnId : null}
+          // The turn marked and kept in view, a note's reply ahead of a turn jumped to
+          pointedAtTurnId={notedTurnId ?? jumpedTurnId}
         />
       }
       transcriptCount={conversations.length > 1 ? conversations.length : null}
       sidePanels={{
         grade: { count: null, panel: grading?.gradePanel },
+        ai: { count: null, panel: grading?.aiPanel?.(renderTurnLink) },
         feedback: { count: null, panel: grading?.feedbackPanel },
         reference: {
           count: null,

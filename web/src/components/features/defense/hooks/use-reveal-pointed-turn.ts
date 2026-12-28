@@ -25,7 +25,8 @@ function findTurn(pane: HTMLDivElement | null, turnId: string): Element | null {
  *
  * The opening turn goes to the top with the line drawn above it, if there is one. That happens once for each
  * conversation the pane shows, so a later change of opening turn never moves the conversation out from under
- * the reader. A hidden pane has nothing to measure the turn in, so it opens the first time it is shown.
+ * the reader. A hidden pane has nothing to measure the turn in, so it opens the first time it is shown, unless
+ * something has moved it to a pointed turn by then.
  *
  * What points at a turn stands beside the conversation rather than in it, so the turn it names can sit anywhere
  * above or below what is on screen, and a mark nobody can see says nothing about what was picked.
@@ -88,8 +89,8 @@ export function useRevealPointedTurn(
       // Shown, so no more watching
       observer.disconnect()
 
-      // Put the opening turn at the top
-      open()
+      // Put the opening turn at the top, unless the pane was moved to a pointed turn as it was shown
+      if (openedPaneRef.current !== pane) open()
     })
 
     // Watch the pane for the size it takes on when shown
@@ -104,10 +105,19 @@ export function useRevealPointedTurn(
     // Nothing points at a turn, so there is nowhere to move
     if (pointedAtTurnId === null) return
 
+    // The pane showing the conversation
+    const pane = paneRef.current
+
+    // The turn pointed at, there only while it belongs to the conversation on screen
+    const turn = findTurn(pane, pointedAtTurnId)
+
+    // No pane yet, or a turn of another conversation
+    if (pane === null || turn === null) return
+
     // Centred, and at once: a smooth scroll trails behind a thumb run along the conversation
-    findTurn(paneRef.current, pointedAtTurnId)?.scrollIntoView({
-      block: 'center',
-      behavior: 'instant',
-    })
+    turn.scrollIntoView({ block: 'center', behavior: 'instant' })
+
+    // A pane on screen which was moved to a turn is past its opening
+    if (pane.clientHeight > 0) openedPaneRef.current = pane
   }, [paneRef, pointedAtTurnId])
 }
