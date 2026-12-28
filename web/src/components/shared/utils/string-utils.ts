@@ -432,3 +432,21 @@ export function toPlainTextPreview(content: string): string {
   // What the markup that's left reads as
   return resolveToPlainText(withDivisions)
 }
+
+/**
+ * Keeps a command whose backslash was left single in a JSON text, `\frac` above all, as written: doubles
+ * every escape that would decode to a control character.
+ *
+ * @param json - The JSON text.
+ *
+ * @returns The text with those escapes doubled.
+ *
+ * @example
+ * doubleControlEscapes('"\\frac"') // returns '"\\\\frac"'
+ * doubleControlEscapes('"\\n"') // returns '"\\n"'
+ */
+export const doubleControlEscapes = (json: string): string =>
+  // Each escape is read as a pair, so the second backslash of `\\` starts none of its own
+  json.replace(/\\(.)/gs, (escape, character: string) =>
+    'tbfr'.includes(character) ? `\\${escape}` : escape
+  )

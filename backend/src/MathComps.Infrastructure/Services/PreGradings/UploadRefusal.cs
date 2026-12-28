@@ -65,6 +65,17 @@ public sealed record BlankText(string Place) : UploadRefusal
 }
 
 /// <summary>
+/// The site cannot draw a text.
+/// </summary>
+/// <param name="Place">The text.</param>
+/// <param name="Reason">Why it doesn't render.</param>
+public sealed record TextWontRender(string Place, string Reason) : UploadRefusal
+{
+    /// <inheritdoc/>
+    public override string Description => $"{Place}: won't render. {Reason}";
+}
+
+/// <summary>
 /// The points of a solution add up past the full mark.
 /// </summary>
 /// <param name="Place">The solution.</param>

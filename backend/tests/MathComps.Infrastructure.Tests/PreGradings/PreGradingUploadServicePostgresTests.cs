@@ -118,10 +118,20 @@ public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixtu
     /// </summary>
     private readonly Guid _aliceLaterSessionId = Guid.CreateVersion7();
 
+    /// <summary>
+    /// What says which texts don't render, everything rendering unless a test says otherwise.
+    /// </summary>
+    private readonly FakePreGradingRenderCheck _renderCheck = new();
+
     /// <inheritdoc/>
-    protected override void ConfigureServices(IServiceCollection services) =>
+    protected override void ConfigureServices(IServiceCollection services)
+    {
         // The service under test with what it reads through
         services.AddPreGradingUpload();
+
+        // With the render check the test steers
+        services.AddSingleton<IPreGradingRenderCheck>(_renderCheck);
+    }
 
     /// <summary>
     /// Each proposal lands on its rows, the full mark taken, with each message number on the turn the grading dialog
@@ -348,6 +358,39 @@ public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixtu
         Assert.Equal(
             [(_problemId, FirstCommit), (_secondProblemId, SecondCommit)],
             runs.Select(run => (run.ProblemId, run.GitCommit)));
+    });
+
+    /// <summary>
+    /// A text the site cannot draw keeps its problem out, named by its student or, in the scheme, on its own.
+    /// </summary>
+    [Fact]
+    public Task A_text_that_does_not_render_keeps_the_problem_out() => RunTestAsync(async service =>
+    {
+        // An entry that has no solution of the problem
+        var strangerId = Guid.CreateVersion7();
+
+        // Texts at fault in the scheme, in a proposal and under that entry
+        _renderCheck.Unrendered =
+        [
+            new UnrenderedText(EntryId: null, "scheme", "Unbalanced math"),
+            new UnrenderedText(_aliceEntryId, "theirWork[0].text", "Unknown command"),
+            new UnrenderedText(strangerId, "summary", "Unbalanced math"),
+        ];
+
+        // Results which are sound otherwise, uploaded for real
+        var outcome = await UploadAsync(service, NewResults(FirstCommit, AliceProposal()), dryRun: false);
+
+        // Each named where it is
+        Assert.Equal(
+            [
+                new TextWontRender("scheme", "Unbalanced math"),
+                new TextWontRender("Alice theirWork[0].text", "Unknown command"),
+                new TextWontRender($"{strangerId} summary", "Unbalanced math"),
+            ],
+            Assert.IsType<RefusedUpload>(outcome).Refusals);
+
+        // And nothing written
+        Assert.Equal(0, await QueryValueAsync(context => context.PreGradings.CountAsync()));
     });
 
     /// <inheritdoc/>

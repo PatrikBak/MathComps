@@ -10,9 +10,11 @@ namespace MathComps.Infrastructure.Services.PreGradings;
 /// </summary>
 /// <param name="dbContextFactory">The factory minting each operation's database context.</param>
 /// <param name="solutions">The reader that numbers the solutions' conversations and messages.</param>
+/// <param name="renderCheck">The finder of the texts the site cannot draw.</param>
 public class PreGradingUploadService(
     IDbContextFactory<MathCompsDbContext> dbContextFactory,
-    IAdminSolutionService solutions) : IPreGradingUploadService
+    IAdminSolutionService solutions,
+    IPreGradingRenderCheck renderCheck) : IPreGradingUploadService
 {
     /// <inheritdoc/>
     public async Task<IReadOnlyList<ProblemUpload>> UploadAsync(
@@ -49,8 +51,11 @@ public class PreGradingUploadService(
     private async Task<ProblemUpload> UploadProblemAsync(
         PreGradingResults results, ProblemSolutions problem, bool dryRun, CancellationToken cancellationToken)
     {
+        // The texts the site cannot draw.
+        var unrendered = await renderCheck.FindUnrenderedAsync(results, cancellationToken);
+
         // The results as rows, unless something is wrong with them.
-        var checkedResults = PreGradingResultsCheck.Check(results, problem);
+        var checkedResults = PreGradingResultsCheck.Check(results, problem, unrendered);
 
         // Every case of the check.
         switch (checkedResults)

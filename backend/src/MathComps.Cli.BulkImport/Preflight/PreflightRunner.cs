@@ -1,7 +1,5 @@
 using MathComps.Cli.BulkImport.Manifest;
 using MathComps.Shared.Cli;
-using MathComps.Shared.Diagnostics;
-using MathComps.Shared.Serialization;
 
 namespace MathComps.Cli.BulkImport.Preflight;
 
@@ -14,42 +12,14 @@ public static class PreflightRunner
 {
     /// <summary>
     /// Runs <c>npm run draft:preflight -- &lt;folder&gt; --json</c> against a draft folder and returns the parsed
-    /// manifest. The preflight always emits a valid manifest (even when it found errors) and only sets a
-    /// non-zero exit code when an error-severity issue exists, so the exit code is ignored — the manifest's own
-    /// verdict is authoritative. A hard failure is raised only when stdout isn't parseable as a manifest, which
-    /// means the subprocess itself broke (bad folder, Node crash, missing dependency).
+    /// manifest. The preflight always emits a valid manifest, even when it found errors, and the manifest's own
+    /// verdict is authoritative.
     /// </summary>
     /// <param name="draftFolder">
     /// Path to the draft folder, relative to the caller's working directory or absolute.
     /// </param>
     /// <returns>A task producing the deserialized draft manifest.</returns>
-    public static async Task<DraftManifest> RunAsync(string draftFolder)
-    {
+    public static Task<DraftManifest> RunAsync(string draftFolder) =>
         // The npm script runs with cwd=web/, so hand the preflight an absolute folder path it can resolve.
-        var draftFolderAbsolute = Path.GetFullPath(draftFolder);
-
-        // Locate the web/ directory (where package.json defines the draft:preflight script).
-        var webDirectory = RepoPaths.Resolve("web");
-
-        // One subprocess for the whole folder; --silent keeps npm's own banner off stdout so it's pure JSON.
-        var result = await ProcessRunner.RunAsync(
-            "npm",
-            ["run", "--silent", "draft:preflight", "--", draftFolderAbsolute, "--json"],
-            webDirectory);
-
-        try
-        {
-            // The manifest is the contract — try to parse it regardless of exit code.
-            return result.Stdout.Trim().FromJson<DraftManifest>();
-        }
-        catch (Exception exception)
-        {
-            // Unparseable stdout means the subprocess broke rather than just finding draft errors —
-            // surface everything.
-            throw new InvalidOperationException(
-                $"Preflight subprocess did not return a valid manifest (exit {result.ExitCode}).\n" +
-                $"--- stdout ---\n{result.Stdout}\n--- stderr ---\n{result.Stderr}",
-                exception);
-        }
-    }
+        WebScript.RunForJsonAsync<DraftManifest>("draft:preflight", [Path.GetFullPath(draftFolder)]);
 }

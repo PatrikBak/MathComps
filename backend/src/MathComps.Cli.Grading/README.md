@@ -97,9 +97,16 @@ A problem's upload replaces everything the problem had, in one transaction. A fi
 - a line with no text or no message, or a message that doesn't exist or doesn't count;
 - a remark that isn't on one of Mathilda's replies, is filed as praise or names no known category;
 - an entry that holds no finished solution of the problem, or two proposals for one;
+- a text the site can't render, such as broken math;
 - any blank text (leave `needsDecision` and `feedbackIdeas` out or null), a commit that isn't the full 40 hex digits, a missing, unknown or repeated JSON property, a file not named by its problem, a problem the group doesn't have.
 
 Exits `0` when every file was taken, and `1` otherwise.
+
+The rendering check is the web app's, so `upload` needs `npm install` done in `web/`. It runs on a results file alone too, without the database:
+
+```bash
+npm --prefix web run pre-grading:validate -- plans/pre-grading/mc-2026-5/results/76-mathcomps-elementary-december-1.json
+```
 
 ## Setup
 
