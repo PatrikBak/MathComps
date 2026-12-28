@@ -25,7 +25,7 @@ export function LinkDisclosure({ label, children }: LinkDisclosureProps) {
     <details className="group open:pb-3">
       <summary
         className={cn(
-          'inline-flex items-center gap-1 rounded-sm text-sm text-link hover:text-link-hover hover:underline',
+          'standalone-link inline-flex items-center gap-1 rounded-sm text-sm',
           'cursor-pointer list-none [&::-webkit-details-marker]:hidden'
         )}
       >
