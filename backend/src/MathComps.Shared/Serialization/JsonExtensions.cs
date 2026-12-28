@@ -57,6 +57,15 @@ public static class JsonExtensions
     };
 
     /// <summary>
+    /// Cached JSON serializer options for reading camel case JSON, holding it to exactly the shape the target type
+    /// declares.
+    /// </summary>
+    private static readonly JsonSerializerOptions _strictOptions = new(JsonSerializerOptions.Strict)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
+
+    /// <summary>
     /// Matches one escape of a JSON string: a backslash with the character after it. Taking the pair whole is what
     /// keeps the second backslash of <c>\\</c> from starting an escape of its own.
     /// </summary>
@@ -82,6 +91,20 @@ public static class JsonExtensions
     public static T FromJson<T>(this string json)
         => JsonSerializer.Deserialize<T>(json, _compactOptions)
             ?? throw new InvalidOperationException($"Failed to deserialize JSON to type {typeof(T).Name}");
+
+    /// <summary>
+    /// Deserializes a JSON string of camel case property names, held to the shape the target type declares. Every
+    /// constructor parameter without a default has to be present and only a nullable one may be null. A property the
+    /// type lacks is refused, and so is one written twice.
+    /// </summary>
+    /// <typeparam name="T">The type of object to deserialize.</typeparam>
+    /// <param name="json">The JSON string.</param>
+    /// <returns>The deserialized object.</returns>
+    /// <exception cref="JsonException">The text is no JSON of that shape.</exception>
+    public static T FromStrictJson<T>(this string json)
+        // The JSON read against the target type's shape, a null document refused
+        => JsonSerializer.Deserialize<T>(json, _strictOptions)
+            ?? throw new JsonException($"A null document holds no {typeof(T).Name}.");
 
     /// <summary>
     /// Deserializes a stream of JSON whose property names are lower snake case, the way many outside services write
