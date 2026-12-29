@@ -74,6 +74,7 @@ export const DIALOG_PAIRS: readonly Pair[] = [
     'text-muted': 'CompetitionResults, TurnCard',
     'text-foreground': 'CompetitionResults',
     'text-link': 'CompetitionResults',
+    'text-link-hover': 'CompetitionResults',
     'text-brand-light': 'GuideSearch',
   }),
   ...on(over(DIALOG, 'bg-card'), 'text', {

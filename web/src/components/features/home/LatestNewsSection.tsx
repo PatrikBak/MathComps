@@ -40,7 +40,7 @@ export default async function LatestNewsSection({ locale }: LatestNewsSectionPro
         <AppLink
           href={ROUTES.NEWS}
           plain
-          className="group inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover"
+          className="group inline-flex shrink-0 items-center gap-1.5 text-sm font-medium standalone-link"
         >
           {t('seeAll')}
           <ArrowRight

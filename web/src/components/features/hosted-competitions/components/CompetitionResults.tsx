@@ -309,7 +309,7 @@ function StudentLabel({ student, isReader, ownHref }: StudentLabelProps) {
       <span className="flex min-w-0 flex-col">
         <span className="min-w-0 leading-tight text-foreground">
           {isReader ? (
-            <AppLink href={ownHref} plain className="text-link">
+            <AppLink href={ownHref} plain className="standalone-link">
               <TruncatedText>{name}</TruncatedText>
             </AppLink>
           ) : (

@@ -436,6 +436,11 @@
   @apply border-hairline bg-transparent hover:border-hairline-strong hover:bg-hover;
 }
 
+/* A link in the link colour, underlined only under the pointer */
+@utility standalone-link {
+  @apply text-link hover:text-link-hover hover:underline;
+}
+
 /* What a panel anchored to a trigger is made of: a slab in the floating panel's fill. It stands on the ladder's
    floating rung, so it clears the dialog it may have been opened from */
 @utility floating-panel {

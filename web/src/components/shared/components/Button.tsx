@@ -35,7 +35,7 @@ const buttonVariants = cva(
         subtle:
           'bg-wash border border-hairline text-foreground hover:bg-wash-strong hover:border-faint',
         outline: 'border border-hairline text-foreground hover:bg-hover hover:border-faint',
-        link: 'text-link hover:text-link-hover hover:underline',
+        link: 'standalone-link',
         danger:
           'bg-error/tint border border-error/edge text-error-light hover:bg-error/tint-strong hover:border-error/edge-strong',
       },

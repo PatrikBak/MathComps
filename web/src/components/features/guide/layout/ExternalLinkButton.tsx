@@ -2,7 +2,6 @@ import { ExternalLink } from 'lucide-react'
 import React, { type ReactNode } from 'react'
 
 import { AppLink } from '@/components/shared/components/AppLink'
-import { cn } from '@/components/shared/utils/css-utils'
 import { shortenYouTubeUrls } from '@/components/shared/utils/string-utils'
 
 /**
@@ -31,9 +30,8 @@ export function ExternalLinkButton({ href, customText, icon }: ExternalLinkButto
       href={href}
       external
       newTab
-      className={cn(
-        'inline-flex items-center gap-1.5 text-sm text-link no-underline transition-colors hover:text-link-hover sm:text-base'
-      )}
+      plain
+      className="standalone-link inline-flex items-center gap-1.5 text-sm transition-colors sm:text-base"
     >
       {/* Leading glyph: the caller's, or the default external-link arrow */}
       {icon ?? <ExternalLink size={13} />}
