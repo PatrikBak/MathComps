@@ -28,6 +28,8 @@ type TurnBodyProps = {
  * A message of a defense conversation, set in the voice of the role that wrote it.
  */
 export function TurnBody({ role, compact = false, children }: TurnBodyProps) {
-  // The message in its author's voice
-  return <div className={cn(VOICES[role], compact && 'math-compact')}>{children}</div>
+  // The message in its author's voice, breaking a word too long for its line
+  return (
+    <div className={cn('break-words', VOICES[role], compact && 'math-compact')}>{children}</div>
+  )
 }

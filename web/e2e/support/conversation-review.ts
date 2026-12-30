@@ -226,6 +226,26 @@ export function praisedConversationOf(conversation: ConversationDetail): Convers
 }
 
 /**
+ * Rebuilds a conversation with its author's first answer replaced by one long run of dots, with no space in it.
+ *
+ * @param conversation - The conversation to rebuild.
+ *
+ * @returns The conversation, that answer replaced.
+ */
+export function unbrokenConversationOf(conversation: ConversationDetail): ConversationDetail {
+  // The author's first answer
+  const answer = conversation.turns.find((turn) => turn.role === 'candidate')
+
+  // The same conversation, that one answer replaced
+  return {
+    ...conversation,
+    turns: conversation.turns.map((turn) =>
+      turn === answer ? { ...turn, content: `1,${'.'.repeat(400)},100` } : turn
+    ),
+  }
+}
+
+/**
  * Rebuilds a conversation as a long one read halfway: so many turns that neither the half already read nor the
  * rest fits on screen, the read stamp on the last of the first half.
  *
