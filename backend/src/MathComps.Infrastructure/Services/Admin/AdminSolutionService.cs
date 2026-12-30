@@ -147,22 +147,15 @@ public class AdminSolutionService(
                 assessment => assessment.Comment,
                 cancellationToken);
 
-        // What the AI suggests for each solution now: of the runs that have a suggestion for it, the newest one's.
-        var suggestions = (await dbContext.GradeProposals
-                .AsNoTracking()
-                .Where(proposal => problemIds.Contains(proposal.PreGrading.ProblemId))
-                .Select(proposal => new
-                {
-                    proposal.PreGrading.ProblemId,
-                    proposal.EntryId,
-                    proposal.PreGrading.FinishedAt,
-                    proposal.FeedbackIdeas,
-                })
-                .ToListAsync(cancellationToken))
-            .GroupBy(proposal => (proposal.ProblemId, proposal.EntryId))
-            .ToDictionary(
-                runs => runs.Key,
-                runs => new SolutionSuggestion(runs.MaxBy(proposal => proposal.FinishedAt)!.FeedbackIdeas));
+        // The grades a grader has taken or marked.
+        var touched = await HostedGrading.ReadTouchedAsync(
+            dbContext, [.. graded.Select(entry => entry.Id)], cancellationToken);
+
+        // Every scheme each problem has stood under, oldest first.
+        var schemes = await GradeProposals.ReadSchemesAsync(dbContext, problemIds, cancellationToken);
+
+        // What the AI suggests telling each student now.
+        var ideas = await GradeProposals.ReadIdeasAsync(dbContext, problemIds, cancellationToken);
 
         // Each student's conversations about each problem, still in order.
         var conversationsOf = conversations.ToLookup(conversation => (conversation.UserId, conversation.ProblemId));
@@ -209,12 +202,14 @@ public class AdminSolutionService(
                                                     turn.IsHintClick)),
                                         ])),
                             ],
-                            Touched: false,
-                            suggestions.GetValueOrDefault((problem.Id, entry.Spent.Id))))
+                            touched.Contains((entry.Spent.Id, problem.Id)),
+                            ideas.TryGetValue((problem.Id, entry.Spent.Id), out var suggested)
+                                ? new SolutionSuggestion(suggested)
+                                : null))
                         // An entry that said nothing countable about the problem holds no solution of it
                         .Where(solution => solution.Conversations.Count > 0),
                 ],
-                Scheme: null)),
+                schemes[problem.Id].LastOrDefault())),
         ];
     }
 

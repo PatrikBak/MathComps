@@ -6,7 +6,7 @@ Reads a Mathilding group out of the database for AI pre-grading, handles the fil
 
 1. A solution is one student's entry and one problem they started a conversation about while the entry's clock ran. A preparer's run is nobody's to grade, so it never shows.
 2. `status` says how far each solution has got.
-3. `export` writes the finished ones out, one file per problem, with nothing a grader wrote: no marks, comments, claims or notes. Whoever reads the files grades without having seen anybody's grade.
+3. `export` writes the finished ones out, one file per problem, with nothing a grader wrote: no marks, comments or notes, only whether one has touched a solution. Whoever reads the files grades without having seen anybody's grade.
 4. `prepare` writes what the AI graders open, with each solution under a code instead of its student's name, and prints the input of the pre-grading workflow (`.claude/workflows/pre-grade.js`), which Claude Code runs.
 5. `collect` turns the finished run into results, and `audit` checks that its agents only read inside `reading/`.
 6. `upload` checks the results and puts them where the people grading see them. A proposal is never a grade.
@@ -45,6 +45,7 @@ Writes `<folder>/problems/<slug>.json` and `<folder>/photos/`, replacing what an
 {
   "problem": "76-mathcomps-elementary-december-1",
   "texts": [{ "type": "Statement", "language": "SK", "isOriginal": true, "text": "..." }],
+  "scheme": { "text": "...", "since": "2026-12-30T02:10:00+00:00" },
   "solutions": [
     {
       "entryId": "...",
@@ -74,6 +75,7 @@ Writes `<folder>/problems/<slug>.json` and `<folder>/photos/`, replacing what an
 ```
 
 - `texts` holds every text of the problem. The types are `Statement`, `Solution`, `Hints` and `GradingNote`.
+- `scheme` is the marking scheme of the newest run, and `since` is when the problem began to stand under that text. It is absent before the first upload.
 - A conversation's `number` is the one the grading dialog shows. Conversations that don't count are left out, so numbers can have gaps.
 - A message's `number` is its place in the conversation, from 0. Messages sent after the clock are left out.
 - `role` is `Candidate` for the student and `Examiner` for Mathilda.
@@ -82,6 +84,7 @@ Writes `<folder>/problems/<slug>.json` and `<folder>/photos/`, replacing what an
 - `drawings` counts the drawings on a message's photos. The drawings themselves aren't exported.
 - `isHintClick` says the student sent the message with the hint button.
 - `suggestion` is what the AI suggests telling the student, with no mark. It is absent until a run proposes something for the solution, and its `feedbackIdeas` is null where there is nothing to tell.
+- `touched` says whether a grader has taken the solution or given it a mark.
 - `selfAssessment` is what the student wrote about their own solution for the grader. It is absent when they wrote nothing.
 - `student` is absent for a deleted account.
 
@@ -126,7 +129,7 @@ Names the models the run's agents ran on, and every call which did anything but 
 ### upload
 
 ```bash
-dotnet run --project backend/src/MathComps.Cli.Grading -- upload mc-2026-5 plans/pre-grading/mc-2026-5
+dotnet run --project backend/src/MathComps.Cli.Grading -- upload mc-2026-5 plans/pre-grading/mc-2026-5/2026-12-30
 ```
 
 Reads `<folder>/results/<slug>.json`, one file per problem, or only the problems whose slugs follow the folder. A plain run is a dry run: it makes every check and write and keeps nothing. `--write` uploads.
@@ -169,7 +172,7 @@ Exits `0` when every file was taken, and `1` otherwise.
 The rendering check is the web app's, so `upload` needs `npm install` done in `web/`. It runs on a results file alone too, without the database:
 
 ```bash
-npm --prefix web run pre-grading:validate -- plans/pre-grading/mc-2026-5/results/76-mathcomps-elementary-december-1.json
+npm --prefix web run pre-grading:validate -- plans/pre-grading/mc-2026-5/2026-12-30/results/76-mathcomps-elementary-december-1.json
 ```
 
 ## Setup

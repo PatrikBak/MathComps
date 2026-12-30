@@ -1,3 +1,4 @@
+using MathComps.Domain.Contracts.Admin;
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Domain.Localization;
 using MathComps.Infrastructure.Services.Admin;
@@ -99,7 +100,7 @@ internal static class DemoRun
                 Touched: true,
                 new SolutionSuggestion(FeedbackIdeas: null)),
         ],
-        new ProblemScheme(Started, DateTimeOffset.UnixEpoch));
+        new GradeSchemeDto(Started, DateTimeOffset.UnixEpoch));
 
     /// <summary>
     /// What the workflow returns about the run.

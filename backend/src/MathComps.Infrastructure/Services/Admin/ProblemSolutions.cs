@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using MathComps.Domain.Contracts.Admin;
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Domain.Localization;
 using MathComps.Infrastructure.Services.Defense;
@@ -19,14 +20,7 @@ public sealed record ProblemSolutions(
     string Problem,
     IReadOnlyList<ProblemDocument> Texts,
     IReadOnlyList<StudentSolution> Solutions,
-    ProblemScheme? Scheme);
-
-/// <summary>
-/// A marking scheme of a problem.
-/// </summary>
-/// <param name="Text"><inheritdoc cref="PreGrading.Scheme" path="/summary"/></param>
-/// <param name="Since">When the problem began to stand under this text.</param>
-public sealed record ProblemScheme(string Text, DateTimeOffset Since);
+    GradeSchemeDto? Scheme);
 
 /// <summary>
 /// One text of a problem.
