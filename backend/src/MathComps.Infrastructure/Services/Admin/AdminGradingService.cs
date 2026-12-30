@@ -187,8 +187,7 @@ public class AdminGradingService(
 
         // Lock the entry, so changes to its grades land one after another. Without it, two changes sent together
         // would each read the grade before the other's write and the later row would drop the earlier change.
-        await dbContext.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM hosted_entries WHERE id = {entry.Id} FOR UPDATE", cancellationToken);
+        await HostedGrading.LockEntriesAsync(dbContext, [entry.Id], cancellationToken);
 
         // Where the grade stands now that nobody else can move it.
         var current = await HostedGrading.ReadCurrentGradeAsync(dbContext, entry.Id, problemId, cancellationToken);
@@ -285,15 +284,14 @@ public class AdminGradingService(
         // Each entry's student.
         var studentByEntry = entries.ToDictionary(entry => entry.Id, entry => entry.UserId);
 
-        // The entries in the order they are locked in, which two writes locking several of them then share.
-        Guid[] entryIds = [.. studentByEntry.Keys.Order()];
+        // The entries' ids.
+        Guid[] entryIds = [.. studentByEntry.Keys];
 
         // One transaction for the read and the write, so the lock below spans both.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         // Lock the entries, as a change to one of their grades does, so such a change lands wholly before or after.
-        await dbContext.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM hosted_entries WHERE id = ANY({entryIds}) ORDER BY id FOR UPDATE", cancellationToken);
+        await HostedGrading.LockEntriesAsync(dbContext, entryIds, cancellationToken);
 
         // Where their grades stand now that nobody else can move them.
         var current = await HostedGrading.ReadCurrentGradesAsync(dbContext, entryIds, cancellationToken);
