@@ -96,8 +96,8 @@ export function AdminConversationDialog({
               onChange={(change) => changeGrade(pair.userId, pair.problemId, change)}
             />
           ),
-          // The suggestion where there is one, tied to the student and problem, so moving to another folds the
-          // scheme again and starts at the top
+          // The suggestion where there is one, tied to the student and problem, so moving to another
+          // starts at the top
           aiPanel:
             proposal === null
               ? null

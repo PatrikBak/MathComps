@@ -7,6 +7,7 @@ import {
   type GradeClaim,
   standingOf,
 } from '@/components/features/admin/grades/model/grade-cell'
+import type { GradeScheme } from '@/components/features/admin/grades/model/grade-proposal-types'
 import {
   type GradeChange,
   type GradeStanding,
@@ -100,6 +101,8 @@ type GradingBackendOptions = {
   soleCompetitionAtNoLevel?: boolean
   /** A conversation made long and read halfway, by its id. Absent while every one is short. */
   longConversationId?: string
+  /** The scheme Ada's first problem stands under since the AI's suggestion on it. Absent while there is none. */
+  newerScheme?: GradeScheme
   /** A conversation whose student's first answer is one long run with no space, by its id. Absent while none is. */
   unbrokenConversationId?: string
 }
@@ -184,6 +187,7 @@ function haveNotesClosed(competition: GradingCompetition | undefined, userId: st
  * @param held - The pair's conversations, oldest first, the ones the entry counted leading.
  * @param userId - The student.
  * @param problemId - The problem.
+ * @param newerScheme - The scheme changed to since the suggestion; null where it wasn't.
  *
  * @returns The grading, with the conversations the entry counted; null for a pair the board doesn't hold.
  */
@@ -191,7 +195,8 @@ function gradingOf(
   board: GradingBoard,
   held: readonly ConversationDetail[],
   userId: string,
-  problemId: string
+  problemId: string,
+  newerScheme: GradeScheme | null
 ): StudentGrading | null {
   // The competition the problem belongs to
   const competition = competitionOf(board, problemId)
@@ -228,7 +233,7 @@ function gradingOf(
     standing: standingOf(summary.cell),
     selfAssessment,
     // The AI suggests something for that solution alone
-    proposal: isAdasFirst ? PROPOSAL : null,
+    proposal: isAdasFirst ? { ...PROPOSAL, newerScheme } : null,
   }
 }
 
@@ -311,7 +316,13 @@ export async function installGradingBackend(
     page,
     () => conversations,
     (userId, problemId) =>
-      gradingOf(board, conversationsByPair.get(pairKey(userId, problemId)) ?? [], userId, problemId)
+      gradingOf(
+        board,
+        conversationsByPair.get(pairKey(userId, problemId)) ?? [],
+        userId,
+        problemId,
+        options.newerScheme ?? null
+      )
   )
 
   // One grade, changed

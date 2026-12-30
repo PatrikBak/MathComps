@@ -99,6 +99,12 @@
         "needsDecision": "K tvému rozhodnutí",
         "region": "Návrhy od AI",
         "scheme": "Bodovací schéma",
+        "schemeChanged": "Změněno {date}, po tomto návrhu",
+        "schemeChanges": "Změny",
+        "schemeLatest": "Nejnovější",
+        "schemeUpdated": "Upraveno {date}",
+        "schemeUsed": "Použité",
+        "schemeView": "Které schéma zobrazit",
         "suggests": "Navrhuje {mark}, z toho {help} od Mathildy",
         "summary": "Shrnutí",
         "theirWork": "Vlastní práce"

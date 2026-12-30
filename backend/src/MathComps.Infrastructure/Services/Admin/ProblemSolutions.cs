@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
+using MathComps.Domain.Contracts.Admin;
 using MathComps.Domain.EfCoreEntities;
 using MathComps.Domain.Localization;
+using MathComps.Infrastructure.Services.Defense;
 
 namespace MathComps.Infrastructure.Services.Admin;
 
@@ -12,11 +14,13 @@ namespace MathComps.Infrastructure.Services.Admin;
 /// <param name="Problem"><inheritdoc cref="Problem.Slug" path="/summary"/></param>
 /// <param name="Texts">Every text the problem has.</param>
 /// <param name="Solutions">The finished solutions, by username.</param>
+/// <param name="Scheme">The marking scheme the problem stands under; null while no grading run has graded it.</param>
 public sealed record ProblemSolutions(
     [property: JsonIgnore] Guid ProblemId,
     string Problem,
     IReadOnlyList<ProblemDocument> Texts,
-    IReadOnlyList<StudentSolution> Solutions);
+    IReadOnlyList<StudentSolution> Solutions,
+    GradeSchemeDto? Scheme);
 
 /// <summary>
 /// One text of a problem.
@@ -36,8 +40,23 @@ public sealed record ProblemDocument(DocumentType Type, Language Language, bool 
 /// What the student wrote about their own solution for whoever grades it; null when they wrote nothing.
 /// </param>
 /// <param name="Conversations">The conversations that count toward the grade, oldest first.</param>
+/// <param name="Touched">Whether a grader has taken the solution's grade or given it a mark.</param>
+/// <param name="Suggestion">What the AI suggests for the solution now; null while no run has a proposal for it.</param>
 public sealed record StudentSolution(
-    Guid EntryId, string? Student, string? SelfAssessment, IReadOnlyList<SolutionConversation> Conversations);
+    Guid EntryId,
+    string? Student,
+    string? SelfAssessment,
+    IReadOnlyList<SolutionConversation> Conversations,
+    bool Touched,
+    SolutionSuggestion? Suggestion);
+
+/// <summary>
+/// The AI's suggestion for a solution, cut down to what to tell the student: no mark and nothing the mark is made of.
+/// </summary>
+/// <param name="FeedbackIdeas"><inheritdoc cref="GradeProposal.FeedbackIdeas" path="/summary"/></param>
+public sealed record SolutionSuggestion(
+    // Written even when null, so a suggestion with no ideas still shows the field
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? FeedbackIdeas);
 
 /// <summary>
 /// One conversation of a solution.
@@ -60,11 +79,34 @@ public sealed record SolutionConversation(int Number, IReadOnlyList<SolutionMess
 /// The text read off each photo sent with the message, in page order, before the student edited it. A photo with no
 /// text read off it holds an empty one.
 /// </param>
+/// <param name="Photos">The file names of the pages photographed with the message, in page order.</param>
 /// <param name="Drawings">How many drawings the message's photos hold.</param>
+/// <param name="IsHintClick"><inheritdoc cref="DefenseTurn.IsHintClick" path="/summary"/></param>
 public sealed record SolutionMessage(
     int Number,
     [property: JsonIgnore] Guid TurnId,
     TranscriptRole Role,
     string Text,
     IReadOnlyList<string> PhotoTexts,
-    int Drawings);
+    IReadOnlyList<string> Photos,
+    int Drawings,
+    bool IsHintClick)
+{
+    /// <summary>
+    /// Names the file of one photographed page, as <see cref="Photos"/> lists it.
+    /// </summary>
+    /// <param name="photoId">The photo.</param>
+    /// <returns>The name its file has in private storage.</returns>
+    internal static string PageName(Guid photoId) =>
+        // The last part of the key the file is kept under
+        Path.GetFileName(IDefensePhotoFiles.PhotoKey(photoId));
+
+    /// <summary>
+    /// Tells where the page of one name is kept in private storage.
+    /// </summary>
+    /// <param name="pageName">A name out of <see cref="Photos"/>.</param>
+    /// <returns>The object key.</returns>
+    public static string PageKey(string pageName) =>
+        // The name is the photo's id
+        IDefensePhotoFiles.PhotoKey(Guid.Parse(Path.GetFileNameWithoutExtension(pageName)));
+}

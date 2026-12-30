@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -46,6 +47,17 @@ public static class JsonExtensions
     private static readonly JsonSerializerOptions _indentedOptions = CreateOptions(writeIndented: true);
 
     /// <summary>
+    /// Cached JSON serializer options for compact JSON a JavaScript program reads: an enum's name is in camel case
+    /// like a property's, and a property holding null is written.
+    /// </summary>
+    private static readonly JsonSerializerOptions _scriptOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    /// <summary>
     /// Cached JSON serializer options for reading JSON whose property names are lower snake case, holding it to the
     /// shape the target type declares.
     /// </summary>
@@ -66,10 +78,12 @@ public static class JsonExtensions
     };
 
     /// <summary>
-    /// Matches one escape of a JSON string: a backslash with the character after it. Taking the pair whole is what
-    /// keeps the second backslash of <c>\\</c> from starting an escape of its own.
+    /// Matches one escape of a JSON string: a backslash with the character after it, or with a <c>u</c> and its four
+    /// digits, which are captured. Taking the escape whole is what keeps the second backslash of <c>\\</c> from
+    /// starting an escape of its own.
     /// </summary>
-    private static readonly Regex _escapePattern = new(@"\\.", RegexOptions.Compiled | RegexOptions.Singleline);
+    private static readonly Regex _escapePattern = new(
+        @"\\(?:u([0-9A-Fa-f]{4})|.)", RegexOptions.Compiled | RegexOptions.Singleline);
 
     /// <summary>
     /// Serializes an object to a JSON string using consistent options across the application.
@@ -81,6 +95,17 @@ public static class JsonExtensions
     public static string ToJson<T>(this T value, bool writeIndented = true)
         // Simple proxy with the right options
         => JsonSerializer.Serialize(value, writeIndented ? _indentedOptions : _compactOptions);
+
+    /// <summary>
+    /// Serializes an object to one line of JSON for a JavaScript program: an enum's name is in camel case like a
+    /// property's, a property holding null is written, and text is escaped as its <c>JSON.stringify</c> escapes it.
+    /// </summary>
+    /// <typeparam name="T">The type of object to serialize.</typeparam>
+    /// <param name="value">The object to serialize.</param>
+    /// <returns>The JSON.</returns>
+    public static string ToScriptJson<T>(this T value)
+        // The serializer escapes characters a script writes as they are, such as an emoji
+        => _escapePattern.Replace(JsonSerializer.Serialize(value, _scriptOptions), AsScriptWrites);
 
     /// <summary>
     /// Deserializes a JSON string to an object using compact JSON options.
@@ -141,6 +166,25 @@ public static class JsonExtensions
     public static ImmutableDictionary<string, string> FlattenJson(this string json)
         // Every leaf under the document's root
         => Leaves(JsonNode.Parse(json), path: "").ToImmutableDictionary();
+
+    /// <summary>
+    /// Writes one escape the way a script would.
+    /// </summary>
+    /// <param name="escape">A match of <see cref="_escapePattern"/>.</param>
+    /// <returns>The character itself, or the escape a script writes for it.</returns>
+    private static string AsScriptWrites(Match escape)
+    {
+        // An escape of one character is already the one a script writes
+        if (!escape.Groups[1].Success)
+            return escape.Value;
+
+        // The character the serializer wrote by its number
+        var character = (char)int.Parse(
+            escape.Groups[1].ValueSpan, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+
+        // A control character stays escaped, in the lowercase digits a script writes
+        return character < ' ' ? escape.Value.ToLowerInvariant() : character.ToString();
+    }
 
     /// <summary>
     /// Walks one node of a document of nested objects down to the texts at its leaves.
