@@ -12,7 +12,7 @@ namespace MathComps.Infrastructure.Tests.PreGradings;
 
 /// <summary>
 /// Integration tests for <see cref="PreGradingUploadService"/> against a real PostgreSQL database: what a results
-/// file lands as, what it replaces, and what keeps it out.
+/// file lands as, what it leaves as it was, and what keeps it out.
 /// </summary>
 /// <param name="fixture">The shared PostgreSQL container fixture.</param>
 public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixture)
@@ -52,6 +52,11 @@ public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixtu
     /// When the grading finished, in a zone ahead of UTC.
     /// </summary>
     private static readonly DateTimeOffset _finishedAt = new(2026, 9, 21, 2, 10, 0, TimeSpan.FromHours(1));
+
+    /// <summary>
+    /// When the next day's grading finished.
+    /// </summary>
+    private static readonly DateTimeOffset _laterFinishedAt = _finishedAt.AddDays(1);
 
     /// <summary>
     /// Alice's message from before her clock, which counts for nothing.
@@ -119,6 +124,11 @@ public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixtu
     private readonly Guid _aliceLaterSessionId = Guid.CreateVersion7();
 
     /// <summary>
+    /// A grader of the round.
+    /// </summary>
+    private readonly Guid _graderId = Guid.CreateVersion7();
+
+    /// <summary>
     /// What says which texts don't render, everything rendering unless a test says otherwise.
     /// </summary>
     private readonly FakePreGradingRenderCheck _renderCheck = new();
@@ -146,7 +156,7 @@ public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixtu
 
         // The report sums what each proposal suggests
         var accepted = Assert.IsType<AcceptedUpload>(outcome);
-        Assert.Null(accepted.Replaced);
+        Assert.Empty(accepted.Kept);
         Assert.Equal(2, accepted.SolutionCount);
         Assert.Equal(
             [
@@ -202,65 +212,240 @@ public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixtu
     });
 
     /// <summary>
-    /// A dry run reports the upload it would be and leaves the run there was.
+    /// A dry run reports what the upload would add and keep, and writes none of it.
     /// </summary>
     [Fact]
-    public Task A_dry_run_changes_nothing() => RunTestAsync(async service =>
+    public Task A_dry_run_reports_the_upload_and_changes_nothing() => RunTestAsync(async service =>
     {
         // A run of both students
         await UploadAsync(service, NewResults(FirstCommit, AliceProposal(), BobProposal()), dryRun: false);
 
-        // A second run of one of them, not written
-        var outcome = await UploadAsync(service, NewResults(SecondCommit, BobProposal()), dryRun: true);
+        // A grader takes Alice's solution
+        await ClaimAliceAsync();
 
-        // Reported as it would land
-        Assert.Equal(
-            new ReplacedRun(_finishedAt.ToUniversalTime(), FirstCommit),
-            Assert.IsType<AcceptedUpload>(outcome).Replaced);
+        // The next day's run
+        var results = NewResults(SecondCommit, AliceProposal(), BobProposal()) with { FinishedAt = _laterFinishedAt };
+
+        // Sent without writing
+        var dry = Assert.IsType<AcceptedUpload>(await UploadAsync(service, results, dryRun: true));
 
         // With the first run as it was
-        Assert.Equal(FirstCommit, await QueryValueAsync(async context =>
-            (await context.PreGradings.SingleAsync()).GitCommit));
+        Assert.Equal(1, await QueryValueAsync(context => context.PreGradings.CountAsync()));
         Assert.Equal(2, await QueryValueAsync(context => context.GradeProposals.CountAsync()));
+
+        // And the real upload saying the very same
+        var real = Assert.IsType<AcceptedUpload>(await UploadAsync(service, results, dryRun: false));
+        Assert.Equal(dry.Proposals, real.Proposals);
+        Assert.Equal(dry.Kept, real.Kept);
+
+        // Bob's added
+        Assert.Equal([_bobEntryId], dry.Proposals.Select(proposal => proposal.EntryId));
+
+        // Alice's kept
+        Assert.Equal([_aliceEntryId], dry.Kept.Select(proposal => proposal.EntryId));
     });
 
     /// <summary>
-    /// Uploading a problem again leaves only what the new results hold.
+    /// A second run lands beside the first, which stays whole.
     /// </summary>
     [Fact]
-    public Task A_second_upload_replaces_the_first_whole() => RunTestAsync(async service =>
+    public Task A_second_upload_adds_a_run_beside_the_first() => RunTestAsync(async service =>
     {
         // A first run of both students
         await UploadAsync(service, NewResults(FirstCommit, AliceProposal(), BobProposal()), dryRun: false);
 
-        // A second run of one of them
-        var outcome = await UploadAsync(service, NewResults(SecondCommit, BobProposal()), dryRun: false);
-
-        // The report names the run it took the place of, and counts every solution
-        var accepted = Assert.IsType<AcceptedUpload>(outcome);
-        Assert.Equal(new ReplacedRun(_finishedAt.ToUniversalTime(), FirstCommit), accepted.Replaced);
-        Assert.Equal(2, accepted.SolutionCount);
+        // The next day's run of one of them
+        await UploadAsync(
+            service, NewResults(SecondCommit, BobProposal()) with { FinishedAt = _laterFinishedAt }, dryRun: false);
 
         await QueryAsync(async context =>
         {
-            // One run, the second
-            Assert.Equal(SecondCommit, (await context.PreGradings.SingleAsync()).GitCommit);
+            // Both runs
+            Assert.Equal(
+                [FirstCommit, SecondCommit],
+                await context.PreGradings.OrderBy(run => run.FinishedAt).Select(run => run.GitCommit).ToListAsync());
 
-            // With one proposal and its one line, Alice's gone with all under them
-            Assert.Equal(_bobEntryId, (await context.GradeProposals.SingleAsync()).EntryId);
-            Assert.Equal(1, await context.GradeProposalPoints.CountAsync());
-            Assert.Equal(0, await context.GradeProposalRemarks.CountAsync());
+            // With every proposal of each
+            Assert.Equal(1, await context.GradeProposals.CountAsync(one => one.EntryId == _aliceEntryId));
+            Assert.Equal(2, await context.GradeProposals.CountAsync(one => one.EntryId == _bobEntryId));
         });
 
-        // The standings say which solution has a proposal, problem by problem
+        // The standings say which solution has a proposal, the one only the first run graded included
         var standings = await QueryValueAsync<IAdminSolutionService, IReadOnlyList<ProblemStandings>>(
             (_, solutions) => solutions.ReadStandingsAsync(GroupSlug));
         Assert.Equal(
-            [("Alice", false), ("Bob", true)],
+            [("Alice", true), ("Bob", true)],
             standings[0].Solutions.Select(solution => (solution.Student, solution.HasProposal)));
         Assert.Equal(
             [("Bob", false)],
             standings[1].Solutions.Select(solution => (solution.Student, solution.HasProposal)));
+    });
+
+    /// <summary>
+    /// A solution a grader has claimed or ever marked keeps the proposal it has, and any other takes the new one.
+    /// </summary>
+    /// <param name="claimed">Whether a grader holds a claim on it.</param>
+    /// <param name="marks">The mark of each version of its grade, oldest first.</param>
+    /// <param name="kept">Whether the proposal it has stays the only one.</param>
+    [Theory]
+    [InlineData(false, new object[0], false)]
+    [InlineData(true, new object[0], true)]
+    [InlineData(false, new object[] { 4 }, true)]
+    [InlineData(false, new object?[] { 4, null }, true)]
+    [InlineData(false, new object?[] { null }, false)]
+    public Task A_touched_solution_keeps_its_proposal(bool claimed, object?[] marks, bool kept) => RunTestAsync(
+        async service =>
+        {
+            // A first run of Alice's
+            await UploadAsync(service, NewResults(FirstCommit, AliceProposal()), dryRun: false);
+
+            // A grader's claim on her solution, where the case has one
+            if (claimed)
+                await ClaimAliceAsync();
+
+            // The versions of its grade
+            await GradeAliceAsync([.. marks.Cast<int?>()]);
+
+            // The next day's run of it
+            var outcome = await UploadAsync(
+                service,
+                NewResults(SecondCommit, AliceProposal()) with { FinishedAt = _laterFinishedAt },
+                dryRun: false);
+
+            // Reported as kept or as added
+            var accepted = Assert.IsType<AcceptedUpload>(outcome);
+            Assert.Equal(kept ? 1 : 0, accepted.Kept.Count);
+            Assert.Equal(kept ? 0 : 1, accepted.Proposals.Count);
+
+            // With the run in either way, and her proposals as reported
+            Assert.Equal(2, await QueryValueAsync(context => context.PreGradings.CountAsync()));
+            Assert.Equal(kept ? 1 : 2, await QueryValueAsync(context => context.GradeProposals.CountAsync()));
+        });
+
+    /// <summary>
+    /// A touched solution with no proposal yet still gets its first.
+    /// </summary>
+    [Fact]
+    public Task A_touched_solution_gets_its_first_proposal() => RunTestAsync(async service =>
+    {
+        // A first run which leaves Alice out
+        await UploadAsync(service, NewResults(FirstCommit, BobProposal()), dryRun: false);
+
+        // A grader takes her solution
+        await ClaimAliceAsync();
+
+        // The next day's run reaches her
+        var outcome = await UploadAsync(
+            service, NewResults(SecondCommit, AliceProposal()) with { FinishedAt = _laterFinishedAt }, dryRun: false);
+
+        // Added
+        var accepted = Assert.IsType<AcceptedUpload>(outcome);
+        Assert.Equal([_aliceEntryId], accepted.Proposals.Select(proposal => proposal.EntryId));
+        Assert.Empty(accepted.Kept);
+    });
+
+    /// <summary>
+    /// A claim and a proposal count for their own problem only, so one on the entry's other problem keeps nothing.
+    /// </summary>
+    [Fact]
+    public Task Nothing_of_the_other_problem_keeps_a_proposal_out() => RunTestAsync(async service =>
+    {
+        // Bob's proposal on the first problem
+        await UploadAsync(service, NewResults(FirstCommit, BobProposal()), dryRun: false);
+
+        // A grader on his solution to the second
+        await QueryAsync(async context =>
+        {
+            // Their claim on the second problem
+            context.HostedGradeClaims.Add(new HostedGradeClaim
+            {
+                EntryId = _bobEntryId,
+                ProblemId = _secondProblemId,
+                GraderId = _graderId,
+            });
+
+            // Submit it
+            await context.SaveChangesAsync();
+        });
+
+        // The second problem's first proposal for him is added, the first problem's not counting against it
+        var onSecond = await UploadAsync(
+            service, NewResults(FirstCommit, BobProposal()) with { Problem = SecondProblem }, dryRun: false);
+        Assert.Empty(Assert.IsType<AcceptedUpload>(onSecond).Kept);
+
+        // And the first problem takes a new one, the claim being on the second
+        var onFirst = await UploadAsync(
+            service,
+            NewResults(SecondCommit, BobProposal()) with { FinishedAt = _laterFinishedAt },
+            dryRun: false);
+        Assert.Empty(Assert.IsType<AcceptedUpload>(onFirst).Kept);
+    });
+
+    /// <summary>
+    /// A grader who takes a solution while the upload is on its way keeps what they see: the upload waits for the
+    /// claim and only then reads which solutions are touched.
+    /// </summary>
+    [Fact]
+    public Task A_claim_made_during_the_upload_keeps_the_proposal() => RunTestAsync(async service =>
+    {
+        // A first run of Alice's
+        await UploadAsync(service, NewResults(FirstCommit, AliceProposal()), dryRun: false);
+
+        await QueryAsync(async context =>
+        {
+            // A grader in the middle of taking her solution
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            // Holding her entry the way a claim does
+            await context.Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM hosted_entries WHERE id = {_aliceEntryId} FOR SHARE");
+
+            // The next day's run sent meanwhile
+            var waiting = UploadAsync(
+                service,
+                NewResults(SecondCommit, AliceProposal()) with { FinishedAt = _laterFinishedAt },
+                dryRun: false);
+
+            // Wait until it is queued behind the held entry
+            await WaitForLockWaiterAsync();
+
+            // The claim
+            context.HostedGradeClaims.Add(new HostedGradeClaim
+            {
+                EntryId = _aliceEntryId,
+                ProblemId = _problemId,
+                GraderId = _graderId,
+            });
+            await context.SaveChangesAsync();
+
+            // Committed, which lets the upload go on
+            await transaction.CommitAsync();
+
+            // Seen by the upload, which leaves her proposal alone
+            Assert.Single(Assert.IsType<AcceptedUpload>(await waiting).Kept);
+        });
+    });
+
+    /// <summary>
+    /// The same results can't go in twice.
+    /// </summary>
+    [Fact]
+    public Task Results_uploaded_already_are_refused() => RunTestAsync(async service =>
+    {
+        // A run
+        var results = NewResults(FirstCommit, AliceProposal());
+        await UploadAsync(service, results, dryRun: false);
+
+        // Sent again
+        var outcome = await UploadAsync(service, results, dryRun: false);
+
+        // Refused, naming the run by the instant the database keeps
+        Assert.Equal(
+            [new AlreadyUploaded(_finishedAt.ToUniversalTime())],
+            Assert.IsType<RefusedUpload>(outcome).Refusals);
+
+        // With nothing added
+        Assert.Equal(1, await QueryValueAsync(context => context.PreGradings.CountAsync()));
     });
 
     /// <summary>
@@ -399,7 +584,7 @@ public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixtu
         // The students
         var aliceId = Guid.CreateVersion7();
         var bobId = Guid.CreateVersion7();
-        context.Users.AddRange(NewUser(aliceId, "Alice"), NewUser(bobId, "Bob"));
+        context.Users.AddRange(NewUser(aliceId, "Alice"), NewUser(bobId, "Bob"), NewUser(_graderId, "Grader"));
 
         // The one season the round sits in
         var season = new Season { Id = Guid.NewGuid(), StartYear = 2026, EditionNumber = 76 };
@@ -488,6 +673,48 @@ public class PreGradingUploadServicePostgresTests(PostgresContainerFixture fixtu
     private static PreGradingResults NewResults(string gitCommit, params GradeProposalResult[] proposals) =>
         // The problem's results with the proposals given
         new(Problem, gitCommit, _finishedAt, "Parity is worth 4", proposals);
+
+    /// <summary>
+    /// Has the grader take Alice's solution.
+    /// </summary>
+    /// <returns>A task representing the write.</returns>
+    private Task ClaimAliceAsync() => QueryAsync(async context =>
+    {
+        // Their claim on it
+        context.HostedGradeClaims.Add(new HostedGradeClaim
+        {
+            EntryId = _aliceEntryId,
+            ProblemId = _problemId,
+            GraderId = _graderId,
+        });
+
+        // Submit it
+        await context.SaveChangesAsync();
+    });
+
+    /// <summary>
+    /// Has the grader write versions of Alice's grade.
+    /// </summary>
+    /// <param name="marks">The mark of each version, oldest first.</param>
+    /// <returns>A task representing the writes.</returns>
+    private Task GradeAliceAsync(IReadOnlyList<int?> marks) => QueryAsync(async context =>
+    {
+        // One version per mark, a minute apart
+        context.HostedGrades.AddRange(marks.Select((mark, index) => new HostedGrade
+        {
+            EntryId = _aliceEntryId,
+            ProblemId = _problemId,
+            Mark = mark,
+            Help = 0,
+            InternalComment = "Looked at it.",
+            IsFinal = false,
+            AuthorId = _graderId,
+            CreatedAt = _startedAt.AddDays(1).AddMinutes(index),
+        }));
+
+        // Submit them
+        await context.SaveChangesAsync();
+    });
 
     /// <summary>
     /// Uploads one problem's results.

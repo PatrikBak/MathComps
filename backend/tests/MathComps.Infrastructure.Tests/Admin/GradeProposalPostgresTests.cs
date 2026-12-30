@@ -29,6 +29,11 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
     private static readonly DateTimeOffset _startedAt = new(2026, 9, 15, 10, 0, 0, TimeSpan.Zero);
 
     /// <summary>
+    /// When the first grading run of each problem finished.
+    /// </summary>
+    private static readonly DateTimeOffset _firstRunAt = _startedAt.AddDays(10);
+
+    /// <summary>
     /// The grader reading the replies.
     /// </summary>
     private readonly Guid _graderId = Guid.CreateVersion7();
@@ -119,8 +124,9 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
         // Her proposal
         var proposal = Assert.IsType<GradeProposalDto>(read.Grading?.Proposal);
 
-        // With its run's scheme
-        Assert.Equal("First scheme.", proposal.Scheme);
+        // With its run's scheme, nothing newer
+        Assert.Equal(new GradeSchemeDto("First scheme.", _firstRunAt), proposal.Scheme);
+        Assert.Null(proposal.NewerScheme);
 
         // And what it says about the solution as a whole
         Assert.Equal(
@@ -179,7 +185,7 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
             _graderId, _aliceId, new ProblemTarget(_secondProblemId));
 
         // Under that problem's scheme
-        Assert.Equal("Second scheme.", second.Grading?.Proposal?.Scheme);
+        Assert.Equal("Second scheme.", second.Grading?.Proposal?.Scheme.Text);
 
         // Bob on the first problem, graded like her
         var bob = await service.GetStudentConversationsAsync(
@@ -190,6 +196,61 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
 
         // With nothing proposed
         Assert.Null(bob.Grading.Proposal);
+    });
+
+    /// <summary>
+    /// A solution's proposal is the newest run's that has one for it. Its scheme is dated from the first of the
+    /// unbroken stretch of runs that graded by its text. The problem's scheme comes with it only once that says
+    /// something else.
+    /// </summary>
+    [Fact]
+    public Task The_reply_carries_the_newest_proposal_and_how_its_scheme_stands() => RunTestAsync(async service =>
+    {
+        // Alice as a grader reads her
+        async Task<GradeProposalDto> ReadAliceAsync()
+        {
+            // Her conversations on the first problem with their grading
+            var read = await service.GetStudentConversationsAsync(
+                _graderId, _aliceId, new ProblemTarget(_firstProblemId));
+
+            // What is proposed for her
+            return Assert.IsType<GradeProposalDto>(read.Grading?.Proposal);
+        }
+
+        // A second run by the same scheme, proposing for Alice again
+        await AddFirstProblemRunAsync("First scheme.", day: 1, aliceSummary: "Second look.");
+
+        // The second run's proposal, its scheme standing since the first
+        var unchanged = await ReadAliceAsync();
+        Assert.Equal("Second look.", unchanged.Summary);
+        Assert.Equal(new GradeSchemeDto("First scheme.", _firstRunAt), unchanged.Scheme);
+        Assert.Null(unchanged.NewerScheme);
+
+        // A run by another scheme, with nothing for her
+        await AddFirstProblemRunAsync("Third scheme.", day: 2, aliceSummary: null);
+
+        // The proposal she had, now beside the scheme that came after it
+        var overtaken = await ReadAliceAsync();
+        Assert.Equal("Second look.", overtaken.Summary);
+        Assert.Equal(new GradeSchemeDto("First scheme.", _firstRunAt), overtaken.Scheme);
+        Assert.Equal(new GradeSchemeDto("Third scheme.", _firstRunAt.AddDays(2)), overtaken.NewerScheme);
+
+        // A run back by the first text
+        await AddFirstProblemRunAsync("First scheme.", day: 3, aliceSummary: null);
+
+        // Nothing newer to say, and the text stands since it came back
+        var returned = await ReadAliceAsync();
+        Assert.Equal(new GradeSchemeDto("First scheme.", _firstRunAt.AddDays(3)), returned.Scheme);
+        Assert.Null(returned.NewerScheme);
+
+        // A run proposing for her by yet another scheme
+        await AddFirstProblemRunAsync("Fifth scheme.", day: 4, aliceSummary: "Third look.");
+
+        // Its proposal, under its own scheme
+        var remarked = await ReadAliceAsync();
+        Assert.Equal("Third look.", remarked.Summary);
+        Assert.Equal(new GradeSchemeDto("Fifth scheme.", _firstRunAt.AddDays(4)), remarked.Scheme);
+        Assert.Null(remarked.NewerScheme);
     });
 
     /// <summary>
@@ -272,7 +333,7 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
         await context.SaveChangesAsync();
 
         // The first problem's run
-        var firstRun = NewRun(_firstProblemId, "First scheme.");
+        var firstRun = NewRun(_firstProblemId, "First scheme.", _firstRunAt);
         context.PreGradings.Add(firstRun);
 
         // Alice's proposal out of it
@@ -300,7 +361,7 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
             NewRemark(_earlierReplyId, DefenseReportCategory.GaveAway, "Gave the step away."));
 
         // The second problem's run
-        var secondRun = NewRun(_secondProblemId, "Second scheme.");
+        var secondRun = NewRun(_secondProblemId, "Second scheme.", _firstRunAt);
         context.PreGradings.Add(secondRun);
 
         // Alice's proposal out of that one, with nothing to add beyond its summary
@@ -322,14 +383,46 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
     /// </summary>
     /// <param name="problemId"><inheritdoc cref="PreGrading.ProblemId" path="/summary"/></param>
     /// <param name="scheme"><inheritdoc cref="PreGrading.Scheme" path="/summary"/></param>
+    /// <param name="finishedAt"><inheritdoc cref="PreGrading.FinishedAt" path="/summary"/></param>
     /// <returns>The run.</returns>
-    private static PreGrading NewRun(Guid problemId, string scheme) => new()
+    private static PreGrading NewRun(Guid problemId, string scheme, DateTimeOffset finishedAt) => new()
     {
         ProblemId = problemId,
         Scheme = scheme,
         GitCommit = new string('a', 40),
-        FinishedAt = _startedAt.AddDays(10),
+        FinishedAt = finishedAt,
     };
+
+    /// <summary>
+    /// Writes a later grading run of the first problem, proposing for Alice where it has something to say.
+    /// </summary>
+    /// <param name="scheme"><inheritdoc cref="PreGrading.Scheme" path="/summary"/></param>
+    /// <param name="day">How many days after the first run it finished.</param>
+    /// <param name="aliceSummary">The summary of her proposal; null for a run with none for her.</param>
+    /// <returns>A task representing the write.</returns>
+    private Task AddFirstProblemRunAsync(string scheme, int day, string? aliceSummary) => QueryAsync(async context =>
+    {
+        // The run
+        var run = NewRun(_firstProblemId, scheme, _firstRunAt.AddDays(day));
+        context.PreGradings.Add(run);
+
+        // Her proposal out of it
+        if (aliceSummary is not null)
+            context.GradeProposals.Add(new GradeProposal
+            {
+                PreGradingId = run.Id,
+                EntryId = await context.HostedEntries
+                    .Where(entry => entry.UserId == _aliceId)
+                    .Select(entry => entry.Id)
+                    .SingleAsync(),
+                Summary = aliceSummary,
+                NeedsDecision = null,
+                FeedbackIdeas = null,
+            });
+
+        // Submit them
+        await context.SaveChangesAsync();
+    });
 
     /// <summary>
     /// Builds one remark of Alice's proposal on the first problem.

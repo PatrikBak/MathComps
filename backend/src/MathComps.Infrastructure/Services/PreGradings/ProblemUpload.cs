@@ -7,7 +7,7 @@ namespace MathComps.Infrastructure.Services.PreGradings;
 public abstract record ProblemUpload(string Problem);
 
 /// <summary>
-/// Results that are not uploaded, what the problem had before staying as it was.
+/// Results that are not uploaded, the problem staying as it was.
 /// </summary>
 /// <param name="Problem"><inheritdoc cref="ProblemUpload" path="/param[@name='Problem']"/></param>
 /// <param name="Refusals">Every reason against them.</param>
@@ -17,19 +17,18 @@ public sealed record RefusedUpload(string Problem, IReadOnlyList<UploadRefusal> 
 /// Results that are uploaded, or would be.
 /// </summary>
 /// <param name="Problem"><inheritdoc cref="ProblemUpload" path="/param[@name='Problem']"/></param>
-/// <param name="Replaced">The grading run they take the place of, or null when the problem had none.</param>
 /// <param name="SolutionCount">How many finished solutions the problem has.</param>
-/// <param name="Proposals">The proposal for each solution in the results.</param>
+/// <param name="Proposals">The proposals the upload adds.</param>
+/// <param name="Kept">
+/// The proposals of the results that are left out. Each one's solution has a proposal already, and a grader holds a
+/// claim on it or has marked it.
+/// </param>
 public sealed record AcceptedUpload(
-    string Problem, ReplacedRun? Replaced, int SolutionCount, IReadOnlyList<UploadedProposal> Proposals)
+    string Problem,
+    int SolutionCount,
+    IReadOnlyList<UploadedProposal> Proposals,
+    IReadOnlyList<UploadedProposal> Kept)
     : ProblemUpload(Problem);
-
-/// <summary>
-/// A grading run that new results replace.
-/// </summary>
-/// <param name="FinishedAt"><inheritdoc cref="Domain.EfCoreEntities.PreGrading.FinishedAt" path="/summary"/></param>
-/// <param name="GitCommit"><inheritdoc cref="Domain.EfCoreEntities.PreGrading.GitCommit" path="/summary"/></param>
-public sealed record ReplacedRun(DateTimeOffset FinishedAt, string GitCommit);
 
 /// <summary>
 /// What one proposal suggests, in short.

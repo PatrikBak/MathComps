@@ -1,5 +1,6 @@
 using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Admin;
+using MathComps.Infrastructure.Services.Competitions;
 using Microsoft.EntityFrameworkCore;
 
 namespace MathComps.Infrastructure.Services.PreGradings;
@@ -41,7 +42,7 @@ public class PreGradingUploadService(
     }
 
     /// <summary>
-    /// Checks one problem's results and, with nothing wrong, replaces what the problem had.
+    /// Checks one problem's results and, with nothing wrong, adds them as a run of the problem.
     /// </summary>
     /// <param name="results">The results.</param>
     /// <param name="problem">The problem's finished solutions.</param>
@@ -58,68 +59,79 @@ public class PreGradingUploadService(
         var checkedResults = PreGradingResultsCheck.Check(results, problem, unrendered);
 
         // Every case of the check.
-        switch (checkedResults)
+        return checkedResults switch
         {
             // Nothing is written for results with anything wrong
-            case RejectedResults rejected:
-                return new RefusedUpload(problem.Problem, rejected.Refusals);
+            RejectedResults rejected => new RefusedUpload(problem.Problem, rejected.Refusals),
 
             // Fit to be written
-            case AcceptedResults accepted:
-                // The run these results take the place of.
-                var replaced = await ReplaceAsync(problem.ProblemId, accepted, dryRun, cancellationToken);
-
-                // The upload, with how much of the problem it covers.
-                return new AcceptedUpload(problem.Problem, replaced, problem.Solutions.Count, accepted.Uploaded);
+            AcceptedResults accepted => await AddRunAsync(problem, accepted, dryRun, cancellationToken),
 
             // A new case is a bug here.
-            default:
-                throw new ArgumentOutOfRangeException(nameof(results), checkedResults, "Unknown check result.");
-        }
+            _ => throw new ArgumentOutOfRangeException(nameof(results), checkedResults, "Unknown check result."),
+        };
     }
 
     /// <summary>
-    /// Swaps a problem's grading run for a new one in one transaction.
+    /// Adds a grading run to a problem in one transaction. A solution a grader has touched keeps the proposal it has,
+    /// so the run's own proposal for it is left out.
     /// </summary>
-    /// <param name="problemId">The problem.</param>
-    /// <param name="accepted">The new run's rows.</param>
-    /// <param name="dryRun">Whether to roll the swap back.</param>
+    /// <param name="problem">The problem's finished solutions.</param>
+    /// <param name="accepted">The run's rows.</param>
+    /// <param name="dryRun">Whether to roll the run back.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The run that was there before, or null when there was none.</returns>
-    private async Task<ReplacedRun?> ReplaceAsync(
-        Guid problemId, AcceptedResults accepted, bool dryRun, CancellationToken cancellationToken)
+    /// <returns>What became of the run.</returns>
+    private async Task<ProblemUpload> AddRunAsync(
+        ProblemSolutions problem, AcceptedResults accepted, bool dryRun, CancellationToken cancellationToken)
     {
         // This write's own context.
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        // One transaction, so the problem never stands without either run.
+        // One transaction for the reads and the write, so the lock below spans both.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        // The run the problem holds now.
-        var current = dbContext.PreGradings.Where(preGrading => preGrading.ProblemId == problemId);
+        // The entries the run proposes something for.
+        List<Guid> entryIds = [.. accepted.Proposals.Select(proposal => proposal.EntryId)];
 
-        // What it was, for the report.
-        var replaced = await current
-            .Select(preGrading => new ReplacedRun(preGrading.FinishedAt, preGrading.GitCommit))
-            .SingleOrDefaultAsync(cancellationToken);
+        // Lock them, so no grader takes or marks one of their solutions until the run is in.
+        await HostedGrading.LockEntriesAsync(dbContext, entryIds, cancellationToken);
 
-        // Its row goes first, with everything under it, since a problem holds one at a time.
-        await current.ExecuteDeleteAsync(cancellationToken);
+        // Is this very run in already?
+        if (await dbContext.PreGradings.AnyAsync(
+                run => run.ProblemId == problem.ProblemId && run.FinishedAt == accepted.PreGrading.FinishedAt,
+                cancellationToken))
+            return new RefusedUpload(problem.Problem, [new AlreadyUploaded(accepted.PreGrading.FinishedAt)]);
+
+        // The solutions a grader has touched.
+        var touched = await HostedGrading.ReadTouchedAsync(dbContext, entryIds, cancellationToken);
+
+        // The entries an earlier run proposes something for on this problem.
+        var proposed = await dbContext.GradeProposals
+            .Where(proposal => proposal.PreGrading.ProblemId == problem.ProblemId)
+            .Select(proposal => proposal.EntryId)
+            .ToListAsync(cancellationToken);
+
+        // The ones whose graders keep the proposal they have.
+        var kept = proposed.Where(entryId => touched.Contains((entryId, problem.ProblemId))).ToHashSet();
 
         // The new run.
         dbContext.PreGradings.Add(accepted.PreGrading);
 
-        // Its proposals, each with its lines and remarks.
-        dbContext.GradeProposals.AddRange(accepted.Proposals);
+        // Its proposals for everything else, each with its lines and remarks.
+        dbContext.GradeProposals.AddRange(accepted.Proposals.Where(proposal => !kept.Contains(proposal.EntryId)));
 
         // Write them all.
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // Keep the swap only on a real run; leaving the transaction otherwise rolls it back.
+        // Keep the run only on a real upload; leaving the transaction otherwise rolls it back.
         if (!dryRun)
             await transaction.CommitAsync(cancellationToken);
 
-        // What was there before.
-        return replaced;
+        // What the run added and what it left as it was.
+        return new AcceptedUpload(
+            problem.Problem,
+            problem.Solutions.Count,
+            [.. accepted.Uploaded.Where(proposal => !kept.Contains(proposal.EntryId))],
+            [.. accepted.Uploaded.Where(proposal => kept.Contains(proposal.EntryId))]);
     }
 }
