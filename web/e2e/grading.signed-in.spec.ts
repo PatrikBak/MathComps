@@ -711,7 +711,7 @@ test.describe("the board's address", () => {
 })
 
 test.describe("the AI's suggestion", () => {
-  test('reads beside the grade, its scheme folded until asked for', async ({ page }) => {
+  test('reads beside the grade, its scheme behind a button', async ({ page }) => {
     // A backend serving the test group's board
     await installGradingBackend(page, GROUP_SLUG)
 
@@ -744,13 +744,94 @@ test.describe("the AI's suggestion", () => {
         .getByText(conversationCopy.notes.categories.gaveAway, { exact: true })
     ).toBeVisible()
 
-    // The scheme it graded by, folded
-    const scheme = dialog.getByText('One for the parity.')
-    await expect(scheme).toBeHidden()
+    // The scheme it graded by, not on the tab itself
+    await expect(dialog.getByText('One for the parity.')).toBeHidden()
 
-    // Unfolded on request
-    await dialog.getByText(proposalCopy.scheme, { exact: true }).click()
-    await expect(scheme).toBeVisible()
+    // The scheme's date, beside its button
+    await expect(dialog.getByText(/^Updated 9\/21\/26/)).toBeVisible()
+
+    // The scheme's own window
+    await dialog.getByRole('button', { name: proposalCopy.scheme, exact: true }).click()
+    const schemeWindow = page.getByRole('dialog', { name: proposalCopy.scheme })
+
+    // The scheme it graded by
+    await expect(schemeWindow.getByText('One for the parity.')).toBeVisible()
+
+    // Nothing to switch between, the scheme not having changed
+    await expect(schemeWindow.getByRole('radio')).toHaveCount(0)
+
+    // The window shut from the keyboard
+    await page.keyboard.press('Escape')
+
+    // The grade left open under it
+    await expect(schemeWindow).toBeHidden()
+    await expect(dialog.getByText(PROPOSAL.summary)).toBeVisible()
+  })
+
+  test('shows a scheme changed since as it was, as it is and by its changed words, flagging it until opened', async ({
+    page,
+  }) => {
+    // A backend whose scheme for Ada's first problem had a word changed since
+    await installGradingBackend(page, GROUP_SLUG, {
+      newerScheme: {
+        text: 'Two points for the pair.\nOne for the oddness.',
+        since: '2026-09-23T10:00:00Z',
+      },
+    })
+
+    // Ada's first problem
+    const dialog = await openGrade(page, 'Ada', 1)
+
+    // The suggestion, picked among the side tabs
+    const suggestionTab = dialog.getByRole('tab', { name: conversationCopy.tabs.ai, exact: true })
+    await suggestionTab.click()
+
+    // The change, flagged beside the button
+    const note = dialog.getByText(/^Changed 9\/23\/26.*after this suggestion$/)
+    const flagged = /text-warning-light/
+    await expect(note).toHaveClass(flagged)
+
+    // The scheme's own window
+    await dialog.getByRole('button', { name: proposalCopy.scheme, exact: true }).click()
+    const schemeWindow = page.getByRole('dialog', { name: proposalCopy.scheme })
+
+    // Opened on the scheme graded by
+    await expect(schemeWindow.getByText('One for the parity.')).toBeVisible()
+
+    // The scheme as it reads now, picked
+    await schemeWindow.getByRole('radio', { name: proposalCopy.schemeLatest }).click()
+
+    // Its new line, written out
+    await expect(schemeWindow.getByText('One for the oddness.')).toBeVisible()
+
+    // What differs between the two
+    await schemeWindow.getByRole('radio', { name: proposalCopy.schemeChanges }).click()
+
+    // The old word struck out and the new one marked
+    await expect(schemeWindow.getByRole('deletion')).toHaveText('parity')
+    await expect(schemeWindow.getByRole('insertion')).toHaveText('oddness')
+
+    // The line which stayed, left out
+    await expect(schemeWindow.getByText('Two points for the pair.')).toBeHidden()
+
+    // The window shut from the keyboard
+    await page.keyboard.press('Escape')
+
+    // Gone, leaving the note beside the button
+    await expect(schemeWindow).toBeHidden()
+
+    // The change no longer flagged
+    await expect(note).not.toHaveClass(flagged)
+
+    // The page loaded afresh, on the same grade
+    await page.reload()
+
+    // The suggestion picked again
+    await suggestionTab.click()
+
+    // Still not flagged
+    await expect(note).toBeVisible()
+    await expect(note).not.toHaveClass(flagged)
   })
 
   test('jumps to a linked message, in another conversation too, and again once scrolled away', async ({

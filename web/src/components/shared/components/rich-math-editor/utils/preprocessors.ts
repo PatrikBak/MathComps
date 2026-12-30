@@ -1,7 +1,7 @@
 import { lineStartAt } from '@/components/shared/utils/string-utils'
 
 /** Matches the leading list-item marker on a line (bullet `-`/`*`/`+` or numbered `1.`/`1)`) plus its trailing whitespace. */
-const LIST_MARKER_PREFIX_REGEX = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/
+export const LIST_MARKER_PREFIX_REGEX = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/
 
 /**
  * Text with its display math in block format, and the way back from it to the text as written.

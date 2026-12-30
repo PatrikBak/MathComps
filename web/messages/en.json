@@ -99,6 +99,12 @@
         "needsDecision": "Needs your decision",
         "region": "AI suggestions",
         "scheme": "Marking scheme",
+        "schemeChanged": "Changed {date}, after this suggestion",
+        "schemeChanges": "Changes",
+        "schemeLatest": "Latest",
+        "schemeUpdated": "Updated {date}",
+        "schemeUsed": "Used",
+        "schemeView": "Which scheme to show",
         "suggests": "Suggests {mark}, {help} of it from Mathilda",
         "summary": "Summary",
         "theirWork": "Their own work"
