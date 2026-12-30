@@ -34,7 +34,7 @@ type ProposalRemark = {
 /**
  * A marking scheme a problem's solutions were graded by.
  */
-type GradeScheme = {
+export type GradeScheme = {
   /** The scheme, as markdown with math. */
   text: string
   /** When the scheme took this text, as an ISO timestamp. */
