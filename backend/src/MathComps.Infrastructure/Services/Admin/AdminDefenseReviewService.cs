@@ -341,8 +341,8 @@ public class AdminDefenseReviewService(
         var grading = target switch
         {
             // A problem from the taxonomy, graded where the student sat it under an entry somebody grades.
-            ProblemTarget problem =>
-                await ReadGradingAsync(dbContext, problem.ProblemId, userId, conversations, cancellationToken),
+            ProblemTarget problem => await ReadGradingAsync(
+                dbContext, reviewerId, problem.ProblemId, userId, conversations, cancellationToken),
 
             // A handout environment, which nobody grades.
             HandoutEnvironmentTarget => null,
@@ -521,6 +521,7 @@ public class AdminDefenseReviewService(
     /// Reads how one student is graded on one problem from the taxonomy.
     /// </summary>
     /// <param name="dbContext">The operation's database context.</param>
+    /// <param name="reviewerId">The reviewer reading it.</param>
     /// <param name="problemId">The problem.</param>
     /// <param name="userId">The student.</param>
     /// <param name="conversations">The student's conversations against the problem that the reviewer reads.</param>
@@ -528,6 +529,7 @@ public class AdminDefenseReviewService(
     /// <returns>The grading, or null when nobody grades the student on the problem.</returns>
     private async Task<StudentGradingDto?> ReadGradingAsync(
         MathCompsDbContext dbContext,
+        Guid reviewerId,
         Guid problemId,
         Guid userId,
         IReadOnlyList<AuthorConversationDto> conversations,
@@ -560,7 +562,8 @@ public class AdminDefenseReviewService(
         var notesCloseAt = noteWindow.ClosesAt(entry.Window.EndedAt);
 
         // What the AI proposes for the solution, if anything.
-        var proposal = await GradeProposals.ReadAsync(dbContext, entry.Id, problemId, cancellationToken);
+        var proposal = await GradeProposals.ReadAsync(
+            dbContext, entry.Id, problemId, reviewerId, cancellationToken);
 
         // The grading.
         return new StudentGradingDto(
