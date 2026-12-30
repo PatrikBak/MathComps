@@ -192,9 +192,9 @@
    width, and a phone held sideways falls short of the height */
 @custom-variant roomy (@media (min-width: 640px) and (min-height: 601px));
 
-/* The scroll offset, registered as a length so it computes to resolved pixels script can read. An
+/* The scroll offset as script reads it, registered as a length so it computes to resolved pixels. An
    unregistered property computes to its raw calc() text */
-@property --scroll-offset {
+@property --scroll-offset-for-script {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
@@ -216,8 +216,11 @@
   --header-height: 56px;
 
   /* Where a jumped-to element comes to rest below the viewport's top: the header's height plus a gap, derived from
-     it so the two cannot drift */
+     it so the two cannot drift. Left unregistered, since a zoomed Safari scales a registered length twice in a style */
   --scroll-offset: calc(var(--header-height) + 12px);
+
+  /* The scroll offset for script alone, never for a style */
+  --scroll-offset-for-script: var(--scroll-offset);
 
   /* Keyboard focus's mark, an outline in the light focus colour. A forced-colors theme keeps an outline and drops
      a box-shadow */
