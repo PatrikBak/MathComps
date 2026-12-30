@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Text.Json;
+using MathComps.Cli.Grading.Runs;
 using MathComps.Infrastructure.Services.Admin;
 using MathComps.Infrastructure.Services.PreGradings;
-using MathComps.Shared.Serialization;
 using Microsoft.Extensions.Logging;
 using Spectre.Console.Cli;
 
@@ -50,7 +50,7 @@ public class UploadCommand(IPreGradingUploadService uploads, ILogger<UploadComma
     public override async Task<int> ExecuteAsync(CommandContext context, Settings settings)
     {
         // Where the run's results are.
-        var folder = Path.Combine(settings.Folder, "results");
+        var folder = new RunFolder(settings.Folder).Results;
 
         // The files to upload: every one, or those of the problems named.
         string[] paths = settings.Problems.Length > 0
@@ -124,14 +124,10 @@ public class UploadCommand(IPreGradingUploadService uploads, ILogger<UploadComma
             return null;
         }
 
-        // The file has to read as results.
         try
         {
-            // The file's text, with a \frac or \times whose backslash was left single kept as written.
-            var json = (await File.ReadAllTextAsync(path)).DoubleControlEscapes();
-
             // The results, held to their exact shape.
-            var results = json.FromStrictJson<PreGradingResults>();
+            var results = PreGradingResults.Parse(await File.ReadAllTextAsync(path));
 
             // The usual case: the file is named by the problem it holds.
             if (results.Problem == Path.GetFileNameWithoutExtension(path))
