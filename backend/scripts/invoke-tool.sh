@@ -123,7 +123,18 @@ case "$tool_command" in
         # Run the import.
         run_tool "MathComps.Cli.BulkImport" ;;
     competitions) run_tool "MathComps.Cli.Competitions" ;;
-    grading)      run_tool "MathComps.Cli.Grading" ;;
+    grading)
+        # A prod export reads prod's private bucket. A setting the env files leave out goes in empty, so the tool
+        # names it rather than taking the dev one from the user secrets.
+        if [ "$environment" = "prod" ]; then
+            export CloudflareR2__AccountId="${CloudflareR2__AccountId-}"
+            export CloudflareR2__AccessKeyId="${CloudflareR2__AccessKeyId-}"
+            export CloudflareR2__SecretAccessKey="${CloudflareR2__SecretAccessKey-}"
+            export CloudflareR2__PrivateBucketName="${CloudflareR2__PrivateBucketName-}"
+        fi
+
+        # Run the tool.
+        run_tool "MathComps.Cli.Grading" ;;
     *) echo "Unknown command: $tool_command" >&2; usage; exit 1 ;;
 esac
 status=$?

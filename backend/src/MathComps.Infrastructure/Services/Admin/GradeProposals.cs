@@ -164,7 +164,7 @@ internal static class GradeProposals
     /// <returns>
     /// Each problem's schemes, oldest first, so the last is the one it stands under; none where no run graded it.
     /// </returns>
-    private static async Task<ILookup<Guid, GradeSchemeDto>> ReadSchemesAsync(
+    public static async Task<ILookup<Guid, GradeSchemeDto>> ReadSchemesAsync(
         MathCompsDbContext dbContext, IReadOnlyCollection<Guid> problemIds, CancellationToken cancellationToken)
     {
         // The problems' ids as the query takes them.
@@ -184,5 +184,40 @@ internal static class GradeProposals
             .SelectMany(problem => problem
                 .Where((run, index) => index == 0 || run.Scheme != problem.ElementAt(index - 1).Scheme))
             .ToLookup(run => run.ProblemId, run => new GradeSchemeDto(run.Scheme, run.FinishedAt));
+    }
+
+    /// <summary>
+    /// Reads what the AI suggests telling each student now: of the grading runs with a proposal for a solution, the
+    /// newest one's ideas.
+    /// </summary>
+    /// <param name="dbContext">The operation's database context.</param>
+    /// <param name="problemIds">The problems.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>
+    /// The ideas of each solution with a proposal, by its problem and entry; null where the proposal has none.
+    /// </returns>
+    public static async Task<IReadOnlyDictionary<(Guid ProblemId, Guid EntryId), string?>> ReadIdeasAsync(
+        MathCompsDbContext dbContext, IReadOnlyCollection<Guid> problemIds, CancellationToken cancellationToken)
+    {
+        // The problems' ids as the query takes them.
+        List<Guid> ids = [.. problemIds];
+
+        // Every proposal about them, with when its run finished.
+        var proposals = await dbContext.GradeProposals
+            .AsNoTracking()
+            .Where(proposal => ids.Contains(proposal.PreGrading.ProblemId))
+            .Select(proposal => new
+            {
+                proposal.PreGrading.ProblemId,
+                proposal.EntryId,
+                proposal.PreGrading.FinishedAt,
+                proposal.FeedbackIdeas,
+            })
+            .ToListAsync(cancellationToken);
+
+        // Of each solution's proposals, the newest one's ideas.
+        return proposals
+            .GroupBy(proposal => (proposal.ProblemId, proposal.EntryId))
+            .ToDictionary(runs => runs.Key, runs => runs.MaxBy(proposal => proposal.FinishedAt)!.FeedbackIdeas);
     }
 }

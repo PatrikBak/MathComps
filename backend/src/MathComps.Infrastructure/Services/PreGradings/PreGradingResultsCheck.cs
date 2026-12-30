@@ -8,17 +8,38 @@ namespace MathComps.Infrastructure.Services.PreGradings;
 /// Holds the results of one problem against its solutions: collects everything wrong with them, or turns them into
 /// the rows to write.
 /// </summary>
-internal static class PreGradingResultsCheck
+public static class PreGradingResultsCheck
 {
     /// <summary>
     /// The full mark a problem can earn.
     /// </summary>
-    private const int TopMark = 6;
+    public const int TopMark = 6;
 
     /// <summary>
     /// Matches a commit's full hash.
     /// </summary>
     private static readonly Regex _fullCommitHash = new(@"^[0-9a-f]{40}\z", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Finds everything wrong with the results of one problem, which is what keeps them from being uploaded.
+    /// </summary>
+    /// <param name="results"><inheritdoc cref="Check" path="/param[@name='results']"/></param>
+    /// <param name="problem"><inheritdoc cref="Check" path="/param[@name='problem']"/></param>
+    /// <param name="unrendered"><inheritdoc cref="Check" path="/param[@name='unrendered']"/></param>
+    /// <returns>Every reason not to upload them, none when they are fit.</returns>
+    public static IReadOnlyList<UploadRefusal> FindRefusals(
+        PreGradingResults results, ProblemSolutions problem, IReadOnlyList<UnrenderedText> unrendered) =>
+        // The same check the upload runs, its rows left unused
+        Check(results, problem, unrendered) switch
+        {
+            // What each outcome of the check refuses
+            RejectedResults rejected => rejected.Refusals,
+            AcceptedResults => [],
+
+            // A new case is a bug here
+            var checkedResults =>
+                throw new ArgumentOutOfRangeException(nameof(results), checkedResults, "Unknown check result."),
+        };
 
     /// <summary>
     /// Checks the results of one problem.
@@ -27,7 +48,7 @@ internal static class PreGradingResultsCheck
     /// <param name="problem">The problem's finished solutions, their messages numbered.</param>
     /// <param name="unrendered">The texts of the results which the site cannot draw.</param>
     /// <returns>The rows to write, or every reason not to write any.</returns>
-    public static CheckedResults Check(
+    internal static CheckedResults Check(
         PreGradingResults results, ProblemSolutions problem, IReadOnlyList<UnrenderedText> unrendered)
     {
         // Everything found wrong so far.

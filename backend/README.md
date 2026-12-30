@@ -221,8 +221,8 @@ dotnet user-secrets set "CloudflareR2:AccessKeyId" "..."
 dotnet user-secrets set "CloudflareR2:SecretAccessKey" "..."
 ```
 
-Every project shares one user-secrets store, so setting these once also covers the Handouts and Bulk
-Import CLIs, with one key reaching both buckets. The CLIs write handout files and figures to the public
+Every project shares one user-secrets store, so setting these once also covers the Handouts, Bulk Import
+and Grading CLIs, with one key reaching both buckets. The CLIs write handout files and figures to the public
 bucket and the examiner's content to the private one; the API reads only the private one. Deployments
 pass the API's values as `R2_ACCOUNT_ID` and the `R2_PRIVATE_*` variables in `.env` (see
 [Setting up a new server](#setting-up-a-new-server)).
