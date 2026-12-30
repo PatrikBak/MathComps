@@ -11,7 +11,8 @@ namespace MathComps.Infrastructure.Services.Admin;
 internal static class GradeProposals
 {
     /// <summary>
-    /// Reads what the AI proposes for one entry's solution to one problem.
+    /// Reads what the AI proposes for one entry's solution to one problem, out of the newest grading run that
+    /// proposes anything for it.
     /// </summary>
     /// <param name="dbContext">The operation's database context.</param>
     /// <param name="entryId">The entry.</param>
@@ -21,14 +22,15 @@ internal static class GradeProposals
     public static async Task<GradeProposalDto?> ReadAsync(
         MathCompsDbContext dbContext, Guid entryId, Guid problemId, CancellationToken cancellationToken)
     {
-        // The proposal for the entry out of the problem's run, with its scheme, its points and its remarks, the
-        // messages in the order the student's conversations hold them.
+        // The newest proposal for the entry on the problem, with when its run finished, its points and its remarks,
+        // the messages in the order the student's conversations hold them.
         var proposal = await dbContext.GradeProposals
             .AsNoTracking()
             .Where(candidate => candidate.EntryId == entryId && candidate.PreGrading.ProblemId == problemId)
+            .OrderByDescending(candidate => candidate.PreGrading.FinishedAt)
             .Select(candidate => new
             {
-                candidate.PreGrading.Scheme,
+                candidate.PreGrading.FinishedAt,
                 candidate.Summary,
                 candidate.NeedsDecision,
                 candidate.FeedbackIdeas,
@@ -59,9 +61,9 @@ internal static class GradeProposals
                         remark.Text))
                     .ToList(),
             })
-            // In one statement, so a run replaced mid-read comes back whole or not at all
+            // Its points and remarks come back with it, in one statement
             .AsSingleQuery()
-            .SingleOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         // Nothing is proposed for the solution.
         if (proposal is null)
@@ -106,9 +108,24 @@ internal static class GradeProposals
         // The part of the suggested mark that came from the examiner.
         var help = examinerHelp.Sum(point => point.Points);
 
+        // Every scheme the problem has stood under, oldest first.
+        List<GradeSchemeDto> schemes =
+            [.. (await ReadSchemesAsync(dbContext, [problemId], cancellationToken))[problemId]];
+
+        // The one the proposal's run graded by.
+        var madeBy = schemes.Last(candidate => candidate.Since <= proposal.FinishedAt);
+
+        // The one the problem stands under now.
+        var current = schemes[^1];
+
+        // A text that was left and came back stands since its return, so where both say the same, date it from there.
+        var scheme = madeBy.Text == current.Text ? current : madeBy;
+
         // The proposal, with the mark its points add up to.
         return new GradeProposalDto(
-            proposal.Scheme,
+            scheme,
+            // Newer only where it says something else
+            scheme == current ? null : current,
             theirWork.Sum(point => point.Points) + help,
             help,
             proposal.Summary,
@@ -118,5 +135,37 @@ internal static class GradeProposals
             proposal.NeedsDecision,
             proposal.FeedbackIdeas,
             proposal.Remarks);
+    }
+
+    /// <summary>
+    /// Reads the marking schemes problems have stood under, one for each stretch of grading runs that graded by the
+    /// same text.
+    /// </summary>
+    /// <param name="dbContext">The operation's database context.</param>
+    /// <param name="problemIds">The problems.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>
+    /// Each problem's schemes, oldest first, so the last is the one it stands under; none where no run graded it.
+    /// </returns>
+    private static async Task<ILookup<Guid, GradeSchemeDto>> ReadSchemesAsync(
+        MathCompsDbContext dbContext, IReadOnlyCollection<Guid> problemIds, CancellationToken cancellationToken)
+    {
+        // The problems' ids as the query takes them.
+        List<Guid> ids = [.. problemIds];
+
+        // Every run of the problems with its scheme, oldest first.
+        var runs = await dbContext.PreGradings
+            .AsNoTracking()
+            .Where(run => ids.Contains(run.ProblemId))
+            .OrderBy(run => run.FinishedAt)
+            .Select(run => new { run.ProblemId, run.Scheme, run.FinishedAt })
+            .ToListAsync(cancellationToken);
+
+        // Of each problem's runs, those that changed the text, which is when it began to stand.
+        return runs
+            .GroupBy(run => run.ProblemId)
+            .SelectMany(problem => problem
+                .Where((run, index) => index == 0 || run.Scheme != problem.ElementAt(index - 1).Scheme))
+            .ToLookup(run => run.ProblemId, run => new GradeSchemeDto(run.Scheme, run.FinishedAt));
     }
 }

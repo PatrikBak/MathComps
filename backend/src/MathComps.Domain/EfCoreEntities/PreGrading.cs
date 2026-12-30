@@ -5,8 +5,8 @@ namespace MathComps.Domain.EfCoreEntities;
 /// hanging off it, what it proposes for each solution.
 /// </summary>
 /// <remarks>
-/// A suggestion to graders, never a grade (<see cref="HostedGrade"/>). A problem holds one at a time, and deleting
-/// it drops everything under it.
+/// A suggestion to graders, never a grade (<see cref="HostedGrade"/>). A problem holds one per grading run, and
+/// deleting one drops everything under it.
 /// </remarks>
 public class PreGrading
 {
@@ -26,7 +26,7 @@ public class PreGrading
     public Problem Problem { get; set; } = null!;
 
     /// <summary>
-    /// The marking scheme the solutions were graded by, plain text.
+    /// The marking scheme the solutions were graded by, markdown with math.
     /// </summary>
     public required string Scheme { get; set; }
 

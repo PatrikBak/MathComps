@@ -32,11 +32,23 @@ type ProposalRemark = {
 }
 
 /**
+ * A marking scheme a problem's solutions were graded by.
+ */
+type GradeScheme = {
+  /** The scheme, as markdown with math. */
+  text: string
+  /** When the scheme took this text, as an ISO timestamp. */
+  since: string
+}
+
+/**
  * What the AI suggests for one student's grade on one problem. The grade itself is a grader's to give.
  */
 export type GradeProposal = {
-  /** The marking scheme the problem's solutions were graded by. */
-  scheme: string
+  /** The scheme the suggestion was made by. */
+  scheme: GradeScheme
+  /** The scheme the problem stands under now, where its text differs from the suggestion's; null otherwise. */
+  newerScheme: GradeScheme | null
   /** The mark suggested, the sum of every point. */
   mark: number
   /** The part of the suggested mark that came from Mathilda. */

@@ -45,7 +45,7 @@ export function GradeProposalPanel({ proposal, renderTurnLink }: GradeProposalPa
 
       {/* The marking scheme */}
       <LinkDisclosure label={t('scheme')}>
-        <EnglishText content={proposal.scheme} />
+        <EnglishText content={proposal.scheme.text} />
       </LinkDisclosure>
 
       {/* The summary */}

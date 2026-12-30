@@ -29,7 +29,8 @@ export const FOLLOW_UP_ID = 'ada-p1-1-follow-up'
  * second of them as it reads once it runs long.
  */
 export const PROPOSAL: GradeProposal = {
-  scheme: 'Two points for the pair.\nOne for the parity.',
+  scheme: { text: 'Two points for the pair.\nOne for the parity.', since: '2026-09-21T01:10:00Z' },
+  newerScheme: null,
   mark: 3,
   help: 1,
   summary: 'Finds the pair and leaves the reason for three open.',
