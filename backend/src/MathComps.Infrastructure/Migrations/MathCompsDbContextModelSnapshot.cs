@@ -1745,9 +1745,9 @@ namespace MathComps.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_pre_gradings");
 
-                    b.HasIndex("ProblemId")
+                    b.HasIndex("ProblemId", "FinishedAt")
                         .IsUnique()
-                        .HasDatabaseName("ux_pre_grading_problem_id");
+                        .HasDatabaseName("ux_pre_grading_problem_id_finished_at");
 
                     b.ToTable("pre_gradings", null, t =>
                         {

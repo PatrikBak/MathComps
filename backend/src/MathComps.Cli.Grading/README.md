@@ -154,13 +154,14 @@ Reads `<folder>/results/<slug>.json`, one file per problem, or only the problems
 
 `conversation` and `message` are the numbers `export` writes. A proposal's suggested mark is the points of `theirWork` and `help` together. A remark's `category` is a `DefenseReportCategory`.
 
-A problem's upload replaces everything the problem had, in one transaction. A file with anything wrong changes nothing and says what is wrong, and the other files still go. Refused:
+An upload adds a run to the problem, in one transaction, and earlier runs stay. A solution a grader holds a claim on or has ever marked keeps the suggestion it has, and the report names it as kept. A file with anything wrong changes nothing and says what is wrong, and the other files still go. Refused:
 
 - points adding up past 6, or a line worth less than 1;
 - a line with no text or no message, or a message that doesn't exist or doesn't count;
 - a remark that isn't on one of Mathilda's replies, is filed as praise or names no known category;
 - an entry that holds no finished solution of the problem, or two proposals for one;
 - a text the site can't render, such as broken math;
+- results the problem has already, told by their `finishedAt`;
 - any blank text (leave `needsDecision` and `feedbackIdeas` out or null), a commit that isn't the full 40 hex digits, a missing, unknown or repeated JSON property, a file not named by its problem, a problem the group doesn't have.
 
 Exits `0` when every file was taken, and `1` otherwise.

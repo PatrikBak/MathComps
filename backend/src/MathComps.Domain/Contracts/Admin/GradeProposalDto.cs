@@ -3,7 +3,10 @@ namespace MathComps.Domain.Contracts.Admin;
 /// <summary>
 /// What the AI proposes to graders for one student's solution to one problem. It is never a grade.
 /// </summary>
-/// <param name="Scheme"><inheritdoc cref="EfCoreEntities.PreGrading.Scheme" path="/summary"/></param>
+/// <param name="Scheme">The scheme the proposal was made by.</param>
+/// <param name="NewerScheme">
+/// The scheme the problem stands under now, where its text differs from <paramref name="Scheme"/>; null otherwise.
+/// </param>
 /// <param name="Mark">
 /// The suggested mark: the points of <paramref name="TheirWork"/> and <paramref name="ExaminerHelp"/> added up.
 /// </param>
@@ -20,7 +23,8 @@ namespace MathComps.Domain.Contracts.Admin;
 /// </param>
 /// <param name="Remarks">Where the examiner could have done better, in the order of the replies.</param>
 public record GradeProposalDto(
-    string Scheme,
+    GradeSchemeDto Scheme,
+    GradeSchemeDto? NewerScheme,
     int Mark,
     int Help,
     string Summary,

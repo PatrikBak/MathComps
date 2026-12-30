@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Text.Json;
 using MathComps.Infrastructure.Services.Admin;
 using MathComps.Infrastructure.Services.PreGradings;
-using MathComps.Shared.Extensions;
 using MathComps.Shared.Serialization;
 using Microsoft.Extensions.Logging;
 using Spectre.Console.Cli;
@@ -138,7 +137,7 @@ public class UploadCommand(IPreGradingUploadService uploads, ILogger<UploadComma
             if (results.Problem == Path.GetFileNameWithoutExtension(path))
                 return results;
 
-            // A file under another problem's name would quietly replace that problem's upload.
+            // A file under another problem's name would quietly land on that problem.
             logger.LogError("{Path}: holds the results of {Problem}", path, results.Problem);
             return null;
         }
@@ -172,25 +171,25 @@ public class UploadCommand(IPreGradingUploadService uploads, ILogger<UploadComma
 
             // What is written, or would be
             case AcceptedUpload accepted:
-                // What the results take the place of.
-                var replaced = accepted.Replaced is { } run
-                    ? $"replaces the run of {run.FinishedAt.ToUtcMinute()} ({run.GitCommit[..7]})"
-                    : "nothing to replace";
-
                 // The problem's line.
                 logger.LogInformation(
-                    "{Problem}: {Proposals} of {Solutions} solutions, {Replaced}",
-                    accepted.Problem, accepted.Proposals.Count, accepted.SolutionCount, replaced);
+                    "{Problem}: {Proposals} of {Solutions} solutions, {Kept} kept as they were",
+                    accepted.Problem, accepted.Proposals.Count, accepted.SolutionCount, accepted.Kept.Count);
 
                 // One line per proposal.
                 foreach (var proposal in accepted.Proposals)
                     logger.LogInformation(
                         "  {Student}: mark {Mark}, help {Help}, {Remarks} remark(s){NeedsDecision}",
-                        proposal.Student ?? proposal.EntryId.ToString(),
+                        NameOf(proposal),
                         proposal.Mark,
                         proposal.Help,
                         proposal.RemarkCount,
                         proposal.NeedsDecision is null ? "" : $", needs your decision: {proposal.NeedsDecision}");
+
+                // One line per solution left as it was.
+                foreach (var proposal in accepted.Kept)
+                    logger.LogInformation(
+                        "  {Student}: keeps its suggestion, a grader has touched it", NameOf(proposal));
                 break;
 
             // A new kind of outcome is a bug here.
@@ -198,4 +197,13 @@ public class UploadCommand(IPreGradingUploadService uploads, ILogger<UploadComma
                 throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown upload outcome.");
         }
     }
+
+    /// <summary>
+    /// Names a proposal's solution in the report.
+    /// </summary>
+    /// <param name="proposal">The proposal.</param>
+    /// <returns>The student's username, or the entry where there is none.</returns>
+    private static string NameOf(UploadedProposal proposal) =>
+        // The username reads best
+        proposal.Student ?? proposal.EntryId.ToString();
 }

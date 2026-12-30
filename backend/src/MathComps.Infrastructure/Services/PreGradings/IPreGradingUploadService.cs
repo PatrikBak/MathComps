@@ -8,8 +8,9 @@ namespace MathComps.Infrastructure.Services.PreGradings;
 public interface IPreGradingUploadService
 {
     /// <summary>
-    /// Uploads the results of problems of a group. A problem's results replace everything it had, in one go, and
-    /// results with anything wrong change nothing.
+    /// Uploads the results of problems of a group. A problem's results are added beside those it has, in one go. A
+    /// solution a grader holds a claim on or has marked keeps the proposal it has, and results with anything wrong
+    /// change nothing.
     /// </summary>
     /// <param name="groupSlug"><inheritdoc cref="Domain.EfCoreEntities.HostedGroup.Slug" path="/summary"/></param>
     /// <param name="results">The results, one per problem.</param>

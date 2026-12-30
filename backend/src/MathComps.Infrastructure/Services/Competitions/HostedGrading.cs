@@ -10,8 +10,9 @@ namespace MathComps.Infrastructure.Services.Competitions;
 
 /// <summary>
 /// What grading reads about hosted entries: which entry a student's grade on a problem belongs to, when that
-/// entry's conversations count, where grades stand and who gave their marks, how far into their clock students last
-/// wrote about each problem, what the conversation about a grade is called, and when its student can see it.
+/// entry's conversations count, where grades stand, who gave their marks and which of them graders have touched, how
+/// far into their clock students last wrote about each problem, what the conversation about a grade is called, and
+/// when its student can see it. Also the lock that holds grades still while something is written about them.
 /// </summary>
 internal static class HostedGrading
 {
@@ -276,6 +277,54 @@ internal static class HostedGrading
         // The newest version of every grade of the entries
         (await ReadCurrentGradesAsync(dbContext, grade => entryIds.Contains(grade.EntryId), cancellationToken))
             .ToDictionary(current => (current.EntryId, current.ProblemId), current => current.Standing);
+
+    /// <summary>
+    /// Locks entries until the context's transaction ends, so no grade on them changes and no claim on them is taken
+    /// meanwhile.
+    /// </summary>
+    /// <param name="dbContext">The operation's database context, inside a transaction.</param>
+    /// <param name="entryIds">The entries.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    public static Task LockEntriesAsync(
+        MathCompsDbContext dbContext, IReadOnlyCollection<Guid> entryIds, CancellationToken cancellationToken)
+    {
+        // The entries' ids as the database takes them.
+        Guid[] ids = [.. entryIds];
+
+        // Always locked in one order, so two writes locking several entries can't deadlock.
+        return dbContext.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM hosted_entries WHERE id = ANY({ids}) ORDER BY id FOR UPDATE", cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads which grades of entries a grader has touched: claimed now, or given a mark at any time.
+    /// </summary>
+    /// <param name="dbContext">The operation's database context.</param>
+    /// <param name="entryIds">The entries.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Each touched grade, by entry and problem.</returns>
+    public static async Task<HashSet<(Guid EntryId, Guid ProblemId)>> ReadTouchedAsync(
+        MathCompsDbContext dbContext, IReadOnlyCollection<Guid> entryIds, CancellationToken cancellationToken)
+    {
+        // The entries' ids as the query takes them.
+        List<Guid> ids = [.. entryIds];
+
+        // The grades a grader holds a claim on.
+        var claimed = dbContext.HostedGradeClaims
+            .Where(claim => ids.Contains(claim.EntryId))
+            .Select(claim => new { claim.EntryId, claim.ProblemId });
+
+        // The grades any version of which carries a mark, one since taken back included.
+        var marked = dbContext.HostedGrades
+            .Where(grade => ids.Contains(grade.EntryId) && grade.Mark != null)
+            .Select(grade => new { grade.EntryId, grade.ProblemId });
+
+        // Both, each grade once.
+        var touched = await claimed.Union(marked).ToListAsync(cancellationToken);
+
+        // By entry and problem.
+        return [.. touched.Select(grade => (grade.EntryId, grade.ProblemId))];
+    }
 
     /// <summary>
     /// Reads who gave one entry's grade on one problem its mark as it stands: the grader of the version that set the

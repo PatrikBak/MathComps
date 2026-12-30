@@ -1,3 +1,5 @@
+using MathComps.Shared.Extensions;
+
 namespace MathComps.Infrastructure.Services.PreGradings;
 
 /// <summary>
@@ -22,6 +24,17 @@ public sealed record ProblemNotInGroup : UploadRefusal
 {
     /// <inheritdoc/>
     public override string Description => "The group has no such problem.";
+}
+
+/// <summary>
+/// The problem has a run which finished at this very instant.
+/// </summary>
+/// <param name="FinishedAt"><inheritdoc cref="Domain.EfCoreEntities.PreGrading.FinishedAt" path="/summary"/></param>
+public sealed record AlreadyUploaded(DateTimeOffset FinishedAt) : UploadRefusal
+{
+    /// <inheritdoc/>
+    public override string Description =>
+        $"A run that finished at this very instant, {FinishedAt.ToUtcMinute()}, is uploaded already.";
 }
 
 /// <summary>

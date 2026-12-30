@@ -1229,10 +1229,10 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
              .HasForeignKey(preGrading => preGrading.ProblemId)
              .OnDelete(DeleteBehavior.Cascade);
 
-            // A problem holds one run's result at a time.
-            e.HasIndex(preGrading => preGrading.ProblemId)
+            // A problem holds every run, no two finished at one instant, so the same results can't go in twice.
+            e.HasIndex(preGrading => new { preGrading.ProblemId, preGrading.FinishedAt })
              .IsUnique()
-             .HasDatabaseName("ux_pre_grading_problem_id");
+             .HasDatabaseName("ux_pre_grading_problem_id_finished_at");
 
             // DB-side invariants
             e.ToTable(t =>
@@ -1251,7 +1251,7 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
 
         modelBuilder.Entity<GradeProposal>(e =>
         {
-            // The run the proposal came out of, cascading so a replaced run takes its proposals with it.
+            // The run the proposal came out of, cascading since a proposal means nothing without its scheme.
             e.HasOne(proposal => proposal.PreGrading)
              .WithMany()
              .HasForeignKey(proposal => proposal.PreGradingId)
