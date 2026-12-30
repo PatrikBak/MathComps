@@ -151,7 +151,7 @@ public class AdminSolutionServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal([2, 3], conversations.Select(conversation => conversation.Number));
 
         // What she sent after handing in is left out
-        Assert.Equal([0, 1, 2], conversations[0].Messages.Select(message => message.Number));
+        Assert.Equal([0, 1, 2, 3], conversations[0].Messages.Select(message => message.Number));
 
         // The page as it was read comes with the message it was sent with
         Assert.Equal(["The page as read"], conversations[0].Messages[2].PhotoTexts);
@@ -198,6 +198,50 @@ public class AdminSolutionServicePostgresTests(PostgresContainerFixture fixture)
         await Verify((await service.ReadProblemsAsync(GradedSlug))[0].ToJson(), "json")
             .ScrubInlineGuids()
             .UseDirectory("Snapshots");
+    });
+
+    /// <summary>
+    /// A solution the AI has suggested something for carries what to tell its student, and nothing of the mark.
+    /// </summary>
+    [Fact]
+    public Task A_suggested_solution_carries_the_ideas_and_nothing_of_the_mark() => RunTestAsync(async service =>
+    {
+        // A grading run with a suggestion for Alice on the first problem
+        await QueryAsync(async context =>
+        {
+            // The run
+            var run = new PreGrading
+            {
+                ProblemId = _firstId,
+                Scheme = "The scheme.",
+                GitCommit = new string('a', 40),
+                FinishedAt = _startedAt.AddDays(1),
+            };
+            context.PreGradings.Add(run);
+
+            // Her proposal out of it
+            context.GradeProposals.Add(new GradeProposal
+            {
+                PreGradingId = run.Id,
+                EntryId = _aliceEntryId,
+                Summary = "A summary nobody exports.",
+                NeedsDecision = "A decision nobody exports.",
+                FeedbackIdeas = "Say why.",
+            });
+
+            // Submit both
+            await context.SaveChangesAsync();
+        });
+
+        // The first problem as exported
+        var problem = (await service.ReadProblemsAsync(GradedSlug))[0];
+
+        // Alice's ideas are there and Bob has no suggestion
+        Assert.Equal(
+            [new SolutionSuggestion("Say why."), null], problem.Solutions.Select(solution => solution.Suggestion));
+
+        // Nothing else of the proposal is
+        Assert.DoesNotContain("nobody exports", problem.ToJson());
     });
 
     /// <summary>
@@ -285,8 +329,13 @@ public class AdminSolutionServicePostgresTests(PostgresContainerFixture fixture)
         photo.Position = 0;
         reply.Photos.Add(photo);
 
+        // She asks for a hint with the button
+        var hint = NewTurn(context, _aliceSessionId, sequence: 3, TranscriptRole.Candidate, _startedAt.AddMinutes(25));
+        hint.Content = "A hint, please";
+        hint.IsHintClick = true;
+
         // A message after she handed in
-        NewTurn(context, _aliceSessionId, sequence: 3, TranscriptRole.Candidate, _startedAt.AddMinutes(70))
+        NewTurn(context, _aliceSessionId, sequence: 4, TranscriptRole.Candidate, _startedAt.AddMinutes(70))
             .Content = "Too late";
 
         // Her third conversation, still inside the entry

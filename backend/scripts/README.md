@@ -14,7 +14,7 @@ The tools these run live under [`backend/src/MathComps.Cli.*`](../README.md#cli-
 
 2. Edit `.env` with your actual values. `SSH_HOST` should be a host alias from `~/.ssh/config` (which supplies the user, hostname and key), so no key path is needed here.
 
-3. Create `.env.prod` for the R2 publish keys, the `CloudflareR2__*` lines listed in `.env.prod.example`. `.env.prod` / `.env.staging` also override any other secret that differs between environments (e.g. a different DB password for staging):
+3. Create `.env.prod` for the R2 keys a prod publish or a prod grading export uses, the `CloudflareR2__*` lines listed in `.env.prod.example`. `.env.prod` / `.env.staging` also override any other secret that differs between environments (e.g. a different DB password for staging):
 
    ```bash
    cp .env.prod.example .env.prod

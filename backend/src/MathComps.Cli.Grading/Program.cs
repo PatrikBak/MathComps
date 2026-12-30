@@ -3,6 +3,7 @@ using MathComps.Cli.Grading.RenderCheck;
 using MathComps.Infrastructure.Extensions;
 using MathComps.Infrastructure.Services.PreGradings;
 using MathComps.Shared.Cli.Commands;
+using MathComps.Shared.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 
 // Bootstrap the tool and run one of its commands, status when none is named.
@@ -15,6 +16,10 @@ return await CliApp.Create<Program>()
 
         // The reader of a group's solutions.
         services.AddAdminSolutions();
+
+        // The private store the photographed pages are kept in, built only once a page is read.
+        services.AddStorage();
+        services.AddTransient(typeof(Lazy<>), typeof(LazyService<>));
 
         // What puts the AI graders' results in the database.
         services.AddPreGradingUpload();
