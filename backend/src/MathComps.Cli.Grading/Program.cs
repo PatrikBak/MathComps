@@ -35,6 +35,18 @@ return await CliApp.Create<Program>()
         // The finished solutions, written out as files.
         configurator.AddCommand<ExportCommand>("export");
 
+        // What the agents of a run read, and the workflow's input.
+        configurator.AddCommand<PrepareCommand>("prepare");
+
+        // A finished run turned into its files.
+        configurator.AddCommand<CollectCommand>("collect");
+
+        // The results of a run, checked without the database.
+        configurator.AddCommand<CheckCommand>("check");
+
+        // What a run's agents ran on and opened.
+        configurator.AddCommand<AuditCommand>("audit");
+
         // The AI graders' results, put in the database.
         configurator.AddCommand<UploadCommand>("upload");
     });
