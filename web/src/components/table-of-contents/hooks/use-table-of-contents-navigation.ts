@@ -23,7 +23,7 @@ export function useTableOfContentsNavigation({ items }: UseTableOfContentsNaviga
   // Track the active section via scroll-spy, offset to clear the sticky header
   const { activeIndex, selectItem } = useCustomScrollSpy({
     itemIds,
-    offset: useCssVariablePx('--scroll-offset'),
+    offset: useCssVariablePx('--scroll-offset-for-script'),
   })
 
   /**
