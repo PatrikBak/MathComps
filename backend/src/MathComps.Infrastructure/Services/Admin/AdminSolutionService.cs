@@ -88,7 +88,7 @@ public class AdminSolutionService(
         var problemIds = group.Problems.Select(problem => problem.Id).ToList();
 
         // Every conversation those students held about those problems, in the order they are numbered, each with
-        // its turns, the text read off their photos and how many drawings those hold.
+        // its turns, their photos, the text read off those and how many drawings they hold.
         var conversations = await dbContext.DefenseSessions
             .AsNoTracking()
             .Where(session => userIds.Contains(session.UserId)
@@ -112,7 +112,12 @@ public class AdminSolutionService(
                             .OrderBy(photo => photo.Position)
                             .Select(photo => photo.Text ?? string.Empty)
                             .ToList(),
+                        PhotoIds = turn.Photos
+                            .OrderBy(photo => photo.Position)
+                            .Select(photo => photo.Id)
+                            .ToList(),
                         Drawings = turn.Photos.Sum(photo => photo.Crops.Count),
+                        turn.IsHintClick,
                     })
                     .ToList(),
             })
@@ -141,6 +146,16 @@ public class AdminSolutionService(
                 assessment => (assessment.UserId, assessment.ProblemId),
                 assessment => assessment.Comment,
                 cancellationToken);
+
+        // The grades a grader has taken or marked.
+        var touched = await HostedGrading.ReadTouchedAsync(
+            dbContext, [.. graded.Select(entry => entry.Id)], cancellationToken);
+
+        // Every scheme each problem has stood under, oldest first.
+        var schemes = await GradeProposals.ReadSchemesAsync(dbContext, problemIds, cancellationToken);
+
+        // What the AI suggests telling each student now.
+        var ideas = await GradeProposals.ReadIdeasAsync(dbContext, problemIds, cancellationToken);
 
         // Each student's conversations about each problem, still in order.
         var conversationsOf = conversations.ToLookup(conversation => (conversation.UserId, conversation.ProblemId));
@@ -182,12 +197,19 @@ public class AdminSolutionService(
                                                     turn.Role,
                                                     turn.Content,
                                                     turn.PhotoTexts,
-                                                    turn.Drawings)),
+                                                    [.. turn.PhotoIds.Select(SolutionMessage.PageName)],
+                                                    turn.Drawings,
+                                                    turn.IsHintClick)),
                                         ])),
-                            ]))
+                            ],
+                            touched.Contains((entry.Spent.Id, problem.Id)),
+                            ideas.TryGetValue((problem.Id, entry.Spent.Id), out var suggested)
+                                ? new SolutionSuggestion(suggested)
+                                : null))
                         // An entry that said nothing countable about the problem holds no solution of it
                         .Where(solution => solution.Conversations.Count > 0),
-                ])),
+                ],
+                schemes[problem.Id].LastOrDefault())),
         ];
     }
 

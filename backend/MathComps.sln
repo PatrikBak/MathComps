@@ -47,6 +47,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MathComps.Cli.Competitions"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MathComps.Cli.Grading", "src\MathComps.Cli.Grading\MathComps.Cli.Grading.csproj", "{F0687E9B-9FA4-4B4A-BF66-CBB1045806FE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MathComps.Cli.Grading.Tests", "tests\MathComps.Cli.Grading.Tests\MathComps.Cli.Grading.Tests.csproj", "{83C50353-F00A-4D21-8045-1366F6197143}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -297,6 +299,18 @@ Global
 		{F0687E9B-9FA4-4B4A-BF66-CBB1045806FE}.Release|x64.Build.0 = Release|Any CPU
 		{F0687E9B-9FA4-4B4A-BF66-CBB1045806FE}.Release|x86.ActiveCfg = Release|Any CPU
 		{F0687E9B-9FA4-4B4A-BF66-CBB1045806FE}.Release|x86.Build.0 = Release|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Debug|x64.Build.0 = Debug|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Debug|x86.Build.0 = Debug|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Release|Any CPU.Build.0 = Release|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Release|x64.ActiveCfg = Release|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Release|x64.Build.0 = Release|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Release|x86.ActiveCfg = Release|Any CPU
+		{83C50353-F00A-4D21-8045-1366F6197143}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -322,5 +336,6 @@ Global
 		{26C77E6A-25F3-4528-B35B-37FA5AB3D0A3} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{E81EE977-FF9D-4517-8E44-4294E3381497} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{F0687E9B-9FA4-4B4A-BF66-CBB1045806FE} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{83C50353-F00A-4D21-8045-1366F6197143} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

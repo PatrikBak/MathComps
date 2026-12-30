@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Configuration;
 
 namespace MathComps.Infrastructure.Storage;
 
@@ -41,4 +42,24 @@ public class R2Settings
     /// </summary>
     [Required]
     public required string SecretAccessKey { get; set; }
+
+    /// <summary>
+    /// Names the settings a host reaching the private bucket still lacks.
+    /// </summary>
+    /// <param name="configuration">The host's configuration.</param>
+    /// <returns>The keys of the unset ones, as the configuration spells them.</returns>
+    public static IReadOnlyList<string> UnsetForPrivateBucket(IConfiguration configuration)
+    {
+        // The account, its keys and the bucket's name
+        string[] needed =
+            [nameof(AccountId), nameof(AccessKeyId), nameof(SecretAccessKey), nameof(PrivateBucketName)];
+
+        // The ones with nothing in them
+        return
+        [
+            .. needed
+                .Select(name => $"{SectionName}:{name}")
+                .Where(key => string.IsNullOrWhiteSpace(configuration[key])),
+        ];
+    }
 }

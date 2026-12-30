@@ -107,20 +107,21 @@ public class AdminSolutionServicePostgresTests(PostgresContainerFixture fixture)
     }
 
     /// <summary>
-    /// The export is what an agent grades from without having seen any grade, so marks, help, the graders' comments,
-    /// claims, the conversation about a grade and the notes on a student's conversation all leave it as it was.
+    /// The export is what an agent grades from without having seen any grade. Marks, help, the graders' comments,
+    /// claims, the conversation about a grade and the notes on a student's conversation change nothing in it but which
+    /// solutions read as touched.
     /// </summary>
     [Fact]
-    public Task Nothing_the_graders_write_changes_the_export() => RunTestAsync(async service =>
+    public Task Graders_change_nothing_in_the_export_but_what_reads_as_touched() => RunTestAsync(async service =>
     {
         // The export before any grader has touched the group
-        var before = await ExportAsync(service);
+        var before = await ExportUntouchedAsync(service);
 
         // Everything a grader can write
         await WriteGradingAsync();
 
         // The export again
-        var after = await ExportAsync(service);
+        var after = await ExportUntouchedAsync(service);
 
         // Not a character differs
         Assert.Equal(before, after);
@@ -151,7 +152,7 @@ public class AdminSolutionServicePostgresTests(PostgresContainerFixture fixture)
         Assert.Equal([2, 3], conversations.Select(conversation => conversation.Number));
 
         // What she sent after handing in is left out
-        Assert.Equal([0, 1, 2], conversations[0].Messages.Select(message => message.Number));
+        Assert.Equal([0, 1, 2, 3], conversations[0].Messages.Select(message => message.Number));
 
         // The page as it was read comes with the message it was sent with
         Assert.Equal(["The page as read"], conversations[0].Messages[2].PhotoTexts);
@@ -198,6 +199,76 @@ public class AdminSolutionServicePostgresTests(PostgresContainerFixture fixture)
         await Verify((await service.ReadProblemsAsync(GradedSlug))[0].ToJson(), "json")
             .ScrubInlineGuids()
             .UseDirectory("Snapshots");
+    });
+
+    /// <summary>
+    /// A grader's claim or mark touches the one solution it is on. A comment alone touches none.
+    /// </summary>
+    [Fact]
+    public Task A_claimed_or_marked_solution_is_exported_as_touched() => RunTestAsync(async service =>
+    {
+        // The grades, the claim and the comment
+        await WriteGradingAsync();
+
+        // A claim with no mark, on Alice's solution to the second problem
+        await QueryAsync(async context =>
+        {
+            // The claim
+            context.HostedGradeClaims.Add(
+                new HostedGradeClaim { EntryId = _aliceEntryId, ProblemId = _secondId, GraderId = _graderId });
+
+            // Save it
+            await context.SaveChangesAsync();
+        });
+
+        // Both problems as exported
+        var problems = await service.ReadProblemsAsync(GradedSlug);
+
+        // Alice and Bob are marked on the first problem
+        Assert.Equal([true, true], problems[0].Solutions.Select(solution => solution.Touched));
+
+        // On the second Alice is claimed and Bob has only a comment
+        Assert.Equal([true, false], problems[1].Solutions.Select(solution => solution.Touched));
+    });
+
+    /// <summary>
+    /// A problem carries the scheme of its newest run. A solution carries what the newest run with a suggestion for it
+    /// says to tell its student, and nothing of the mark.
+    /// </summary>
+    [Fact]
+    public Task A_graded_problem_carries_its_scheme_and_each_solutions_newest_ideas() => RunTestAsync(async service =>
+    {
+        // Two runs over the first problem, the second one marking Alice alone
+        await QueryAsync(async context =>
+        {
+            // The older run, with a proposal for Alice and one for Bob
+            var older = NewRun("The old scheme.", _startedAt.AddDays(1));
+            context.GradeProposals.AddRange(
+                NewProposal(older, _aliceEntryId, "Say why."),
+                NewProposal(older, _bobEntryId, "Try a table."));
+
+            // The newer run, with a changed scheme
+            var newer = NewRun("The new scheme.", _startedAt.AddDays(2));
+            context.GradeProposals.Add(NewProposal(newer, _aliceEntryId, "Say why it is odd."));
+
+            // Submit both
+            context.PreGradings.AddRange(older, newer);
+            await context.SaveChangesAsync();
+        });
+
+        // The first problem as exported
+        var problem = (await service.ReadProblemsAsync(GradedSlug))[0];
+
+        // The newest scheme, since the run which brought it
+        Assert.Equal(new GradeSchemeDto("The new scheme.", _startedAt.AddDays(2)), problem.Scheme);
+
+        // Alice's ideas come from the newer run, Bob's from the older one, the newest to propose anything for him
+        Assert.Equal(
+            [new SolutionSuggestion("Say why it is odd."), new SolutionSuggestion("Try a table.")],
+            problem.Solutions.Select(solution => solution.Suggestion));
+
+        // Nothing else of a proposal is there
+        Assert.DoesNotContain("nobody exports", problem.ToJson());
     });
 
     /// <summary>
@@ -285,8 +356,13 @@ public class AdminSolutionServicePostgresTests(PostgresContainerFixture fixture)
         photo.Position = 0;
         reply.Photos.Add(photo);
 
+        // She asks for a hint with the button
+        var hint = NewTurn(context, _aliceSessionId, sequence: 3, TranscriptRole.Candidate, _startedAt.AddMinutes(25));
+        hint.Content = "A hint, please";
+        hint.IsHintClick = true;
+
         // A message after she handed in
-        NewTurn(context, _aliceSessionId, sequence: 3, TranscriptRole.Candidate, _startedAt.AddMinutes(70))
+        NewTurn(context, _aliceSessionId, sequence: 4, TranscriptRole.Candidate, _startedAt.AddMinutes(70))
             .Content = "Too late";
 
         // Her third conversation, still inside the entry
@@ -439,11 +515,44 @@ public class AdminSolutionServicePostgresTests(PostgresContainerFixture fixture)
     });
 
     /// <summary>
-    /// Reads the group's export as the files hold it, one after another.
+    /// Builds one grading run of the first problem.
+    /// </summary>
+    /// <param name="scheme"><inheritdoc cref="PreGrading.Scheme" path="/summary"/></param>
+    /// <param name="finishedAt"><inheritdoc cref="PreGrading.FinishedAt" path="/summary"/></param>
+    /// <returns>The run.</returns>
+    private PreGrading NewRun(string scheme, DateTimeOffset finishedAt) => new()
+    {
+        ProblemId = _firstId,
+        Scheme = scheme,
+        GitCommit = new string('a', 40),
+        FinishedAt = finishedAt,
+    };
+
+    /// <summary>
+    /// Builds what a run proposes for one solution.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="entryId">The solution's entry.</param>
+    /// <param name="ideas">What to tell the student.</param>
+    /// <returns>The proposal.</returns>
+    private static GradeProposal NewProposal(PreGrading run, Guid entryId, string ideas) => new()
+    {
+        PreGradingId = run.Id,
+        EntryId = entryId,
+        Summary = "A summary nobody exports.",
+        NeedsDecision = "A decision nobody exports.",
+        FeedbackIdeas = ideas,
+    };
+
+    /// <summary>
+    /// Reads the group's export as the files hold it, with every solution marked untouched.
     /// </summary>
     /// <param name="service">The service under test.</param>
     /// <returns>Every problem's JSON.</returns>
-    private static async Task<string> ExportAsync(IAdminSolutionService service) =>
-        // Each problem as its file is written
-        string.Join('\n', (await service.ReadProblemsAsync(GradedSlug)).Select(problem => problem.ToJson()));
+    private static async Task<string> ExportUntouchedAsync(IAdminSolutionService service) =>
+        // Each problem as its file is written, every solution as if nobody had been there
+        string.Join('\n', (await service.ReadProblemsAsync(GradedSlug)).Select(problem => (problem with
+        {
+            Solutions = [.. problem.Solutions.Select(solution => solution with { Touched = false })],
+        }).ToJson()));
 }

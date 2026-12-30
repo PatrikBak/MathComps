@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.IO.Hashing;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Slugify;
@@ -46,6 +48,24 @@ public static class StringExtensions
         // we can confidently call Substring.
         return sourceText.Substring(startIndex, actualLength);
     }
+
+    /// <summary>
+    /// Hashes a text's UTF-8 bytes with SHA-256.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The lowercase hex digest.</returns>
+    public static string ToSha256Hex(this string text)
+        // The digest, in lowercase hex
+        => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+
+    /// <summary>
+    /// Makes the CRC-32 checksum of a text's UTF-8 bytes, which tells a text from a damaged copy of it.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The checksum as eight lowercase hex digits, the most significant first.</returns>
+    public static string ToCrc32Hex(this string text)
+        // Formatted from the number, since the library's bytes come least significant first
+        => Crc32.HashToUInt32(Encoding.UTF8.GetBytes(text)).ToString("x8", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Converts a string to a URL-friendly slug.

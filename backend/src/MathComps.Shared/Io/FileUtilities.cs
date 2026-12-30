@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace MathComps.Shared.Io;
 
@@ -80,6 +82,63 @@ public static class FileUtilities
 
         // The digest, lowercased so a hash recorded on any platform compares equal
         return Convert.ToHexStringLower(SHA256.HashData(stream));
+    }
+
+    /// <summary>
+    /// Writes a path out in full: "." and ".." are taken out as written, then every symbolic link on the way is
+    /// followed. So a path through a link and the direct one come out the same. A part nothing is at yet stays as
+    /// written.
+    /// </summary>
+    /// <param name="path">The path, absolute or from the working directory.</param>
+    /// <returns>The path with no link in it.</returns>
+    public static string ResolveLinks(string path)
+    {
+        // The path in full, without "." and ".."
+        var full = Path.GetFullPath(path);
+
+        // The root, which is no link
+        var resolved = Path.GetPathRoot(full)!;
+
+        // Every name under it in turn
+        foreach (var name in full[resolved.Length..].Split(
+            Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            // The path so far
+            var next = new FileInfo(Path.Combine(resolved, name));
+
+            // A link leads elsewhere, and the way there can hold links of its own
+            resolved = next.LinkTarget is null
+                ? next.FullName
+                : ResolveLinks(next.ResolveLinkTarget(returnFinalTarget: true)!.FullName);
+        }
+
+        // Nothing left to follow
+        return resolved;
+    }
+
+    /// <summary>
+    /// Whether a file is there and holds other JSON than the given one. How the JSON is laid out doesn't count, and a
+    /// file which doesn't read as JSON holds something else.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <param name="json">The JSON to compare it with.</param>
+    /// <returns>Whether writing the JSON there would change what the file says.</returns>
+    public static bool HoldsOtherJson(string path, string json)
+    {
+        // Nothing there is nothing lost
+        if (!File.Exists(path))
+            return false;
+
+        try
+        {
+            // Layout doesn't count, only what the JSON says
+            return !JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(path)), JsonNode.Parse(json));
+        }
+        catch (JsonException)
+        {
+            // A file which is no JSON holds something else
+            return true;
+        }
     }
 
     /// <summary>

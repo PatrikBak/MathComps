@@ -1,4 +1,5 @@
 using MathComps.Domain.EfCoreEntities;
+using MathComps.Shared.Serialization;
 
 namespace MathComps.Infrastructure.Services.PreGradings;
 
@@ -15,4 +16,16 @@ public record PreGradingResults(
     string GitCommit,
     DateTimeOffset FinishedAt,
     string Scheme,
-    IReadOnlyList<GradeProposalResult> Proposals);
+    IReadOnlyList<GradeProposalResult> Proposals)
+{
+    /// <summary>
+    /// Reads the text of a results file. A <c>\frac</c> or <c>\times</c> whose backslash was left single is kept as
+    /// written.
+    /// </summary>
+    /// <param name="json">The file's text.</param>
+    /// <returns>The results, held to their exact shape.</returns>
+    /// <exception cref="System.Text.Json.JsonException">The text holds no results.</exception>
+    public static PreGradingResults Parse(string json) =>
+        // The escapes mended, then read strictly
+        json.DoubleControlEscapes().FromStrictJson<PreGradingResults>();
+}
