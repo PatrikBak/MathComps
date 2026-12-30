@@ -29,3 +29,14 @@ export function getProblemFinalUrl(problemId: string): string {
   // The problem's grades, made final
   return buildApiUrl(`${GRADING_PATH}/problems/${encodeURIComponent(problemId)}/final`)
 }
+
+/**
+ * Builds the URL that counts a change of a problem's marking scheme as seen.
+ *
+ * @param problemId - The problem.
+ * @returns The URL.
+ */
+export function getSchemeSeenUrl(problemId: string): string {
+  // The problem's scheme, seen
+  return buildApiUrl(`${GRADING_PATH}/problems/${encodeURIComponent(problemId)}/scheme-seen`)
+}

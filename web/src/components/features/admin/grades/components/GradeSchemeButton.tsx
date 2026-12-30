@@ -8,9 +8,8 @@ import { Modal } from '@/components/shared/components/Modal'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 
-import { useSeenSchemeChange } from '../hooks/use-seen-scheme-change'
-import type { GradeScheme } from '../model/grade-proposal-types'
-import { compareSchemes, schemeChangeId, type SchemeComparison } from '../model/scheme-comparison'
+import type { GradeScheme, NewerGradeScheme, SchemeChange } from '../model/grade-proposal-types'
+import { compareSchemes, newSchemeChange, type SchemeComparison } from '../model/scheme-comparison'
 import { GradeSchemeReadings } from './GradeSchemeReadings'
 
 /**
@@ -20,30 +19,36 @@ type GradeSchemeButtonProps = {
   /** The marking scheme the suggestion was made by. */
   scheme: GradeScheme
   /** The problem's later scheme; null where there is none. */
-  newerScheme: GradeScheme | null
+  newerScheme: NewerGradeScheme | null
+  /** Takes a change still new to the grader, as they open it. */
+  onNewSchemeSeen: (change: SchemeChange) => void
 }
 
 /**
  * The marking scheme behind a suggestion: a button opening it in a window of its own, with when it last changed
  * beside it.
  */
-export function GradeSchemeButton({ scheme, newerScheme }: GradeSchemeButtonProps) {
+export function GradeSchemeButton({
+  scheme,
+  newerScheme,
+  onNewSchemeSeen,
+}: GradeSchemeButtonProps) {
   // AI suggestion copy
   const t = useTranslations('admin.grades.proposal')
 
   // Whether the scheme changed since the suggestion, and how
   const comparison = compareSchemes(scheme, newerScheme)
 
-  // Whether the grader has yet to open that change
-  const { isUnseen, markSeen } = useSeenSchemeChange(schemeChangeId(comparison))
+  // The change the grader has yet to open; null where there is none
+  const unseenChange = newSchemeChange(comparison)
 
   // Whether the window with the scheme is open
   const [isOpen, { open, close }] = useDisclosure(false)
 
   // Opens the window, which counts the change as seen
   const openScheme = () => {
-    // Remember the change
-    markSeen()
+    // Opening a change still new counts it as seen
+    if (unseenChange !== null) onNewSchemeSeen(unseenChange)
 
     // Show the scheme
     open()
@@ -57,7 +62,7 @@ export function GradeSchemeButton({ scheme, newerScheme }: GradeSchemeButtonProp
       </Button>
 
       {/* When the scheme last changed */}
-      <SchemeNote comparison={comparison} isHighlighted={isUnseen} />
+      <SchemeNote comparison={comparison} isHighlighted={unseenChange !== null} />
 
       {/* The scheme's window */}
       <Modal

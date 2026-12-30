@@ -6,7 +6,7 @@ import { LIST_MARKER_PREFIX_REGEX } from '@/components/shared/components/rich-ma
 import type { ShownMarkdownLine } from '@/components/shared/components/rich-math-editor/utils/word-diff'
 import { assertNever } from '@/components/shared/utils/assert-never'
 
-import type { GradeScheme } from './grade-proposal-types'
+import type { GradeScheme, NewerGradeScheme, SchemeChange } from './grade-proposal-types'
 
 /** Whether a line shown as each kind differs between the two schemes. */
 const IS_CHANGED: Record<ShownMarkdownLine['kind'], boolean> = {
@@ -46,7 +46,7 @@ type ChangedScheme = {
   /** The scheme the suggestion was made by. */
   scheme: GradeScheme
   /** The problem's scheme as it reads now. */
-  newerScheme: GradeScheme
+  newerScheme: NewerGradeScheme
   /** The later scheme line by line against the one the suggestion was made by. */
   lines: MarkdownLineChange[]
 }
@@ -67,7 +67,7 @@ export type SchemeComparison = UnchangedScheme | ChangedScheme
  */
 export function compareSchemes(
   scheme: GradeScheme,
-  newerScheme: GradeScheme | null
+  newerScheme: NewerGradeScheme | null
 ): SchemeComparison {
   // Nothing later to compare with
   if (newerScheme === null) return { kind: 'unchanged', scheme }
@@ -85,25 +85,24 @@ export function compareSchemes(
 }
 
 /**
- * Tells one change of a scheme from another, by the date and length of both its texts. The dates alone are not enough,
- * since several problems' schemes may carry the same ones.
+ * Picks out the change of a scheme the grader has yet to open.
  *
  * @param comparison - How a suggestion's scheme stands against the problem's.
  *
- * @returns The change's identifier; null where nothing changed.
+ * @returns The change; null where nothing changed, or the grader has opened it.
  */
-export function schemeChangeId(comparison: SchemeComparison): string | null {
+export function newSchemeChange(comparison: SchemeComparison): SchemeChange | null {
   // The way the comparison came out
   switch (comparison.kind) {
-    // No change to tell apart
+    // No change to open
     case 'unchanged':
       return null
 
-    // Both texts, each by its date and length
+    // A change, for as long as the grader has not opened it
     case 'changed':
-      return [comparison.scheme, comparison.newerScheme]
-        .map((scheme) => `${scheme.since}:${scheme.text.length}`)
-        .join('>')
+      return comparison.newerScheme.isNew
+        ? { schemeSince: comparison.scheme.since, newerSchemeSince: comparison.newerScheme.since }
+        : null
 
     // A comparison nothing here knows
     default:

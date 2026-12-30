@@ -7,7 +7,10 @@ import {
   type GradeClaim,
   standingOf,
 } from '@/components/features/admin/grades/model/grade-cell'
-import type { GradeScheme } from '@/components/features/admin/grades/model/grade-proposal-types'
+import type {
+  GradeScheme,
+  SchemeChange,
+} from '@/components/features/admin/grades/model/grade-proposal-types'
 import {
   type GradeChange,
   type GradeStanding,
@@ -186,6 +189,7 @@ function haveNotesClosed(competition: GradingCompetition | undefined, userId: st
  * @param userId - The student.
  * @param problemId - The problem.
  * @param newerScheme - The scheme changed to since the suggestion; null where it wasn't.
+ * @param seenSchemes - The changes the page's grader has opened, each as {@link schemeChangeKey} names it.
  *
  * @returns The grading, with the conversations the entry counted; null for a pair the board doesn't hold.
  */
@@ -194,7 +198,8 @@ function gradingOf(
   held: readonly ConversationDetail[],
   userId: string,
   problemId: string,
-  newerScheme: GradeScheme | null
+  newerScheme: GradeScheme | null,
+  seenSchemes: ReadonlySet<string>
 ): StudentGrading | null {
   // The competition the problem belongs to
   const competition = competitionOf(board, problemId)
@@ -231,8 +236,38 @@ function gradingOf(
     standing: standingOf(summary.cell),
     selfAssessment,
     // The AI suggests something for that solution alone
-    proposal: isAdasFirst ? { ...PROPOSAL, newerScheme } : null,
+    proposal: isAdasFirst
+      ? {
+          ...PROPOSAL,
+          // New to the grader until they have opened the change to it
+          newerScheme:
+            newerScheme === null
+              ? null
+              : {
+                  ...newerScheme,
+                  isNew: !seenSchemes.has(
+                    schemeChangeKey(problemId, {
+                      schemeSince: PROPOSAL.scheme.since,
+                      newerSchemeSince: newerScheme.since,
+                    })
+                  ),
+                },
+        }
+      : null,
   }
+}
+
+/**
+ * Names one change of one problem's scheme, as the fake remembers the ones opened.
+ *
+ * @param problemId - The problem.
+ * @param change - The change.
+ *
+ * @returns The name.
+ */
+function schemeChangeKey(problemId: string, change: SchemeChange): string {
+  // The problem and both its schemes
+  return `${problemId}|${change.schemeSince}|${change.newerSchemeSince}`
 }
 
 /**
@@ -299,6 +334,9 @@ export async function installGradingBackend(
   // What a change waits at before it is answered
   const answers = createAnswerGate()
 
+  // The changes of schemes the page's grader has opened, which outlast a reload as a database's rows do
+  const seenSchemes = new Set<string>()
+
   // The board itself
   await page.route(`${BACKEND_ORIGIN}/admin/grading/groups/${groupSlug}`, (route) =>
     route.fulfill({ json: board })
@@ -314,9 +352,22 @@ export async function installGradingBackend(
         conversationsByPair.get(pairKey(userId, problemId)) ?? [],
         userId,
         problemId,
-        options.newerScheme ?? null
+        options.newerScheme ?? null,
+        seenSchemes
       )
   )
+
+  // One change of a problem's scheme, opened
+  await page.route(`${BACKEND_ORIGIN}/admin/grading/problems/*/scheme-seen`, (route) => {
+    // Which problem, named by the path
+    const problemId = new URL(route.request().url()).pathname.split('/').at(-2) ?? ''
+
+    // Remembered, by both its schemes
+    seenSchemes.add(schemeChangeKey(problemId, route.request().postDataJSON() as SchemeChange))
+
+    // Answered with nothing
+    return route.fulfill({ status: 204 })
+  })
 
   // One grade, changed
   await page.route(`${BACKEND_ORIGIN}/admin/grading/problems/*/students/*`, async (route) => {

@@ -68,8 +68,3 @@ export const COMMENT_DRAFT_STORAGE_PREFIX = 'comment-draft'
  * Note: This is used with sessionStorage.
  */
 export const CHUNK_LOAD_RELOAD_STORAGE_KEY = 'chunk-load-reload'
-
-/**
- * localStorage key holding the changes of marking schemes a grader has already opened.
- */
-export const SEEN_SCHEME_CHANGES_STORAGE_KEY = 'seen-scheme-changes'
