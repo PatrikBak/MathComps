@@ -9,6 +9,14 @@ import {
   installHostedBackend,
 } from './support/hosted-backend'
 import { twoFramesLater } from './support/interaction'
+import {
+  blocksIn,
+  onlyDrawn,
+  openRoundsIn,
+  ROUNDS_TAKING_ENTRIES,
+  rowOf,
+  slugsOf,
+} from './support/round-list'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** The rounds the fake lays out that take entries or are still to come, in the order they open. */
@@ -17,54 +25,11 @@ const SCHEDULED_ROUNDS = ['open', 'open-special', 'preparation', 'upcoming']
 /** The rounds the fake lays out that are over, the newest first. */
 const FINISHED_ROUNDS = ['past-21', 'closed-special', 'past-52', 'past-83', 'past-114']
 
-/** The rounds of the fake that take entries now, which the list starts open. */
-const ROUNDS_TAKING_ENTRIES = ['open', 'open-special']
-
 /** The widths the list has to hold still at: the narrowest phone, and a width past the phone layout. */
 const WIDTHS = [320, 900]
 
 /** The decimals a position is compared to, none, so positions within half a pixel of each other agree. */
 const POSITION_DECIMALS = 0
-
-/**
- * Finds the button that opens and folds one round.
- *
- * @param page - The page the list is open on.
- * @param roundSlug - The round's slug.
- *
- * @returns The round's row.
- */
-function rowOf(page: Page, roundSlug: string): Locator {
-  // The one button in the round's block that says whether the round is open
-  return roundBlockOf(page, roundSlug).locator('button[aria-expanded]').first()
-}
-
-/**
- * Finds every round's block in a part of the page.
- *
- * @param within - The page, or the one part of it to look in.
- *
- * @returns The blocks, in the order they are drawn.
- */
-function blocksIn(within: Page | Locator): Locator {
-  // Every element carrying a round's slug
-  return within.locator(ROUND_ATTRIBUTE.anySelector)
-}
-
-/**
- * Reads the slugs of the rounds whose blocks a locator matches.
- *
- * @param blocks - The blocks.
- *
- * @returns Their slugs, in the order the blocks are drawn.
- */
-async function slugsOf(blocks: Locator): Promise<string[]> {
-  // Each block, read for the slug it carries
-  return await blocks.evaluateAll(
-    (elements, name) => elements.map((element) => element.getAttribute(name) ?? ''),
-    ROUND_ATTRIBUTE.name
-  )
-}
 
 /**
  * Reads where every round's row sits in the window.
@@ -189,32 +154,6 @@ async function openYearMenu(page: Page): Promise<Locator> {
 
   // Every year on offer
   return years
-}
-
-/**
- * Reads the slugs of the rounds that are open.
- *
- * @param page - The page the list is open on.
- *
- * @returns Their slugs, in the order the blocks are drawn.
- */
-function openRoundsIn(page: Page): Promise<string[]> {
-  // The blocks whose row says its round is open
-  return slugsOf(blocksIn(page).filter({ has: page.locator('button[aria-expanded="true"]') }))
-}
-
-/**
- * Keeps only the rounds that are drawn, so an expectation written for the whole fake still holds on a date
- * which puts some of its rounds in another school year.
- *
- * @param expected - The rounds in the order they are expected.
- * @param drawn - The rounds actually drawn.
- *
- * @returns The expected rounds that are drawn, in the expected order.
- */
-function onlyDrawn(expected: string[], drawn: string[]): string[] {
-  // The expected order, without the rounds the list does not show
-  return expected.filter((slug) => drawn.includes(slug))
 }
 
 test.describe('the rounds list', () => {
