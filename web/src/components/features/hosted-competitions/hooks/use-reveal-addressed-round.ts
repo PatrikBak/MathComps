@@ -1,41 +1,92 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useWindowEvent } from '@mantine/hooks'
+import type { RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { scrollToWindowTop } from '@/components/shared/utils/dom-utils'
 
 import { ROUND_ATTRIBUTE } from '../constants/round-list-attributes'
 
 /**
- * Brings the round the address names into view when the list first shows, since the list holds every round of
- * the school year and the one a link names can sit far down it.
- *
- * It happens once. A reader who has already moved the page keeps their place.
- *
- * @param slug - The slug of the round the address names; null while it names none.
+ * The options of {@link useRevealAddressedRound}.
  */
-export function useRevealAddressedRound(slug: string | null): void {
-  // Whether the list has been shown to the reader yet
-  const hasShownRef = useRef(false)
+type UseRevealAddressedRoundOptions = {
+  /** The slug of the round the address names; null while it names none. */
+  slug: string | null
+  /** Whether everything the list draws has arrived, so nothing coming later moves its rounds. */
+  isListComplete: boolean
+}
 
-  // Land on the round, the first time the list is on screen
-  useEffect(() => {
-    // Shown already, so the reader's own scrolling and presses decide where the page is
-    if (hasShownRef.current) {
-      return
+/**
+ * Brings the round a link names to the top of the window when the list first shows, since the list holds every round
+ * of the school year and the one named can sit far down it. A round near the end gets there too, the list made taller
+ * for it.
+ *
+ * When the rest of the list arrives, the round is held at the top while lines are drawn above it. A reader who has
+ * moved the page keeps their place.
+ *
+ * @param options - The round the address names, and whether the list is complete.
+ *
+ * @returns The ref of the list.
+ */
+export function useRevealAddressedRound({
+  slug,
+  isListComplete,
+}: UseRevealAddressedRoundOptions): RefObject<HTMLDivElement | null> {
+  // The list
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // The round the address named as the list first showed, which is the one a link names
+  const [linkedSlug] = useState(slug)
+
+  // How far down the page the window stands while the reader has not moved it, null once they have
+  const untouchedScrollRef = useRef<number | null>(0)
+
+  // A function which notes that the reader has moved the page, once the window stands somewhere else
+  const noteReaderMove = useCallback(() => {
+    // The least move that counts, in pixels of the page. Firefox can settle a scroll one pixel of the screen away,
+    // which is a few of the page's once the page is zoomed far out
+    const LEAST_MOVE_PX = 4
+
+    // Where the window would stand untouched
+    const untouched = untouchedScrollRef.current
+
+    // The window somewhere else now
+    if (untouched !== null && Math.abs(window.scrollY - untouched) >= LEAST_MOVE_PX) {
+      untouchedScrollRef.current = null
     }
+  }, [])
 
-    // The list is on screen now
-    hasShownRef.current = true
+  // The reader's move noted on every scroll. The browser moves the window by itself as lines are drawn above, so where
+  // the window stands at that moment does not tell whether the reader moved it
+  useWindowEvent('scroll', noteReaderMove)
 
-    // No link to follow, or the reader has moved the page already
-    if (slug === null || window.scrollY !== 0) {
+  // A scroll made while the list is off screen goes unheard, so the window is checked as the list comes on screen
+  useEffect(noteReaderMove, [noteReaderMove])
+
+  // Land on the round as the list first shows, and again once the list is complete, which holds the round there
+  useEffect(() => {
+    // No link to follow, or the reader has moved the page
+    if (linkedSlug === null || untouchedScrollRef.current === null) {
       return
     }
 
     // The round's block, drawn whether the round is open or folded
-    const block = document.querySelector<HTMLElement>(ROUND_ATTRIBUTE.selectorFor(slug))
+    const block = document.querySelector<HTMLElement>(ROUND_ATTRIBUTE.selectorFor(linkedSlug))
 
-    // Instant, against the smooth scrolling the stylesheet sets. The block's scroll margin clears the sticky
-    // header
-    block?.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }, [slug])
+    // The list does not draw the round
+    if (block === null || listRef.current === null) {
+      return
+    }
+
+    // The round brought to the top
+    scrollToWindowTop(block, listRef.current)
+
+    // The window stands there until the reader moves it
+    untouchedScrollRef.current = window.scrollY
+  }, [linkedSlug, isListComplete])
+
+  // The list's ref
+  return listRef
 }

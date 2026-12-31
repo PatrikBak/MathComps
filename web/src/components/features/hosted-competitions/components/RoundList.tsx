@@ -8,6 +8,7 @@ import type { Locale } from '@/i18n/i18n'
 
 import { ROUND_ATTRIBUTE } from '../constants/round-list-attributes'
 import { usePreloadCompetitionResults } from '../hooks/use-competition-results'
+import { useHostedStats } from '../hooks/use-hosted-stats'
 import { useOpenedRounds } from '../hooks/use-opened-rounds'
 import { useRevealAddressedRound } from '../hooks/use-reveal-addressed-round'
 import { useRoundStatus } from '../hooks/use-round-status'
@@ -91,8 +92,15 @@ export function RoundList({
   // Which rounds are open in the list, and the way to open or fold one
   const { isOpen, toggle } = useOpenedRounds({ shown, now, pick })
 
-  // The round a link names, brought into view
-  useRevealAddressedRound(addressedSlug)
+  // What the server says about the finished rounds
+  const stats = useHostedStats()
+
+  // The list, with the round a link names brought to the top of the window. It is complete once the stats have added
+  // their lines
+  const listRef = useRevealAddressedRound({
+    slug: addressedSlug,
+    isListComplete: stats !== undefined,
+  })
 
   // A function which says where a round stands
   const statusOf = useRoundStatus(now)
@@ -169,7 +177,9 @@ export function RoundList({
         key={group.slug}
         {...ROUND_ATTRIBUTE.stamp(group.slug)}
         className={cn(
-          'scroll-mt-(--scroll-offset) border-t py-1',
+          // A jump to the round stops it right under the header. The gap other jumps leave there would show the end of
+          // the round above
+          'scroll-mt-(--header-height) border-t py-1',
           hasRuleAbove ? 'border-hairline' : 'border-transparent'
         )}
       >
@@ -223,5 +233,5 @@ export function RoundList({
     )
   }
 
-  return <div>{parts.map(renderPart)}</div>
+  return <div ref={listRef}>{parts.map(renderPart)}</div>
 }

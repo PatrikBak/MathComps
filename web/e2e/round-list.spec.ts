@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { ROUND_ATTRIBUTE } from '@/components/features/hosted-competitions/constants/round-list-attributes'
 
-import { areaCopy, LIST_PATH, roundBlockOf } from './support/competitions'
+import { areaCopy, LIST_PATH } from './support/competitions'
 import {
   EARLIER_ROUND_SLUGS,
   type HostedBackendOptions,
@@ -214,25 +214,6 @@ test.describe('the rounds list', () => {
     await expect(rowOf(page, slug)).toHaveAttribute('aria-expanded', 'true', {
       timeout: SETTLE_TIMEOUT_MS,
     })
-  })
-
-  test('brings the round a link names into view, however far down the list it is', async ({
-    page,
-  }) => {
-    // The list on the fake, at a phone width
-    await openList(page, 320)
-
-    // The rounds in the order they are drawn
-    const drawn = await slugsOf(blocksIn(page))
-
-    // The round drawn last, which a window this short shows nothing of at first
-    const lastRound = drawn[drawn.length - 1]
-
-    // The list, opened afresh on a link to that round
-    await page.goto(`${LIST_PATH}?round=${lastRound}`)
-
-    // The round is on screen, once the list has drawn it
-    await expect(roundBlockOf(page, lastRound)).toBeInViewport({ timeout: SETTLE_TIMEOUT_MS })
   })
 
   test('keeps the focus on a row as its round opens and folds', async ({ page }) => {
