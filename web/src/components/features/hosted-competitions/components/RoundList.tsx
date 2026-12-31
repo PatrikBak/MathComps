@@ -90,7 +90,7 @@ export function RoundList({
   const { shown, addressedSlug, pick, pickYear } = useShownRound({ years, now })
 
   // Which rounds are open in the list, and the way to open or fold one
-  const { isOpen, toggle } = useOpenedRounds({ shown, now, pick })
+  const { isOpen, toggle } = useOpenedRounds({ shown, addressedSlug, now, pick })
 
   // What the server says about the finished rounds
   const stats = useHostedStats()

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { HostedCompetitionsBoard } from '@/components/features/hosted-competitions/components/HostedCompetitionsBoard'
 import Layout from '@/components/layout/Layout'
+import { FreshOnLink } from '@/components/shared/components/FreshOnLink'
 import type { Locale } from '@/i18n/i18n'
 import { ROUTES } from '@/i18n/i18n'
 import type { PageProps } from '@/i18n/with-locale'
@@ -40,7 +41,9 @@ export default withLocale(async function CompetitionsPage({ searchParams }: Page
   // Render the board
   return (
     <Layout>
-      <HostedCompetitionsBoard entryIntentSlug={entryIntentSlug} />
+      <FreshOnLink>
+        <HostedCompetitionsBoard entryIntentSlug={entryIntentSlug} />
+      </FreshOnLink>
     </Layout>
   )
 })

@@ -5,6 +5,7 @@ import {
   ROUND_PARAM,
 } from '@/components/features/hosted-competitions/services/hosted-competition-routes'
 
+import { comeBackByLink, locationParam, stepBackToVisitBefore } from './support/address'
 import { gateReads } from './support/answer-gate'
 import { BACKEND_ORIGIN } from './support/backend-routes'
 import { areaCopy, LIST_PATH, roundBlockOf, showRound } from './support/competitions'
@@ -20,7 +21,14 @@ import {
   twoFramesLater,
   windowScroll,
 } from './support/interaction'
-import { blocksIn } from './support/round-list'
+import {
+  blocksIn,
+  onlyDrawn,
+  openRoundsIn,
+  ROUNDS_TAKING_ENTRIES,
+  rowOf,
+  slugsOf,
+} from './support/round-list'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** A finished round a link names. */
@@ -28,6 +36,9 @@ const LINKED_ROUND = 'closed-special'
 
 /** The competition of that round, whose results the link names too. */
 const LINKED_COMPETITION = 'closed-special-set'
+
+/** Another finished round a link names. */
+const OTHER_LINKED_ROUND = 'past-52'
 
 // The last round in the list of the earlier school year, on any date
 const [LAST_ROUND] = EARLIER_ROUND_SLUGS
@@ -78,6 +89,33 @@ function linkTo(roundSlug: string): string {
 function resultsOf(page: Page): Locator {
   // The title in the dialog it names, the dialog itself having no size to be seen by
   return page.getByRole('dialog', { name: areaCopy.resultsView.title }).getByRole('heading')
+}
+
+/**
+ * Waits until a round is open in the list.
+ *
+ * @param page - The page the list is open on.
+ * @param roundSlug - The round's slug.
+ */
+async function expectOpen(page: Page, roundSlug: string): Promise<void> {
+  // The round's row says so, once the list has drawn it
+  await expect(rowOf(page, roundSlug)).toHaveAttribute('aria-expanded', 'true', {
+    timeout: SETTLE_TIMEOUT_MS,
+  })
+}
+
+/**
+ * Checks that the open rounds of the list are the ones taking entries and some others, and no more.
+ *
+ * @param page - The page the list is open on.
+ * @param others - The slugs of the others, in the order the list draws them.
+ */
+async function expectOnlyOpenBesideEntries(page: Page, others: string[]): Promise<void> {
+  // Every round drawn
+  const drawn = await slugsOf(blocksIn(page))
+
+  // The open ones among them
+  expect(await openRoundsIn(page)).toEqual(onlyDrawn([...ROUNDS_TAKING_ENTRIES, ...others], drawn))
 }
 
 /**
@@ -199,6 +237,24 @@ test.describe('where a link to a round lands', () => {
     await expectLanded(page, LINKED_ROUND)
   })
 
+  test('has the round at the top of the window every time the link is followed', async ({
+    page,
+  }) => {
+    // The competitions surface, read without a session
+    await installHostedBackend(page, 'first-entry', EARLIER_YEAR_BACKEND)
+    await page.setViewportSize(SHORT_WINDOW)
+
+    // A link to the last round of its year, which lands it at the top
+    await page.goto(linkTo(LAST_ROUND))
+    await expectLanded(page, LAST_ROUND)
+
+    // The same link brings the reader back from elsewhere
+    await comeBackByLink(page, linkTo(LAST_ROUND))
+
+    // The round, at the top again
+    await expectLanded(page, LAST_ROUND)
+  })
+
   test('leaves the page where the reader scrolled to while the stats of the finished rounds were on their way', async ({
     page,
   }) => {
@@ -215,6 +271,23 @@ test.describe('where a link to a round lands', () => {
     expect(await windowScroll(page)).toBe(READER_SCROLL_PX)
   })
 
+  test('leaves the page at its top when a bare link brings the reader back before the stats', async ({
+    page,
+  }) => {
+    // A link to the last round of its year, which lands it at the top with the stats still on their way
+    const release = await openBeforeStats(page, SHORT_WINDOW, linkTo(LAST_ROUND))
+    await expectLanded(page, LAST_ROUND)
+
+    // A link naming nothing brings the reader back from elsewhere
+    await comeBackByLink(page, LIST_PATH)
+
+    // The stats, drawn
+    await release()
+
+    // The page is at its top, where any link starts it
+    expect(await windowScroll(page)).toBe(0)
+  })
+
   test('leaves the page where it stands when the reader opened a round before the stats', async ({
     page,
   }) => {
@@ -229,5 +302,64 @@ test.describe('where a link to a round lands', () => {
 
     // The page hasn't moved
     expect(await windowScroll(page)).toBe(0)
+  })
+})
+
+test.describe('a second link to a round', () => {
+  test('shows what it names as a first one would, with nothing left open from before', async ({
+    page,
+  }) => {
+    // The list on the fake, opened on a link to a finished round and its results
+    await openListOnResults(page)
+
+    // With the results still open, a link to another finished round brings the reader back from elsewhere
+    await comeBackByLink(page, linkTo(OTHER_LINKED_ROUND))
+
+    // The other round, open beside the rounds taking entries, and no others
+    await expectOpen(page, OTHER_LINKED_ROUND)
+    await expectOnlyOpenBesideEntries(page, [OTHER_LINKED_ROUND])
+
+    // The first link's results gone
+    await expect(resultsOf(page)).toHaveCount(0)
+
+    // And the address naming the other round alone
+    expect(await locationParam(page, ROUND_PARAM)).toBe(OTHER_LINKED_ROUND)
+    expect(await locationParam(page, RESULTS_PARAM)).toBeNull()
+  })
+
+  test('steps back to what the first one named', async ({ page }) => {
+    // The list on the fake, opened on a link to a finished round and its results
+    await openListOnResults(page)
+
+    // A link to another finished round brings the reader back from elsewhere
+    await comeBackByLink(page, linkTo(OTHER_LINKED_ROUND))
+    await expectOpen(page, OTHER_LINKED_ROUND)
+
+    // Steps back, onto the first link
+    await stepBackToVisitBefore(page)
+
+    // Its results, open again
+    await expect(resultsOf(page)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
+
+    // Over its round, open beside what the reader left open
+    await expectOnlyOpenBesideEntries(page, [LINKED_ROUND, OTHER_LINKED_ROUND])
+  })
+
+  test('steps back out of the earlier school year it led to', async ({ page }) => {
+    // The list on the fake, opened on a link to a finished round
+    await installHostedBackend(page, 'first-entry', { hasEarlierSchoolYear: true })
+    await page.goto(linkTo(LINKED_ROUND))
+    await expectOpen(page, LINKED_ROUND)
+
+    // A link to a round of the earlier school year brings the reader back from elsewhere
+    await comeBackByLink(page, linkTo(LAST_ROUND))
+    await expectOpen(page, LAST_ROUND)
+
+    // Steps back, onto the first link
+    await stepBackToVisitBefore(page)
+
+    // Its round, open beside the rounds taking entries, and no others
+    await expectOpen(page, LINKED_ROUND)
+    await expectOnlyOpenBesideEntries(page, [LINKED_ROUND])
   })
 })
