@@ -12,6 +12,7 @@ import type { UseAddressedChoiceResult } from '@/hooks/use-addressed-choice'
 import { useAddressedChoice } from '@/hooks/use-addressed-choice'
 import { useAddressedDisclosure } from '@/hooks/use-addressed-disclosure'
 
+import { useArchiveQuery } from '../hooks/use-archive-query'
 import { useCardFilterClicks } from '../hooks/use-card-filter-clicks'
 import { usePendingProblemLike } from '../hooks/use-pending-problem-like'
 import { usePendingProblemMark } from '../hooks/use-pending-problem-mark'
@@ -62,6 +63,8 @@ const LIST_COMPONENTS: Components<string, PaginationFooterState> = {
  * Props for the {@link LibraryContent} component.
  */
 type LibraryContentProps = {
+  /** The query parameters the library goes by. */
+  searchParams: URLSearchParams
   /** How the cards are drawn, and the way to draw them another way. */
   cardViewChoice: UseAddressedChoiceResult<ProblemCardView>
 }
@@ -70,7 +73,7 @@ type LibraryContentProps = {
  * Everything the library shows: the filters, the bar over the list saying what they narrow to, and the problems as an
  * endless list of cards.
  */
-function LibraryContent({ cardViewChoice }: LibraryContentProps) {
+function LibraryContent({ searchParams, cardViewChoice }: LibraryContentProps) {
   // The search the library shows, and the ways to change it and to recover it
   const {
     state: {
@@ -93,7 +96,7 @@ function LibraryContent({ cardViewChoice }: LibraryContentProps) {
     retryPage,
     retrySearch,
     loadMore,
-  } = useProblemSearch()
+  } = useProblemSearch(searchParams)
 
   // Whether the reader wants technique tags on every card, kept in the local storage
   const [showTechniqueTags, setShowTechniqueTags] = useLocalStorage({
@@ -319,15 +322,19 @@ function LibraryContent({ cardViewChoice }: LibraryContentProps) {
 
 /**
  * The problem library. A link with filters shows it as a first visit would, with no solution or dialog left open from
- * the last one, while the cards stay drawn the way the reader picked.
+ * the last one, while the cards stay drawn the way the reader picked. A bare link from another page shows it as the
+ * reader left it.
  */
 export default function ProblemsLibrary() {
+  // The query parameters the library goes by, the filters among them
+  const searchParams = useArchiveQuery()
+
   // How the reader wants the cards drawn, carried in the URL so a reload or a copied address keeps it
   const cardViewChoice = useAddressedChoice(PROBLEM_CARD_VIEW_CHOICE)
 
   return (
     <FreshOnLink>
-      <LibraryContent cardViewChoice={cardViewChoice} />
+      <LibraryContent searchParams={searchParams} cardViewChoice={cardViewChoice} />
     </FreshOnLink>
   )
 }
