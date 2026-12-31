@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { addressCarries, mergeOwnedParamsInto } from '../url-utils'
+import { addressCarries, mergeOwnedParamsInto, toSitePath } from '../url-utils'
+
+/** The site's own address. */
+const TEST_SITE_URL = 'https://mathcomps.test'
+
+// The environment names the test site
+vi.mock('@/components/shared/utils/env-utils', () => ({
+  getRequiredEnv: () => TEST_SITE_URL,
+}))
 
 /** The parameters the writer owns in every case. */
 const OWNED_PARAMS = ['category', 'area']
@@ -18,6 +26,50 @@ function standOn(search: string) {
 afterEach(() => {
   // No window again, so a test that stands nowhere cannot inherit the last one's address
   vi.unstubAllGlobals()
+})
+
+describe('toSitePath', () => {
+  it.each([
+    'https://example.com/x',
+    '//example.com/x',
+    // A browser reads the backslash as a slash
+    '/\\example.com/x',
+    // On the site as a whole, while its path alone is //example.com/x
+    '/.//example.com/x',
+    // Too broken to read, its host left open
+    'http://[',
+  ])('refuses %s, which names no page of the site', (address) => {
+    // The address as a path on the site
+    const path = toSitePath(address)
+
+    // None there
+    expect(path).toBeNull()
+  })
+
+  it.each(['/en/problems?list=4&list=5#kept', '/problems?search=a+b%20c#kept'])(
+    'keeps %s as it stands',
+    (address) => {
+      // The address as a path on the site
+      const path = toSitePath(address)
+
+      // The address word for word
+      expect(path).toBe(address)
+    }
+  )
+
+  it.each([
+    ['.example.com/x', '/.example.com/x'],
+    ['@example.com/x', '/@example.com/x'],
+  ])(
+    'opens %s with a slash, so the origin put in front of it stays the host',
+    (address, expected) => {
+      // The address as a path on the site
+      const path = toSitePath(address)
+
+      // Under the site's own root
+      expect(path).toBe(expected)
+    }
+  )
 })
 
 describe('mergeOwnedParamsInto', () => {
