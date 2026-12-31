@@ -9850,7 +9850,7 @@
                 },
                 {
                   "type": "math",
-                  "text": "\\angle DTR = \\angle TAB = \\angle TBA = 30^\\circ + 45^\\circ = 75^\\circ.",
+                  "text": "\\angle DTR = \\angle TAB + \\angle TBA = 30^\\circ + 45^\\circ = 75^\\circ.",
                   "isDisplay": true
                 },
                 {
