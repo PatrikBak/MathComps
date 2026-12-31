@@ -10,7 +10,7 @@
     "config": [".babelrc"]
   },
   "eslint": {
-    "config": ["eslint.config.{js,mjs,cjs}"]
+    "config": ["eslint.config.{js,mjs,cjs}", "eslint.workflows.config.mjs"]
   },
   "playwright": {
     "config": ["playwright.config.ts"],
