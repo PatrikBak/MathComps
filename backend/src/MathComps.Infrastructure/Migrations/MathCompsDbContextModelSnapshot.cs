@@ -1134,6 +1134,33 @@ namespace MathComps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeSchemeSeenMark", b =>
+                {
+                    b.Property<Guid>("GraderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grader_id");
+
+                    b.Property<Guid>("ProblemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("problem_id");
+
+                    b.Property<DateTimeOffset>("SchemeSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheme_since");
+
+                    b.Property<DateTimeOffset>("NewerSchemeSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("newer_scheme_since");
+
+                    b.HasKey("GraderId", "ProblemId", "SchemeSince", "NewerSchemeSince")
+                        .HasName("pk_grade_scheme_seen_marks");
+
+                    b.HasIndex("ProblemId")
+                        .HasDatabaseName("ix_grade_scheme_seen_marks_problem_id");
+
+                    b.ToTable("grade_scheme_seen_marks", (string)null);
+                });
+
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.Handout", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3262,6 +3289,27 @@ namespace MathComps.Infrastructure.Migrations
                         .HasConstraintName("fk_grade_proposal_remarks_defense_turns_turn_id_turn_role");
 
                     b.Navigation("Turn");
+                });
+
+            modelBuilder.Entity("MathComps.Domain.EfCoreEntities.GradeSchemeSeenMark", b =>
+                {
+                    b.HasOne("MathComps.Domain.EfCoreEntities.User", "Grader")
+                        .WithMany()
+                        .HasForeignKey("GraderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_scheme_seen_marks_users_grader_id");
+
+                    b.HasOne("MathComps.Domain.EfCoreEntities.Problem", "Problem")
+                        .WithMany()
+                        .HasForeignKey("ProblemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_scheme_seen_marks_problems_problem_id");
+
+                    b.Navigation("Grader");
+
+                    b.Navigation("Problem");
                 });
 
             modelBuilder.Entity("MathComps.Domain.EfCoreEntities.HandoutComment", b =>

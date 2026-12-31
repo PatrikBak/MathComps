@@ -75,6 +75,7 @@
       "unreadMark": "Nepřečtené"
     },
     "grades": {
+      "authReason": "hodnocení řešení",
       "conversationPlaceholder": "Napiš studentovi...",
       "finalizeFailed": "Hodnocení se nepodařilo finalizovat",
       "panel": {

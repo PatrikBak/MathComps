@@ -10,12 +10,14 @@ import { studentConversationsQueryKey } from '../../../conversation/hooks/conver
 import type { StudentConversations } from '../../../conversation/model/student-conversations'
 import type { GradeSummary, GradingBoard } from '../../../grading-board/model/grading-types'
 import type { GradeClaim } from '../../model/grade-cell'
+import type { GradeProposal, SchemeChange } from '../../model/grade-proposal-types'
 import { type Grade, type GradeStanding, type PairIds, UNGRADED } from '../../model/grade-types'
 import {
   gradingBoardQueryKey,
   readCachedGrade,
   writeCachedClaim,
   writeCachedGrade,
+  writeCachedSchemeSeen,
 } from '../grade-cache'
 
 /** The grade written in every case. */
@@ -132,6 +134,122 @@ function cacheConversations(queryClient: QueryClient, userId: string): void {
 
   // Kept under the problem carrying everything that names it
   queryClient.setQueryData(studentConversationsQueryKey(userId, NAMED_PROBLEM), conversations)
+}
+
+/** The change of a scheme seen in every case. */
+const CHANGE: SchemeChange = {
+  schemeSince: '2026-09-01T10:00:00Z',
+  newerSchemeSince: '2026-09-03T10:00:00Z',
+}
+
+/** A change to the same later scheme from an older one. */
+const OLDER_SCHEME_CHANGE: SchemeChange = { ...CHANGE, schemeSince: '2026-08-30T10:00:00Z' }
+
+/** A change from the same scheme to a later one still. */
+const LATER_SCHEME_CHANGE: SchemeChange = { ...CHANGE, newerSchemeSince: '2026-09-04T10:00:00Z' }
+
+/**
+ * Builds a suggestion whose scheme changed since, the change not yet seen.
+ *
+ * @param change - The change it shows.
+ *
+ * @returns The suggestion.
+ */
+function proposalOf(change: SchemeChange): GradeProposal {
+  // Nothing suggested beyond the two schemes
+  return {
+    scheme: { text: 'a', since: change.schemeSince },
+    newerScheme: { text: 'b', since: change.newerSchemeSince, isNew: true },
+    mark: 0,
+    help: 0,
+    summary: '',
+    theirWork: [],
+    examinerHelp: [],
+    missing: [],
+    needsDecision: null,
+    feedbackIdeas: null,
+    remarks: [],
+  }
+}
+
+/**
+ * Parks one student's conversations about a problem in the cache, with a suggestion beside them.
+ *
+ * @param queryClient - The cache to park them in.
+ * @param userId - The student.
+ * @param problemId - The problem.
+ * @param change - The change the suggestion shows.
+ */
+function cacheProposal(
+  queryClient: QueryClient,
+  userId: string,
+  problemId: string,
+  change: SchemeChange
+): void {
+  // Graded, with the suggestion
+  const conversations: StudentConversations = {
+    conversations: [],
+    grading: {
+      countingConversationIds: [],
+      endedAt: '2026-09-02T12:00:00Z',
+      notesCloseAt: '2026-09-02T12:30:00Z',
+      standing: UNGRADED,
+      selfAssessment: null,
+      proposal: proposalOf(change),
+    },
+  }
+
+  // Kept under the student and the problem
+  queryClient.setQueryData(
+    studentConversationsQueryKey(userId, { kind: 'problem', problemId }),
+    conversations
+  )
+}
+
+/**
+ * Reads whether the change beside one student's cached suggestion is still new.
+ *
+ * @param queryClient - The cache.
+ * @param userId - The student.
+ * @param problemId - The problem.
+ *
+ * @returns Whether it is new; undefined while no such suggestion is cached.
+ */
+function isNewFor(
+  queryClient: QueryClient,
+  userId: string,
+  problemId: string
+): boolean | undefined {
+  // The student's conversations about the problem
+  const cached = queryClient.getQueryData<StudentConversations>(
+    studentConversationsQueryKey(userId, { kind: 'problem', problemId })
+  )
+
+  // The newness of the change beside them
+  return cached?.grading?.proposal?.newerScheme?.isNew
+}
+
+/**
+ * Says whether a student's conversations about a problem are due to be read again.
+ *
+ * @param queryClient - The cache.
+ * @param userId - The student.
+ * @param problemId - The problem.
+ *
+ * @returns Whether the next look reads them again; undefined while nothing caches them.
+ */
+function isDueForRead(
+  queryClient: QueryClient,
+  userId: string,
+  problemId: string
+): boolean | undefined {
+  // The entry's standing in the cache
+  const state = queryClient.getQueryState(
+    studentConversationsQueryKey(userId, { kind: 'problem', problemId })
+  )
+
+  // Whether it was marked to be read again
+  return state?.isInvalidated
 }
 
 /**
@@ -288,5 +406,47 @@ describe('readCachedGrade', () => {
 
     // Bruno's, which the board holds as none
     expect(readCachedGrade(queryClient, { userId: 'bruno', problemId: 'p1' })).toEqual(UNGRADED)
+  })
+})
+
+describe('writeCachedSchemeSeen', () => {
+  it('reaches every student showing that change of that problem, and no other change', () => {
+    // Two students on one change, two sharing only one of its schemes, and one on another problem
+    const queryClient = new QueryClient()
+    cacheProposal(queryClient, 'ada', 'p1', CHANGE)
+    cacheProposal(queryClient, 'bruno', 'p1', CHANGE)
+    cacheProposal(queryClient, 'cyril', 'p1', OLDER_SCHEME_CHANGE)
+    cacheProposal(queryClient, 'dana', 'p1', LATER_SCHEME_CHANGE)
+    cacheProposal(queryClient, 'ada', 'p2', CHANGE)
+
+    // The change seen on the first problem
+    writeCachedSchemeSeen(queryClient, 'p1', CHANGE)
+
+    // No longer new to either student showing it
+    expect(isNewFor(queryClient, 'ada', 'p1')).toBe(false)
+    expect(isNewFor(queryClient, 'bruno', 'p1')).toBe(false)
+
+    // Still new where either scheme differs, and on the other problem
+    expect(isNewFor(queryClient, 'cyril', 'p1')).toBe(true)
+    expect(isNewFor(queryClient, 'dana', 'p1')).toBe(true)
+    expect(isNewFor(queryClient, 'ada', 'p2')).toBe(true)
+  })
+
+  it('leaves every student on that problem to be read again, and nobody on another', () => {
+    // One student showing the change, one showing another, and one on another problem
+    const queryClient = new QueryClient()
+    cacheProposal(queryClient, 'ada', 'p1', CHANGE)
+    cacheProposal(queryClient, 'cyril', 'p1', OLDER_SCHEME_CHANGE)
+    cacheProposal(queryClient, 'ada', 'p2', CHANGE)
+
+    // The change seen on the first problem
+    writeCachedSchemeSeen(queryClient, 'p1', CHANGE)
+
+    // Due for a read, rewritten or not
+    expect(isDueForRead(queryClient, 'ada', 'p1')).toBe(true)
+    expect(isDueForRead(queryClient, 'cyril', 'p1')).toBe(true)
+
+    // Untouched on the other problem
+    expect(isDueForRead(queryClient, 'ada', 'p2')).toBe(false)
   })
 })

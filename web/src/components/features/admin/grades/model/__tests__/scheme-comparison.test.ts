@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { markRewordedLines } from '@/components/shared/components/rich-math-editor/utils/word-diff'
 
-import { changedLinesWithPartOpenings, compareSchemes, schemeChangeId } from '../scheme-comparison'
+import { changedLinesWithPartOpenings, compareSchemes, newSchemeChange } from '../scheme-comparison'
 
 /** The scheme a suggestion was made by. */
 const SCHEME = {
@@ -22,7 +22,7 @@ function shownChangesOf(text: string, used: string = SCHEME.text): string[] {
   // The scheme against the later one
   const comparison = compareSchemes(
     { text: used, since: SCHEME.since },
-    { text, since: '2026-12-02T10:00:00Z' }
+    { text, since: '2026-12-02T10:00:00Z', isNew: true }
   )
 
   // Nothing to show of an unchanged one
@@ -38,6 +38,7 @@ describe('compareSchemes', () => {
     const comparison = compareSchemes(SCHEME, {
       text: SCHEME.text.replace('\n\n', '\n'),
       since: '2026-12-02T10:00:00Z',
+      isNew: true,
     })
 
     // The suggestion's own scheme stands
@@ -114,20 +115,15 @@ describe('changedLinesWithPartOpenings', () => {
   })
 })
 
-describe('schemeChangeId', () => {
-  it('tells apart the same later scheme reached from two suggestions', () => {
-    // One later scheme
-    const newerScheme = { text: 'c', since: '2026-12-02T10:00:00Z' }
+describe('newSchemeChange', () => {
+  it('names a change by both its schemes', () => {
+    // A later scheme the grader has not opened
+    const newerScheme = { text: 'c', since: '2026-12-02T10:00:00Z', isNew: true }
 
-    // The change seen from the scheme
-    const fromScheme = schemeChangeId(compareSchemes(SCHEME, newerScheme))
+    // The change still to open
+    const change = newSchemeChange(compareSchemes(SCHEME, newerScheme))
 
-    // The change seen from an older one
-    const fromOlder = schemeChangeId(
-      compareSchemes({ text: 'a', since: '2026-11-30T10:00:00Z' }, newerScheme)
-    )
-
-    // Two changes, not one
-    expect(fromOlder).not.toBe(fromScheme)
+    // Both its schemes, by when each took its text
+    expect(change).toEqual({ schemeSince: SCHEME.since, newerSchemeSince: newerScheme.since })
   })
 })

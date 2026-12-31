@@ -17,10 +17,15 @@ internal static class GradeProposals
     /// <param name="dbContext">The operation's database context.</param>
     /// <param name="entryId">The entry.</param>
     /// <param name="problemId">The problem.</param>
+    /// <param name="graderId">The grader reading it, to whom a change of the scheme may be new.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The proposal, or null when there is none.</returns>
     public static async Task<GradeProposalDto?> ReadAsync(
-        MathCompsDbContext dbContext, Guid entryId, Guid problemId, CancellationToken cancellationToken)
+        MathCompsDbContext dbContext,
+        Guid entryId,
+        Guid problemId,
+        Guid graderId,
+        CancellationToken cancellationToken)
     {
         // The newest proposal for the entry on the problem, with when its run finished, its points and its remarks,
         // the messages in the order the student's conversations hold them.
@@ -121,11 +126,23 @@ internal static class GradeProposals
         // A text that was left and came back stands since its return, so where both say the same, date it from there.
         var scheme = madeBy.Text == current.Text ? current : madeBy;
 
+        // Newer only where it says something else, and new to the grader until they have opened the change.
+        var newerScheme = scheme == current
+            ? null
+            : new NewerGradeSchemeDto(
+                current.Text,
+                current.Since,
+                IsNew: !await dbContext.GradeSchemeSeenMarks.AnyAsync(
+                    mark => mark.GraderId == graderId
+                        && mark.ProblemId == problemId
+                        && mark.SchemeSince == scheme.Since
+                        && mark.NewerSchemeSince == current.Since,
+                    cancellationToken));
+
         // The proposal, with the mark its points add up to.
         return new GradeProposalDto(
             scheme,
-            // Newer only where it says something else
-            scheme == current ? null : current,
+            newerScheme,
             theirWork.Sum(point => point.Points) + help,
             help,
             proposal.Summary,

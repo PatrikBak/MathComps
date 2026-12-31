@@ -42,13 +42,31 @@ export type GradeScheme = {
 }
 
 /**
+ * The scheme a problem stands under now, where it reads otherwise than the one a suggestion was made by.
+ */
+export type NewerGradeScheme = GradeScheme & {
+  /** Whether the grader has yet to open this change. */
+  isNew: boolean
+}
+
+/**
+ * One change of a problem's marking scheme, named by when each of its two schemes took its text.
+ */
+export type SchemeChange = {
+  /** When the scheme a suggestion was made by took its text, as an ISO timestamp. */
+  schemeSince: string
+  /** When the problem's later scheme took its text, as an ISO timestamp. */
+  newerSchemeSince: string
+}
+
+/**
  * What the AI suggests for one student's grade on one problem. The grade itself is a grader's to give.
  */
 export type GradeProposal = {
   /** The scheme the suggestion was made by. */
   scheme: GradeScheme
   /** The scheme the problem stands under now, where its text differs from the suggestion's; null otherwise. */
-  newerScheme: GradeScheme | null
+  newerScheme: NewerGradeScheme | null
   /** The mark suggested, the sum of every point. */
   mark: number
   /** The part of the suggested mark that came from Mathilda. */

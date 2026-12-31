@@ -10,6 +10,7 @@ import { assertNever } from '@/components/shared/utils/assert-never'
 import { GradeConversation } from '../../grades/components/GradeConversation'
 import { GradePanel } from '../../grades/components/GradePanel'
 import { GradeProposalPanel } from '../../grades/components/GradeProposalPanel'
+import { useMarkSchemeSeen } from '../../grades/hooks/use-mark-scheme-seen'
 import { useUpdateGrade } from '../../grades/hooks/use-update-grade'
 import { type PairIds, pairKey } from '../../grades/model/grade-types'
 import { useReviewQueueAndNoteFeedSync } from '../hooks/use-review-queue-and-note-feed-sync'
@@ -77,6 +78,9 @@ export function AdminConversationDialog({
   // Changing grades
   const { changeGrade } = useUpdateGrade()
 
+  // Counting a change of a marking scheme as seen
+  const { markSchemeSeen } = useMarkSchemeSeen()
+
   // What the AI suggests for the grade; null where it suggests nothing
   const proposal = grading?.proposal ?? null
 
@@ -106,6 +110,7 @@ export function AdminConversationDialog({
                     key={pairKey(pair.userId, pair.problemId)}
                     proposal={proposal}
                     renderTurnLink={renderTurnLink}
+                    onNewSchemeSeen={(change) => markSchemeSeen(pair.problemId, change)}
                   />
                 ),
           // Tied to the student and problem, so moving to another starts a fresh reply to the student

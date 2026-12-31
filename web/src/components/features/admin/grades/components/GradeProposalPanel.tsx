@@ -7,7 +7,12 @@ import { LabelledSection } from '@/components/shared/components/LabelledSection'
 import { ScrollRegion } from '@/components/shared/components/ScrollRegion'
 import { MATHILDA_NAME } from '@/constants/mathilda'
 
-import type { EarnedProposalItem, GradeProposal, ProposalItem } from '../model/grade-proposal-types'
+import type {
+  EarnedProposalItem,
+  GradeProposal,
+  ProposalItem,
+  SchemeChange,
+} from '../model/grade-proposal-types'
 import { EnglishText } from './EnglishText'
 import { GradeSchemeButton } from './GradeSchemeButton'
 
@@ -19,6 +24,8 @@ type GradeProposalPanelProps = {
   proposal: GradeProposal
   /** Draws the link which jumps to a turn the suggestion rests on. */
   renderTurnLink: RenderTurnLink
+  /** Takes a change of the marking scheme still new to the grader, as they open it. */
+  onNewSchemeSeen: (change: SchemeChange) => void
 }
 
 /**
@@ -26,7 +33,11 @@ type GradeProposalPanelProps = {
  * grader has to decide, what the solution earns and misses, ideas for what to tell the student and where Mathilda
  * could have done better. It is there to be read: a grader gives the mark and writes to the student themself.
  */
-export function GradeProposalPanel({ proposal, renderTurnLink }: GradeProposalPanelProps) {
+export function GradeProposalPanel({
+  proposal,
+  renderTurnLink,
+  onNewSchemeSeen,
+}: GradeProposalPanelProps) {
   // AI suggestion copy
   const t = useTranslations('admin.grades.proposal')
 
@@ -46,7 +57,11 @@ export function GradeProposalPanel({ proposal, renderTurnLink }: GradeProposalPa
           {t('suggests', { mark: proposal.mark, help: proposal.help })}
         </p>
 
-        <GradeSchemeButton scheme={proposal.scheme} newerScheme={proposal.newerScheme} />
+        <GradeSchemeButton
+          scheme={proposal.scheme}
+          newerScheme={proposal.newerScheme}
+          onNewSchemeSeen={onNewSchemeSeen}
+        />
       </div>
 
       {/* What the grader has to decide */}
