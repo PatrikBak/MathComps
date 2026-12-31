@@ -84,7 +84,8 @@ export function TranscriptPane({
   const isAddressChecked = conversation.examinerConfig.notes?.genderedAddress !== undefined
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    // Allowed to shrink below its widest line, so a long one can't push the side panels out of the dialog
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Whatever stands above the problem */}
       {aboveStatement}
 

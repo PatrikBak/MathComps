@@ -320,6 +320,25 @@ test.describe('the grading board', () => {
     await expect(dialog.getByRole('button', { name: NEXT, exact: true })).toBeDisabled()
   })
 
+  test('wraps a message holding no space, and keeps the grade on screen beside it', async ({
+    page,
+  }) => {
+    // A backend where Ada's first answer is one long run with no space
+    await installGradingBackend(page, GROUP_SLUG, { unbrokenConversationId: 'ada-p1-1' })
+
+    // Ada's first grade, opened
+    const dialog = await openGrade(page, 'Ada', 1)
+
+    // The grade's marks still on screen
+    await expect(dialog.getByRole('group', { name: gradeCopy.panel.mark })).toBeInViewport()
+
+    // Ada's long answer
+    const message = dialog.locator(TURN_ID_ATTRIBUTE.selectorFor('ada-p1-1-answer'))
+
+    // Which wraps inside its own box
+    expect(await message.evaluate((turn) => turn.scrollWidth - turn.clientWidth)).toBe(0)
+  })
+
   test('marks a conversation read by opening it', async ({ page }) => {
     // A backend serving the test group's board
     const backend = await installGradingBackend(page, GROUP_SLUG)

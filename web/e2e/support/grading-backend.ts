@@ -28,7 +28,7 @@ import type { ConversationDetail } from '@/components/features/conversation-revi
 import { createAnswerGate } from './answer-gate'
 import { BACKEND_ORIGIN, refuse } from './backend-routes'
 import { type ConversationBackend, installConversationBackend } from './conversation-backend'
-import { partlyReadConversationOf } from './conversation-review'
+import { partlyReadConversationOf, unbrokenConversationOf } from './conversation-review'
 import {
   BOARD,
   conversationsOf,
@@ -106,6 +106,8 @@ type GradingBackendOptions = {
   longConversationId?: string
   /** The scheme Ada's first problem stands under since the AI's suggestion on it. Absent while there is none. */
   newerScheme?: GradeScheme
+  /** A conversation whose student's first answer is one long run with no space, by its id. Absent while none is. */
+  unbrokenConversationId?: string
 }
 
 /**
@@ -316,12 +318,17 @@ export async function installGradingBackend(
   // Every conversation the board's students held, by the pair it belongs to
   const conversationsByPair = conversationsOf(board)
 
-  // Every conversation, in one list, the one asked for made long
+  // Every conversation, in one list, the ones asked for made long or given an answer with no space
   const conversations = [...conversationsByPair.values()]
     .flat()
     .map((conversation) =>
       conversation.id === options.longConversationId
         ? partlyReadConversationOf(conversation)
+        : conversation
+    )
+    .map((conversation) =>
+      conversation.id === options.unbrokenConversationId
+        ? unbrokenConversationOf(conversation)
         : conversation
     )
 
