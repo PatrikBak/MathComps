@@ -93,18 +93,9 @@ The bisectors meet at $I$, see the picture.
 
 Loading takes those lines out of the turn's text and hands the examiner the drawings beside it, in the order the lines are written. What the brackets hold is never read. A missing file or one that isn't a JPEG stops the load with the file's name. Writing the next reply back into `transcript.md` keeps the lines.
 
-The flaw planted in the candidate's solution lives only in the generator's brief while it plays the candidate, so the examiner has to find it from the reasoning.
+No fixture file names the flaw planted in the candidate's solution, so the examiner has to find it from the reasoning.
 
 Working fixtures live under `data/defense-fixtures/` (gitignored). The committed one is [`Fixtures/example/`](../../tests/MathComps.Cli.Examiner.Tests/Fixtures/example) in the test project. It holds an opening `## Candidate` turn and nothing else, so it anchors the format rather than showing a conversation worth judging.
-
-### Skills
-
-Two Claude Code skills wrap the CLI:
-
-- **`generate-conversation`**: writes a new fixture and drives a whole conversation, playing the candidate against this CLI turn by turn
-- **`judge`**: reads a finished transcript and grades the examiner, one blind reviewer per dimension, then proposes prompt fixes
-
-Generate, judge, edit the files under `Prompts/`, generate again. Every pass is a fresh conversation: the candidate's turns depend on the examiner's, so nothing replays from a frozen script.
 
 ## Setup
 
