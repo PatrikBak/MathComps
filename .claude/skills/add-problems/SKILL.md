@@ -92,6 +92,10 @@ Season year is the academic start, not the event year: a March-2026 event ⇒ `y
 
 Each `pN.<lang>.md`: statement (markdown + inline `$…$` / display `$$…$$` TeX), an optional lone `<!-- solution -->` line, then the solution, then optionally one lone `<!-- hint -->` line before each hint, weakest nudge first. Each rung is one concrete step, never a second solution. No frontmatter — metadata lives in `pN.yaml`. Reference images with a **bare** ref — `![alt](images/file.png)` — the only legal query param is `?inline=true` (inline display); `width`/`height`/`scale` on a ref are a preflight error (see "Sizing figures" below). A figure with a caption is written `:::figure[Obr. 1: …]`, then the image on its own line, then a closing `:::` line; panels the source sets side by side go on consecutive lines inside it, and the site draws them in a row. A caption written as a paragraph of its own, under an image or a table, is a preflight error (`loose-figure-caption`). Every `$…$` must render in KaTeX; an odd number of unescaped `$` is an error.
 
+**Include the solutions by default.** When the source carries them, transcribe each problem's solution under `<!-- solution -->` in every language the draft carries, remarks and alternative solutions included. A draft goes statement-only only when the source has no solutions or the user says so.
+
+**A table the source centers goes in as a display-math array** (`$$\begin{array}{ccc}…\hline…\end{array}$$`), since the site draws markdown tables left-aligned. Prose inside a cell takes `\text{…}`.
+
 **Grading note:** a lone `<!-- grading -->` line opens what the examiner marks by (what needs a reason, what needs none), never shown to students. One per problem, in any one language file; an empty section clears the stored note on re-import, a body without one leaves it.
 
 **Statement shape:** the closing question/task is the last sentence of the final text paragraph — not a paragraph of its own. Split it off only when it must follow a block (bullet list, figure, or display math), where there's no sentence to attach it to.
@@ -121,7 +125,7 @@ Mechanical parity only proves the math and structure survived; a prose-level mea
 
 ## Step 5 — Tag the draft
 
-A `pN.yaml` may carry a `tags:` list. Write it by hand, and only with tags you are sure of; leave it out otherwise. Keep **exactly one Area tag**.
+Tag every problem you add, by hand, in its `pN.yaml` `tags:` list, until the new tagging mechanism is in place. Pick only tags you are sure of, and keep **exactly one Area tag**.
 
 The vocabulary is the database's `tags` table, and each tag's English description in `tag_texts` decides the edge cases. The dry run refuses a slug no row in `tags` holds. To read the local vocabulary:
 
