@@ -219,6 +219,7 @@ function LibraryContent({ cardViewChoice }: LibraryContentProps) {
         computeItemKey={(_index, problemSlug) => problemSlug}
         className={cn('h-full', heldResultsClass(isShowingPreviousSearch))}
         scrollerRef={listScroll.attachScroller}
+        onScroll={listScroll.handleScroll}
         style={listScroll.maskStyle}
         increaseViewportBy={VIRTUOSO_INCREASE_VIEWPORT_BY}
         endReached={listScroll.handleEndReached}
