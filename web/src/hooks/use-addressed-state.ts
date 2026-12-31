@@ -1,10 +1,10 @@
 'use client'
 
-import { useWindowEvent } from '@mantine/hooks'
 import { type Dispatch, type SetStateAction, useCallback, useState } from 'react'
 
 import type { AddressedValue } from '@/components/shared/utils/url-utils'
 import { useAddressSync } from '@/hooks/use-address-sync'
+import { useHistoryStep } from '@/hooks/use-history-step'
 import { useInitialUrlState } from '@/hooks/use-initial-url-state'
 import { useLinkArrival } from '@/hooks/use-link-arrival'
 
@@ -39,8 +39,8 @@ export type UseAddressedStateOptions<TValue> = {
  * address. A carried value that differs from the value held on the first render is taken as already on the address,
  * until the carried value changes.
  *
- * Hold it above any Activity that can hide. A hidden one stops listening for history, so a step taken while it is
- * hidden goes unfollowed.
+ * Hold it above any Activity the page itself can hide. A hidden one stops listening for history, so a step taken while
+ * it is hidden goes unfollowed.
  *
  * @template TValue - The value.
  *
@@ -81,7 +81,7 @@ export function useAddressedState<TValue>({
   }, [address, followHistory])
 
   // The value held following every step back or forward through history
-  useWindowEvent('popstate', followAddress)
+  useHistoryStep(followAddress)
 
   // The value held, and its setter
   return [held, setHeld]

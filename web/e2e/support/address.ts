@@ -94,3 +94,18 @@ export async function comeBackByLink(page: Page, address: string): Promise<void>
   // And back to it
   await followLink(page, address)
 }
+
+/**
+ * Takes two steps back through history from where {@link comeBackByLink} brought the reader, through
+ * {@link ELSEWHERE_PATH} and onto the visit they left for it.
+ *
+ * @param page - The page.
+ */
+export async function stepBackToVisitBefore(page: Page): Promise<void> {
+  // Off the page
+  await page.goBack()
+  await expect(page).toHaveURL(ELSEWHERE_PATH)
+
+  // And onto the visit before
+  await page.goBack()
+}

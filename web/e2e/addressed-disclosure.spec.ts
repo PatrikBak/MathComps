@@ -7,7 +7,7 @@ import {
   HARNESS_ROUTE,
 } from '@/app/[locale]/dev/addressed-disclosure/addressed-disclosure-harness'
 
-import { comeBackByLink, locationParam } from './support/address'
+import { comeBackByLink, locationParam, stepBackToVisitBefore } from './support/address'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** The dev page showing sets of addressed things with nothing around them, in English. */
@@ -225,5 +225,29 @@ test.describe('an open thing the address names', () => {
 
     // Beside the number
     expect(await locationParam(page, NUMBERS.param)).toBe('2')
+  })
+
+  test('opens what the address names after a step back from another page', async ({ page }) => {
+    // The page, a letter open on it and named in the address
+    await openLetterA(page)
+
+    // A link naming another letter brings the reader back from elsewhere
+    await comeBackByLink(page, pathNaming(LETTERS, 'b'))
+
+    // The other letter, open
+    await expect(statusOf(page, LETTERS)).toHaveText(HARNESS_COPY.opened('b'), {
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // Steps back, onto the address naming the first letter
+    await stepBackToVisitBefore(page)
+
+    // The first letter open again
+    await expect(statusOf(page, LETTERS)).toHaveText(HARNESS_COPY.opened('a'), {
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // And still the one the address names
+    expect(await locationParam(page, LETTERS.param)).toBe('a')
   })
 })
