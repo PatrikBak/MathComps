@@ -58,7 +58,7 @@ export type AuthScreenWithValidation = Exclude<AuthScreen, 'hub'>
  * Props for the {@link AuthForm} component.
  */
 type AuthFormProps = {
-  /** The locale-prefixed path the reader lands on once signed in */
+  /** The path the reader lands on once signed in */
   returnUrl: string
 }
 

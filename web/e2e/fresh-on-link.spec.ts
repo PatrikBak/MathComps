@@ -1,8 +1,11 @@
 import type { Page } from '@playwright/test'
 
 import { HARNESS_COPY, HARNESS_ROUTE } from '@/app/[locale]/dev/fresh-on-link/fresh-on-link-harness'
+import { RETURN_URL_PARAM } from '@/constants/auth-constants'
+import { ROUTES } from '@/i18n/i18n'
 
 import { comeBackByLink, ELSEWHERE_PATH, followLink } from './support/address'
+import { signInTestUser } from './support/session'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** The dev page holding a counter that starts over with a link, in English. */
@@ -10,6 +13,9 @@ const HARNESS_PATH = `/en${HARNESS_ROUTE}`
 
 /** A link to the page naming something in its query. */
 const NAMING_LINK = `${HARNESS_PATH}?probe=1`
+
+/** The sign-in page, which sends a reader who signs in there back to {@link NAMING_LINK}, a fragment at its end. */
+const SIGN_IN_ADDRESS = `/en${ROUTES.LOGIN}?${new URLSearchParams({ [RETURN_URL_PARAM]: `${NAMING_LINK}#kept` })}`
 
 /**
  * Waits until the page says how many presses there have been.
@@ -79,5 +85,28 @@ test.describe('a page that a link starts over', () => {
 
     // To what they left once more
     await expectPresses(page, 1)
+  })
+
+  test('comes back as it was left from signing in, and starts over with a link after that', async ({
+    page,
+  }) => {
+    // The page, opened on a link naming something
+    await page.goto(NAMING_LINK)
+
+    // The reader leaves something behind on it
+    await pressOnce(page)
+
+    // They sign in, and are sent back
+    await followLink(page, SIGN_IN_ADDRESS)
+    await signInTestUser(page)
+
+    // To what they left
+    await expectPresses(page, 1)
+
+    // The same address again, by a link this time
+    await comeBackByLink(page, NAMING_LINK)
+
+    // To a page that has started over
+    await expectPresses(page, 0)
   })
 })

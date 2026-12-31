@@ -9,6 +9,7 @@ import { LoadingSpinner } from '@/components/shared/components/LoadingSpinner'
 import { RETURN_URL_PARAM } from '@/constants/auth-constants'
 import { type Locale, ROUTES } from '@/i18n/i18n'
 import { getPathname } from '@/i18n/navigation'
+import { useWayBackStore } from '@/stores/way-back-store'
 
 import AuthForm from './AuthForm'
 
@@ -29,19 +30,25 @@ export default function AuthFormGate() {
   const searchParams = useSearchParams()
   // Clerk hook to get current user data
   const { user, isLoaded: isUserLoaded } = useUser()
+  // A function which notes where the site is sending the reader back to
+  const beginWayBack = useWayBackStore((state) => state.begin)
 
-  // The page to land on once signed in: the address's return URL, already locale-prefixed, or the
-  // profile page, which needs the locale added
+  // The page to land on once signed in: the address's return URL as it stands, or the profile page,
+  // which needs the locale added
   const returnUrl =
     searchParams.get(RETURN_URL_PARAM) || getPathname({ href: ROUTES.PROFILE, locale })
 
   // Redirect logged-in users to the return URL
   useEffect(() => {
+    // Only once the reader is known to be signed in
     if (isUserLoaded && user) {
-      // A locale-prefixed path, so the plain router takes it as it is
+      // Noted as a way back, so the page they signed in from is still as they left it
+      beginWayBack(returnUrl)
+
+      // Through the plain router, since the return URL may name its locale already
       router.push(returnUrl)
     }
-  }, [isUserLoaded, user, router, returnUrl])
+  }, [isUserLoaded, user, router, returnUrl, beginWayBack])
 
   // A signed-in user waits on a spinner while being sent on
   if (user) {
