@@ -4,9 +4,11 @@ import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { useMemo } from 'react'
 import { type Components, Virtuoso } from 'react-virtuoso'
 
+import { FreshOnLink } from '@/components/shared/components/FreshOnLink'
 import { assertNever } from '@/components/shared/utils/assert-never'
 import { cn } from '@/components/shared/utils/css-utils'
 import { SHOW_TECHNIQUE_TAGS_STORAGE_KEY } from '@/constants/local-storage-constants'
+import type { UseAddressedChoiceResult } from '@/hooks/use-addressed-choice'
 import { useAddressedChoice } from '@/hooks/use-addressed-choice'
 import { useAddressedDisclosure } from '@/hooks/use-addressed-disclosure'
 
@@ -15,6 +17,7 @@ import { usePendingProblemLike } from '../hooks/use-pending-problem-like'
 import { usePendingProblemMark } from '../hooks/use-pending-problem-mark'
 import { useProblemListScroll } from '../hooks/use-problem-list-scroll'
 import { useProblemSearch } from '../hooks/use-problem-search'
+import type { ProblemCardView } from '../types/problem-card-types'
 import { PROBLEM_CARD_VIEW_CHOICE, URL_PARAMS } from '../utils/search-url-serialization'
 import { ActiveFilterBar } from './ActiveFilterBar'
 import { ConnectionStatePanel } from './ConnectionStatePanel'
@@ -56,10 +59,18 @@ const LIST_COMPONENTS: Components<string, PaginationFooterState> = {
 }
 
 /**
- * The problem library: the filters, the bar over the list saying what they narrow to, and the problems as an
+ * Props for the {@link LibraryContent} component.
+ */
+type LibraryContentProps = {
+  /** How the cards are drawn, and the way to draw them another way. */
+  cardViewChoice: UseAddressedChoiceResult<ProblemCardView>
+}
+
+/**
+ * Everything the library shows: the filters, the bar over the list saying what they narrow to, and the problems as an
  * endless list of cards.
  */
-export default function ProblemsLibrary() {
+function LibraryContent({ cardViewChoice }: LibraryContentProps) {
   // The search the library shows, and the ways to change it and to recover it
   const {
     state: {
@@ -90,8 +101,8 @@ export default function ProblemsLibrary() {
     defaultValue: false,
   })
 
-  // How the reader wants the cards drawn, carried in the URL so a reload or a copied address keeps it
-  const { option: cardView, choose: setCardView } = useAddressedChoice(PROBLEM_CARD_VIEW_CHOICE)
+  // How the reader wants the cards drawn
+  const { option: cardView, choose: setCardView } = cardViewChoice
 
   // The problem whose solution is open, and the ways to open and close it, carried in the URL so a copied address
   // opens it again
@@ -302,5 +313,20 @@ export default function ProblemsLibrary() {
         />
       )}
     </LibraryFrame>
+  )
+}
+
+/**
+ * The problem library. A link with filters shows it as a first visit would, with no solution or dialog left open from
+ * the last one, while the cards stay drawn the way the reader picked.
+ */
+export default function ProblemsLibrary() {
+  // How the reader wants the cards drawn, carried in the URL so a reload or a copied address keeps it
+  const cardViewChoice = useAddressedChoice(PROBLEM_CARD_VIEW_CHOICE)
+
+  return (
+    <FreshOnLink>
+      <LibraryContent cardViewChoice={cardViewChoice} />
+    </FreshOnLink>
   )
 }
