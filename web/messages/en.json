@@ -11,7 +11,7 @@
     },
     "next": {
       "registration": "Since April 2026, MathComps has also been a registered nonprofit association in the Czech Republic, MathComps z.s., IČO 249 37 924.",
-      "text1": "My long-term vision is more interactive tools. There's now Mathilda, an AI chatbot with two roles: she helps with solving the problems in the <handouts>handouts</handouts>, and she is the opponent in our own competitions, <competitions>Mathilding</competitions>. I'm personally a big AI enthusiast and can see for myself how it helps me learn new things. Alongside that, I'd of course like to keep updating the archive, keep writing and adding to the materials and the competition guide, and do whatever else useful comes to mind.",
+      "text1": "My long-term vision is more interactive tools. There's now Mathilda, an AI chatbot with two roles: she helps with solving the problems in the <handouts>handouts</handouts>, and she is the reviewer in our own competitions, <competitions>Mathilding</competitions>. I'm personally a big AI enthusiast and can see for myself how it helps me learn new things. Alongside that, I'd of course like to keep updating the archive, keep writing and adding to the materials and the competition guide, and do whatever else useful comes to mind.",
       "text2": "In an ideal world, I could see myself working on MathComps and related things like writing handouts full-time. This past year, that was ultimately made possible by a combination of a few income sources: the site itself was backed early on by <wincent>Wincent</wincent>, most of the site's handouts also grew out of <matika>Matika Česku</matika>'s math circles, and the newest addition is support from <gtf>Global Talent Fund</gtf>, which is sponsoring the upcoming competitions with AI feedback, starting 14 September 2026.",
       "text3": "If MathComps, or the thinking behind it, caught your interest and you'd like to help, financially or otherwise, or just want to talk, <link>get in touch</link>, every message makes my day ☺️",
       "title": "What's next"
@@ -780,7 +780,7 @@
     "rewindError": "The conversation couldn't be rewound.",
     "rewindMessage": "Everything after this point will be permanently deleted.",
     "rewindTitle": "Rewind to here?",
-    "roleOpponent": "AI opponent",
+    "roleOpponent": "AI reviewer",
     "roles": {
       "student": "You"
     },
@@ -1016,7 +1016,7 @@
         "title": "Archive"
       },
       "competitions": {
-        "description": "Our own competitions, where you defend your solution to our AI opponent Mathilda while your clock is still running.",
+        "description": "Our own competitions, where you defend your solution to our AI reviewer Mathilda while your clock is still running.",
         "title": "Mathilding"
       },
       "guide": {
@@ -1109,7 +1109,7 @@
       "title": "Competition"
     },
     "competitions": {
-      "description": "Our own competitions, where you defend your solution to our AI opponent Mathilda while your clock is still running. Three levels, special competitions now and then, plus a practice competition you can take any time.",
+      "description": "Our own competitions, where you defend your solution to our AI reviewer Mathilda while your clock is still running. Three levels, special competitions now and then, plus a practice competition you can take any time.",
       "title": "Mathilding"
     },
     "guide": {
