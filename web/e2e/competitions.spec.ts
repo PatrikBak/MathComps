@@ -1,3 +1,5 @@
+import { ROUTES } from '@/i18n/i18n'
+
 import { addressParams } from './support/address'
 import { BACKEND_ORIGIN } from './support/backend-routes'
 import { areaCopy, areaPath, authCopy, LIST_PATH, roundBlockOf } from './support/competitions'
@@ -7,6 +9,8 @@ import {
   PROBLEM_COUNT,
   problemIdOf,
 } from './support/hosted-backend'
+import { twoFramesLater } from './support/interaction'
+import { signInTestUser } from './support/session'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** A competition that closed a month ago, whose problems the list offers to anybody. */
@@ -82,6 +86,45 @@ test.describe('the competitions list', () => {
 
     // The way back keeps the fragment at its end
     expect(returnUrl.hash).toBe('#kept')
+  })
+
+  test('asks about the entry a reader pressed once they have signed in, and not again when they step back', async ({
+    page,
+  }) => {
+    // The competitions surface, for a reader with everything an entry needs but a session
+    await installHostedBackend(page, 'ready')
+
+    // Open the list
+    await page.goto(LIST_PATH)
+
+    // Press enter, once the list has drawn a way in
+    await page
+      .getByRole('button', { name: areaCopy.enter, exact: true })
+      .first()
+      .click({ timeout: SETTLE_TIMEOUT_MS })
+
+    // On to the sign-in page from the prompt
+    await page.getByRole('button', { name: authCopy.login }).click()
+    await expect(page).toHaveURL(new RegExp(ROUTES.LOGIN), { timeout: SETTLE_TIMEOUT_MS })
+
+    // Sign in there
+    await signInTestUser(page)
+
+    // The entry's own question, back on the list
+    const confirm = page.getByRole('button', { name: areaCopy.dialog.confirm })
+    await expect(confirm).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
+
+    // Closed unanswered
+    await page.keyboard.press('Escape')
+    await expect(confirm).toHaveCount(0)
+
+    // A step back, onto the sign-in page, which sends a signed-in reader on to the list once more
+    await page.goBack()
+    await expect(page).toHaveURL(LIST_PATH, { timeout: SETTLE_TIMEOUT_MS })
+    await twoFramesLater(page)
+
+    // Where nothing is asked
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('opens a closed competition it offers them to a reader with no account', async ({
