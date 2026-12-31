@@ -1,4 +1,5 @@
 import { RETURN_URL_PARAM } from '@/constants/auth-constants'
+import { ROUTES } from '@/i18n/i18n'
 
 import messages from '../messages/en.json'
 import { addressParams } from './support/address'
@@ -8,6 +9,9 @@ import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** The page the reader sets out to sign in from, and means to come back to. */
 const ABOUT_PATH = '/en/about'
+
+/** A page of somebody else's site, named without its protocol, so it opens with a slash as our own paths do. */
+const OUTSIDE_ADDRESS = '//example.com/x'
 
 /** An address typed into the sign-in form. */
 const TYPED_EMAIL = 'reader@example.com'
@@ -36,6 +40,21 @@ test.describe("the sign-in page's own sign-in link", () => {
 
     // Back on the about page
     await expect(page).toHaveURL(ABOUT_PATH, { timeout: SETTLE_TIMEOUT_MS })
+  })
+})
+
+test.describe('a link to the sign-in page naming a way back off the site', () => {
+  test('leads to the profile page once the reader is in', async ({ page }) => {
+    // The sign-in page, opened by the link
+    await page.goto(
+      `/en${ROUTES.LOGIN}?${new URLSearchParams({ [RETURN_URL_PARAM]: OUTSIDE_ADDRESS })}`
+    )
+
+    // Signing in there
+    await signInTestUser(page)
+
+    // On to the profile page
+    await expect(page).toHaveURL(`/en${ROUTES.PROFILE}`, { timeout: SETTLE_TIMEOUT_MS })
   })
 })
 

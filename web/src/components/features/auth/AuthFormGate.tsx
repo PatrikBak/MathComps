@@ -6,6 +6,7 @@ import { useLocale } from 'next-intl'
 import { useEffect } from 'react'
 
 import { LoadingSpinner } from '@/components/shared/components/LoadingSpinner'
+import { toSitePath } from '@/components/shared/utils/url-utils'
 import { RETURN_URL_PARAM } from '@/constants/auth-constants'
 import { type Locale, ROUTES } from '@/i18n/i18n'
 import { getPathname } from '@/i18n/navigation'
@@ -33,10 +34,13 @@ export default function AuthFormGate() {
   // A function which notes where the site is sending the reader back to
   const beginWayBack = useWayBackStore((state) => state.begin)
 
-  // The page to land on once signed in: the address's return URL as it stands, or the profile page,
+  // The return URL the address carries, which anybody can write into a link
+  const requestedUrl = searchParams.get(RETURN_URL_PARAM)
+
+  // The page to land on once signed in: the return URL while it stays on the site, or the profile page,
   // which needs the locale added
   const returnUrl =
-    searchParams.get(RETURN_URL_PARAM) || getPathname({ href: ROUTES.PROFILE, locale })
+    (requestedUrl && toSitePath(requestedUrl)) || getPathname({ href: ROUTES.PROFILE, locale })
 
   // Redirect logged-in users to the return URL
   useEffect(() => {

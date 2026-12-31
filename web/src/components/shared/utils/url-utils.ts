@@ -62,6 +62,30 @@ export function getCanonicalUrl(path: string = ''): string {
 }
 
 /**
+ * Reduces an address to a path on this site, with its query and fragment. {@link getCanonicalUrl} goes the other way.
+ *
+ * @param address - The address, with an origin or without one.
+ *
+ * @returns The path, or null when the address leads off the site or can't be read.
+ */
+export function toSitePath(address: string): string | null {
+  // The site's own address, which an address without an origin belongs to
+  const site = new URL(getSiteUrl())
+
+  // The address as a browser reads it, null when it can't be read
+  const url = URL.parse(address, site)
+
+  // An address that leads to another site, or can't be read
+  if (url?.origin !== site.origin) return null
+
+  // The address without its origin
+  const path = `${url.pathname}${url.search}${url.hash}`
+
+  // Only a path opening with a single slash stays on the site, since two slashes name another site
+  return /^\/(?!\/)/.test(path) ? path : null
+}
+
+/**
  * Reduces a URL to its bare display domain — the hostname without the `www.` prefix, scheme, or path.
  *
  * @param href - The absolute URL to reduce.
