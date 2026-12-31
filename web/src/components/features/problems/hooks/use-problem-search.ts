@@ -2,7 +2,6 @@
 
 import { useAuth } from '@clerk/nextjs'
 import { WifiOff } from 'lucide-react'
-import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   createElement,
@@ -117,9 +116,11 @@ type UseProblemSearchReturn = {
  * Drives the problem library: the filters the URL holds, the results or the single problem they
  * ask for, and the notices a failed fetch calls for.
  *
+ * @param searchParams - The query parameters the archive goes by, which is where the filters live.
+ *
  * @returns The state and handlers described by {@link UseProblemSearchReturn}.
  */
-export const useProblemSearch = (): UseProblemSearchReturn => {
+export const useProblemSearch = (searchParams: URLSearchParams): UseProblemSearchReturn => {
   // Translations for the problems section
   const tProblems = useTranslations('problems')
 
@@ -134,9 +135,6 @@ export const useProblemSearch = (): UseProblemSearchReturn => {
 
   // The router the URL is rewritten through
   const router = useRouter()
-
-  // The URL's query parameters, which is where the filters live
-  const searchParams = useSearchParams()
 
   // A function which marks the update handed to it as low priority
   const [, startTransition] = useTransition()

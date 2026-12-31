@@ -503,3 +503,41 @@ export async function recordStatusAnnouncements(page: Page): Promise<() => strin
   // Every text announced, in the order it was said
   return recordHandedBack(page, 'reportAnnouncement', watchForAnnouncements)
 }
+
+/**
+ * Records every place a scroll container is painted at, for as long as the page is open. Where it stands in the end
+ * can't tell one that held still from one that jumped and came back. Frames the container is hidden in count for
+ * nothing.
+ *
+ * @param scroller - The container.
+ *
+ * @returns Every place painted so far, in pixels from the container's top, oldest first, each run of equal ones once.
+ */
+export async function recordPaintedPlaces(scroller: Locator): Promise<() => Promise<number[]>> {
+  // The places, filled in by the page as it paints them
+  const places = await scroller.evaluateHandle((element) => {
+    // Every place so far
+    const painted: number[] = []
+
+    // A function which writes down where the container stands, frame after frame
+    const readPlace = () => {
+      // Where it stands, whole pixels being as fine as a jump gets
+      const place = Math.round(element.scrollTop)
+
+      // Written down while the container shows, once it stands somewhere new
+      if (element.checkVisibility() && painted.at(-1) !== place) painted.push(place)
+
+      // Read again on the next frame
+      requestAnimationFrame(readPlace)
+    }
+
+    // From this frame on
+    readPlace()
+
+    // The places, still being filled in
+    return painted
+  })
+
+  // Read out of the page on each ask
+  return () => places.jsonValue()
+}

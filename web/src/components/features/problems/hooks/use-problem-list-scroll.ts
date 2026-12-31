@@ -1,6 +1,8 @@
-import { type CSSProperties, type RefObject, useEffect, useRef } from 'react'
+import { useDidUpdate } from '@mantine/hooks'
+import { type CSSProperties, type RefObject, type UIEventHandler, useRef } from 'react'
 import type { ListRange, VirtuosoHandle } from 'react-virtuoso'
 
+import { useKeptScrollPlace } from '@/hooks/use-kept-scroll-place'
 import { useScrollFade } from '@/hooks/use-scroll-fade'
 
 import { PREFETCH_THRESHOLD } from '../constants/pagination-constants'
@@ -30,6 +32,8 @@ type UseProblemListScrollResult = {
   virtuosoRef: RefObject<VirtuosoHandle | null>
   /** Hands the list's scroller over, as the list reports it. */
   attachScroller: (scroller: HTMLElement | Window | null) => void
+  /** Notes where the list stands, so a reader coming back to the page finds it there. */
+  handleScroll: UIEventHandler<HTMLElement>
   /** The mask fading whichever edge of the list hides problems, or undefined while neither does. */
   maskStyle: CSSProperties | undefined
   /** Fetches the next page once the reader reaches the end of the list. */
@@ -40,11 +44,12 @@ type UseProblemListScrollResult = {
 
 /**
  * The list of problems' scrolling. The list starts from its top whenever the filters change, and again once the
- * search for them answers, since the answer held until then may have been scrolled. Its edges fade while they hide
- * problems, and nearing the end asks for the next page.
+ * search for them answers, since the answer held until then may have been scrolled. A reader coming back to the page
+ * finds the list where they left it. Its edges fade while they hide problems, and nearing the end asks for the next
+ * page.
  *
  * @param options - The filters and the search answering them, and the way to fetch more.
- * @returns The list's handle and scroller, its mask, and the handlers asking for more.
+ * @returns The list's handle, scroller and place, its mask, and the handlers asking for more.
  */
 export function useProblemListScroll({
   filters,
@@ -60,8 +65,12 @@ export function useProblemListScroll({
   // problems
   const { ref: attachScrollElement, maskStyle } = useScrollFade<HTMLElement>('y')
 
-  // New filters start the list from its top, and so does the answer replacing the one held while they were sent
-  useEffect(() => {
+  // The handler noting where the list stands
+  const handleScroll = useKeptScrollPlace()
+
+  // New filters start the list from its top, and so does the answer replacing the one held while they were sent. A
+  // reader coming back to the page changes neither, so this skips the run of its effects that Next makes then
+  useDidUpdate(() => {
     virtuosoRef.current?.scrollTo({ top: 0 })
   }, [filters, isShowingPreviousSearch])
 
@@ -81,6 +90,13 @@ export function useProblemListScroll({
     if (canLoadMore && problemCount - endIndex <= PREFETCH_THRESHOLD) loadMore()
   }
 
-  // The list's handle and scroller, its mask, and the handlers asking for more
-  return { virtuosoRef, attachScroller, maskStyle, handleEndReached, handleRangeChanged }
+  // The list's handle, scroller and place, its mask, and the handlers asking for more
+  return {
+    virtuosoRef,
+    attachScroller,
+    handleScroll,
+    maskStyle,
+    handleEndReached,
+    handleRangeChanged,
+  }
 }

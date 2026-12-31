@@ -114,26 +114,36 @@ export function searchAnswerWith(
   return answer
 }
 
+/** How many problems fill a page, as the archive itself serves them. */
+const PAGE_SIZE = searchFixture.filterResult.problems.pageSize
+
 /**
- * Builds a search answer holding a full page of problems, with as many again waiting behind it.
+ * Builds a search answer holding a full page of problems, there to fill the list rather than to be read. The fixture
+ * carries a single problem on its own, too few for a list to scroll.
  *
- * A list can only be scrolled to its end once it has enough rows to scroll, and it only asks for the
- * next page once the count says one exists. Both are what this is for, and neither is true of a single
- * problem, which is all the fixture carries on its own.
+ * @param totalCount - How many the narrowing matches in all, as {@link searchAnswerWith} takes it.
+ *
+ * @returns The answer, as the search endpoint puts it on the wire.
+ */
+export function searchAnswerWithFullPage(totalCount?: number): unknown {
+  // The problems filling the page, alike but for their slugs
+  const rows = Object.fromEntries(
+    Array.from({ length: PAGE_SIZE }, (_unused, index) => [`filler-problem-${index + 1}`, {}])
+  )
+
+  // The answer holding them
+  return searchAnswerWith(rows, totalCount)
+}
+
+/**
+ * Builds a search answer holding a full page of problems, with as many again waiting behind it, since a list only asks
+ * for the next page once the count says one exists.
  *
  * @returns The answer, as the search endpoint puts it on the wire.
  */
 export function searchAnswerWithMoreToCome(): unknown {
-  // A page as full as the archive itself serves them
-  const { pageSize } = searchFixture.filterResult.problems
-
-  // The problems filling it, there to fill the page rather than to be read
-  const rows = Object.fromEntries(
-    Array.from({ length: pageSize }, (_unused, index) => [`filler-problem-${index + 1}`, {}])
-  )
-
   // Twice the page, so the first one leaves another behind it
-  return searchAnswerWith(rows, pageSize * 2)
+  return searchAnswerWithFullPage(PAGE_SIZE * 2)
 }
 
 /**
