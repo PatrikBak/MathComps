@@ -43,8 +43,11 @@ export function HeroGeometryFigure({
       {/* Draw-in choreography, only emitted when animating */}
       {animated && (
         <style>{`
+          /* A drawn stroke drops its dash, which would leave a seam on a circle. The 99% stop holds
+             the dash until then, or it would go early in the draw */
           @keyframes heroFigDraw {
-            to { stroke-dashoffset: 0; }
+            99% { stroke-dasharray: 1 2; }
+            to { stroke-dashoffset: 0; stroke-dasharray: none; }
           }
           @keyframes heroFigDot {
             from { opacity: 0; transform: scale(0); }
@@ -54,38 +57,32 @@ export function HeroGeometryFigure({
             to { stroke-opacity: ${VANISH_OPACITY}; }
           }
 
-          .hero-fig-stroke {
-            stroke-dasharray: 1;
-            stroke-dashoffset: 1;
-            animation: heroFigDraw ${STROKE_DRAW_SECONDS}s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-          }
-          .hero-fig-stroke-vanish {
-            stroke-dasharray: 1;
-            stroke-dashoffset: 1;
-            animation:
-              heroFigDraw ${STROKE_DRAW_SECONDS}s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-              heroFigVanish ${VANISH_FADE_SECONDS}s ease-out forwards;
-          }
-          .hero-fig-dot {
-            opacity: 0;
-            transform-box: fill-box;
-            transform-origin: center;
-            animation: heroFigDot ${DOT_FADE_SECONDS}s ease-out forwards;
+          @media (prefers-reduced-motion: no-preference) {
+            /* The long gap keeps the next dash from leaving a speck on a stroke not yet drawn */
+            .hero-fig-stroke,
+            .hero-fig-stroke-vanish {
+              stroke-dasharray: 1 2;
+              stroke-dashoffset: 1;
+            }
+            .hero-fig-stroke {
+              animation: heroFigDraw ${STROKE_DRAW_SECONDS}s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+            .hero-fig-stroke-vanish {
+              animation:
+                heroFigDraw ${STROKE_DRAW_SECONDS}s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+                heroFigVanish ${VANISH_FADE_SECONDS}s ease-out forwards;
+            }
+            .hero-fig-dot {
+              opacity: 0;
+              transform-box: fill-box;
+              transform-origin: center;
+              animation: heroFigDot ${DOT_FADE_SECONDS}s ease-out forwards;
+            }
           }
 
           @media (prefers-reduced-motion: reduce) {
-            .hero-fig-stroke {
-              animation: none;
-              stroke-dashoffset: 0;
-            }
             .hero-fig-stroke-vanish {
-              animation: none;
-              stroke-dashoffset: 0;
               stroke-opacity: ${VANISH_OPACITY};
-            }
-            .hero-fig-dot {
-              animation: none;
-              opacity: 1;
             }
           }
         `}</style>
