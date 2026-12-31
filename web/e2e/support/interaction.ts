@@ -226,6 +226,24 @@ export function topInView(element: Locator): Promise<number> {
 }
 
 /**
+ * How far an element's top stands from the bottom edge of the site's header.
+ *
+ * @param element - The element.
+ *
+ * @returns The distance, in pixels, on either side of that edge.
+ */
+export async function distanceFromHeader(element: Locator): Promise<number> {
+  // Where the header ends. It sticks to the top of the view, so scrolling never moves it
+  const headerBottom = await element
+    .page()
+    .getByRole('banner')
+    .evaluate((header) => header.getBoundingClientRect().bottom)
+
+  // From there to the element's top
+  return Math.abs((await topInView(element)) - headerBottom)
+}
+
+/**
  * Whether a floating panel has been sized and placed: it shows, everything it holds lies inside it, and it covers
  * none of the element it opened from. A panel scrolling what it holds never reads as placed.
  *

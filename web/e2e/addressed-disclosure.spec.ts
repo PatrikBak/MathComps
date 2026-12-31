@@ -7,7 +7,7 @@ import {
   HARNESS_ROUTE,
 } from '@/app/[locale]/dev/addressed-disclosure/addressed-disclosure-harness'
 
-import { locationParam } from './support/address'
+import { comeBackByLink, locationParam, stepBackToVisitBefore } from './support/address'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** The dev page showing sets of addressed things with nothing around them, in English. */
@@ -18,6 +18,19 @@ const [LETTERS, NUMBERS] = HARNESS_GROUPS
 
 /** A parameter no set on the page owns. */
 const FOREIGN_PARAM = 'probe'
+
+/**
+ * The page's address with one of a set's things named on it.
+ *
+ * @param group - The set.
+ * @param value - The value the thing answers to.
+ *
+ * @returns The path and the query.
+ */
+function pathNaming(group: HarnessGroup, value: string): string {
+  // The set's own parameter, holding the value
+  return `${HARNESS_PATH}?${new URLSearchParams({ [group.param]: value })}`
+}
 
 /**
  * The line saying which of a set's things is open.
@@ -44,10 +57,26 @@ async function press(page: Page, group: HarnessGroup, name: string): Promise<voi
   await page.getByRole('region', { name: group.title }).getByRole('button', { name }).click()
 }
 
+/**
+ * Opens the page and has the reader open the letter `a` on it, returning once the address names the letter.
+ *
+ * @param page - The page.
+ */
+async function openLetterA(page: Page): Promise<void> {
+  // The page
+  await page.goto(HARNESS_PATH)
+
+  // A letter, opened
+  await press(page, LETTERS, HARNESS_COPY.open('a'))
+
+  // The letter named in the address
+  await expect.poll(() => locationParam(page, LETTERS.param)).toBe('a')
+}
+
 test.describe('an open thing the address names', () => {
   test('opens on what the address names', async ({ page }) => {
     // The page, its address naming a letter
-    await page.goto(`${HARNESS_PATH}?${new URLSearchParams({ [LETTERS.param]: 'b' })}`)
+    await page.goto(pathNaming(LETTERS, 'b'))
 
     // The letter the address names, open
     await expect(statusOf(page, LETTERS)).toHaveText(HARNESS_COPY.opened('b'), {
@@ -93,14 +122,8 @@ test.describe('an open thing the address names', () => {
   })
 
   test('goes back on the address when a link to the page it is on drops it', async ({ page }) => {
-    // The page
-    await page.goto(HARNESS_PATH)
-
-    // A letter, opened
-    await press(page, LETTERS, HARNESS_COPY.open('a'))
-
-    // The letter named in the address
-    await expect.poll(() => locationParam(page, LETTERS.param)).toBe('a')
+    // The page, a letter open on it and named in the address
+    await openLetterA(page)
 
     // How many steps history holds before the link is taken
     const steps = await page.evaluate(() => window.history.length)
@@ -123,14 +146,8 @@ test.describe('an open thing the address names', () => {
   })
 
   test('opens what the address names after a step back', async ({ page }) => {
-    // The page
-    await page.goto(HARNESS_PATH)
-
-    // A letter, opened
-    await press(page, LETTERS, HARNESS_COPY.open('a'))
-
-    // The letter named in the address
-    await expect.poll(() => locationParam(page, LETTERS.param)).toBe('a')
+    // The page, a letter open on it and named in the address
+    await openLetterA(page)
 
     // How many steps history holds before the link is taken
     const steps = await page.evaluate(() => window.history.length)
@@ -163,6 +180,74 @@ test.describe('an open thing the address names', () => {
     })
 
     // And the address still naming the first letter
+    expect(await locationParam(page, LETTERS.param)).toBe('a')
+  })
+
+  test('opens what a link bringing the reader back names, whatever was open before', async ({
+    page,
+  }) => {
+    // The page, a letter open on it and named in the address
+    await openLetterA(page)
+
+    // A link naming another letter brings the reader back from elsewhere
+    await comeBackByLink(page, pathNaming(LETTERS, 'b'))
+
+    // The other letter, open
+    await expect(statusOf(page, LETTERS)).toHaveText(HARNESS_COPY.opened('b'), {
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // And still the one the address names
+    expect(await locationParam(page, LETTERS.param)).toBe('b')
+  })
+
+  test('stays open when a link bringing the reader back names only something else', async ({
+    page,
+  }) => {
+    // The page, a letter open on it and named in the address, and no number
+    await openLetterA(page)
+
+    // A link naming only a number brings the reader back from elsewhere
+    await comeBackByLink(page, pathNaming(NUMBERS, '2'))
+
+    // The number, open
+    await expect(statusOf(page, NUMBERS)).toHaveText(HARNESS_COPY.opened('2'), {
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // The letter still open beside it
+    await expect(statusOf(page, LETTERS)).toHaveText(HARNESS_COPY.opened('a'))
+
+    // The letter back on the address
+    await expect
+      .poll(() => locationParam(page, LETTERS.param), { timeout: SETTLE_TIMEOUT_MS })
+      .toBe('a')
+
+    // Beside the number
+    expect(await locationParam(page, NUMBERS.param)).toBe('2')
+  })
+
+  test('opens what the address names after a step back from another page', async ({ page }) => {
+    // The page, a letter open on it and named in the address
+    await openLetterA(page)
+
+    // A link naming another letter brings the reader back from elsewhere
+    await comeBackByLink(page, pathNaming(LETTERS, 'b'))
+
+    // The other letter, open
+    await expect(statusOf(page, LETTERS)).toHaveText(HARNESS_COPY.opened('b'), {
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // Steps back, onto the address naming the first letter
+    await stepBackToVisitBefore(page)
+
+    // The first letter open again
+    await expect(statusOf(page, LETTERS)).toHaveText(HARNESS_COPY.opened('a'), {
+      timeout: SETTLE_TIMEOUT_MS,
+    })
+
+    // And still the one the address names
     expect(await locationParam(page, LETTERS.param)).toBe('a')
   })
 })

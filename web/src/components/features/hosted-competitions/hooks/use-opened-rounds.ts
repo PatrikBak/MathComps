@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+
 import { useKeepInPlace } from '@/hooks/use-keep-in-place'
 import { useKeyedState } from '@/hooks/use-keyed-state'
 
@@ -14,6 +16,8 @@ import type { ShownRound } from './use-shown-round'
 type UseOpenedRoundsOptions = {
   /** The round the board is on, whose school year the list draws. */
   shown: ShownRound | undefined
+  /** The slug of the round the address names; null while it names none. */
+  addressedSlug: string | null
   /** The instant the rounds' phases are read against, in epoch milliseconds. */
   now: number
   /** Moves the board to the round a slug names, and puts it on the address. */
@@ -32,14 +36,17 @@ type UseOpenedRoundsResult = {
 
 /**
  * Which rounds of the list are open. Each opens and folds on its own, and the rounds taking entries and the one
- * the board is on start open. A school year the board moves to starts over the same way.
+ * the board is on start open. A school year the board moves to starts over the same way. A round the address comes to
+ * name, as a step back through history can make it, opens beside the others.
  *
- * @param options - The round the board is on, the instant to read phases against, and the way to pick a round.
+ * @param options - The round the board is on, the one the address names, the instant to read phases against, and the
+ * way to pick a round.
  *
  * @returns Which rounds are open, and the way to open or fold one.
  */
 export function useOpenedRounds({
   shown,
+  addressedSlug,
   now,
   pick,
 }: UseOpenedRoundsOptions): UseOpenedRoundsResult {
@@ -55,6 +62,20 @@ export function useOpenedRounds({
 
   // The slugs of the open rounds, which a move to another school year puts back to the start
   const [openedSlugs, setOpenedSlugs] = useKeyedState(shown?.year.startYear, startOpen)
+
+  // The round the address named last
+  const [lastAddressedSlug, setLastAddressedSlug] = useState(addressedSlug)
+
+  // The address naming another round, or none
+  if (addressedSlug !== lastAddressedSlug) {
+    // The round the address names from now on
+    setLastAddressedSlug(addressedSlug)
+
+    // The round opened, if the board is on it and has it folded
+    if (shown?.round.slug === addressedSlug && !openedSlugs.includes(addressedSlug)) {
+      setOpenedSlugs([...openedSlugs, addressedSlug])
+    }
+  }
 
   // A function which tells whether a round is open
   const isOpen = (group: HostedCompetitionGroup | undefined) =>

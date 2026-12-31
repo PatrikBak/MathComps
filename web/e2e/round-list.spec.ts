@@ -2,13 +2,21 @@ import type { Locator, Page } from '@playwright/test'
 
 import { ROUND_ATTRIBUTE } from '@/components/features/hosted-competitions/constants/round-list-attributes'
 
-import { areaCopy, LIST_PATH, roundBlockOf } from './support/competitions'
+import { areaCopy, LIST_PATH } from './support/competitions'
 import {
   EARLIER_ROUND_SLUGS,
   type HostedBackendOptions,
   installHostedBackend,
 } from './support/hosted-backend'
 import { twoFramesLater } from './support/interaction'
+import {
+  blocksIn,
+  onlyDrawn,
+  openRoundsIn,
+  ROUNDS_TAKING_ENTRIES,
+  rowOf,
+  slugsOf,
+} from './support/round-list'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** The rounds the fake lays out that take entries or are still to come, in the order they open. */
@@ -17,54 +25,11 @@ const SCHEDULED_ROUNDS = ['open', 'open-special', 'preparation', 'upcoming']
 /** The rounds the fake lays out that are over, the newest first. */
 const FINISHED_ROUNDS = ['past-21', 'closed-special', 'past-52', 'past-83', 'past-114']
 
-/** The rounds of the fake that take entries now, which the list starts open. */
-const ROUNDS_TAKING_ENTRIES = ['open', 'open-special']
-
 /** The widths the list has to hold still at: the narrowest phone, and a width past the phone layout. */
 const WIDTHS = [320, 900]
 
 /** The decimals a position is compared to, none, so positions within half a pixel of each other agree. */
 const POSITION_DECIMALS = 0
-
-/**
- * Finds the button that opens and folds one round.
- *
- * @param page - The page the list is open on.
- * @param roundSlug - The round's slug.
- *
- * @returns The round's row.
- */
-function rowOf(page: Page, roundSlug: string): Locator {
-  // The one button in the round's block that says whether the round is open
-  return roundBlockOf(page, roundSlug).locator('button[aria-expanded]').first()
-}
-
-/**
- * Finds every round's block in a part of the page.
- *
- * @param within - The page, or the one part of it to look in.
- *
- * @returns The blocks, in the order they are drawn.
- */
-function blocksIn(within: Page | Locator): Locator {
-  // Every element carrying a round's slug
-  return within.locator(ROUND_ATTRIBUTE.anySelector)
-}
-
-/**
- * Reads the slugs of the rounds whose blocks a locator matches.
- *
- * @param blocks - The blocks.
- *
- * @returns Their slugs, in the order the blocks are drawn.
- */
-async function slugsOf(blocks: Locator): Promise<string[]> {
-  // Each block, read for the slug it carries
-  return await blocks.evaluateAll(
-    (elements, name) => elements.map((element) => element.getAttribute(name) ?? ''),
-    ROUND_ATTRIBUTE.name
-  )
-}
 
 /**
  * Reads where every round's row sits in the window.
@@ -191,32 +156,6 @@ async function openYearMenu(page: Page): Promise<Locator> {
   return years
 }
 
-/**
- * Reads the slugs of the rounds that are open.
- *
- * @param page - The page the list is open on.
- *
- * @returns Their slugs, in the order the blocks are drawn.
- */
-function openRoundsIn(page: Page): Promise<string[]> {
-  // The blocks whose row says its round is open
-  return slugsOf(blocksIn(page).filter({ has: page.locator('button[aria-expanded="true"]') }))
-}
-
-/**
- * Keeps only the rounds that are drawn, so an expectation written for the whole fake still holds on a date
- * which puts some of its rounds in another school year.
- *
- * @param expected - The rounds in the order they are expected.
- * @param drawn - The rounds actually drawn.
- *
- * @returns The expected rounds that are drawn, in the expected order.
- */
-function onlyDrawn(expected: string[], drawn: string[]): string[] {
-  // The expected order, without the rounds the list does not show
-  return expected.filter((slug) => drawn.includes(slug))
-}
-
 test.describe('the rounds list', () => {
   test('lists the rounds taking entries and coming up in the order they open, then the finished ones newest first', async ({
     page,
@@ -275,25 +214,6 @@ test.describe('the rounds list', () => {
     await expect(rowOf(page, slug)).toHaveAttribute('aria-expanded', 'true', {
       timeout: SETTLE_TIMEOUT_MS,
     })
-  })
-
-  test('brings the round a link names into view, however far down the list it is', async ({
-    page,
-  }) => {
-    // The list on the fake, at a phone width
-    await openList(page, 320)
-
-    // The rounds in the order they are drawn
-    const drawn = await slugsOf(blocksIn(page))
-
-    // The round drawn last, which a window this short shows nothing of at first
-    const lastRound = drawn[drawn.length - 1]
-
-    // The list, opened afresh on a link to that round
-    await page.goto(`${LIST_PATH}?round=${lastRound}`)
-
-    // The round is on screen, once the list has drawn it
-    await expect(roundBlockOf(page, lastRound)).toBeInViewport({ timeout: SETTLE_TIMEOUT_MS })
   })
 
   test('keeps the focus on a row as its round opens and folds', async ({ page }) => {

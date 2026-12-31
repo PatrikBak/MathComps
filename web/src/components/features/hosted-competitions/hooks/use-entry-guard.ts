@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 
 import { assertNever } from '@/components/shared/utils/assert-never'
-import { replaceQuery } from '@/components/shared/utils/url-utils'
+import { mergeOwnedParams, replaceQuery } from '@/components/shared/utils/url-utils'
 import { useCurrentUrl } from '@/hooks/use-current-url'
 import { useLoginPromptToast } from '@/hooks/use-login-prompt-toast'
 import type { Locale } from '@/i18n/i18n'
@@ -146,17 +146,18 @@ export function useEntryGuard({
     [preparesCompetitions, getCurrentUrl, locale, openDialog, reader, router, showLoginPrompt, t]
   )
 
-  // Whether the press carried across the sign-in has been answered, so it is answered once and not again
-  // on the render the stripped URL causes
+  // Whether the press carried across the sign-in has been answered, so it is answered once. A step back onto the
+  // sign-in page carries it here again
   const hasResumed = useRef(false)
 
-  // The query the intent has to be lifted out of
+  // The address's query parameters
   const searchParams = useSearchParams()
 
   // Answering the press the reader made before they had an account, now that they have one
   useEffect(() => {
-    // Nothing was carried, or it has been answered already
-    if (entryIntentSlug === undefined || hasResumed.current) {
+    // Nothing to answer unless the address carries the press. A step back through history can hand the page an intent
+    // its address has dropped already
+    if (entryIntentSlug === undefined || !searchParams.has(ENTRY_INTENT_PARAM)) {
       return
     }
 
@@ -164,6 +165,17 @@ export function useEntryGuard({
     if (reader.kind === 'unknown' || !hasView) {
       return
     }
+
+    // Drop the press from the address, so a reload is not the same press again
+    replaceQuery(mergeOwnedParams('', [ENTRY_INTENT_PARAM]))
+
+    // A press answered already
+    if (hasResumed.current) {
+      return
+    }
+
+    // The press answered from here on, whatever comes of it below
+    hasResumed.current = true
 
     // Whichever competition was pressed, if it is still on the page
     const group = groups.find((candidate) =>
@@ -174,17 +186,6 @@ export function useEntryGuard({
     const competition = group?.competitions.find((candidate) =>
       isCompetitionAddressedBy(candidate, entryIntentSlug)
     )
-
-    // Answered, whatever comes of it below
-    hasResumed.current = true
-
-    // The address without the intent on it
-    const remaining = new URLSearchParams(searchParams?.toString() ?? '')
-    remaining.delete(ENTRY_INTENT_PARAM)
-    const query = remaining.toString()
-
-    // Drop it, so a reload is not the same press again
-    replaceQuery(query)
 
     // The competition may have closed while they were signing in
     if (group !== undefined && competition !== undefined) {

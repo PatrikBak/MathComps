@@ -128,6 +128,39 @@ export function scrollTopShowing(view: ScrollView, stretch: DepthSpan, room: num
 }
 
 /**
+ * Scrolls the window at once to an element, which comes to rest its scroll margin below the window's top.
+ *
+ * A page ending too early for that gets longer first: the element's container is made taller, by no more than it
+ * takes, so the empty room stands between the container and whatever follows it. The container keeps that height.
+ *
+ * @param element - The element.
+ * @param container - What holds the element, growing with its content.
+ */
+export function scrollToWindowTop(element: HTMLElement, container: HTMLElement): void {
+  // The container at least as tall as the window, so the page fills the window and leaves no slack under the container
+  container.style.minHeight = '100lvh'
+
+  // The container on the page
+  const containerBox = container.getBoundingClientRect()
+
+  // How much of the page follows the container
+  const heightBelow = document.documentElement.scrollHeight - (containerBox.bottom + window.scrollY)
+
+  // How far down the container the window's top comes to stand
+  const depth =
+    element.getBoundingClientRect().top -
+    containerBox.top -
+    parseFloat(getComputedStyle(element).scrollMarginTop)
+
+  // The container made tall enough for a whole window from there down. The window is taken at its tallest, with a
+  // phone's toolbars folded, since a page only as long as the shorter window would pull the element down as they fold
+  container.style.minHeight = `calc(100lvh + ${depth - heightBelow}px)`
+
+  // Scrolled there at once, against the smooth scrolling the stylesheet sets
+  element.scrollIntoView({ block: 'start', behavior: 'instant' })
+}
+
+/**
  * Keeps the cursor where it is as a control is pressed. Goes on the control's `onMouseDown`.
  *
  * @param event - The press.

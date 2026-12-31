@@ -1,13 +1,16 @@
 import messages from '../messages/en.json'
+import { comeBackByLink, stepBackToVisitBefore } from './support/address'
 import { stubProblemSearch } from './support/backend-routes'
 import { areaCopy, areaPath, LIST_PATH, showRound } from './support/competitions'
 import { holdClock } from './support/emulation'
 import {
+  CLOSED_ROUND_SLUG,
   COMPETITION_SLUG,
   installHostedBackend,
   OPEN_ROUND_SLUG,
   PROBLEM_COUNT,
 } from './support/hosted-backend'
+import { twoFramesLater } from './support/interaction'
 import { expect, SETTLE_TIMEOUT_MS, test } from './support/test'
 
 /** How long something a spec says never happens gets to happen first. */
@@ -59,6 +62,36 @@ test.describe('the competitions list', () => {
 
     // And the button opens, the rules being the one thing on the dialog holding it
     await expect(confirm).toBeEnabled()
+  })
+
+  test('answers a press carried over a sign-in once, and not again on a step back to it', async ({
+    page,
+  }) => {
+    // A student with an entry still to spend
+    await installHostedBackend(page, 'ready')
+
+    // The list, on the address a sign-in brings a press back to
+    await page.goto(`${LIST_PATH}?enter=${COMPETITION_SLUG}`)
+
+    // The entry's own question, the press gone from the address
+    const confirm = page.getByRole('button', { name: areaCopy.dialog.confirm })
+    await expect(confirm).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
+    await expect(page).toHaveURL(LIST_PATH)
+
+    // Closed unanswered
+    await page.keyboard.press('Escape')
+    await expect(confirm).toHaveCount(0)
+
+    // A link to a round brings the student back from elsewhere
+    await comeBackByLink(page, `${LIST_PATH}?round=${CLOSED_ROUND_SLUG}`)
+
+    // Steps back, onto the address the press came in on
+    await stepBackToVisitBefore(page)
+    await expect(page).toHaveURL(LIST_PATH)
+    await twoFramesLater(page)
+
+    // Where nothing is asked
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('spends an entry on the problems and starts no clock', async ({ page }) => {

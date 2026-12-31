@@ -1,11 +1,12 @@
 'use client'
 
-import { useWindowEvent } from '@mantine/hooks'
 import { type Dispatch, type SetStateAction, useCallback, useState } from 'react'
 
 import type { AddressedValue } from '@/components/shared/utils/url-utils'
 import { useAddressSync } from '@/hooks/use-address-sync'
+import { useHistoryStep } from '@/hooks/use-history-step'
 import { useInitialUrlState } from '@/hooks/use-initial-url-state'
+import { useLinkArrival } from '@/hooks/use-link-arrival'
 
 /**
  * Options for {@link useAddressedState}.
@@ -30,13 +31,16 @@ export type UseAddressedStateOptions<TValue> = {
  * A step back or forward through history takes it to what that step's address names, or to what
  * {@link UseAddressedStateOptions.followHistory} makes of that.
  *
+ * A link bringing the reader back to the page takes it to what the link's address names. One naming none of the value's
+ * parameters leaves the value as it was, and the value goes back on the address.
+ *
  * The address sync takes the first query it gets as what the address already says, and starting at the address is
  * what makes that true. A value set during the first render, from data that render already holds, still reaches the
  * address. A carried value that differs from the value held on the first render is taken as already on the address,
  * until the carried value changes.
  *
- * Hold it above any Activity that can hide. A hidden one stops listening for history, so a step taken while it is
- * hidden goes unfollowed.
+ * Hold it above any Activity the page itself can hide. A hidden one stops listening for history, so a step taken while
+ * it is hidden goes unfollowed.
  *
  * @template TValue - The value.
  *
@@ -55,6 +59,12 @@ export function useAddressedState<TValue>({
   // The value held, the address's at first
   const [held, setHeld] = useState(addressed)
 
+  // The value a link bringing the reader back names, held from then on
+  useLinkArrival((searchParams) => {
+    // Only a link naming the value has a say in it
+    if (address.params.some((param) => searchParams.has(param))) setHeld(address.read(searchParams))
+  })
+
   // The value held as the address carries it
   const query = address.toQuery(carried === undefined ? held : carried(held))
 
@@ -71,7 +81,7 @@ export function useAddressedState<TValue>({
   }, [address, followHistory])
 
   // The value held following every step back or forward through history
-  useWindowEvent('popstate', followAddress)
+  useHistoryStep(followAddress)
 
   // The value held, and its setter
   return [held, setHeld]

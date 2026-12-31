@@ -1,6 +1,8 @@
 import { PROBLEM_CARD_ATTRIBUTE } from '@/components/features/problems/constants/problem-list-attributes'
+import { URL_PARAMS } from '@/components/features/problems/utils/search-url-serialization'
 
 import messages from '../messages/en.json'
+import { comeBackByLink, locationParam } from './support/address'
 import {
   barOverflowTrigger,
   NARROW_BAR_WINDOW,
@@ -58,6 +60,35 @@ test.describe('problem card views', () => {
 
     // And still without the like button
     await expect(likeButton).toHaveCount(0)
+  })
+
+  test('keeps the cards compact when a link with a search brings the reader back', async ({
+    page,
+  }) => {
+    // The archive, its first card drawn
+    await openArchive(page)
+
+    // The reader asks for compact cards in the bar's view menu
+    await page.getByRole('button', { name: problemsCopy.cardView.label, exact: true }).click()
+    await page.getByRole('menuitemradio', { name: problemsCopy.cardView.compact }).click()
+
+    // The address says so
+    await expect.poll(() => locationParam(page, URL_PARAMS.CARD_VIEW)).toBe('compact')
+
+    // A link with a search brings them back from elsewhere
+    await comeBackByLink(page, `${PROBLEMS_PATH}?${URL_PARAMS.SEARCH_TEXT}=chameleon`)
+
+    // The list the link asks for
+    const firstCard = page.locator(PROBLEM_CARD_ATTRIBUTE.anySelector).first()
+    await expect(firstCard).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
+
+    // Its cards still without what can be done to a problem
+    await expect(firstCard.locator(`button[title="${problemsCopy.like}"]`)).toHaveCount(0)
+
+    // And the address says so again
+    await expect
+      .poll(() => locationParam(page, URL_PARAMS.CARD_VIEW), { timeout: SETTLE_TIMEOUT_MS })
+      .toBe('compact')
   })
 
   test('moves what the bar has no room for into its overflow menu, compact cards included', async ({

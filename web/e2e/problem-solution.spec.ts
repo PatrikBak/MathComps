@@ -1,7 +1,7 @@
 import { URL_PARAMS } from '@/components/features/problems/utils/search-url-serialization'
 
 import messages from '../messages/en.json'
-import { locationParam } from './support/address'
+import { comeBackByLink, locationParam } from './support/address'
 import { errorsCopy } from './support/archive-filters'
 import { PROBLEMS_PATH } from './support/backend-routes'
 import { QUIET_MS } from './support/facets'
@@ -69,6 +69,35 @@ test.describe('problem solutions', () => {
 
     // And the address names it, so a copied link opens it again
     await expect.poll(() => locationParam(page, URL_PARAMS.OPEN_SOLUTION)).toBe(LISTED_PROBLEM)
+  })
+
+  test('leaves an open solution behind when a link with a search brings the reader back', async ({
+    page,
+  }) => {
+    // One problem with a solution to read, whatever the search
+    await stubSearchAnswer(
+      page,
+      searchAnswerWith({ [LISTED_PROBLEM]: { solutionMarkdown: LISTED_SOLUTION } })
+    )
+
+    // Open the library on its solution
+    await page.goto(`${PROBLEMS_PATH}?${URL_PARAMS.OPEN_SOLUTION}=${LISTED_PROBLEM}`)
+
+    // The solution, open
+    const solution = page.getByRole('dialog', { name: problemsCopy.solution })
+    await expect(solution).toContainText(LISTED_SOLUTION, { timeout: SETTLE_TIMEOUT_MS })
+
+    // With it still open, a link with a search brings the reader back from elsewhere
+    await comeBackByLink(page, `${PROBLEMS_PATH}?${URL_PARAMS.SEARCH_TEXT}=${SEARCH_TERM}`)
+
+    // The list the link asks for
+    await expect(problemCard(page, LISTED_PROBLEM)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS })
+
+    // With no solution over it
+    await expect(solution).toHaveCount(0)
+
+    // And none on the address
+    expect(await locationParam(page, URL_PARAMS.OPEN_SOLUTION)).toBeNull()
   })
 
   test('offers the solution of a problem with no tags to show', async ({ page }) => {
