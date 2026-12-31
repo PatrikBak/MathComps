@@ -1,8 +1,9 @@
 import type { ApiCaller } from '@/hooks/use-api'
 import type { ApiResult } from '@/types/api'
 
+import type { SchemeChange } from '../model/grade-proposal-types'
 import type { GradeChange, GradeStanding, StudentGrade } from '../model/grade-types'
-import { getGradeUrl, getProblemFinalUrl } from './grade-api-urls'
+import { getGradeUrl, getProblemFinalUrl, getSchemeSeenUrl } from './grade-api-urls'
 
 /**
  * Changes one entrant's grade on one problem.
@@ -43,5 +44,25 @@ export function finalizeGrades(
   return apiCall<StudentGrade[]>(() => getProblemFinalUrl(problemId), {
     method: 'POST',
     body: JSON.stringify({ userIds }),
+  })
+}
+
+/**
+ * Counts a change of a problem's marking scheme as seen by the grader.
+ *
+ * @param apiCall - The authenticated API caller.
+ * @param problemId - The problem.
+ * @param change - The change.
+ * @returns Nothing.
+ */
+export function markSchemeSeen(
+  apiCall: ApiCaller,
+  problemId: string,
+  change: SchemeChange
+): Promise<ApiResult<void>> {
+  // The change, named by both its schemes
+  return apiCall<void>(() => getSchemeSeenUrl(problemId), {
+    method: 'PUT',
+    body: JSON.stringify(change),
   })
 }

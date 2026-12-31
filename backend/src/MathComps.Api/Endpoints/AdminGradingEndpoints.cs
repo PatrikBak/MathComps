@@ -135,5 +135,31 @@ public static class AdminGradingEndpoints
         })
         .RequireAuthorization(AuthorizationPolicies.Admin)
         .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
+
+        // Count one change of a problem's marking scheme as seen by the grader
+        app.MapPut($"{GradingPath}/problems/{{problemId:guid}}/scheme-seen", async (
+            Guid problemId,
+            MarkGradeSchemeSeenRequest request,
+            HttpContext context,
+            IUserManager userManager,
+            IAdminGradingService gradingService,
+            CancellationToken cancellationToken) =>
+        {
+            // A change is named by both its schemes, so a body missing either is refused
+            if (request is not { SchemeSince: { } schemeSince, NewerSchemeSince: { } newerSchemeSince })
+                throw new BadHttpRequestException("A seen change must name both its schemes.");
+
+            // The grader who saw it, taken from the caller rather than from what they sent
+            var graderId = await userManager.RequireUserIdAsync(context);
+
+            // Count it as seen
+            await gradingService.MarkSchemeSeenAsync(
+                graderId, problemId, schemeSince, newerSchemeSince, cancellationToken);
+
+            // Nothing to return
+            return Results.NoContent();
+        })
+        .RequireAuthorization(AuthorizationPolicies.Admin)
+        .RequireRateLimiting(RateLimiterPolicies.ApiRateLimit);
     }
 }

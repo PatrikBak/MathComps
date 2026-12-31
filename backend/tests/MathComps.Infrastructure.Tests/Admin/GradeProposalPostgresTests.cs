@@ -7,8 +7,10 @@ using MathComps.Infrastructure.Persistence;
 using MathComps.Infrastructure.Services.Admin;
 using MathComps.Infrastructure.Services.Competitions;
 using MathComps.Infrastructure.Services.Localization;
+using MathComps.Infrastructure.Services.ResultsMails;
 using MathComps.Infrastructure.Tests.TestInfrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using static MathComps.Infrastructure.Tests.TestInfrastructure.HostedSeed;
@@ -108,6 +110,15 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
 
         // The service under test
         services.AddScoped<IAdminDefenseReviewService, AdminDefenseReviewService>();
+
+        // The grading service, which counts a change of a scheme as seen
+        services.AddScoped<IAdminGradingService, AdminGradingService>();
+
+        // The test site, which a results mail links into
+        services.AddSiteSettings(new ConfigurationBuilder().AddInMemoryCollection(TestSite.Configuration).Build());
+
+        // The writer of the mail the grading service may send
+        services.AddScoped<IResultsMailWriter, ResultsMailWriter>();
     }
 
     /// <summary>
@@ -233,7 +244,8 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
         var overtaken = await ReadAliceAsync();
         Assert.Equal("Second look.", overtaken.Summary);
         Assert.Equal(new GradeSchemeDto("First scheme.", _firstRunAt), overtaken.Scheme);
-        Assert.Equal(new GradeSchemeDto("Third scheme.", _firstRunAt.AddDays(2)), overtaken.NewerScheme);
+        Assert.Equal(
+            new NewerGradeSchemeDto("Third scheme.", _firstRunAt.AddDays(2), IsNew: true), overtaken.NewerScheme);
 
         // A run back by the first text
         await AddFirstProblemRunAsync("First scheme.", day: 3, aliceSummary: null);
@@ -251,6 +263,73 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
         Assert.Equal("Third look.", remarked.Summary);
         Assert.Equal(new GradeSchemeDto("Fifth scheme.", _firstRunAt.AddDays(4)), remarked.Scheme);
         Assert.Null(remarked.NewerScheme);
+    });
+
+    /// <summary>
+    /// A change of a scheme is new to a grader until they open it. Opening it on one student's proposal covers every
+    /// proposal made by the same scheme, for that grader alone, and a later scheme is new again.
+    /// </summary>
+    [Fact]
+    public Task A_change_is_new_to_a_grader_until_they_open_it() => RunTestAsync(async service =>
+    {
+        // Bob proposed for by the same scheme as Alice
+        await AddProposalAsync(_bobId, _firstProblemId, day: 0, summary: "Bob's.");
+
+        // A later scheme for the problem
+        await AddRunAsync(_firstProblemId, "Later scheme.", day: 1);
+
+        // New to the grader on both students
+        Assert.True(await IsNewAsync(service, _graderId, _aliceId, _firstProblemId));
+        Assert.True(await IsNewAsync(service, _graderId, _bobId, _firstProblemId));
+
+        // Opened, and opened again
+        await MarkSeenAsync(_firstProblemId, schemeDay: 0, newerSchemeDay: 1);
+        await MarkSeenAsync(_firstProblemId, schemeDay: 0, newerSchemeDay: 1);
+
+        // Seen on both, which show the one change
+        Assert.False(await IsNewAsync(service, _graderId, _aliceId, _firstProblemId));
+        Assert.False(await IsNewAsync(service, _graderId, _bobId, _firstProblemId));
+
+        // Still new to anybody else
+        Assert.True(await IsNewAsync(service, Guid.CreateVersion7(), _aliceId, _firstProblemId));
+
+        // A scheme later still
+        await AddRunAsync(_firstProblemId, "Latest scheme.", day: 2);
+
+        // New to the grader again
+        Assert.True(await IsNewAsync(service, _graderId, _aliceId, _firstProblemId));
+    });
+
+    /// <summary>
+    /// A change is told apart by its problem and both its schemes, so opening one leaves new the change from another
+    /// scheme to the same one, and the change of another problem's schemes dated alike.
+    /// </summary>
+    [Fact]
+    public Task Opening_a_change_leaves_other_changes_new() => RunTestAsync(async service =>
+    {
+        // A second scheme for the problem
+        await AddRunAsync(_firstProblemId, "Middle scheme.", day: 1);
+
+        // Bob proposed for by it
+        await AddProposalAsync(_bobId, _firstProblemId, day: 1, summary: "Bob's.");
+
+        // A third scheme after that
+        await AddRunAsync(_firstProblemId, "Latest scheme.", day: 2);
+
+        // The other problem's scheme changed on the same days
+        await AddRunAsync(_secondProblemId, "Latest scheme.", day: 2);
+
+        // Alice's change opened, from the first scheme to the latest
+        await MarkSeenAsync(_firstProblemId, schemeDay: 0, newerSchemeDay: 2);
+
+        // Seen on hers
+        Assert.False(await IsNewAsync(service, _graderId, _aliceId, _firstProblemId));
+
+        // New on Bob's, whose scheme was another
+        Assert.True(await IsNewAsync(service, _graderId, _bobId, _firstProblemId));
+
+        // New on the other problem
+        Assert.True(await IsNewAsync(service, _graderId, _aliceId, _secondProblemId));
     });
 
     /// <summary>
@@ -400,29 +479,100 @@ public class GradeProposalPostgresTests(PostgresContainerFixture fixture)
     /// <param name="day">How many days after the first run it finished.</param>
     /// <param name="aliceSummary">The summary of her proposal; null for a run with none for her.</param>
     /// <returns>A task representing the write.</returns>
-    private Task AddFirstProblemRunAsync(string scheme, int day, string? aliceSummary) => QueryAsync(async context =>
+    private async Task AddFirstProblemRunAsync(string scheme, int day, string? aliceSummary)
     {
         // The run
-        var run = NewRun(_firstProblemId, scheme, _firstRunAt.AddDays(day));
-        context.PreGradings.Add(run);
+        await AddRunAsync(_firstProblemId, scheme, day);
 
         // Her proposal out of it
         if (aliceSummary is not null)
+            await AddProposalAsync(_aliceId, _firstProblemId, day, aliceSummary);
+    }
+
+    /// <summary>
+    /// Writes a later grading run of a problem, proposing nothing.
+    /// </summary>
+    /// <param name="problemId"><inheritdoc cref="PreGrading.ProblemId" path="/summary"/></param>
+    /// <param name="scheme"><inheritdoc cref="PreGrading.Scheme" path="/summary"/></param>
+    /// <param name="day">How many days after the first run it finished.</param>
+    /// <returns>A task representing the write.</returns>
+    private Task AddRunAsync(Guid problemId, string scheme, int day) => QueryAsync(context =>
+    {
+        // The run
+        context.PreGradings.Add(NewRun(problemId, scheme, _firstRunAt.AddDays(day)));
+
+        // Submit it
+        return context.SaveChangesAsync();
+    });
+
+    /// <summary>
+    /// Writes one student's proposal out of a problem's grading run.
+    /// </summary>
+    /// <param name="studentId">The student.</param>
+    /// <param name="problemId"><inheritdoc cref="PreGrading.ProblemId" path="/summary"/></param>
+    /// <param name="day">How many days after the first run the run it came out of finished.</param>
+    /// <param name="summary"><inheritdoc cref="GradeProposal.Summary" path="/summary"/></param>
+    /// <returns>A task representing the write.</returns>
+    private Task AddProposalAsync(Guid studentId, Guid problemId, int day, string summary) =>
+        QueryAsync(async context =>
+        {
+            // When the run it came out of finished
+            var finishedAt = _firstRunAt.AddDays(day);
+
+            // The proposal
             context.GradeProposals.Add(new GradeProposal
             {
-                PreGradingId = run.Id,
+                PreGradingId = await context.PreGradings
+                    .Where(run => run.ProblemId == problemId && run.FinishedAt == finishedAt)
+                    .Select(run => run.Id)
+                    .SingleAsync(),
                 EntryId = await context.HostedEntries
-                    .Where(entry => entry.UserId == _aliceId)
+                    .Where(entry => entry.UserId == studentId)
                     .Select(entry => entry.Id)
                     .SingleAsync(),
-                Summary = aliceSummary,
+                Summary = summary,
                 NeedsDecision = null,
                 FeedbackIdeas = null,
             });
 
-        // Submit them
-        await context.SaveChangesAsync();
-    });
+            // Submit it
+            await context.SaveChangesAsync();
+        });
+
+    /// <summary>
+    /// Says whether the change of the scheme beside one student's proposal is new to a grader.
+    /// </summary>
+    /// <param name="service">The review service.</param>
+    /// <param name="graderId">The grader reading the proposal.</param>
+    /// <param name="studentId">The student.</param>
+    /// <param name="problemId">The problem.</param>
+    /// <returns>Whether it is new.</returns>
+    private static async Task<bool> IsNewAsync(
+        IAdminDefenseReviewService service, Guid graderId, Guid studentId, Guid problemId)
+    {
+        // The student's conversations on the problem with their grading
+        var read = await service.GetStudentConversationsAsync(graderId, studentId, new ProblemTarget(problemId));
+
+        // The later scheme of what is proposed, which there has to be
+        var newerScheme = Assert.IsType<NewerGradeSchemeDto>(read.Grading?.Proposal?.NewerScheme);
+
+        // Whether the grader has yet to open it
+        return newerScheme.IsNew;
+    }
+
+    /// <summary>
+    /// Has the seeded grader open one change of a problem's scheme.
+    /// </summary>
+    /// <param name="problemId">The problem.</param>
+    /// <param name="schemeDay">How many days after the first run the scheme changed from took its text.</param>
+    /// <param name="newerSchemeDay">How many days after the first run the scheme changed to took its text.</param>
+    /// <returns>A task representing the write.</returns>
+    private Task MarkSeenAsync(Guid problemId, int schemeDay, int newerSchemeDay) =>
+        QueryAsync<IAdminGradingService>((_, grading) => grading.MarkSchemeSeenAsync(
+            _graderId,
+            problemId,
+            schemeSince: _firstRunAt.AddDays(schemeDay),
+            newerSchemeSince: _firstRunAt.AddDays(newerSchemeDay)));
 
     /// <summary>
     /// Builds one remark of Alice's proposal on the first problem.

@@ -106,6 +106,23 @@ public interface IAdminGradingService
     /// <returns>A task that completes once the grader holds no claim on the grade.</returns>
     /// <exception cref="HostedGradeClaimedException">Another grader holds the claim.</exception>
     Task ReleaseAsync(Guid graderId, Guid problemId, Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Counts one change of a problem's marking scheme as seen by a grader, so no proposal shows them that change as
+    /// new (<see cref="NewerGradeSchemeDto.IsNew"/>). Counting it again changes nothing.
+    /// </summary>
+    /// <param name="graderId">The grader who saw it.</param>
+    /// <param name="problemId">The problem.</param>
+    /// <param name="schemeSince">When the scheme the change starts from took its text.</param>
+    /// <param name="newerSchemeSince">When the scheme the change leads to took its text.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task that completes once the change counts as seen.</returns>
+    Task MarkSchemeSeenAsync(
+        Guid graderId,
+        Guid problemId,
+        DateTimeOffset schemeSince,
+        DateTimeOffset newerSchemeSince,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

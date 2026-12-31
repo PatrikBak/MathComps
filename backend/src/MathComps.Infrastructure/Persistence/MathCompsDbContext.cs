@@ -159,6 +159,9 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
     /// <summary>Graders' claims on hosted grades, one at most per entry per problem.</summary>
     public DbSet<HostedGradeClaim> HostedGradeClaims => Set<HostedGradeClaim>();
 
+    /// <summary>The changes of marking schemes graders have opened.</summary>
+    public DbSet<GradeSchemeSeenMark> GradeSchemeSeenMarks => Set<GradeSchemeSeenMark>();
+
     /// <summary>Join table: comments in the conversations between graders and a student about one problem.</summary>
     public DbSet<HostedGradeComment> HostedGradeComments => Set<HostedGradeComment>();
 
@@ -1187,6 +1190,28 @@ public class MathCompsDbContext(DbContextOptions<MathCompsDbContext> options) : 
         });
 
         #endregion HostedGradeClaim
+
+        #region GradeSchemeSeenMark
+
+        modelBuilder.Entity<GradeSchemeSeenMark>(e =>
+        {
+            // One mark per grader per change
+            e.HasKey(mark => new { mark.GraderId, mark.ProblemId, mark.SchemeSince, mark.NewerSchemeSince });
+
+            // The grader, whose marks go with their account
+            e.HasOne(mark => mark.Grader)
+             .WithMany()
+             .HasForeignKey(mark => mark.GraderId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // The problem, whose marks go with it
+            e.HasOne(mark => mark.Problem)
+             .WithMany()
+             .HasForeignKey(mark => mark.ProblemId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        #endregion GradeSchemeSeenMark
 
         #region HostedGradeComment
 

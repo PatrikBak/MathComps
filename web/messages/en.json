@@ -75,6 +75,7 @@
       "unreadMark": "Unread"
     },
     "grades": {
+      "authReason": "grade solutions",
       "conversationPlaceholder": "Write to the student...",
       "finalizeFailed": "Couldn't make the marks final",
       "panel": {

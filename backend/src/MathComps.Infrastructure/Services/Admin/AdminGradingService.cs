@@ -421,6 +421,32 @@ public class AdminGradingService(
             throw new HostedGradeClaimedException();
     }
 
+    /// <inheritdoc/>
+    public async Task MarkSchemeSeenAsync(
+        Guid graderId,
+        Guid problemId,
+        DateTimeOffset schemeSince,
+        DateTimeOffset newerSchemeSince,
+        CancellationToken cancellationToken = default)
+    {
+        // This write's own context.
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        // The mark, left as it stands where the grader already holds it.
+        await dbContext.GradeSchemeSeenMarks
+            .Upsert(new GradeSchemeSeenMark
+            {
+                GraderId = graderId,
+                ProblemId = problemId,
+                // The database takes an instant only at no offset.
+                SchemeSince = schemeSince.ToUniversalTime(),
+                NewerSchemeSince = newerSchemeSince.ToUniversalTime(),
+            })
+            .On(mark => new { mark.GraderId, mark.ProblemId, mark.SchemeSince, mark.NewerSchemeSince })
+            .NoUpdate()
+            .RunAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Reads the claims on the grades of entries, the reader's own told apart.
     /// </summary>

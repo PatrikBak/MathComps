@@ -2,10 +2,14 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query'
 
 import { dropReadsInFlight } from '@/lib/query-config'
 
-import { studentConversationsQueryKey } from '../../conversation/hooks/conversation-cache'
+import {
+  problemConversationsFilter,
+  studentConversationsQueryKey,
+} from '../../conversation/hooks/conversation-cache'
 import type { StudentConversations } from '../../conversation/model/student-conversations'
 import type { GradeSummary, GradingBoard } from '../../grading-board/model/grading-types'
 import { cellOf, claimOf, type GradeClaim, standingOf } from '../model/grade-cell'
+import type { SchemeChange } from '../model/grade-proposal-types'
 import { type GradeStanding, type PairIds, UNGRADED } from '../model/grade-types'
 
 /** The prefix every group's board hangs off, so one call can match all of them. */
@@ -129,6 +133,52 @@ export function writeCachedClaim(
   rewriteCachedSummaries(queryClient, (summary) =>
     isSummaryOf(summary, address) ? { ...summary, cell: cellOf(summary.cell, claim) } : summary
   )
+}
+
+/**
+ * Takes the newness off one change of a problem's marking scheme, on every cached suggestion showing that change,
+ * whichever student it is for. Every student's conversations about the problem are then due to be read again.
+ *
+ * @param queryClient - The cache.
+ * @param problemId - The problem.
+ * @param change - The change the grader has seen.
+ */
+export function writeCachedSchemeSeen(
+  queryClient: QueryClient,
+  problemId: string,
+  change: SchemeChange
+): void {
+  // Every student's conversations about the problem
+  const conversations = problemConversationsFilter(problemId)
+
+  // Each suggestion showing that change, no longer new
+  queryClient.setQueriesData<StudentConversations>(conversations, (cached) => {
+    // The suggestion cached beside them, where there is one
+    const proposal = cached?.grading?.proposal
+
+    // Nothing to rewrite without a later scheme
+    if (cached?.grading == null || proposal?.newerScheme == null) return cached
+
+    // Another change than the one seen
+    if (
+      proposal.scheme.since !== change.schemeSince ||
+      proposal.newerScheme.since !== change.newerSchemeSince
+    ) {
+      return cached
+    }
+
+    // The later scheme, its change no longer new
+    const newerScheme = { ...proposal.newerScheme, isNew: false }
+
+    // The conversations, with that scheme beside the suggestion
+    return {
+      ...cached,
+      grading: { ...cached.grading, proposal: { ...proposal, newerScheme } },
+    }
+  })
+
+  // Each one read again: the rewrite counts it as just read, and a read still out may predate the mark
+  void queryClient.invalidateQueries(conversations)
 }
 
 /**

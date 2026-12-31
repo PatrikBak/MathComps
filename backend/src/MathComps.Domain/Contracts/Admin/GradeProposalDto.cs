@@ -24,7 +24,7 @@ namespace MathComps.Domain.Contracts.Admin;
 /// <param name="Remarks">Where the examiner could have done better, in the order of the replies.</param>
 public record GradeProposalDto(
     GradeSchemeDto Scheme,
-    GradeSchemeDto? NewerScheme,
+    NewerGradeSchemeDto? NewerScheme,
     int Mark,
     int Help,
     string Summary,

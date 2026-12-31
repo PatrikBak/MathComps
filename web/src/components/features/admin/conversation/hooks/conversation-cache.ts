@@ -1,4 +1,4 @@
-import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query'
+import type { InfiniteData, QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query'
 
 import { defenseTargetKey } from '@/components/features/defense/model/defense-target'
 import type { DefenseSessionTarget } from '@/components/features/defense/model/defense-types'
@@ -11,6 +11,9 @@ export const ADMIN_DEFENSE_QUERY_KEY = ['adminDefense'] as const
 
 /** The prefix the review queue's pages hang off, so one call can match every one of them. */
 export const QUEUE_QUERY_KEY = [...ADMIN_DEFENSE_QUERY_KEY, 'queue'] as const
+
+/** The prefix every student's conversations hang off, so one call can match them all. */
+const STUDENT_QUERY_KEY = [...ADMIN_DEFENSE_QUERY_KEY, 'student'] as const
 
 /**
  * Builds the query key for one student's conversations about one problem.
@@ -27,7 +30,24 @@ export function studentConversationsQueryKey(
   target: DefenseSessionTarget
 ): QueryKey {
   // The student's own conversations, narrowed to the problem by the ids naming it
-  return [...ADMIN_DEFENSE_QUERY_KEY, 'student', userId, defenseTargetKey(target)] as const
+  return [...STUDENT_QUERY_KEY, userId, defenseTargetKey(target)] as const
+}
+
+/**
+ * Picks out every student's conversations about one archive problem.
+ *
+ * @param problemId - The problem.
+ * @returns The filter matching their cache entries.
+ */
+export function problemConversationsFilter(problemId: string): QueryFilters {
+  // The problem as the keys name it
+  const targetKey = defenseTargetKey({ kind: 'problem', problemId })
+
+  // Whoever the student, the entries ending in that problem
+  return {
+    queryKey: STUDENT_QUERY_KEY,
+    predicate: (query) => query.queryKey.at(-1) === targetKey,
+  }
 }
 
 /**
