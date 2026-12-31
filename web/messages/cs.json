@@ -12,7 +12,7 @@
     "next": {
       "registration": "Od dubna 2026 je MathComps zároveň registrovaným spolkem v Česku, MathComps z.s., IČO 249 37 924.",
       "text1": "Moje dlouhodobá vize je mít víc interaktivních nástrojů. Aktuálně existuje Mathilda, AI chatbotka, která má dvě role: jednak pomáhá při řešení úloh ve <handouts>studijních materiálech</handouts>, a jednak je oponentkou v našich soutěžích, <competitions>Mathildování</competitions>. Osobně jsem velký nadšenec do AI a na sobě vidím, jak mi pomáhá při učení se novým věcem. Samozřejmě mimo tyto vymoženosti bych rád pokračoval v aktualizaci archivu, tvorbě a doplňování materiálů a průvodce soutěžemi, a dělal cokoli užitečného, co mě napadne.",
-      "text2": "V ideálním světě bych si dovedl představit, že budu na MathComps a souvisejících aktivitách, jako je tvorba materiálů, pracovat na plný úvazek. To mi poslední rok bylo v konečném důsledku umožněno kombinací několika zdrojů příjmu: samotný web podpořila na začátku jeho vzniku firma <wincent>Wincent</wincent>, dále většina materiálů na stránkách vznikla v rámci kroužků <matika>Matika Česku</matika>, no a poslední novinkou je podpora od <gtf>Global Talent Fund</gtf>, který sponzoruje nadcházející soutěže s AI zpětnou vazbou, které začnou od 14. září 2026.",
+      "text2": "V ideálním světě bych si dovedl představit, že budu na MathComps a souvisejících aktivitách, jako je tvorba materiálů, pracovat na plný úvazek. To mi poslední rok bylo v konečném důsledku umožněno kombinací několika zdrojů příjmu: samotný web podpořila na začátku jeho vzniku firma <wincent>Wincent</wincent>, dále většina materiálů na stránkách vznikla v rámci kroužků <matika>Matika Česku</matika>, no a poslední novinkou je podpora od <gtf>Global Talent Fund</gtf>, který sponzoroval soutěže s AI zpětnou vazbou v roce 2026.",
       "text3": "Pokud vás MathComps případně mé myšlenky zaujaly a chtěli byste pomoct, finančně nebo jiným způsobem, nebo si jen tak popovídat, <link>napište mi</link>, každá zpráva potěší ☺️",
       "title": "Co bude dál"
     },
@@ -358,7 +358,7 @@
     "areaSignedOut": "Své body a konverzace uvidíš po <link>přihlášení</link>.",
     "areaUnknown": "Soutěž s takovým názvem neexistuje.",
     "backToCompetitions": "Zpět na Mathildování",
-    "categoryFuture": "Podle zájmu mohou přibýt další kategorie nebo speciální soutěže, třeba příprava na krajské kolo či geometrický maraton. <link>Napiš nám</link>, co by tě potěšilo.",
+    "categoryFuture": "Podle zájmu mohou přibýt další kategorie nebo speciální soutěže, třeba geometrický maraton. <link>Napiš nám</link>, co by tě potěšilo.",
     "categoryHints": {
       "advanced": "když už si troufáš na úlohy z nejvyšší kategorie středoškolské MO",
       "elementary": "když si chceš vyzkoušet soutěžní matematiku, klidně i ze základní školy",

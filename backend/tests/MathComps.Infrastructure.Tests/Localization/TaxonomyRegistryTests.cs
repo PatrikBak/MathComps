@@ -103,7 +103,7 @@ public class TaxonomyRegistryTests
     [Theory]
     // A root competition: how one that runs as a single flat sitting is addressed.
     [InlineData(Language.EN, "imo", "IMO", "International Mathematical Olympiad")]
-    [InlineData(Language.EN, "egmo", "EGMO", "European Girl's Mathematical Olympiad")]
+    [InlineData(Language.EN, "egmo", "EGMO", "European Girls' Mathematical Olympiad")]
     [InlineData(Language.EN, "emo", "EMO", "European Mathematical Olympiad")]
     [InlineData(Language.SK, "caps", "CAPS", "Czech-Austrian-Polish-Slovak Match")]
     // A category, which is named per competition rather than globally.
