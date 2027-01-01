@@ -68,19 +68,14 @@ export function CollapsibleCard({
   return (
     <section id={id} className={cn('bg-card border-l-4 rounded-r-lg my-6 group', card.border)}>
       <div className="p-5 sm:p-6">
-        {/* Header. The controls float out of normal flow, so a heading too long to sit beside them
+        {/* Header. The control floats out of normal flow, so a heading too long to sit beside it
             wraps beneath and reclaims the card's full width. No breakpoint can stand in for the
             float here: where the heading gives way depends on how long the author's subtitle runs,
             not on how wide the card is. */}
         {(title || subtitle || id) && (
           <div className="mb-2 flow-root">
-            {/* The card's controls, held in the UI typeface so they don't inherit its prose serif */}
-            {(headerAction || id) && (
-              <div className="float-right ml-3 flex items-center gap-1 ui-text">
-                {id && <CopyLinkButton slug={id} iconSize={16} className="ml-0" />}
-                {headerAction}
-              </div>
-            )}
+            {/* The card's control, held in the UI typeface so it doesn't inherit its prose serif */}
+            {headerAction && <div className="float-right ml-3 ui-text">{headerAction}</div>}
             {/* Label and the author's name for the environment, run together as one phrase, the
                 way the printed handout sets it */}
             <span className={cn('ui-text tabular-nums leading-snug', card.title)}>
@@ -90,19 +85,28 @@ export function CollapsibleCard({
                     'font-semibold text-[1.06em] sm:text-[1.1em]',
                     // The label is always on the first line, so the leading that matches the
                     // tallest control belongs here and a name wrapped below keeps its own
-                    headerAction ? 'leading-9' : 'leading-7'
+                    headerAction ? 'leading-9' : 'leading-7',
+                    // Keeps the link on the label's line
+                    !subtitle && 'whitespace-nowrap'
                   )}
                 >
                   {title}
+                  {/* The link to the card, for a card with no name to follow */}
+                  {!subtitle && (
+                    <CopyLinkButton slug={id} iconSize={16} className="ml-1 align-middle" />
+                  )}
                 </span>
               )}
-              {/* An atomic box, so a name that doesn't fit beside the controls drops whole to the
+              {/* An atomic box, so a name that doesn't fit beside the control drops whole to the
                   next line and breaks only once it has that line to itself */}
               {subtitle && (
                 <>
                   {' '}
-                  <span className="inline-block max-w-full text-[0.95em] sm:text-[1em]">
+                  <span className="inline-block max-w-full pr-8 text-[0.95em] sm:text-[1em]">
                     ({subtitle})
+                    {/* The link to the card, hanging in the room kept on the right, so it never wraps
+                        onto a line of its own */}
+                    <CopyLinkButton slug={id} iconSize={16} className="-mr-8 ml-1 align-middle" />
                   </span>
                 </>
               )}

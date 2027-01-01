@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 
-import { MathildaWordmark } from '@/components/features/defense/components/MathildaWordmark'
 import { ProseLink } from '@/components/shared/components/ProseLink'
+import { MATHILDA_NAME } from '@/constants/mathilda'
 import { ROUTES } from '@/i18n/i18n'
 
 import { HomeSection, SectionHeading } from './HomeSection'
@@ -22,7 +22,7 @@ export default function MathildaSection() {
         <div>
           {/* Her name */}
           <SectionHeading className="text-3xl hyphens-none sm:text-4xl">
-            <MathildaWordmark />
+            {MATHILDA_NAME}
           </SectionHeading>
 
           {/* What she does */}

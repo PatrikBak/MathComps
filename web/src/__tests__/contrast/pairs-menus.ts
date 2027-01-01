@@ -14,7 +14,7 @@ export const MENU_PAIRS: readonly Pair[] = [
     'text-foreground': 'DropdownMenu, SchoolYearMenu',
     'text-muted': 'NewListInput, RatingBreakdown',
     'text-muted-foreground': 'HandoutActions',
-    'text-brand-light': 'UserListMenuItems, FilterBarOverflowMenu',
+    'text-brand-light': 'UserListMenuItems, FilterBarOverflowMenu, ProposalActionsMenu',
     'text-success-light': 'FilterBarActions, ProblemCardActions',
     'text-warning-light': 'FilterBarActions',
     'text-error-light': 'ProblemCardActions, ProposalActionsMenu',

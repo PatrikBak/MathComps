@@ -1,7 +1,6 @@
 import { Bot } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { MathildaWordmark } from '@/components/features/defense/components/MathildaWordmark'
 import { HelpTooltip } from '@/components/shared/components/HelpTooltip'
 import type { Locale } from '@/i18n/i18n'
 
@@ -60,7 +59,7 @@ export function HandoutBrowser({ sections, locale }: HandoutBrowserProps) {
           <Bot size={16} className="mt-0.5 shrink-0 text-brand-light" aria-hidden />
           <span>
             {tHandouts.rich('mathilda', {
-              name: () => <MathildaWordmark />,
+              name: (name) => <span className="text-foreground hyphens-none">{name}</span>,
             })}
           </span>
         </p>
