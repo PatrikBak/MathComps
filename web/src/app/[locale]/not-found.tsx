@@ -1,8 +1,6 @@
 import { FileQuestion, Home } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import FloatingMath from '@/components/animations/FloatingMath'
-import ParticleSystem from '@/components/animations/ParticleSystem'
 import Layout from '@/components/layout/Layout'
 import { AppLink } from '@/components/shared/components/AppLink'
 import GradientText from '@/components/shared/components/GradientText'
@@ -17,9 +15,7 @@ export default function NotFound() {
 
   return (
     <Layout centerMidscreen>
-      <ParticleSystem />
-      <FloatingMath />
-      <div className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 text-center">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 text-center">
         <div className="mb-4 sm:mb-6 [&>svg]:w-16 [&>svg]:h-16 [&>svg]:sm:w-20 [&>svg]:sm:h-20">
           <FileQuestion className="mx-auto" size={64} />
         </div>

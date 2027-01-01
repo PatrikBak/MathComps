@@ -223,8 +223,6 @@ const PLAIN_CSS_CLASSES = [
   '^footnote-popover$',
   // The class of the flag-icons package
   '^fi$',
-  // FloatingMath's own styles, written in the component
-  '^(floating-math|floating-math-container|magnetic)$',
   // The hero figure's own style, written in the component
   '^hero-fig-dot$',
 ]

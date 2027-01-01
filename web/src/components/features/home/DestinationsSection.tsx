@@ -56,9 +56,10 @@ export default function DestinationsSection() {
   ]
 
   return (
-    <HomeSection>
+    // Equal room above and below the heading, which sits between two rules
+    <HomeSection className="pt-6 sm:pt-6">
       {/* Section heading */}
-      <SectionHeading className="mb-4">{t('title')}</SectionHeading>
+      <SectionHeading className="mb-6">{t('title')}</SectionHeading>
 
       {/* The destinations */}
       <IndexList as="ul" className="[&>li:last-child>a]:border-b-0">

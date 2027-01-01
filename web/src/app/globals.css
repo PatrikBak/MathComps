@@ -4,7 +4,7 @@
 @import 'katex/dist/katex.min.css';
 
 @theme {
-  /* 1. The page, its surfaces and its text */
+  /* The page, its surfaces and its text */
   --color-background: var(--color-slate-950);
   --color-foreground: var(--color-slate-50);
   --color-surface-raised: var(--color-slate-900);
@@ -16,14 +16,14 @@
   --color-muted: var(--color-slate-400);
   --color-muted-foreground: var(--color-slate-300);
 
-  /* 2. The brand, in violet. This is the ladder the handout kinds below follow: the bare name is the 500, -mid the
+  /* The brand, in violet. This is the ladder the handout kinds below follow: the bare name is the 500, -mid the
      400 and -light the 300. -foreground is the text on the brand's fill */
   --color-brand: var(--color-violet-500);
   --color-brand-foreground: white;
   --color-brand-mid: var(--color-violet-400);
   --color-brand-light: var(--color-violet-300);
 
-  /* 3. Focus and status colours */
+  /* Focus and status colours */
   --color-focus: var(--color-indigo-500);
   --color-focus-light: var(--color-indigo-400);
   --color-focus-tint: var(--color-indigo-100);
@@ -45,16 +45,11 @@
   --color-info: var(--color-sky-500);
   --color-info-light: var(--color-sky-300);
 
-  /* 4. Links */
+  /* Links */
   --color-link: var(--color-sky-300);
   --color-link-hover: var(--color-sky-500);
 
-  /* 5. Ambient glows */
-  --color-glow: var(--color-violet-400);
-  --color-glow-warm: var(--color-rose-400);
-  --color-glow-cool: var(--color-green-500);
-
-  /* 6. Handout kinds. Each kind wears a hue on the brand's ladder: the bare name is the 500, -mid the 400, -light
+  /* Handout kinds. Each kind wears a hue on the brand's ladder: the bare name is the 500, -mid the 400, -light
      the 300, -pale the 200. A hint wears an exercise's yellow under a name of its own */
   --color-theorem: var(--color-green-500);
   --color-theorem-mid: var(--color-green-400);
@@ -85,7 +80,7 @@
   --color-answer-light: var(--color-teal-300);
   --color-answer-pale: var(--color-teal-200);
 
-  /* 7. Decorative accents: a fixed set of hues where a hue only has to differ from its neighbours, such as the
+  /* Decorative accents: a fixed set of hues where a hue only has to differ from its neighbours, such as the
      guide's and the news' categories. The bare name is the 500, -mid the 400 */
   --color-accent-amber: var(--color-amber-500);
   --color-accent-amber-mid: var(--color-amber-400);
@@ -121,7 +116,7 @@
   /* A step lighter than the accent's mid, to stay readable on the category's tint */
   --color-news-misc-mid: var(--color-purple-300);
 
-  /* 8. Single marks */
+  /* Single marks */
   /* The phone table of contents: its reading progress, its icon and its numbers */
   --color-toc: var(--color-indigo-300);
   /* Line art and equations drawn on a news cover's paper */
@@ -135,7 +130,7 @@
   --color-toast-info: var(--color-sky-700);
   --color-toast-warning: var(--color-orange-700);
 
-  /* 9. Neutral roles: each strength a neutral colour is worn at, named by its job. A neutral takes one of these and
+  /* Neutral roles: each strength a neutral colour is worn at, named by its job. A neutral takes one of these and
      never an opacity of its own. Each is written as a `color-mix`, since `--alpha()` leaves its fallback unexpanded
      once a utility adds a modifier */
   /* A rule between rows inside a panel or a table */
@@ -162,7 +157,7 @@
   /* The dim behind a dialog or a sheet, and a veil over a photo while it loads */
   --color-scrim: color-mix(in oklab, var(--color-background) 50%, transparent);
 
-  /* 10. Hue steps: each strength a hue is worn at, named by its job, written as a modifier on any hue, such as
+  /* Hue steps: each strength a hue is worn at, named by its job, written as a modifier on any hue, such as
      bg-error/tint or border-theorem-mid/edge */
   /* A panel or a callout in the hue */
   --opacity-wash: 5%;
@@ -179,13 +174,16 @@
   /* A firm border or ring in the hue: a picked chip, an invalid or a focused field, a pointed-at turn */
   --opacity-edge-strong: 60%;
 
-  /* 11. Element strengths: how far a whole element is set back, written as opacity-dim or opacity-disabled,
+  /* Element strengths: how far a whole element is set back, written as opacity-dim or opacity-disabled,
      never as a modifier on a colour */
   /* Set back while it is still read: a marked card, a set-aside proposal, a facet row with nothing to pick, an
      icon beside its label, a toast's description */
   --opacity-dim: 85%;
   /* Out of play: a disabled control, and a block the keyboard and pointer can't reach */
   --opacity-disabled: 50%;
+
+  /* The serif face of the mathematics */
+  --font-math: Georgia, 'Times New Roman', ui-serif, serif;
 }
 
 /* A viewport with room to spare: at least 640px wide and over 600px tall. A narrow phone falls short of the
@@ -680,7 +678,7 @@ html {
 .math-typography {
   /* A gutter wide enough for a two-digit list marker */
   --math-list-gutter: 1.6em;
-  font-family: Georgia, 'Times New Roman', ui-serif, serif;
+  font-family: var(--font-math);
   font-size: clamp(0.95rem, 0.85rem + 0.3vw, 1.05rem);
   line-height: 1.7;
   text-rendering: optimizeLegibility;
