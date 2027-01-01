@@ -3,7 +3,7 @@
 import { useDocumentVisibility, useReducedMotion } from '@mantine/hooks'
 import { useInView } from 'framer-motion'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { cn } from '@/components/shared/utils/css-utils'
 
@@ -28,11 +28,11 @@ type HeroConstructionProps = {
 }
 
 /**
- * The hero figure that quietly cycles through the constructions: each draws itself in, holds a short
- * admire beat, then the next begins, on and on while it's on screen. Clicking the figure skips to the
- * next early; hovering or keyboard-focusing it pauses the cycle and reveals the construction's name.
- * The cycle also pauses when the tab is hidden or the hero scrolls out of view, and a reduced-motion
- * preference gets a single static figure with no cycling.
+ * The hero figure that quietly cycles through the constructions: each draws itself in, holds a
+ * short admire beat, then the next begins, on and on while it's on screen. Clicking the figure
+ * skips to the next early, and hovering or keyboard-focusing it pauses the cycle. A finished
+ * construction is named under it. The cycle also pauses when the tab is hidden or the hero scrolls
+ * out of view, and a reduced-motion preference gets a single static figure with no cycling.
  */
 export function HeroConstruction({ initialFigureIndex = 0, className }: HeroConstructionProps) {
   // Hero translations
@@ -56,12 +56,12 @@ export function HeroConstruction({ initialFigureIndex = 0, className }: HeroCons
   const documentVisibility = useDocumentVisibility()
 
   // A function which advances to the next construction
-  const advance = () => {
+  const advance = useCallback(() => {
     // Move to the next construction
     setFigureIndex((current) => nextFigureIndex(current, HERO_FIGURES.length))
     // Hide its name at once so it never flashes before the redraw
     setSettled(false)
-  }
+  }, [])
 
   // Advance to the next construction a beat after the current one finishes drawing in
   useEffect(() => {
@@ -72,14 +72,11 @@ export function HeroConstruction({ initialFigureIndex = 0, className }: HeroCons
     const hold = figureDrawDurationMs(HERO_FIGURES[figureIndex].figure) + ADMIRE_MS
 
     // Schedule the next construction
-    const timer = setTimeout(
-      () => setFigureIndex((current) => nextFigureIndex(current, HERO_FIGURES.length)),
-      hold
-    )
+    const timer = setTimeout(advance, hold)
 
     // Clear the pending advance if anything changes first
     return () => clearTimeout(timer)
-  }, [figureIndex, inView, documentVisibility, reducedMotion, held])
+  }, [figureIndex, inView, documentVisibility, reducedMotion, held, advance])
 
   // Settle the construction once its draw-in finishes, so its name only shows on a finished figure
   useEffect(() => {
@@ -114,12 +111,7 @@ export function HeroConstruction({ initialFigureIndex = 0, className }: HeroCons
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
       aria-label={t('shuffle')}
-      className={cn(
-        'relative block rounded-2xl',
-        // Flush with the top of a section that clips, so the focus outline is drawn inside the figure
-        'focus-ring-inset',
-        className
-      )}
+      className={cn('relative block rounded-2xl', className)}
     >
       {/* The key remounts the figure so the draw-in replays on every change */}
       <HeroGeometryFigure
@@ -134,9 +126,9 @@ export function HeroConstruction({ initialFigureIndex = 0, className }: HeroCons
         aria-hidden
         className={cn(
           'pointer-events-none absolute inset-x-0 top-full -mt-3',
-          'text-center font-serif text-base italic',
+          'text-center font-math text-base italic',
           'transition-all duration-500 ease-out motion-reduce:transition-none',
-          held && settled ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
+          settled ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
         )}
       >
         {settled ? tFigure(current.name) : null}

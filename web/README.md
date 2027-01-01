@@ -14,7 +14,6 @@ A Next.js application for browsing and searching mathematical competition proble
   - `layout/` – Header, footer, navigation
   - `math/` – KaTeX rendering and math utilities
   - `login/` – Authentication UI components
-  - `animations/` – Animation components
   - `table-of-contents/` – ToC components for handouts
 - **`src/constants/`** – Application constants (OG metadata, etc.)
 - **`src/content/`** – Static content; the handout JSON is built by the [Handouts CLI](../backend/src/MathComps.Cli.Handouts/README.md)
