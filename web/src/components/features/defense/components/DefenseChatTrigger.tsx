@@ -8,7 +8,6 @@ import { MATHILDA_NAME } from '@/constants/mathilda'
 
 import type { DefenseProblem } from '../model/defense-types'
 import { DefenseChatModal } from './DefenseChatModal'
-import { MathildaWordmark } from './MathildaWordmark'
 
 /**
  * Props for the {@link DefenseChatTrigger}.
@@ -30,11 +29,9 @@ export function DefenseChatTrigger({ problem }: DefenseChatTriggerProps) {
   return (
     <>
       {/* Opens the defense for this problem */}
-      <Button variant="outline" size="sm" shape="pill" onClick={open} aria-label={MATHILDA_NAME}>
-        <Bot size={16} strokeWidth={1.75} />
-        <span>
-          <MathildaWordmark />
-        </span>
+      <Button variant="outline" size="sm" shape="pill" onClick={open}>
+        <Bot size={16} strokeWidth={1.75} className="text-brand-light" />
+        {MATHILDA_NAME}
       </Button>
 
       {/* The defense chat itself */}

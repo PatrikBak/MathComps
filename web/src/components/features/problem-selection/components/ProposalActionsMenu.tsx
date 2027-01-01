@@ -6,7 +6,6 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useId } from 'react'
 
 import { DefenseChatModal } from '@/components/features/defense/components/DefenseChatModal'
-import { MathildaWordmark } from '@/components/features/defense/components/MathildaWordmark'
 import { Button } from '@/components/shared/components/Button'
 import { ConfirmDialog } from '@/components/shared/components/ConfirmDialog'
 import {
@@ -176,17 +175,9 @@ export function ProposalActionsMenu({ proposal, onDeleted }: ProposalActionsMenu
           {isPhone && (defenseProblem !== null || isPlaceable) && (
             <>
               {defenseProblem !== null && (
-                <DropdownMenuItem
-                  // Named as one word, which the wordmark's two colours split in two
-                  aria-label={MATHILDA_NAME}
-                  textValue={MATHILDA_NAME}
-                  className="gap-2"
-                  onSelect={chat.open}
-                >
-                  <Bot size={16} strokeWidth={1.75} />
-                  <span>
-                    <MathildaWordmark />
-                  </span>
+                <DropdownMenuItem className="gap-2" onSelect={chat.open}>
+                  <Bot size={16} strokeWidth={1.75} className="text-brand-light" />
+                  {MATHILDA_NAME}
                 </DropdownMenuItem>
               )}
               {isPlaceable && (
